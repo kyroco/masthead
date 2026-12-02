@@ -81,7 +81,8 @@ LOG = "log"
 STATUSES = ("ready", "claimed", "waiting", "done", "dropped")
 # What the guard holds still on an item once it has landed.
 FIXED = ("chapter", "check", "issue", "outcome")
-NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,79}$")
+NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
+PILES = ("landing", "hotfix")
 CLAIM_TRIES = 5
 LOST = 3
 PACKET_DIR = "masthead-packets"
@@ -123,8 +124,28 @@ def graph_dir(root):
     return value
 
 
+def clean_dir(value):
+    value = (value if isinstance(value, str) else "").strip().strip("/")
+    if not value or value.startswith(".") or ".." in value.split("/"):
+        return GRAPH_DEFAULT
+    return value
+
+
+def graph_dir_at(ref):
+    """The graph's folder as the commit `ref` names it in its own .claude/settings.json. The guard reads the
+    fact from the commits it compares, never from the checkout, so a setting changed on the side, or one no
+    commit holds, cannot point the guard at an empty folder."""
+    r = git("show", "{}:.claude/settings.json".format(ref), check=False)
+    if r.returncode != 0:
+        return GRAPH_DEFAULT
+    try:
+        return clean_dir((json.loads(r.stdout).get("env") or {}).get(GRAPH_FACT))
+    except (ValueError, AttributeError):
+        return GRAPH_DEFAULT
+
+
 def named(name, what):
-    if not NAME.match(name or "") or name in (CLAIMS, LOG):
+    if not NAME.fullmatch(name or "") or name in (CLAIMS, LOG):
         raise Stop("{} '{}' is not a name the graph can hold: lowercase letters, digits and hyphens, "
                    "named for the work.".format(what, name))
     return name
@@ -333,6 +354,9 @@ def claim_once(root, name, worker, pile):
         items = load(tree)
         path, item = find(name, items)
         status = standing(name, items)
+        if status == "claimed" and holder(tree, name) == worker:
+            # An earlier push of this same claim went through and its answer was lost on the way back.
+            return git("rev-parse", ref, cwd=root).stdout.strip()
         if status == "claimed":
             raise Lost("{} is claimed by {}. Pick another item.".format(name, holder(tree, name)))
         if status != "ready":
@@ -354,8 +378,9 @@ def claim_once(root, name, worker, pile):
         if push.returncode == 0:
             return sha
         refusal = (push.stderr or push.stdout).strip()
-        if not re.search(r"\[rejected\]|non-fast-forward|fetch first|failed to push some refs|cannot lock ref",
-                         refusal):
+        # Someone pushed first: git says so in one of these ways. Any other refusal (a server rule, no
+        # permission, no network) is not a lost race, and trying again would only repeat it.
+        if not re.search(r"\[rejected\]|non-fast-forward|fetch first|cannot lock ref", refusal):
             raise Stop("git could not push the claim, and not because someone pushed first: {}".format(refusal))
         return None
     finally:
@@ -369,6 +394,8 @@ def cmd_claim(args):
     worker = " ".join(args.worker.split())
     if not worker:
         raise Stop("Say who claims it: --as <your thread or session name>.")
+    if args.pile not in PILES:
+        raise Stop("A claim goes onto a pile, {}, and '{}' is neither.".format(" or ".join(PILES), args.pile))
     for _try in range(CLAIM_TRIES):
         sha = claim_once(root, name, worker, args.pile)
         if sha:
@@ -527,22 +554,40 @@ def cmd_packet_check(args):
 
 # -------------------------------------------------------------------- guard
 
-def tree_names(ref, gdir):
-    r = git("ls-tree", "-r", "--name-only", "-z", ref, "--", gdir, check=False)
+def tree_ids(ref, gdir):
+    """{path: blob id} for every file under the graph's folder in the commit `ref`."""
+    r = git("ls-tree", "-r", "-z", ref, "--", gdir, check=False)
     if r.returncode != 0:
         raise Stop("git cannot read {}: {}".format(ref, (r.stderr or r.stdout).strip()))
-    return [n for n in r.stdout.split("\0") if n]
+    ids = {}
+    for line in r.stdout.split("\0"):
+        if line:
+            meta, path = line.split("\t", 1)
+            ids[path] = meta.split()[2]
+    return ids
 
 
 def blob(ref, path):
     return git("show", "{}:{}".format(ref, path)).stdout
 
 
-def guard(base, head, root):
-    """What `head` changes in the graph against `base` that no agent may change, as a list of lines."""
-    gdir = graph_dir(root)
-    before = tree_names(base, gdir)
-    after = set(tree_names(head, gdir))
+def same(old, new):
+    """Whether a fixed field is unchanged, to the letter: true and 1 are equal in Python and not here."""
+    return json.dumps(old, sort_keys=True) == json.dumps(new, sort_keys=True)
+
+
+def guard(base, head, root=None):
+    """What `head` changes in the graph against `base` that no agent may change, as a list of lines. The
+    graph's folder is the one each commit names, so both are held when a change moves it."""
+    refused = []
+    for gdir in sorted({graph_dir_at(base), graph_dir_at(head)}):
+        refused += guard_dir(base, head, gdir)
+    return refused
+
+
+def guard_dir(base, head, gdir):
+    before = tree_ids(base, gdir)
+    after = tree_ids(head, gdir)
     refused = []
     for path in before:
         if path not in after:
@@ -558,6 +603,8 @@ def guard(base, head, root):
             refused.append("Two items are named '{}': {}.".format(name, " and ".join(sorted(paths))))
             continue
         path = paths[0]
+        if before.get(path) == after[path]:
+            continue
         try:
             item = read_item(blob(head, path), path)
         except Stop as stop:
@@ -568,6 +615,9 @@ def guard(base, head, root):
                                                                               ", ".join(STATUSES)))
         if not str(item.get("check") or "").strip() or not str(item.get("issue") or "").strip():
             refused.append("{} needs a check and the issue it comes from.".format(path))
+        if "outcome" in item and item["outcome"] is not True:
+            refused.append("{} marks outcome as {!r}; an outcome check says true, and any other item leaves "
+                           "the mark out.".format(path, item["outcome"]))
         if item.get("status") == "dropped":
             if item.get("outcome"):
                 refused.append("{} is an outcome check and is marked dropped. An outcome check is never dropped."
@@ -581,11 +631,11 @@ def guard(base, head, root):
         except Stop:
             continue
         for field in FIXED:
-            if old.get(field) != item.get(field):
+            if not same(old.get(field), item.get(field)):
                 refused.append("{} changes its {}. What passing means stays as it landed: drop the item with a "
                                "reason and add a new one, or ask the person.".format(path, field))
     for path in sorted(after):
-        if "/{}/".format(LOG) in path and path in before and blob(base, path) != blob(head, path):
+        if "/{}/".format(LOG) in path and path in before and before[path] != after[path]:
             refused.append("{} is a log entry that landed, and it was rewritten.".format(path))
     return refused
 

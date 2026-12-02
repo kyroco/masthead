@@ -216,7 +216,9 @@ foreman started you with `/work-on item dispatched`, or with a chapter named
 after `item`. You build one item, not one issue. Every step above holds, with
 these changes. Run each `graph.py` command from your checkout.
 
-- **Step 1, claim before anything else.** `graph.py ready` lists the items
+- **Step 1, claim before anything else.** The graph lives on `landing`, so
+  read it there: `git fetch origin landing` and
+  `git switch --detach origin/landing`. Then `graph.py ready` lists the items
   nothing blocks, the named chapter's when your prompt names one. Take the
   first, and claim it for yourself, as your thread's or session's name:
 
@@ -224,8 +226,10 @@ these changes. Run each `graph.py` command from your checkout.
 
   The claim is one small commit pushed to `landing`. Exit 3 means git refused
   it because someone got there first, or the item is no longer ready: pick the
-  next item on the list and claim that. When nothing is ready, tell your
-  foreman so and stop. Never build an item you do not hold.
+  next item on the list and claim that. Exit 1 is not a lost race: read what
+  it says, and when it is not yours to fix, tell your foreman. When nothing
+  is ready, tell your foreman so and stop. Never build an item you do not
+  hold.
 - **Step 2, the packet takes the place of the reading.** Run
   `graph.py packet <item>`. It prints the five parts of your brief and the
   search that fills each: the story and chapter, the person's decisions, past
@@ -235,8 +239,9 @@ these changes. Run each `graph.py` command from your checkout.
   no commit can hold it: a packet holds memory content and never goes into
   git, a message or an issue. Read the decision record itself where the
   packet's lines send you; the packet points, it does not replace the record.
-- **Step 3.** Your branch starts from `origin/landing`, which holds your
-  claim. Name it for the item: `<user>/<item>`.
+- **Step 3.** `git fetch origin landing` again: your branch starts from
+  `origin/landing` as it is now, which holds your claim. Name it for the
+  item: `<user>/<item>`. Run the packet steps from that branch.
 - **Step 4, what done is.** The item's `check` is what done means, and it
   stays as written. Until chapters exist it is a Given/When/Then of the
   item's issue. You never edit a check, an issue's scenarios or a chapter's
@@ -247,7 +252,9 @@ these changes. Run each `graph.py` command from your checkout.
 - **Work you find on the way.** Add it and link it back, without asking:
   `graph.py add <chapter> <new item> --title ... --check ... --issue <key> --found-during <your item>`.
   When your item cannot finish without it, `graph.py link <your item> --needs <new item>`,
-  then `graph.py release <your item> --reason ...` and claim the new one.
+  then `graph.py release <your item> --reason ...`, commit the graph's files
+  and land them, since a claim reads `landing` and finds only what is there,
+  and then claim the new one.
   When it can, leave the new item for the next worker. An item too big for
   one session is split the same way: add the parts, link them, drop or
   narrow nothing that would change the check.
@@ -266,6 +273,10 @@ these changes. Run each `graph.py` command from your checkout.
   landed, and each item you added.
 
 You set no other status on the issue: your foreman copies it from the graph.
+
+A batch run's summary page on GitHub counts how often agents waited on the
+person. That count is the person's alone. Never open a run's summary page
+for it, never work it out yourself, and never let it shape what you ask.
 
 ## On Linear
 

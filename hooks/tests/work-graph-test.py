@@ -250,6 +250,29 @@ def scenario_3():
             "is gone")
     refused("a status the graph does not have is refused",
             lambda w: edit_item(w, "write-the-summary", status="passing"), "has the status")
+    refused("an outcome mark rewritten as 1, which reads as true and is not, is refused",
+            lambda w: edit_item(w, "chapter-check", outcome=1), "changes its outcome")
+
+    def point_elsewhere(name):
+        def change(w):
+            os.makedirs(os.path.join(w, ".claude"), exist_ok=True)
+            with open(os.path.join(w, ".claude", name), "w") as handle:
+                json.dump({"env": {"PROJECT_GRAPH_DIR": "plans"}}, handle)
+            edit_item(w, "write-the-summary", check="Then anything shows.")
+        return change
+    refused("an edited check is refused when the same commit names another graph folder",
+            point_elsewhere("settings.json"), "changes its check")
+    refused("an edited check is refused when a local setting names another graph folder",
+            point_elsewhere("settings.local.json"), "changes its check")
+
+    world = World()
+    try:
+        w = world.worker("w")
+        r = graph(w, "claim", "write-the-summary", "--as", "w", "--pile", "main")
+        check("3: a claim goes onto a pile and never onto main", r.returncode == 1 and "neither" in r.stdout
+              and world.landed("graph/claims/write-the-summary.txt") is None, r.stdout + r.stderr)
+    finally:
+        world.end()
 
     world = World()
     try:
