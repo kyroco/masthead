@@ -435,7 +435,7 @@ holds, with these changes. This is the batch way only.
 - **Set up the graph.** For each issue with no items yet, on a branch from
   `origin/landing`: one outcome item per scenario, its `check` the
   scenario's Given/When/Then copied word for word from the issue
-  (`graph.py add <chapter> <item> --outcome --check-file <file> --issue <key>`),
+  (`graph.py add <chapter> <item> --title "<a few words>" --outcome --check-file <file> --issue <key>`),
   then the work items that lead to them, each small enough for one session,
   each with a check and the items it needs. The chapter is the issue's
   chapter; until chapters exist, name it for the issue. Land the graph like
@@ -460,9 +460,14 @@ holds, with these changes. This is the batch way only.
   carries it to main. Never the other way: a status in the tracker changes
   nothing in the graph. The one exception is the worker's: it sets
   `Needs Human` the moment it waits on the person.
-- **A red batch.** The named change's item goes back to ready:
-  `graph.py release <item> --reason "<the failed check>"`, landed by the
-  worker that takes it, with the block of **The batch way** in its prompt.
+- **A red batch.** The named change's item goes back to ready, and this is
+  the one change to the graph you land yourself: on a branch from
+  `origin/landing`, `graph.py release <item> --reason "<the failed check>"`,
+  commit the graph's files naming the issue, and land them. Then start a
+  worker for it, with the block of **The batch way** in its prompt.
+- **The count is not yours.** A batch run's summary page counts how often
+  agents waited on the person. It is the person's alone: never read it,
+  never work it out, never pass it to a worker.
 
 ## End the run
 

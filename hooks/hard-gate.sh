@@ -466,6 +466,8 @@ gate_work_graph() {
   local graph base out
   graph="$_HOOK_DIR/../skills/work-on/graph.py"
   [ -f "$graph" ] || return 0
+  # Read landing as it is now: an old copy would hide an item that landed since the last fetch.
+  git fetch --quiet --no-tags origin '+refs/heads/landing:refs/remotes/origin/landing' 2>/dev/null || true
   base="$(git merge-base HEAD origin/landing 2>/dev/null || true)"
   [ -n "$base" ] || base="$BASE"
   [ -n "$base" ] || return 0
