@@ -107,6 +107,12 @@ The foreman starts one worker per issue. On Linear, the prompt names the key
   project's and it changes only on the person's word, so the issue's
   effort is not set.
 
+On the work graph, a worker is started for an item it claims itself, not for
+an issue: the prompt says `/work-on item <chapter> dispatched`, its thread or
+session is titled "item" with the chapter and a number of its own, and the
+foreman starts one per ready item, with no cap (`foreman.md`, **On the work
+graph**).
+
 ## Give a free worker its next issue
 
 A worker is free once its PR merged, its landing was accepted in the batch

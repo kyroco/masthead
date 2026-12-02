@@ -34,6 +34,7 @@ Run from a checkout of the repository:
     graph.py done <item> [--note N]
     graph.py release <item> --reason R  back to ready
     graph.py drop <item> --reason R     an item is never deleted, only dropped
+    graph.py asked <item> --question Q  this item waits on the person
     graph.py log [<chapter>]
     graph.py packet <item>              the searches that build its Korium packet
     graph.py packet-check <item>        the packet holds its five parts, outside git
@@ -420,6 +421,18 @@ def cmd_drop(args):
     set_status(args, "dropped", "dropped", "{item} dropped: {reason}", need_reason=True)
 
 
+def cmd_asked(args):
+    """A worker that waits on the person says so in the log, the moment it waits. The log is the record:
+    the guard keeps every entry, so a wait that happened stays counted."""
+    root = top()
+    _path, item = find(args.item, load(root))
+    question = " ".join(args.question.split())
+    if not question:
+        raise Stop("Say what the item waits on: --question.")
+    log_entry(root, item["chapter"], args.item, "asked", "{} waits on the person: {}".format(args.item, question))
+    say("Logged. Set the chapter's issue to Needs Human now, and send the question to your foreman.")
+
+
 def cmd_log(args):
     root = top()
     gdir = os.path.join(root, graph_dir(root))
@@ -626,6 +639,10 @@ def main(argv):
         p.add_argument("item")
         p.add_argument("--reason", default="")
         p.set_defaults(run=run)
+    p = sub.add_parser("asked")
+    p.add_argument("item")
+    p.add_argument("--question", required=True)
+    p.set_defaults(run=cmd_asked)
     for name, run in (("packet", cmd_packet), ("packet-check", cmd_packet_check)):
         p = sub.add_parser(name)
         p.add_argument("item")
