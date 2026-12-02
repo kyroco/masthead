@@ -244,9 +244,10 @@ class Repo:
         self.last_plan = outputs
         if outputs.get("test") == "false":
             gate_result = "skipped"
-        code, out, _, _ = run_step(step_script(MOVE, "move"), checkout,
-                                   {"SHA": sha, "GATE_RESULT": gate_result, "GITHUB_REF": ref,
-                                    "PROOF": outputs.get("proof", "")})
+        code, out, moved, _ = run_step(step_script(MOVE, "move"), checkout,
+                                       {"SHA": sha, "GATE_RESULT": gate_result, "GITHUB_REF": ref,
+                                        "PROOF": outputs.get("proof", "")})
+        self.last_log, self.last_summary = out, moved
         return "move", code, said + out + summary
 
 
@@ -368,6 +369,24 @@ with tempfile.TemporaryDirectory() as top:
     code, out = repo.go("INFRA-285")
     check("MAST-59 a go on a pile that deletes an item's file starts nothing",
           code != 0 and "is gone" in out and len(dispatches(repo.calls()[before:])) == 0, out)
+
+# MAST-59 scenario 6: the move's summary page counts chapters passed per time an agent waited on Robert.
+with tempfile.TemporaryDirectory() as top:
+    repo = Repo(top)
+    chapter = "graph/save-the-call/"
+    outcome = {"chapter": "save-the-call", "title": "A saved call shows a summary", "issue": "INFRA-285",
+               "status": "done", "outcome": True, "check": "Given a saved call, When it ends, Then a summary shows."}
+    repo.land("Set up the graph (INFRA-285)", name=chapter + "a-saved-call-shows-a-summary.json", text=json.dumps(outcome))
+    repo.land("Wait on the person (INFRA-285)", name=chapter + "log/20261202T000000Z-write-the-summary-asked.txt",
+              text="write-the-summary waits on the person: which summary?")
+    repo.land("Wait again (INFRA-285)", name=chapter + "log/20261202T000001Z-write-the-summary-asked.txt",
+              text="write-the-summary waits on the person: how long?")
+    code, out = repo.go("INFRA-285")
+    where, code, out = repo.run_batch(dispatches(repo.calls())[0])
+    line = "Autonomy, for Robert only: 1 chapter(s) passed in this batch, and an agent waited on you 2 time(s). That is 0.5 chapter(s) passed per time."
+    check("MAST-59 the move's summary page counts chapters passed per time an agent waited on Robert",
+          where == "move" and code == 0 and line in repo.last_summary, repo.last_summary)
+    check("MAST-59 the count is on the summary page only, never in the run's log", "Autonomy" not in repo.last_log, repo.last_log)
 
 # Landing moving between the go and the run's start: the plan stops the run.
 with tempfile.TemporaryDirectory() as top:

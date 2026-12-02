@@ -164,3 +164,33 @@ jobs:
           # A plain push, never forced: git refuses it unless main is still behind the batch.
           git push --quiet origin "$SHA:refs/heads/main" || stop "GitHub refused the move of main to $SHA, so main has not moved."
           printf 'Main is now at %s.\n' "$SHA" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          # The autonomy report (MAST-59): chapters passed per time an agent needed Robert. It is for Robert
+          # only, so it goes to this run's summary page and never to the log, and nothing reads it back.
+          # Main has already moved: a fault in here says nothing and fails nothing.
+          passed_at() { # passed_at REF CHAPTER: 0 when the chapter has an outcome check and every one is done.
+            states="$(git ls-tree -r --name-only "$1" -- "$dir/$2/" 2>/dev/null | grep -E "^$dir/$2/[^/]+\.json$" |
+              while IFS= read -r item; do git show "$1:$item" | jq -r 'select(.outcome == true) | .status'; done)" || return 1
+            [ -n "$states" ] && ! printf '%s\n' "$states" | grep -qvx done
+          }
+          (
+            set +e
+            dir="$(jq -r '.env.PROJECT_GRAPH_DIR // "graph"' .claude/settings.json 2>/dev/null)"
+            dir="${dir%/}"
+            case "$dir" in "" | .* | /* | *..*) dir=graph ;; esac
+            git cat-file -e "$SHA:$dir" 2>/dev/null || exit 0
+            new="$(git diff --no-renames --name-only "$main" "$SHA" -- "$dir")" || exit 0
+            asked="$(printf '%s\n' "$new" | grep -c -E "^$dir/[^/]+/log/[^/]+-asked\.txt$")"
+            passed=0
+            for chapter in $(printf '%s\n' "$new" | sed -n "s|^$dir/\([^/]*\)/.*|\1|p" | sort -u); do
+              [ "$chapter" = claims ] && continue
+              if passed_at "$SHA" "$chapter" && ! passed_at "$main" "$chapter"; then passed=$((passed + 1)); fi
+            done
+            {
+              printf '\nAutonomy, for Robert only: %s chapter(s) passed in this batch, and an agent waited on you %s time(s).' "$passed" "$asked"
+              if [ "$asked" -gt 0 ]; then
+                printf ' That is %s chapter(s) passed per time.\n' "$(awk -v p="$passed" -v a="$asked" 'BEGIN { printf "%.1f", p / a }')"
+              else
+                printf '\n'
+              fi
+            } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          ) 2>/dev/null || true

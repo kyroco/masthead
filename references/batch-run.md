@@ -179,6 +179,18 @@ The batch run never works the Gate out. It reads the stored answer
 Gate that cannot be started with `workflow_call` stops the run too, since the
 starter runs the Gate as a job of its own.
 
+## The count for the person (MAST-59)
+
+After main has moved, the move adds one line to the run's summary page when
+the repository has a work graph: how many chapters passed in this batch (every
+outcome check of the chapter done, and not so on main before), and how many
+times an agent waited on the person (the graph's `asked` log entries the batch
+carries). It is written to the summary page only, never to the log, and a
+fault in it fails nothing. Robert, November 30, 2026: "as long as it's a
+report for me, and not something the agents use to adjust or fake, fine". So
+no agent reads it or works it out. It counts logged questions only; a stop, an
+alarm and a go after a failure are not counted yet.
+
 ## Green is decided inside the run
 
 A `workflow_dispatch` run's check does not count toward a ruleset's required
