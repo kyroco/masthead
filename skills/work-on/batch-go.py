@@ -91,6 +91,8 @@ def _load(name, path):
 
 # The starter's triggers are read the way setup reads every workflow's.
 gate = _load("gate", os.path.join(PLUGIN, "skills", "setup", "gate.py"))
+# The work graph's guard, run on the pile before a run starts (MAST-59).
+graph = _load("graph", os.path.join(PLUGIN, "skills", "work-on", "graph.py"))
 
 REMOTE = "origin"
 LANDING = "landing"
@@ -305,6 +307,21 @@ def check_pile(commits, keys, name, branch):
     if any(issue is None for _, _, issue in strays):
         lines.append("A commit that names no issue goes nowhere until someone finds whose it is.")
     raise Stop("\n".join(lines))
+
+
+def check_graph(head, branch):
+    """Stop when the pile changes, against main, what no agent may change in the work graph (MAST-59): a
+    check, an item's file, the record. The push gate refuses the same thing at each landing; this is the
+    last look before a green run would carry it to main."""
+    try:
+        refused = graph.guard(tracking(MAIN), head, git("rev-parse", "--show-toplevel").stdout.strip())
+    except graph.Stop as stop:
+        raise Stop("The work graph on {} cannot be read, so nothing starts: {}".format(branch, stop))
+    if refused:
+        raise Stop("\n".join(
+            ["{} changes the work graph in a way no agent may, so nothing starts:".format(branch.capitalize())]
+            + ["  " + line for line in refused]
+            + ["Its worker puts back what was changed, on top, and lands that; then say go again."]))
 
 
 # ---- Never test the same commit twice (INFRA-287) ------------------------------
@@ -538,6 +555,7 @@ def go(argv):
         print("{} moved while the go pushed its merge of main; checking the new pile and trying again.".format(
             branch.capitalize()))
 
+    check_graph(head, branch)
     carried = [k for k in keys if any(issue == k for _, _, issue, _ in commits)]
     absent = [k for k in keys if k not in carried]
     print("The pile for {}: {} commit{} on {} past main, up to {}.".format(

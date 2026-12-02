@@ -457,9 +457,26 @@ gate_ci_change() {
   return 1
 }
 
+# The work graph is held still on every push (MAST-59). Robert's decision of December 2, 2026: agents add,
+# split and link items freely, an item is never deleted, only marked dropped with a reason, and the checks
+# stay fixed, "so an agent cannot make work pass by changing what passing means". graph.py guard says what it
+# reads. The base is where this branch left landing, or main when origin has no landing, so only what this
+# push adds is read; a repository with no graph folder passes at once.
+gate_work_graph() {
+  local graph base out
+  graph="$_HOOK_DIR/../skills/work-on/graph.py"
+  [ -f "$graph" ] || return 0
+  base="$(git merge-base HEAD origin/landing 2>/dev/null || true)"
+  [ -n "$base" ] || base="$BASE"
+  [ -n "$base" ] || return 0
+  out="$(python3 "$graph" guard --base "$base" 2>&1)" && return 0
+  echo "BLOCK: $out" >&2
+  return 1
+}
+
 # With no origin/main an empty list does not mean nothing new is pushed, so the receipt rung still runs (MAST-37).
 if [ -z "$CHANGED" ] && [ -n "$BASE" ]; then
-  gate_ci_change && exit 0
+  gate_ci_change && gate_work_graph && exit 0
   echo "" >&2
   echo "Nothing was pushed. Fix the failures above and push again; the gate re-runs on the branch." >&2
   exit 2
@@ -862,6 +879,7 @@ gate_local_tests() {
 SLOW="$ELIXIR$NODE$SWIFT$KOTLIN$TF"
 gate_local_tests
 gate_ci_change || fail=1
+gate_work_graph || fail=1
 [ -n "$SECRETSCAN" ] && gate_secrets
 if [ "$fail" -ne 0 ]; then
   echo "" >&2
