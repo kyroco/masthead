@@ -342,6 +342,33 @@ with tempfile.TemporaryDirectory() as top:
           "Undo part of INFRA-285 (INFRA-311) (INFRA-311)" in out, out)
     check("main has not moved", repo.ref("main") == repo.base)
 
+# ---- MAST-59: a pile that changes a check in the work graph starts nothing -----------
+ITEM = "graph/save-the-call/write-the-summary.json"
+with tempfile.TemporaryDirectory() as top:
+    repo = Repo(top)
+    item = {"chapter": "save-the-call", "title": "Write the summary", "issue": "INFRA-285", "status": "ready",
+            "check": "Given a saved call, When it ends, Then a summary shows."}
+    repo.land("Set up the graph (INFRA-285)", name=ITEM, text=json.dumps(item))
+    code, out = repo.go("INFRA-285")
+    where, code, out = repo.run_batch(dispatches(repo.calls())[0])
+    check("MAST-59 a pile that adds graph items goes, and a green run carries them to main",
+          where == "move" and code == 0, out)
+    before = len(repo.calls())
+    repo.land("Loosen the check (INFRA-285)", name=ITEM, text=json.dumps(dict(item, check="Then anything shows.")))
+    code, out = repo.go("INFRA-285")
+    check("MAST-59 a go on a pile that edits a landed check starts nothing",
+          code != 0 and len(dispatches(repo.calls()[before:])) == 0, out)
+    check("MAST-59 the refusal names the item and says its check changed",
+          ITEM in out and "changes its check" in out and "so nothing starts" in out, out)
+    git(repo.work, "fetch", "-q", "origin")
+    git(repo.work, "switch", "-q", "--detach", "origin/landing")
+    git(repo.work, "rm", "-q", ITEM)
+    git(repo.work, "commit", "-q", "-m", "Remove the item (INFRA-285)")
+    git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/landing")
+    code, out = repo.go("INFRA-285")
+    check("MAST-59 a go on a pile that deletes an item's file starts nothing",
+          code != 0 and "is gone" in out and len(dispatches(repo.calls()[before:])) == 0, out)
+
 # Landing moving between the go and the run's start: the plan stops the run.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
