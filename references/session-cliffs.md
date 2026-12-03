@@ -258,9 +258,16 @@ In the batch way (`--ships` printed `batch`):
    needs the person's OK first: ask, with the reason for the change, and once
    they say OK in a comment on the issue, add the line
    `CI-change-OK: <link to that comment>` to that commit's message;
-   `hard-gate.sh` refuses the push without it. When the push is refused because `landing` moved (another
-   worker landed first), fetch, rebase onto `origin/landing` again, run the
-   check again on the new commit, and push again. Never force-push
+   `hard-gate.sh` refuses the push without it. Push as soon as the check
+   passes, with no fetch in between: the gate notes the commit the check
+   passed on when it sees that push. When the push is refused because `landing` moved (another
+   worker landed first), fetch, rebase onto `origin/landing` again, and push
+   again. In a repository with a work graph, when all that moved outside the
+   graph's folder is nothing (a claim, a turn or another graph-only landing
+   came in), the gate lets the rebased commit through and says the earlier
+   tests still stand. When it refuses and names files that changed outside
+   the work graph, run the check again on the new commit, and push again. With no work graph, always
+   run the check again. Never force-push
    `landing`. Never commit or push to main: main moves forward only from
    `landing`, after one run of the repo's Gate passes on the batch, and
    neither you nor the foreman moves it. When your foreman's prompt names a

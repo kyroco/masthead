@@ -270,6 +270,32 @@ these changes. Run each `graph.py` command from your checkout.
   `graph.py done <item> --note "<one line a fresh session needs>"` and commit
   the graph's files with the code, in the same landing. Each commit names the
   item's issue. A landing whose item is not marked done is half finished.
+- **Landing takes turns.** Before the last rebase and the push check of
+  **Opening a PR**, step 8, get in line:
+
+      python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/graph.py turn <item>
+
+  Exit 0 says it is your turn: rebase, run the push check and push, and
+  nobody lands code under you meanwhile. Exit 4 says who lands first: tell
+  your foreman you wait for your turn and stop, and run the same command
+  again when the foreman says that item has landed. On a pile, add
+  `--pile <that branch>`. The push gate refuses a landing that marks an item
+  done while another item is first in line. When you cannot land after all
+  (a test fails and the fix will take a while), leave the line so the next
+  worker can go: `graph.py turn <item> --leave --reason "..."`, and get in
+  again when you are ready. An item leaves the line by itself when it lands.
+- **What does not cost you a test run.** A claim, a turn, a question or
+  any other landing that changes only the graph's files can reach `landing`
+  while you test or after. Fetch, rebase and push again, as step 9 says: the
+  gate sees that your commit differs from the tested one only in the graph's
+  files and lets it land. Only a landing that changed files outside the
+  graph sends you back to the push check, and the gate names those files.
+- **A landing of graph files only.** When your item's check was already
+  satisfied by an earlier item, so that marking it done changes nothing but
+  the graph's files, or when you land a release, a question or a new item,
+  commit, rebase and `git push origin HEAD:landing` with no push check and no
+  turn: the gate asks for no tests when the push adds only graph files to
+  the branch it lands on, and still runs the graph's own check.
 - **A question.** The moment you wait on the person, run
   `graph.py asked <item> --question "..."`, commit and land that log entry,
   and set the item's issue to `Needs Human` yourself, so a question never
