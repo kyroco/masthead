@@ -42,6 +42,12 @@ for landing's last commit:
 - GitHub not answering about its runs: nothing starts, since a new run could
   test a commit that already passed.
 
+A go after a red run, once a fix has landed on top of it, passes the red run's
+commit as the input `since` and the names of the jobs that failed in it as
+`rerun`, a JSON array, so the repo's Gate reruns only those and what the fix
+touched (MAST-67). A starter that does not declare both inputs is started as
+before.
+
 A pile that changes only documents since main still starts a run, but the run's
 plan skips the Gate and the move checks that again (batch-plan.yml).
 
@@ -450,6 +456,47 @@ def earlier(head, branch):
     return False
 
 
+def declared_inputs(branch):
+    """The inputs the starter on the pile's branch declares under `on: workflow_dispatch: inputs:`."""
+    text = git("show", "{}:{}".format(tracking(branch), project_fact.STARTER_FILE), check=False).stdout
+    lines = [gate.strip_comment(l) for l in text.splitlines()]
+    for i, line in enumerate(lines):
+        if re.match(r"""^(on|'on'|"on"|true)\s*:""", line):
+            for j, key, _ in gate.keys(lines, gate.children(lines, i)):
+                if key == "workflow_dispatch":
+                    for k, sub, _ in gate.keys(lines, gate.children(lines, j)):
+                        if sub == "inputs":
+                            return {name for _, name, _ in gate.keys(lines, gate.children(lines, k))}
+    return set()
+
+
+def after_red(head, branch):
+    """The `since` and `rerun` inputs for a go that follows a red batch run (MAST-67), or {} for a go as before.
+
+    Robert, December 3, 2026, answered "YES." to: "it reruns only the piece that failed, plus any piece that
+    reads a file the fix changed." When the last finished batch run on the pile went red in its Gate and its
+    commit is under the pile's head, the go names that commit and the jobs that failed in it; the repo's Gate
+    decides what runs from them. A starter that does not declare both inputs gets neither, so its run is
+    never refused, and a GitHub that does not answer leaves the go as before."""
+    if not {"since", "rerun"} <= declared_inputs(branch):
+        return {}
+    runs, error = gh_json("run", "list", "--workflow", STARTER, "--branch", branch, "--event", "workflow_dispatch",
+                          "--status", "completed", "--json", "databaseId,headSha,createdAt", "--limit", "20")
+    runs = sorted([r for r in (runs or []) if isinstance(r, dict)], key=lambda r: r.get("createdAt") or "",
+                  reverse=True)
+    if error or not runs:
+        return {}
+    last = runs[0]
+    since = last.get("headSha") or ""
+    if not since or since == head or not is_ancestor(since, head):
+        return {}
+    found, error = gh_json("run", "view", str(last.get("databaseId")), "--json", "jobs")
+    if error or not isinstance(found, dict) or verdict(found.get("jobs")) != "red":
+        return {}
+    failed = [job.get("name") for job in found.get("jobs") or [] if job.get("conclusion") in RED and job.get("name")]
+    return {"since": since, "rerun": json.dumps(failed)}
+
+
 def starter_skips_documents(branch):
     """Whether the starter on the pile's branch skips the Gate for a pile of only documents (INFRA-287)."""
     text = git("show", "refs/remotes/{}/{}:{}".format(REMOTE, branch, project_fact.STARTER_FILE), check=False).stdout
@@ -564,8 +611,10 @@ def go(argv):
     if earlier(head, branch):
         return 0
 
+    follows = after_red(head, branch)
+    extra = [arg for key, value in follows.items() for arg in ("-f", "{}={}".format(key, value))]
     r = subprocess.run(["gh", "workflow", "run", STARTER, "--ref", branch,
-                        "-f", "pile=" + name, "-f", "issues=" + " ".join(carried), "-f", "sha=" + head],
+                        "-f", "pile=" + name, "-f", "issues=" + " ".join(carried), "-f", "sha=" + head, *extra],
                        capture_output=True, text=True)
     if r.returncode != 0:
         raise Stop("GitHub did not start the batch run: {}\nGitHub starts a workflow by hand only when its file is "
@@ -573,6 +622,9 @@ def go(argv):
                    "first go. If main lacks {}, put it there once, as setup's step 5 says, then say go again."
                    .format((r.stderr or r.stdout).strip(), project_fact.STARTER_FILE))
     remember_go(head)
+    if follows:
+        print("This go follows the red batch run at {}, so the run measures from there and reruns {}.".format(
+            follows["since"][:9], follows["rerun"]))
     print("Started one batch run on {} at {} for {}. Main moves to {} only when it is green.".format(
         branch, head[:9], name, head[:9]))
     print("Watch it: gh run list --workflow {} --event workflow_dispatch --branch {} --limit 1".format(STARTER, branch))
