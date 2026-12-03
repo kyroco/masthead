@@ -435,7 +435,7 @@ def set_status(args, status, event, text, need_reason=False):
         try:
             after = load(root)
             freed = [n for n, i, s in rows(after) if s == "ready" and args.item in (i.get("needs") or [])]
-        except Stop:
+        except (Stop, OSError, ValueError):
             freed = []
         if freed:
             say("Now ready: {}.".format(", ".join(freed)))
@@ -584,11 +584,6 @@ def same(old, new):
 def guard(base, head, root=None):
     """What `head` changes in the graph against `base` that no agent may change, as a list of lines. The
     graph's folder is the one each commit names, so both are held when a change moves it."""
-    # Compare with where `head` left `base`, not with base's newest commit: what other workers landed since
-    # is not on this branch yet, and it is not gone.
-    fork = git("merge-base", base, head, check=False).stdout.strip()
-    if fork:
-        base = fork
     refused = []
     for gdir in sorted({graph_dir_at(base), graph_dir_at(head)}):
         refused += guard_dir(base, head, gdir)
@@ -653,7 +648,13 @@ def guard_dir(base, head, gdir):
 def cmd_guard(args):
     root = top()
     head = args.head or "HEAD"
-    refused = guard(args.base, head, root)
+    # Compare with where `head` left the base, not with the base's newest commit: what other workers landed
+    # since is not on this branch yet, and it is not gone. A history with several such points is held to
+    # each of them, and one with none (a shallow clone) is held to the base itself.
+    forks = git("merge-base", "--all", args.base, head, check=False).stdout.split() or [args.base]
+    refused = []
+    for fork in forks:
+        refused += [line for line in guard(fork, head, root) if line not in refused]
     if refused:
         say("The work graph refuses this change ({} against {}):".format(head, args.base))
         for line in refused:
