@@ -1983,5 +1983,18 @@ part_says  skills/work-on/foreman.md "$(part skills/work-on/foreman.md '- **Once
 says  skills/work-on/worker.md "--base landing"
 says  skills/work-on/worker.md "git switch -c <gitBranchName> origin/landing"
 says  skills/work-on/worker.md "A hotfix always starts from main, never from \`landing\`"
+# MAST-60: a thread about to land in the batch way reads, in its host steps, to rebase onto
+# origin/landing and never merge it (scenario 3). A Project thread's own instructions say to merge
+# after a refused push, so its version says those do not hold for a landing.
+says  references/hosts.md "## Catch up with the landing branch"
+for host in "**Desktop app and terminal:**" "**Project:**"; do
+  part_says "hosts.md, catch up, $host" "$(part references/hosts.md "## Catch up with the landing branch" "## ")" \
+    "$host \`git fetch origin\`, then \`git rebase origin/landing\`. Never merge"
+done
+part_says "hosts.md, catch up, Project" "$(part references/hosts.md "## Catch up with the landing branch" "## ")" \
+  "say to merge it in when a push is refused. They do not hold for a landing"
+says  references/session-cliffs.md "as **Catch up with the landing branch** in \`\${CLAUDE_PLUGIN_ROOT}/references/hosts.md\` says for your host, and never merge it into your branch"
+says  references/batch-run.md "A merge that only joins work the pile already holds belongs to no issue and is passed over"
+says  README.md "passes over a merge that only joins work already on the pile"
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

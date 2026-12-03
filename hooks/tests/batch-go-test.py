@@ -191,6 +191,29 @@ class Repo:
             raise SystemExit("--hotfix --base failed: " + out)
         return self.land(message, name=name, branch="hotfix", onto=out.splitlines()[0], text=text)
 
+    def join(self, message, merge_message=None, edit=None, strategy=None, resolve=None, name=None, text=None):
+        """A worker that merged landing into its own branch before it pushed (MAST-60): its commit is
+        made on the pile as it was one landing ago, the newest pile is merged in with a merge commit,
+        and the merge is pushed. `edit` adds a file by hand to the merge, `strategy` is git's -s, and
+        `resolve` is the text a conflicted file is settled to. Returns (the worker's commit, the merge)."""
+        git(self.work, "fetch", "-q", "origin")
+        git(self.work, "switch", "-q", "--detach", "origin/landing~1")
+        name = name or re.sub(r"\W+", "-", message)[:40] + ".txt"
+        self.write(name, (text if text is not None else message) + "\n")
+        git(self.work, "add", "-A")
+        git(self.work, "commit", "-q", "-m", message)
+        own = git(self.work, "rev-parse", "HEAD")
+        args = ["merge", "-q", "--no-ff", "--no-commit"] + (["-s", strategy] if strategy else [])
+        subprocess.run(["git", *args, "origin/landing"], cwd=self.work, env=ENV, capture_output=True, text=True)
+        if resolve is not None:
+            self.write(name, resolve + "\n")
+        if edit:
+            self.write(edit, "added by hand in the merge\n")
+        git(self.work, "add", "-A")
+        git(self.work, "commit", "-q", "-m", merge_message or "Merge remote-tracking branch 'origin/landing' into work")
+        git(self.work, "push", "-q", "origin", "HEAD:refs/heads/landing")
+        return own, git(self.work, "rev-parse", "HEAD")
+
     def go(self, *args, extra_env=None):
         env = dict(ENV, PATH=self.path, CLAUDE_PROJECT_DIR=self.work)
         env.update(extra_env or {})
@@ -1157,6 +1180,85 @@ with tempfile.TemporaryDirectory() as top:
     code, out = repo.go("INFRA-287")
     check("INFRA-287 S2 an older starter that runs the Gate for documents is named, with how to write it again",
           code == 0 and "starter on landing is older and runs the Gate anyway" in out and "/masthead:setup" in out, out)
+
+# ---- MAST-60: a merge that only joins work already on the pile is passed over ---------
+# Scenario 1: two workers each merged landing into their branch before pushing. The merge names no
+# issue, and every change it joins belongs to an issue on the pile.
+with tempfile.TemporaryDirectory() as top:
+    repo = Repo(top)
+    repo.land("Build the first part (INFRA-1)")
+    repo.land("Build the second part (INFRA-2)")
+    own, merge = repo.join("Build the third part (INFRA-3)")
+    code, out = repo.go("--check", "INFRA-1", "INFRA-2", "INFRA-3")
+    check("MAST-60 S1 the check passes over a merge that joins only work already on the pile",
+          code == 0 and "nothing starts" not in out, out)
+    check("MAST-60 S1 the check lists the merge and says it joins work the pile already holds",
+          "{} Merge remote-tracking branch 'origin/landing' into work (joins work the pile already holds)".format(
+              merge[:9]) in out, out)
+    code, out = repo.go("INFRA-1", "INFRA-2", "INFRA-3")
+    runs = dispatches(repo.calls())
+    check("MAST-60 S1 the go starts one run on the merge", code == 0 and len(runs) == 1
+          and repo.inputs(runs[0]).get("sha") == merge
+          and repo.inputs(runs[0]).get("issues") == "INFRA-1 INFRA-2 INFRA-3", out)
+    where, code, out = repo.run_batch(runs[0]) if runs else ("", 1, "")
+    check("MAST-60 S1 a green run moves main to the merge", where == "move" and code == 0
+          and repo.ref("main") == merge, out)
+
+# The merge is passed over, but the commits it joins are still checked one by one.
+with tempfile.TemporaryDirectory() as top:
+    repo = Repo(top)
+    repo.land("Build the first part (INFRA-1)")
+    repo.land("Build the second part (INFRA-2)")
+    own, merge = repo.join("Build the third part (INFRA-3)")
+    code, out = repo.go("--check", "INFRA-1", "INFRA-2")
+    check("MAST-60 S1 a commit the merge joins that the go did not name still stops it, and only that commit",
+          code != 0 and "Landing holds 1 commit outside" in out
+          and "{} Build the third part (INFRA-3) (INFRA-3)".format(own[:9]) in out and merge[:9] not in out, out)
+
+# Scenario 2: a merge edited by hand brings in a change found on neither side.
+with tempfile.TemporaryDirectory() as top:
+    repo = Repo(top)
+    repo.land("Build the first part (INFRA-1)")
+    repo.land("Build the second part (INFRA-2)")
+    own, merge = repo.join("Build the third part (INFRA-3)", edit="slipped-in.txt")
+    code, out = repo.go("--check", "INFRA-1", "INFRA-2", "INFRA-3")
+    check("MAST-60 S2 the check refuses a merge that brings in a change found on neither side",
+          code != 0 and "Landing holds 1 commit outside" in out and "so nothing starts" in out, out)
+    check("MAST-60 S2 the refusal names the merge and says what is wrong with it",
+          "{} Merge remote-tracking branch 'origin/landing' into work (names no issue)".format(merge[:9]) in out
+          and "is a merge that changes something neither side of it holds" in out, out)
+    code, out = repo.go("INFRA-1", "INFRA-2", "INFRA-3")
+    check("MAST-60 S2 a go on that pile starts nothing", code != 0 and repo.calls() == [], out)
+
+# A merge that throws one side's work away (git merge -s ours) is no plain join either.
+with tempfile.TemporaryDirectory() as top:
+    repo = Repo(top)
+    repo.land("Build the first part (INFRA-1)")
+    repo.land("Build the second part (INFRA-2)")
+    own, merge = repo.join("Build the third part (INFRA-3)", strategy="ours")
+    code, out = repo.go("--check", "INFRA-1", "INFRA-2", "INFRA-3")
+    check("MAST-60 S2 the check refuses a merge that drops one side's work",
+          code != 0 and "{} Merge remote-tracking".format(merge[:9]) in out, out)
+
+# A merge git could not make by itself was settled by hand: it is someone's work, so it names its issue.
+with tempfile.TemporaryDirectory() as top:
+    repo = Repo(top)
+    repo.land("Build the first part (INFRA-1)")
+    repo.land("Write the shared file (INFRA-2)", name="shared.txt", text="one way")
+    own, merge = repo.join("Write the shared file another way (INFRA-3)", name="shared.txt", text="another way",
+                           resolve="both ways")
+    code, out = repo.go("--check", "INFRA-1", "INFRA-2", "INFRA-3")
+    check("MAST-60 S2 the check refuses a merge settled by hand that names no issue",
+          code != 0 and "{} Merge remote-tracking".format(merge[:9]) in out, out)
+with tempfile.TemporaryDirectory() as top:
+    repo = Repo(top)
+    repo.land("Build the first part (INFRA-1)")
+    repo.land("Write the shared file (INFRA-2)", name="shared.txt", text="one way")
+    own, merge = repo.join("Write the shared file another way (INFRA-3)", name="shared.txt", text="another way",
+                           resolve="both ways", merge_message="Merge landing and settle the shared file (INFRA-3)")
+    code, out = repo.go("--check", "INFRA-1", "INFRA-2", "INFRA-3")
+    check("MAST-60 a merge settled by hand that names its issue counts as that issue's commit",
+          code == 0 and "{} Merge landing and settle the shared file (INFRA-3) (INFRA-3)".format(merge[:9]) in out, out)
 
 print("{} passed, {} failed".format(passed, failed))
 sys.exit(1 if failed else 0)
