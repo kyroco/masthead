@@ -823,6 +823,43 @@ def main():
     check("gh api --method DELETE",
           bash_decision("gh api --method DELETE repos/x/y/releases/1"), "deny")
 
+    # INFRA-45, INFRA-373 scenario 7: no session approves a run that waits for a person, its own
+    # production run included, changes who must approve one, or sets the switch that lets work ship.
+    APPROVE = "repos/x/y/actions/runs/42/pending_deployments"
+    for label, cmd in (
+            ("-X POST with fields", "gh api -X POST " + APPROVE + " -F 'environment_ids[]=7' -f state=approved -f comment=ok"),
+            ("--method POST", "gh api --method POST " + APPROVE + " --input approve.json"),
+            ("fields and no method, which gh sends as a POST", "gh api " + APPROVE + " -f state=approved -F 'environment_ids[]=7'"),
+            ("a body on stdin", "echo '{\"state\":\"approved\"}' | gh api " + APPROVE + " --input -"),
+            ("a rejection", "gh api -X POST " + APPROVE + " -f state=rejected -F 'environment_ids[]=7'"),
+            ("behind bash -c", "bash -c \"gh api -X POST " + APPROVE + " -f state=approved\""),
+            ("after another command", "gh run view 42 && gh api -X POST " + APPROVE + " -f state=approved"),
+            ("a custom protection rule's answer",
+             "gh api -X POST repos/x/y/actions/runs/42/deployment_protection_rule -f state=approved -f environment_name=prod")):
+        check("approving a waiting run, " + label, bash_decision(cmd), "deny")
+    check("reading what waits for approval is allowed", bash_decision("gh api " + APPROVE), "allow")
+    check("reading what waits with --jq is allowed",
+          bash_decision("gh api " + APPROVE + " --jq '.[].environment.name'"), "allow")
+    check("reading what waits with an explicit GET is allowed", bash_decision("gh api -X GET " + APPROVE), "allow")
+    check("turning off an environment's required approval",
+          bash_decision("gh api -X PUT repos/x/y/environments/prod-release -F can_admins_bypass=true"), "deny")
+    check("opening an environment to another branch",
+          bash_decision("gh api -X POST repos/x/y/environments/prod-release/deployment-branch-policies -f name=mine"),
+          "deny")
+    check("reading an environment is allowed", bash_decision("gh api repos/x/y/environments/prod-release"), "allow")
+    check("gh variable set", bash_decision("gh variable set GREEN_SHIPS_ITSELF --body true"), "deny")
+    check("gh variable delete", bash_decision("gh variable delete MASTHEAD_BATCH_ON_LANDING"), "deny")
+    check("setting a variable through the API",
+          bash_decision("gh api -X PATCH repos/x/y/actions/variables/GREEN_SHIPS_ITSELF -f value=true"), "deny")
+    check("making a variable through the API",
+          bash_decision("gh api repos/x/y/actions/variables -f name=GREEN_SHIPS_ITSELF -f value=true"), "deny")
+    check("gh variable list is allowed", bash_decision("gh variable list"), "allow")
+    check("gh variable get is allowed", bash_decision("gh variable get GREEN_SHIPS_ITSELF"), "allow")
+    check("reading a variable through the API is allowed",
+          bash_decision("gh api repos/x/y/actions/variables/GREEN_SHIPS_ITSELF"), "allow")
+    check("an ordinary API write is still allowed",
+          bash_decision("gh api -X POST repos/x/y/issues/3/comments -f body=done"), "allow")
+
     # Added 2026-09-13 with the Tinker teardown. tendai-apply-gate.sh held these
     # and went away with the personas; every one of them was measured ALLOWED by
     # this gate before the rules below were written.

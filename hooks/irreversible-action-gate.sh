@@ -336,7 +336,8 @@ can_match() {
            t ~ /destroy|state|taint|import|force-unlock|apply/) ||
           (t ~ /(^|[^a-z0-9_-])(psql|mysql|mix|sql)([^a-z0-9_-]|$)/ && t ~ /drop|truncate/) ||
           (t ~ /(^|[^a-z0-9_-])rm([^a-z0-9_-]|$)/ && t ~ /memory|claude\.md|[[:space:]]-[a-z]*r|--recursive/) ||
-          (t ~ /(^|[^a-z0-9_-])gh([^a-z0-9_-]|$)/ && t ~ /delete|-x|--method/)) { print; next }
+          (t ~ /(^|[^a-z0-9_-])gh([^a-z0-9_-]|$)/ &&
+           t ~ /delete|-x|--method|pending_deployments|deployment_protection_rule|variable|environments/)) { print; next }
       # Pass a glob that could spell a command name: in the command word past any assignment or wrapper, or in any path word.
       w = $0; sub(/^[[:space:]]*/, "", w)
       while (sub(/^[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+/, "", w)) {}
@@ -371,6 +372,17 @@ rm_recursive_unsafe() {
     esac
   done
   [ "$recursive" = 1 ] && [ "$bad" = 1 ]
+}
+
+# Succeed when a `gh api` segment changes something: a method other than GET, or fields or a body with no method named.
+gh_api_writes() {
+  local method
+  method="$(printf '%s' "$1" | grep -oiE '(^|[[:space:]])(-X|--method)[[:space:]=]*["'"'"']?[a-z]+' | head -1 | grep -oiE '[a-z]+$' | tr '[:lower:]' '[:upper:]')"
+  if [ -n "$method" ]; then
+    [ "$method" != GET ]
+    return
+  fi
+  printf '%s' "$1" | grep -qE '(^|[[:space:]])(-f|-F|--field|--raw-field|--input)([[:space:]=]|$)|(^|[[:space:]])-[fF][^[:space:]-]'
 }
 
 deny() {
@@ -501,6 +513,22 @@ while IFS= read -r seg; do
         printf '%s' "$seg" | grep -qiE '(^|[[:space:]])(-X|--method)[[:space:]=]*["'"'"']?DELETE|(^|[[:space:]])-XDELETE' &&
         deny "A DELETE call through the API removes the object with no undo." \
              "Read it with a GET first. If it really must go, name the exact object to the operator and let them make the call."
+      # Refuse a session approving a run that waits for a person, its own included (INFRA-45).
+      printf '%s' "$seg" | grep -qE '^gh[[:space:]]+api[[:space:]]' &&
+        printf '%s' "$seg" | grep -qE 'pending_deployments|deployment_protection_rule' && gh_api_writes "$seg" &&
+        deny "That approves or rejects a run that waits for a person's approval, and no session answers that for the person, least of all for a run it started." \
+             "Read what waits with a plain GET of the same path, tell the person which run waits and why, and let them approve it on GitHub."
+      # Refuse a session changing who must approve a run, or which branches may use an environment.
+      printf '%s' "$seg" | grep -qE '^gh[[:space:]]+api[[:space:]]' &&
+        printf '%s' "$seg" | grep -qE '(^|[[:space:]/"'"'"'])repos/[^[:space:]]+/environments(/|[[:space:]"'"'"']|$)' && gh_api_writes "$seg" &&
+        deny "That changes an environment: who must approve a run there, or which branches may use it and read its secrets. Those are the person's settings." \
+             "Read the environment with a plain GET, tell the person what should change and why, and let them change it in the repository's settings. Masthead's setup makes its own environment through batch.py, after the person's yes."
+      # Refuse a session setting a repository variable: a variable can be the switch that lets work ship by itself.
+      { printf '%s' "$seg" | grep -qE '^gh[[:space:]]+variable[[:space:]]+(set|delete)([[:space:]]|$)' ||
+        { printf '%s' "$seg" | grep -qE '^gh[[:space:]]+api[[:space:]]' &&
+          printf '%s' "$seg" | grep -qE '/actions/variables(/|[[:space:]"'"'"']|$)' && gh_api_writes "$seg"; }; } &&
+        deny "That sets or removes an Actions variable, and a variable can be the switch that turns on a batch run or a deploy. The person sets those." \
+             "Read it with 'gh variable list' or 'gh variable get', tell the person which variable should change and to what, and let them set it."
       ;;
   esac
 done <<EOF
