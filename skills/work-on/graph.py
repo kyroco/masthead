@@ -430,8 +430,13 @@ def set_status(args, status, event, text, need_reason=False):
                                                                    note=" ".join((getattr(args, "note", None) or "").split())))
     say("{} is {}.".format(args.item, item["status"]))
     if status == "done":
-        after = load(root)
-        freed = [n for n, i, s in rows(after) if s == "ready" and args.item in (i.get("needs") or [])]
+        # The item is written and logged by now. Listing what it frees is a courtesy, and a graph file that
+        # cannot be read just then (a rebase in progress) must not turn a done item into a failed command.
+        try:
+            after = load(root)
+            freed = [n for n, i, s in rows(after) if s == "ready" and args.item in (i.get("needs") or [])]
+        except Stop:
+            freed = []
         if freed:
             say("Now ready: {}.".format(", ".join(freed)))
 
@@ -579,6 +584,11 @@ def same(old, new):
 def guard(base, head, root=None):
     """What `head` changes in the graph against `base` that no agent may change, as a list of lines. The
     graph's folder is the one each commit names, so both are held when a change moves it."""
+    # Compare with where `head` left `base`, not with base's newest commit: what other workers landed since
+    # is not on this branch yet, and it is not gone.
+    fork = git("merge-base", base, head, check=False).stdout.strip()
+    if fork:
+        base = fork
     refused = []
     for gdir in sorted({graph_dir_at(base), graph_dir_at(head)}):
         refused += guard_dir(base, head, gdir)

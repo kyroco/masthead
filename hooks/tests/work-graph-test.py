@@ -268,6 +268,19 @@ def scenario_3():
     world = World()
     try:
         w = world.worker("w")
+        other = world.worker("other")
+        r = graph(other, "claim", "pull-out-action-items", "--as", "other")
+        assert r.returncode == 0, r.stdout + r.stderr
+        sh(w, "git", "fetch", "--quiet", "origin", "+refs/heads/landing:refs/remotes/origin/landing")
+        r = guard(world, w)
+        check("3: a branch behind landing is not told another worker's claim is gone", r.returncode == 0,
+              r.stdout + r.stderr)
+    finally:
+        world.end()
+
+    world = World()
+    try:
+        w = world.worker("w")
         r = graph(w, "claim", "write-the-summary", "--as", "w", "--pile", "main")
         check("3: a claim goes onto a pile and never onto main", r.returncode == 1 and "neither" in r.stdout
               and world.landed("graph/claims/write-the-summary.txt") is None, r.stdout + r.stderr)
