@@ -44,7 +44,7 @@ tracker, or takes the ones the person named, and runs, from a checkout:
     python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/batch-go.py <issue> ...
 
 It reads main and `landing` from GitHub and finds each commit's issue in its
-message, as `bad-commit.py` does: a `Fixes` or `refs` line first, then the
+message, as `red-run.py` does: a `Fixes` or `refs` line first, then the
 subject, and the last key on that line. Every commit on `landing` past main
 must belong to a named issue, since the run tests `landing`'s last commit and
 a green run moves main to all of it. A commit of any other issue, or of none,
@@ -130,7 +130,7 @@ landing's last commit:
 |---|---|
 | A run still running or waiting | Starts nothing: a second run would test the same commit again |
 | A run whose Gate passed and whose move failed | Runs that run's failed jobs again, only the move, so main moves with no Gate run. Only when every job that failed or was cancelled is a move job, so a failed Gate job is never run again on its own and then moved |
-| A run whose Gate went red | Starts nothing: nothing new has landed. The search for the bad change (`bad-commit.py <run>`) is the next step |
+| A run whose Gate went red | Starts nothing: nothing new has landed. Reading the red run (`red-run.py <run>`) is the next step |
 | Nothing, or runs that proved nothing (the plan stopped, or the run was cancelled) | Starts a run |
 | GitHub does not answer about its runs | Starts nothing and says to go again: a new run could test a commit that already passed |
 
@@ -166,9 +166,10 @@ tests off main is the repository's change to `.github/`.
   run, and if it is ever made to run it refuses anything but a Gate that
   passed, or one skipped with `proof: documents` that it finds true again.
   Main stays where it was.
-  The foreman then runs the search for the change that turned the batch red,
-  which names it and says whose it is, and takes nothing off landing; its
-  worker fixes it on top (`references/bad-commit.md`).
+  The foreman then reads the red run (`red-run.py <run>`, which starts
+  nothing on GitHub), finds the change that turned the batch red as
+  `foreman.md` says, and takes nothing off landing; its worker fixes it on
+  top.
 - No Gate stored: `plan` stops with "No Gate is stored in .claude/gate.json,
   so the batch run does not start and main does not move." The Gate and the
   move never start. Robert, November 19, 2026: "yes that's the right

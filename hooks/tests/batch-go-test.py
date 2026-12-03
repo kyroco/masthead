@@ -888,7 +888,7 @@ with tempfile.TemporaryDirectory() as top:
     code, out = repo.go("INFRA-285")
     check("INFRA-287 S1 a commit a run already tested red starts nothing, since nothing is new",
           code != 0 and dispatches(repo.calls()) == [] and "a second run would test the same commit again" in out, out)
-    check("INFRA-287 S1 the refusal points at the search for the bad change", "bad-commit.py 4242" in out, out)
+    check("INFRA-287 S1 the refusal points at reading the red run", "red-run.py 4242" in out, out)
 
 # A run of the same commit still running or waiting: a second go starts nothing.
 for status in ("in_progress", "queued", "waiting"):

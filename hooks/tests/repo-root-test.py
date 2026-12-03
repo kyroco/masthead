@@ -167,7 +167,7 @@ def main():
             handle.write("**Opening a PR.** The repository's own steps.\n")
         expect("one repo: from the workspace, a worker reads the repository's own PR steps",
                "own steps" in prime(shell, "show", home, ["Opening a PR"]), True)
-        # A skill script finds the repository from the workspace too: bad-commit reads its stored Gate.
+        # A skill script finds the repository from the workspace too.
         os.makedirs(os.path.join(repo, ".github", "workflows"))
         with open(os.path.join(repo, ".github", "workflows", "gate.yml"), "w") as handle:
             handle.write("name: Gate\non: [workflow_call]\njobs: {}\n")
@@ -175,15 +175,11 @@ def main():
             json.dump({"workflow": ".github/workflows/gate.yml", "starts": ["workflow_call"]}, handle)
         git("-c", "user.name=t", "-c", "user.email=t@t", "add", ".", cwd=repo)
         git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "gate", cwd=repo)
-        said = subprocess.run([sys.executable, os.path.join(SKILLS, "work-on", "bad-commit.py"), "1"],
-                              env=skill_env(env), cwd=home, capture_output=True, text=True)
-        expect("one repo: bad-commit from the workspace reads the repository's stored Gate",
-               "workflow_dispatch" in said.stdout + said.stderr, True)
         said = subprocess.run([sys.executable, os.path.join(SKILLS, "work-on", "batch-issues.py"), "merged", "1"],
                               env=skill_env(env), cwd=home, capture_output=True, text=True)
         expect("one repo: batch-issues from the workspace runs git in the repository, not in the workspace",
                "'origin' does not appear to be a git repository" in said.stdout + said.stderr, True)
-        # bad-commit runs gh in the repository too: a stub gh records the folder it ran in.
+        # red-run runs gh in the repository too: a stub gh records the folder it ran in.
         with open(os.path.join(repo, ".claude", "gate.json"), "w") as handle:
             json.dump({"workflow": ".github/workflows/gate.yml", "starts": ["workflow_call", "workflow_dispatch"]},
                       handle)
@@ -194,11 +190,11 @@ def main():
             handle.write("#!/bin/sh\npwd -P > \"{}\"\nexit 1\n".format(os.path.join(tmp, "gh-ran-in")))
         os.chmod(os.path.join(stub, "gh"), 0o755)
         stub_env = dict(skill_env(env), PATH=stub + os.pathsep + env.get("PATH", ""))
-        subprocess.run([sys.executable, os.path.join(SKILLS, "work-on", "bad-commit.py"), "1"],
+        subprocess.run([sys.executable, os.path.join(SKILLS, "work-on", "red-run.py"), "1"],
                        env=stub_env, cwd=home, capture_output=True, text=True)
         ran_in = open(os.path.join(tmp, "gh-ran-in")).read().strip() if os.path.exists(
             os.path.join(tmp, "gh-ran-in")) else ""
-        expect("one repo: bad-commit from the workspace runs gh in the repository", ran_in, repo)
+        expect("one repo: red-run from the workspace runs gh in the repository", ran_in, repo)
         # A worktree outside the workspace counts as its main checkout.
         wt = os.path.join(tmp, "wt")
         git("worktree", "add", "-q", "-b", "wt", wt, cwd=repo)

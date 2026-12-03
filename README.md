@@ -13,8 +13,10 @@ The optional `landing` branch run is now simpler and cheaper.
 - The batch run starts only when you say go, for a milestone or for a set of
   issues you name. Pushes to `landing` cost nothing.
 - A hotfix gets its own `hotfix` branch and goes straight to `main`.
-- A red run names the bad change, and its worker fixes it on top. Nothing is
-  taken off `landing`.
+- A red run is read, not run again: the foreman reads its log and the
+  pile's commits, tests the one failing test on your Mac or a cloud machine,
+  and names the bad change, with no run on GitHub. Its worker fixes it on
+  top. Nothing is taken off `landing`.
 - Code that already passed is never tested again.
 - A pile of only documents moves with no test run, once setup knows your
   document paths.
@@ -326,7 +328,9 @@ main moves to the pile only when that run is green. The foreman refuses a go
 while `landing` holds commits of an issue the go does not name, and says
 which. Nothing is tested twice: a go for a commit already being tested, or
 already tested red, starts nothing, and one whose Gate passed but whose move
-failed runs only the move again. Setup asks you once which paths hold only
+failed runs only the move again. When a run goes red, the foreman reads
+its log and finds the bad change on your Mac or a cloud machine, starting
+nothing on GitHub, and that change's worker fixes it on top. Setup asks you once which paths hold only
 documents; a pile that changes only those moves main with no Gate run, and
 setup names any workflow that would test again when main moves. On one more yes, setup then writes a small starter
 file, `.github/workflows/masthead-batch.yml`, which calls the batch run kept

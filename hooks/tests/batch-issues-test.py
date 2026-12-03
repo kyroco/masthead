@@ -2,9 +2,8 @@
 """Linear issues INFRA-263 and INFRA-288: the foreman queues nothing, and a red batch's bad change stays on landing.
 
 Each case builds a throwaway repository (a bare "GitHub" remote and a checkout),
-lands commits on `landing`, turns a batch red, and runs the real
-skills/work-on/bad-commit.py to name the bad change. Then it runs the real
-skills/work-on/batch-issues.py as the foreman would. gh is the stand-in
+lands commits on `landing`, turns a batch red, fixes it on top, and runs the
+real skills/work-on/batch-issues.py as the foreman would. gh is the stand-in
 hooks/tests/fake-gh.py, which logs every call.
 
 INFRA-263 scenario 1: reading a landing and a batch run queues nothing and
@@ -28,7 +27,6 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.dirname(os.path.dirname(HERE))
-SEARCH = os.path.join(PLUGIN, "skills", "work-on", "bad-commit.py")
 SCRIPT = os.path.join(PLUGIN, "skills", "work-on", "batch-issues.py")
 FAKE_GH = os.path.join(HERE, "fake-gh.py")
 GATE = ".github/workflows/gate.yml"
@@ -47,11 +45,6 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
 """
-
-_version = re.search(r"(\d+)\.(\d+)", subprocess.run(["git", "--version"], capture_output=True, text=True).stdout)
-if not _version or (int(_version.group(1)), int(_version.group(2))) < (2, 40):
-    print("skipped: the search that writes the records needs git 2.40 or newer, and this git is older")
-    sys.exit(77)
 
 passed = 0
 failed = 0
@@ -180,8 +173,6 @@ class Repo:
                     "GIT_COMMITTER_NAME": "Worker", "GIT_COMMITTER_EMAIL": "w@example.com"})
         return env
 
-    def search(self, run_id):
-        return run([sys.executable, SEARCH, run_id], self.work, self.env())
 
     def foreman(self, *args):
         before = len(self.load()["calls"])
@@ -214,16 +205,13 @@ b = r.land({"breaks": "x\n"}, "Add the part that breaks the tests\n\nFixes INFRA
 c = r.land({"c": "3\n"}, "Add c (INFRA-13)")
 red_tip = r.landing()
 red = r.batch_run(green=False)
-out = r.search(red)
-check("setup: the search names the bad change", out.returncode == 0 and "Masthead-Bad-Change: " + b in out.stdout,
-      out.stdout + out.stderr)
 check("288 s1 the named change is still on landing, at the same tip", r.landing() == red_tip)
 
 out, calls = r.foreman("merged", red)
 check("288 s3 a red run counts nothing as merged", out.returncode == 1 and merged_line(out.stdout) is None, out.stdout)
 check("288 s3 a red run says main did not move", "main did not move" in out.stdout, out.stdout)
-check("288 s2 a red run says to run the search and hand the named change back to its worker",
-      "bad-commit.py " + red in out.stdout and "hand the change it names back to its worker" in out.stdout, out.stdout)
+check("288 s2 a red run says to read it and hand the bad change back to its worker",
+      "red-run.py " + red in out.stdout and "hand it back to its worker" in out.stdout, out.stdout)
 check("288 no word of a returned command any more", "batch-issues.py returned" not in out.stdout, out.stdout)
 check("263 s1 reading a red run only reads", only_reads(calls), calls)
 check("288 s3 main has not moved", r.main() == r.base)
@@ -265,9 +253,6 @@ r = Repo(linear=False)
 r.land({"a": "1\n"}, "Add a (#31)")
 bad = r.land({"breaks": "x\n"}, "Add the part that breaks the tests (#32)")
 red = r.batch_run(green=False)
-out = r.search(red)
-check("263 s4 the search names the bad change's GitHub issue",
-      "Masthead-Issue: #32" in out.stdout and "--- post on #32 as a comment" in out.stdout, out.stdout)
 git(r.work, "pull", "--quiet", "--rebase", "origin", "landing")
 os.remove(os.path.join(r.work, "breaks"))
 git(r.work, "add", "-A")

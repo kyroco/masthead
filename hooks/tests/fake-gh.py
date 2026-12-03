@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""A stand-in for the gh command, for bad-commit-test.py (INFRA-269).
+"""A stand-in for the gh command, for batch-issues-test.py (INFRA-269).
 
-It answers only the calls skills/work-on/bad-commit.py makes, keeps its runs in
+It answers only the calls the batch scripts make, keeps its runs in
 the JSON file FAKE_GH_STATE, and logs every call there. A "Gate run" it starts
 is red or green from the files in the commit's tree in the bare repository
 FAKE_GH_REMOTE, the way a real Gate is red or green from the code:

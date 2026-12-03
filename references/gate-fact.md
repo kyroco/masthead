@@ -1,8 +1,8 @@
 # The stored Gate
 
 How a repository's Gate is run, as Masthead's setup stored it after the
-person's yes (INFRA-268). The batch run (INFRA-270) and the search for a bad
-commit (INFRA-269) read this answer; neither works the Gate out for itself.
+person's yes (INFRA-268). The batch run (INFRA-270) reads this answer and
+never works the Gate out for itself.
 
 ## Where it lives
 

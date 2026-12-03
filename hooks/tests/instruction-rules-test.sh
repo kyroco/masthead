@@ -1810,47 +1810,29 @@ never "$FM" "Left for INFRA-263"
 says  "$FM" "worker to own the fix end to end, to read the earlier issue and every comment"
 # INFRA-288: a red batch's bad change is named and stays on landing; its worker fixes it on top.
 # Scenario 1: the search names the change and pushes nothing; nothing is dropped or brought back.
-says  "$FM" "It pushes nothing to landing or main: the"
+says  "$FM" "It starts nothing on GitHub and pushes nothing."
 says  "$FM" "so why are you asking me?"
 for phrase in "batch-issues.py returned" "drops the bad commit" "dropped commit" "sent back is not merged" "reopen it"; do
   never "$FM" "$phrase"
 done
-says  references/bad-commit.md "In every case it pushes nothing to landing or main."
-never references/bad-commit.md "batch-issues.py returned"
-never references/bad-commit.md "Masthead-Dropped"
 never references/batch-run.md "drops it from landing"
 # Scenario 2: the record lives on the issue, as a comment the foreman posts.
 says  "$FM" "That comment is the record"
-says  references/bad-commit.md "The comment is the record"
 # Scenario 2: the worker fixes on top of the pile, on the newest landing.
 says  skills/work-on/worker.md "it stays on landing: fix it on top"
 never skills/work-on/worker.md "If a batch drops your commit"
 never references/session-cliffs.md "If a batch drops your commit"
 says  references/session-cliffs.md "it stays on landing and comes back to you to fix on top"
 # Round 1, V-S2-J1: a named change with no fix on top is not handed back again.
-says  "$FM" "that is the red you already handed back: it starts no Gate run, and you hand nothing back again"
-says  "$FM" "A block that says the worker's fix on top is still red goes back the same way"
-says  references/bad-commit.md "(no fix on top yet) | Starts no Gate run and names nothing again"
+says  "$FM" "A worker's fix on top that is still red goes back the same way"
 # Round 1, V-S2-1: a change fixed on top is passed over when its fix is green.
-never references/bad-commit.md "green, the search starts over from that commit, on the commits after it"
 # Re-verify round 1, r1-c2 and r1-c3: a fix is a commit on the issue landed after the naming,
 # tested with only its issue's commits.
-says  references/bad-commit.md "landed after the batch it was last named in; its own other commits, landed with it, and a fix already judged are not"
-says  references/bad-commit.md "so a break another commit brought in meanwhile is never blamed on the fix"
 # Re-verify round 1, r1-judge-1: a change naming no issue is not held.
-says  references/bad-commit.md "A change whose commit names no issue is not written"
 # Known limits, accepted rather than built (the foreman, after re-verify round 2):
 # a no-issue change may be named again, and a fix that cannot be tested apart goes to the person.
-says  references/bad-commit.md "and a later search may name it again"
-says  references/bad-commit.md "When the fix cannot be tested apart from other commits, or the rest is green without the fixed changes, the search names nothing and says to tell the person."
 # Round 1, arch-3: the issue field says none found when the commit names none, as the code prints.
-says  references/bad-commit.md "the Linear key or \`#<number>\` its message names, or \`none found\`"
 # INFRA-285 arch-2: a push to landing starts no batch run; the search pushes nothing, and a run starts on a go.
-for f in skills/work-on/bad-commit.py references/bad-commit.md; do
-  never "$f" "That push starts the next batch run"
-  never "$f" "which tests the rest again"
-done
-says  references/bad-commit.md "Main does not move until a later go runs green."
 # Scenario 3: main waits for a later go that runs green.
 says  "$FM" "main does not move until a later go runs green"
 # MAST-47: the steps that differ by host live in references/hosts.md, one
@@ -1958,7 +1940,7 @@ says  "$H" "**Desktop app and terminal:** nothing here; the session was already 
 says  skills/work-on/foreman.md "A repo that names no \`PROJECT_WARM_BUILD\` runs as before: no warm-up, and every worker builds its own."
 # MAST-49 round 0, F2 and F3: the batch way tells a carried issue's worker, and a red run is searched.
 part_says "foreman.md, the batch way," "$(part skills/work-on/foreman.md "### The batch way" "## End the run")" "and start any of those not already started at a landing. Tell each one's worker as **A worker's issue reached main** in \`hosts.md\` says."
-says  skills/work-on/foreman.md "When a batch goes red, run the search for the commit that broke it, with the red run's id: python3 \${CLAUDE_PLUGIN_ROOT}/skills/work-on/bad-commit.py <run id>"
+says  skills/work-on/foreman.md "When a batch goes red, read the red run, with its id: python3 \${CLAUDE_PLUGIN_ROOT}/skills/work-on/red-run.py <run id>"
 # MAST-49 round 0, F1: every way to be the foreman, several issues included, goes through Start the foreman.
 says  skills/work-on/SKILL.md "Every way to be the foreman, several issues included, starts with **Start the foreman** in \`\${CLAUDE_PLUGIN_ROOT}/references/hosts.md\`"
 # MAST-49 round 0, E2: a worker thread is titled with its issue, so list_threads finds it.

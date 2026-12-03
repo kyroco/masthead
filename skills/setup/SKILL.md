@@ -200,8 +200,7 @@ needs the seven rules stated to hold pull requests to them, and that running
 
 The Gate is the GitHub Actions workflow that runs this repository's checks.
 Masthead's batch run tests everything landed since the last run with one
-Gate run, and its search for a bad commit starts the Gate on the commits it
-picks. Both read how the Gate is run from `.claude/gate.json`, which only this
+Gate run. It reads how the Gate is run from `.claude/gate.json`, which only this
 step writes, and only after a yes. The batch run is an option: without it the
 repository ships the way it does today. Ask this step on every run of `/masthead:setup`, a first one or not, whatever
 else is recorded: a repository set up before Masthead knew the Gate has
@@ -212,7 +211,7 @@ never been asked. Use what `gate.py look` printed:
   `gate.py store <workflow>` with the one they name.
 - `found`: ask "This repository's Gate looks like `<workflow>` (<name>),
   which can be started by <starts>. Shall Masthead remember that, so its
-  batch run and its search for a bad commit start this Gate?" On yes, run
+  batch run starts this Gate?" On yes, run
   `python3 ${CLAUDE_PLUGIN_ROOT}/skills/setup/gate.py store <workflow>`.
 - `choose`: list the choices and ask "Which of these is this repository's
   Gate, or none?" The one they name is the yes; store it the same way.

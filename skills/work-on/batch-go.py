@@ -37,8 +37,8 @@ for landing's last commit:
   again, which are only the move, so main moves with no Gate run. It does this
   only when every job that failed or was cancelled is a move job, and a Gate
   job GitHub skipped by its own `if:` still leaves the Gate passed;
-- one whose Gate went red: nothing starts, since nothing new has landed; the
-  search for the bad change (bad-commit.py) is the next step;
+- one whose Gate went red: nothing starts, since nothing new has landed; reading
+  the red run (red-run.py) is the next step;
 - GitHub not answering about its runs: nothing starts, since a new run could
   test a commit that already passed.
 
@@ -184,7 +184,7 @@ def key_pattern(keys, team):
 
 
 def owner(body, pattern):
-    """The issue a commit belongs to, the way bad-commit.py reads it: a Fixes or refs line first,
+    """The issue a commit belongs to, the way red-run.py reads it: a Fixes or refs line first,
     then the subject, then the rest, and within a line the last key. None when it names none."""
     lines = body.splitlines()
     owning = [l for l in lines if OWNER_LINE.match(l)]
@@ -437,8 +437,8 @@ def earlier(head, branch):
         said = verdict(found.get("jobs"))
         if said == "red":
             raise Stop("Batch run {} already tested landing at {}, and its Gate went red. Nothing has landed since, "
-                       "so nothing starts: a second run would test the same commit again. Find the change that "
-                       "turned it red: python3 ${{CLAUDE_PLUGIN_ROOT}}/skills/work-on/bad-commit.py {}".format(
+                       "so nothing starts: a second run would test the same commit again. Read it to find the change "
+                       "that turned it red: python3 ${{CLAUDE_PLUGIN_ROOT}}/skills/work-on/red-run.py {}".format(
                            run.get("databaseId"), head[:9], run.get("databaseId")))
         if said == "moved-not":
             r = subprocess.run(["gh", "run", "rerun", str(run.get("databaseId")), "--failed"],

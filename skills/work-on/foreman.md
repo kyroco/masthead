@@ -316,7 +316,7 @@ name, and names each one: show the person its lines and ask whether to name
 those issues too. It never has the same commit tested twice (INFRA-287): a run
 already going on that commit starts nothing, a run whose Gate passed there and
 whose move failed gets only its move run again, and a run already red there
-starts nothing and points at the search below. A pile of only documents runs
+starts nothing and points at reading the red run below. A pile of only documents runs
 no Gate. Say what it printed. In a repository without the batch run, where the person
 told you to land by hand, start the Gate run by hand on `landing` on the go
 instead, and move main to `landing` only when it is green.
@@ -340,7 +340,7 @@ into `landing` by hand (with the person's OK line for a CI file) and lands
 the merge; then start the go again. Read a finished hotfix run with
 `batch-issues.py merged <run id>` like any batch run. When its Gate failed,
 the hotfix goes back to its worker to fix on top on `hotfix`, then start its
-run again: the search for a red batch's bad change reads `landing` only.
+run again.
 
 Each pile runs on its own, so the other pile can reach main while a batch
 runs. Its Gate then passes on code that lacks what main now holds, and its
@@ -372,34 +372,49 @@ report it done. Every other GitHub call here goes through the connector when
 it is loaded, as **Which tool makes the call** in the github-issues skill
 says.
 
-When a batch goes red, run the search for the commit that broke it, with the
-red run's id:
+When a batch goes red, read the red run, with its id:
 
-    python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/bad-commit.py <run id>
+    python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/red-run.py <run id>
 
-It reruns a batch that went red only because a runner could not start, or
-names the bad change, its issue and the failed check
-(`references/bad-commit.md`). It pushes nothing to landing or main: the
-change stays on the pile and its worker fixes it on top, and main does not
-move until a later go runs green. Robert, November 19, 2026, on the search
-only naming the bad change: "so why are you asking me?" When it names
-nothing, what it prints, its reason, goes to the person as it stands, for
-example when the Gate passed and only the move of main failed, or when the
-red did not happen again. A bad change whose commit names no issue goes to
-the person with the record the script prints. When it says the batch holds a
-change already named and handed back with no fix on top yet, that is the red
-you already handed back: it starts no Gate run, and you hand nothing back
-again. Run the search from the same checkout each time, since that checkout
-keeps its memory of what it named.
+It starts nothing on GitHub and pushes nothing. It prints each failed job,
+the error lines from that job's log, and the pile's commits grouped by issue
+with the files each one touched. Nothing runs on GitHub while you look for
+the bad change (Robert, December 3, 2026: "zero git hub runs"), and no test
+is run twice to see whether it changes ("agents end up running something
+50-100 times for no good reason"). Then:
 
-When it names a change, it prints one block for that change's issue: the
-message for its worker, with the record at its end. A change that fails only
-together with an earlier one is the later one's, and its message tells its
-worker to own the fix end to end, to read the earlier issue and every comment
+1. Read the log: which test or check failed, and on which line.
+2. Point at the issue whose commits touched the failing test or the files it
+   reads.
+3. Run that one test once, on the Mac or a cloud machine, on the pile as it
+   stands; then once more with the suspect issue's commits taken out. With
+   several suspects, take one issue out at a time.
+4. When the test fails, find out why ("if the test fails on the mac, we look
+   at why"). The issue whose commits, taken out, turn it green is the bad
+   change.
+5. When it passes on the pile as it stands, read the test and the code it
+   touches for a cause, then stop and tell the person what you found.
+
+A red that looks like a machine fault (a runner with no Chrome, a refused
+image download, timeouts with no test named) is read the same way: find its
+cause, and rerun nothing on GitHub. Robert, December 3, 2026: "we still don't
+know why those failures happened". A hotfix's red run is read the same way,
+and its fix lands on top on `hotfix`.
+
+The bad change stays on the pile and its worker fixes it on top, and main
+does not move until a later go runs green. Robert, November 19, 2026, on only
+naming the bad change: "so why are you asking me?" A bad change whose commits
+name no issue goes to the person with what you found.
+
+When you name a change, write one block for that change's issue: the
+message for its worker, with the record at its end: the red run, the failed
+check and its error lines, the commits you named, and the test you ran with
+its result each time. A change that fails only together with an earlier one
+is the later one's, and its message tells its worker to own the fix end to end, to read the earlier issue and every comment
 on it first, and to comment on both issues once its fix lands. Robert,
 November 19, 2026: "it is its job to figure out what needs to be fixed and
-fix it, and not say: welp not my commit sorry, moving on". A block that says
-the worker's fix on top is still red goes back the same way. Hand it back:
+fix it, and not say: welp not my commit sorry, moving on". A worker's fix on top
+that is still red goes back the same way. Hand it back:
 
 1. Never set the issue Done. Set it back to In Progress (`set-status.sh`).
 2. Post the block on the issue as a comment, word for word. That comment is

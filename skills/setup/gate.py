@@ -2,8 +2,7 @@
 """Work out how a repository's Gate is run, and store the answer after one yes (INFRA-268).
 
 The Gate is the GitHub Actions workflow that runs a repository's checks. The
-batch run and the search for a bad commit both start it on a commit of their
-choosing, so it must be startable on its own: by `workflow_call` (another
+batch run starts it on a commit of its choosing, so it must be startable on its own: by `workflow_call` (another
 workflow uses it) or by `workflow_dispatch` (started by hand or by `gh`).
 
     gate.py look  [--root DIR]            what setup should say, as JSON; writes nothing
@@ -27,7 +26,7 @@ is stored (scenarios 2 and 4). Its "status" is one of:
 
 Nothing here changes how a repository ships unless `store` runs (scenario 5).
 The stored file's shape is read by project_fact.py --gate and described in
-references/gate-fact.md, for the batch run and the search to read.
+references/gate-fact.md, for the batch run to read.
 """
 import fnmatch
 import json
