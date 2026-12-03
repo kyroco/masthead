@@ -237,12 +237,9 @@ line: the batch run is already in place, the stored Gate cannot be started
 the way the batch run starts it, or the repository is on a personal account,
 which the App steps do not cover. Only when `"offer"` is true ask: "Shall
 Masthead put its batch run into this repository? Work then lands on a branch
-named `landing`, a whole milestone at a time, or an issue on its own, with no
-run; when you say go, for a
-milestone or a set of issues, one Gate run tests what landed, and main moves only
-when that run is green. Later you can let each landing start its own run, by
-setting the repository's Actions variable `MASTHEAD_BATCH_ON_LANDING` to
-`true`; no session sets it. Main gets locked, so after this nobody, not you, a session or a
+named `landing` and piles up there with no run; when you say go, for a
+milestone or a set of issues, one Gate run tests the pile, and main moves only
+when that run is green. Main gets locked, so after this nobody, not you, a session or a
 pull request merge, can push main directly; only the batch run moves it. Say
 no and this repository keeps shipping the way it does today."
 On no, write nothing and say the one line "Masthead will not use a batch run
@@ -270,7 +267,8 @@ batch run can move it would never move again.
 2. Say what the next three change, and ask one question, "Shall I make
    these?": the starter file `.github/workflows/masthead-batch.yml`, the
    `landing` branch (made from main through GitHub's API, only when missing),
-   and the `masthead-batch` environment that only `landing` may use. On yes,
+   and the `masthead-batch` environment that only `landing` and `hotfix` (a
+   hotfix's own pile) may use. On yes,
    run `batch.py write`, `batch.py landing` and `batch.py environment`. A
    repository that deletes a branch when its pull request merges loses
    `landing` if anyone merges a pull request from it; the batch run never
@@ -284,21 +282,18 @@ batch run can move it would never move again.
    miss a batch run in three ways, all found on Kyroco's first batch run
    (November 19, 2026). Say each to the person in plain words:
    - The event. Under the starter the Gate runs as a called workflow of a
-     run on `landing` or on a pile, `pile/<name>/<n>`. A go starts it as a
-     `workflow_dispatch` run, and where the repository turned that on a push
-     there starts it, and `github.workflow_ref` names `masthead-batch.yml`,
+     `workflow_dispatch` run on `landing`, started when the person says go,
+     never on a push, and `github.workflow_ref` names `masthead-batch.yml`,
      not the Gate. A test keyed on `workflow_dispatch` alone is true for a
-     go's run; one keyed on `github.workflow_ref` (a runner picker, a plan
-     check) is false. The match for every batch run names no event and no
-     branch: `github.workflow_ref` ends in `masthead-batch.yml@` and the
-     run's own `github.ref`,
-     `endsWith(github.workflow_ref, format('/.github/workflows/masthead-batch.yml@{0}', github.ref))`.
-     A batch arm keyed on the event `push` misses a go's run, and one that
-     names `masthead-batch.yml@refs/heads/landing` misses a pile's.
-   - The diff base. After a go `github.event.before` is empty, and after a
-     push it is where that one push began, not where the batch did.
+     batch run; one keyed on `github.workflow_ref` (a runner picker, a plan
+     check) is false. The match for a batch run: event `workflow_dispatch`,
+     ref `refs/heads/landing`, and `github.workflow_ref` ending in
+     `masthead-batch.yml@refs/heads/landing`, and the same three with
+     `hotfix` for a hotfix's own run. A batch arm keyed on the event
+     `push`, as Kyroco's first was, is never true now.
+   - The diff base. A go is not a push, so `github.event.before` is empty.
      Diff a batch run against main.
-   - Other workflows. The batch run tests a landing once, but any workflow
+   - Other workflows. A batch run starts only on a go, but any workflow
      that runs on every push still runs on each push to `landing` and uses
      minutes there. `gate.py snags` names each one as `landing-push`; keeping
      it off `landing` (`branches-ignore: [landing]`) is a change to
@@ -331,9 +326,8 @@ batch run can move it would never move again.
    without it. When the repository names a push check, run it on that
    commit. Then push to `landing` (`git push origin HEAD:landing`), with no
    pull request, as the batch way's steps 8 and 9 of **Opening a PR** say.
-   The push starts no run that tests anything: GitHub runs the starter only from a commit on that
-   branch, and until the person sets the variable `MASTHEAD_BATCH_ON_LANDING`
-   only when the person says go (`skills/work-on/batch-go.py`,
+   The push starts no run: GitHub runs the starter only from a commit on that
+   branch, and only when the person says go (`skills/work-on/batch-go.py`,
    `references/batch-run.md`). GitHub starts a workflow by hand only when its
    file is on the default branch too, so the starter must be on main before
    the first go: in a repository whose main does not hold

@@ -1,18 +1,13 @@
-# Masthead batch run: one Gate run per batch, and main moves to a batch on
-# `landing` only when that run is green. `landing` holds only whole things:
-# work waits on a pile, `pile/<name>/<n>`, until it is whole (INFRA-373). Where
-# the repository's variable MASTHEAD_BATCH_ON_LANDING is `true`, a push to
-# `landing` or to a pile starts its own batch; a pile's batch tests it and moves
-# nothing. Otherwise a batch starts on the person's go, through
-# skills/work-on/batch-go.py in kyroco/masthead. Written by Masthead's setup;
-# the batch run itself lives in kyroco/masthead (references/batch-run.md
-# there). `gate.py starter` fills in the Gate stored in .claude/gate.json and
-# the token permissions that Gate asks for.
+# Masthead batch run: one Gate run per batch of commits landed on `landing`,
+# and main moves to the batch only when that run is green. A push to landing
+# starts nothing: the run starts only when the person says go, for a milestone
+# or a set of issues, through skills/work-on/batch-go.py in kyroco/masthead.
+# Written by Masthead's setup; the batch run itself lives in kyroco/masthead
+# (references/batch-run.md there). `gate.py starter` fills in the Gate stored in
+# .claude/gate.json and the token permissions that Gate asks for.
 name: Masthead batch
 
 on:
-  push:
-    branches: [landing, 'pile/**']
   workflow_dispatch:
     inputs:
       pile:
@@ -24,22 +19,20 @@ on:
         required: true
         type: string
       sha:
-        description: The branch's last commit when the go was given; the run stops if it moved since.
+        description: Landing's last commit when the go was given; the run stops if landing moved since.
         required: true
         type: string
 
-# One batch at a time on landing and on each pile. A batch that arrives while
-# one runs waits; a newer one replaces the one waiting. A push that starts
-# nothing, with the variable off, takes a group of its own, so it never
-# replaces a go that is waiting.
+# One batch at a time on each pile. A go while a batch runs waits; a newer go
+# replaces the one waiting. The hotfix pile has its own group, so a hotfix
+# never waits behind a milestone's run, and a milestone's go never replaces a
+# hotfix's waiting run (INFRA-286).
 concurrency:
-  group: masthead-batch-${{ github.ref_name }}${{ (github.event_name == 'push' && vars.MASTHEAD_BATCH_ON_LANDING != 'true') && format('-off-{0}', github.run_id) || '' }}
+  group: masthead-batch-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
   plan:
-    # A push starts a batch only where the repository turned that on; a go always does.
-    if: github.event_name != 'push' || vars.MASTHEAD_BATCH_ON_LANDING == 'true'
     uses: kyroco/masthead/.github/workflows/batch-plan.yml@main
     with:
       sha: ${{ inputs.sha }}
@@ -55,8 +48,8 @@ jobs:
     secrets: inherit
   move:
     needs: [plan, gate]
-    # On landing only, after a Gate that passed, or a Gate the plan skipped for documents; never after a red one.
-    if: ${{ !cancelled() && github.ref == 'refs/heads/landing' && needs.plan.result == 'success' && (needs.gate.result == 'success' || (needs.gate.result == 'skipped' && needs.plan.outputs.test == 'false')) }}
+    # After a Gate that passed, or a Gate the plan skipped for documents; never after a red one.
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.gate.result == 'success' || (needs.gate.result == 'skipped' && needs.plan.outputs.test == 'false')) }}
     uses: kyroco/masthead/.github/workflows/batch-move.yml@main
     with:
       sha: ${{ needs.plan.outputs.sha }}

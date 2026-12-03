@@ -315,46 +315,47 @@ def starter(top):
 
 # What a batch run looks like from inside the Gate (INFRA-283, Korium 601448c5):
 # Kyroco's first batch run showed three things a Gate that routes by event misses.
-# Since INFRA-373 a batch run is on landing or on a pile, pile/<name>/<n>, and
-# starts on a push there or on a go, so a batch arm that names one event or one
-# branch misses the rest. What every batch run shares is its starter: its
-# github.workflow_ref is the starter file at the run's own ref.
+# Since INFRA-285 a batch run starts on a go, as a workflow_dispatch run on
+# landing, never on a push, so a batch arm keyed on a push is never true.
+# Since INFRA-286 a hotfix has its own pile, so a batch run is on landing or on
+# hotfix, and a batch arm that names landing alone misses a hotfix's run.
 # Each rule reads what a line does (a test, a lookup of a name), never a line that
 # only declares a trigger or names a job, and a line with the fix beside it is
 # taken as fixed, the way its message says to fix it.
-BATCH_MATCH = "endsWith(github.workflow_ref, format('/.github/workflows/masthead-batch.yml@{0}', github.ref))"
+BATCH_MATCH = ("(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/landing' && "
+               "endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/landing')) || "
+               "(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/hotfix' && "
+               "endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/hotfix'))")
 MISSES = {
     "event": ("In a batch run github.workflow_ref names masthead-batch.yml, the starter that calls the Gate, not "
               "the Gate, so this test is false for a batch run. Add a batch arm beside it: " + BATCH_MATCH + "."),
-    "push": ("A batch run starts on a push to landing or a pile, or when the person says go, as a "
-             "workflow_dispatch run, so an arm that tests for a push misses a batch a go started. Test for the "
-             "starter, not the event: " + BATCH_MATCH + "."),
-    "base": ("In a batch run a go started, github.event.before is empty, and in one a push started it is where "
-             "that one push began, not where the batch did, so a diff from it does not see the batch. Diff a "
-             "batch run against main instead, as a run started by hand does."),
+    "push": ("A batch run no longer starts on a push to landing: it starts when the person says go, as a "
+             "workflow_dispatch run on landing, so this arm is never true. Replace it with: " + BATCH_MATCH + "."),
+    "base": ("A batch run starts on a go, not a push, so github.event.before is empty and a diff from it does not "
+             "see the batch. Diff a batch run against main instead, as a run started by hand does."),
     "job": ("Under the starter this check is named \"gate / {name}\": the starter's job gate calls the Gate's "
             "job {name}. A lookup of \"{name}\" alone does not see a batch run. Match both names."),
     "run": ("A batch run is named \"Masthead batch\", not \"{name}\", so a test for that name does not see a "
             "batch run. Match both names."),
     "helper": ("A batch run is named \"Masthead batch\", not by the Gate's own name, so this workflow_run helper "
                "never starts after a batch. List \"Masthead batch\" beside the Gate's name."),
-    "pile": ("A batch run is on landing or on a pile, pile/<name>/<n>, with a workflow_ref ending "
-             "masthead-batch.yml@ and the run's own ref, so a batch arm that names one branch misses the others. "
-             "Match the starter at whatever ref the run is on: " + BATCH_MATCH + "."),
-    "landing-push": ("This workflow starts on every push to landing, so each thing that lands runs it and uses "
-                     "minutes, outside the batch run, which tests it once. To keep it off landing, add "
+    "hotfix": ("A hotfix has its own pile, and its batch run is on refs/heads/hotfix, with a workflow_ref "
+               "ending masthead-batch.yml@refs/heads/hotfix, so a batch arm that matches landing alone misses "
+               "it. Match both piles: " + BATCH_MATCH + "."),
+    "landing-push": ("This workflow starts on every push to landing, so each change a worker lands runs it and "
+                     "uses minutes, outside the batch run, which starts only on a go. To keep it off landing, add "
                      "branches-ignore: [landing] under its push trigger, or list only the branches it should run on."),
     "main-push": ("This workflow starts on every push to main, so when the batch run moves main it runs again on "
                   "the commit the batch run just proved, or on a pile of only documents. If it tests, keep it off main "
                   "with branches-ignore: [main] under its push trigger; if it deploys or releases, leave it."),
 }
 SNAG_EVENT = re.compile(r"\bgithub\.workflow_ref\b")
-# A test for a push by a test for landing or the starter: a batch arm that misses a batch a go started.
+# A test for a push: the batch arm INFRA-283 advised, when it sits by a test for landing or the starter.
 SNAG_PUSH = re.compile(r"""event_name\s*==\s*['"]push['"]""")
 PUSH_ARM = ("refs/heads/landing", "masthead-batch")
 SNAG_BASE = re.compile(r"github\.event\.before\b")
-# A batch arm that names the starter on one branch: it misses a batch on any other (INFRA-373).
-SNAG_PILE = re.compile(r"masthead-batch\.yml@refs/heads/")
+# A batch arm written before a hotfix had its own pile: it names the starter on landing alone (INFRA-286).
+SNAG_HOTFIX = re.compile(r"masthead-batch\.yml@refs/heads/landing")
 # A lookup of a check or run by name: check_name=test, check-name: test, context: test, .name == "test".
 SNAG_LOOKUP = re.compile(r"""\b(?:check_name|check-name|context)\s*[=:]\s*['"]?([^\s&"'),]+)|\bname\s*==\s*(['"])(.*?)\2""",
                          re.I)
@@ -529,8 +530,8 @@ def snags(top):
                 hits.append(("push", MISSES["push"]))
             if SNAG_BASE.search(line) and not fixed("base"):
                 hits.append(("base", MISSES["base"]))
-            if SNAG_PILE.search(line):
-                hits.append(("pile", MISSES["pile"]))
+            if SNAG_HOTFIX.search(line) and "hotfix" not in near:
+                hits.append(("hotfix", MISSES["hotfix"]))
             # A name lookup is fixed only by a lookup of the batch's own name for it
             # nearby, never by the words in a workflows: list (arch-1, round 2).
             for m in SNAG_LOOKUP.finditer(line):
@@ -547,7 +548,7 @@ def snags(top):
     for rel, line in helpers:
         found.append({"workflow": rel, "line": line, "kind": "helper",
                       "text": texts[rel].splitlines()[line - 1].strip(), "misses": MISSES["helper"]})
-    # The batch run tests a landing once; any other workflow that runs on a push runs on it as well.
+    # A batch run starts only on a go, but any other workflow that runs on a push still runs on each landing.
     for flow in workflows(top):
         if flow["workflow"] == project_fact.STARTER_FILE or "push" not in flow["triggers"]:
             continue

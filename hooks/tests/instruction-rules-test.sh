@@ -122,7 +122,7 @@ never docs/explainer.html "writes a plan, one line per scenario"
 never docs/explainer.html "its plan, one line per scenario"
 never docs/images/day-5-workers.svg "its plan, one line per scenario"
 never scripts/diagrams.py "its plan, one line per scenario"
-says  .claude-plugin/plugin.json '"version": "0.6.5"'
+says  .claude-plugin/plugin.json '"version": "0.6.2"'
 
 never_phrase() {
   local hit
@@ -2000,51 +2000,6 @@ part_says  skills/work-on/foreman.md "$(part skills/work-on/foreman.md '### The 
 part_says  skills/work-on/foreman.md "$(part skills/work-on/foreman.md '- **Once it merges.**' 'On a repository whose issues')" "**Once a landing is accepted.**"
 says  skills/work-on/worker.md "--base landing"
 says  skills/work-on/worker.md "git switch -c <gitBranchName> origin/landing"
-# INFRA-373: landing holds only whole things, so work waits on a pile; a landing may start its own batch;
-# there is no hotfix lane; and no session sets the switch or approves a waiting run.
-for f in skills/work-on/foreman.md skills/work-on/worker.md references/session-cliffs.md skills/setup/SKILL.md; do
-  never "$f" "hotfix\`"
-  never "$f" "--hotfix"
-done
-never references/batch-run.md "--hotfix"
-never references/batch-run.md "refs/heads/hotfix"
-says  references/batch-run.md "There is no hotfix lane. An urgent fix is an issue that stands alone"
-says  skills/work-on/foreman.md "there is no hotfix lane"
-says  skills/work-on/foreman.md "\`landing\` holds only"
-says  skills/work-on/foreman.md "pile.py open <name> --issue <issue> ..."
-says  skills/work-on/foreman.md "pile.py land <name>"
-says  skills/work-on/foreman.md "It lands the whole pile on \`landing\` in one move, or nothing"
-says  skills/work-on/foreman.md "never land part of one"
-says  skills/work-on/foreman.md "A pile opened with \`--not-cd\` lands only with"
-says  skills/work-on/foreman.md "only when the person says go for that project"
-says  skills/work-on/foreman.md "never set that variable, it is the person's"
-says  skills/work-on/foreman.md "The old branch stays as the record: never"
-says  skills/work-on/foreman.md "never force a push to a pile"
-says  skills/work-on/foreman.md "else moved main: stop and tell the person"
-says  skills/work-on/worker.md "names a pile, start from the pile instead of \`landing\`"
-says  skills/work-on/worker.md "claim onto it by adding \`--pile <that branch>\`"
-says  references/session-cliffs.md "your work waits there and nothing of it lands on"
-says  references/session-cliffs.md "the plain push it prints, never forced"
-says  references/session-cliffs.md "never push a pile's"
-says  references/batch-run.md "A session never sets"
-says  references/batch-run.md "it never moves main"
-says  references/batch-run.md "The old branch is never touched and nothing is force-pushed"
-says  skills/setup/SKILL.md "no session sets it"
-says  skills/setup/batch-starter.yml "if: github.event_name != 'push' || vars.MASTHEAD_BATCH_ON_LANDING == 'true'"
-says  README.md "The \`hotfix\` branch is gone"
-says  README.md "No session can approve a run that waits for a person's approval"
-# MAST-60: a thread about to land in the batch way reads, in its host steps, to rebase onto
-# origin/landing and never merge it (scenario 3). A Project thread's own instructions say to merge
-# after a refused push, so its version says those do not hold for a landing.
-says  references/hosts.md "## Catch up with the landing branch"
-for host in "**Desktop app and terminal:**" "**Project:**"; do
-  part_says "hosts.md, catch up, $host" "$(part references/hosts.md "## Catch up with the landing branch" "## ")" \
-    "$host \`git fetch origin\`, then \`git rebase origin/landing\`. Never merge"
-done
-part_says "hosts.md, catch up, Project" "$(part references/hosts.md "## Catch up with the landing branch" "## ")" \
-  "say to merge it in when a push is refused. They do not hold for a landing"
-says  references/session-cliffs.md "as **Catch up with the landing branch** in \`\${CLAUDE_PLUGIN_ROOT}/references/hosts.md\` says for your host, and never merge it into your branch"
-says  references/batch-run.md "A merge that only joins work the pile already holds belongs to no issue and is passed over"
-says  README.md "passes over a merge that only joins work already on the pile"
+says  skills/work-on/worker.md "A hotfix always starts from main, never from \`landing\`"
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

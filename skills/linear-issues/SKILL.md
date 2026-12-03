@@ -31,41 +31,6 @@ the project's summary to one or two sentences; the description holds the rest.
 deploy, or parts of a large body of work that ship one after another. A
 project with no stages has no milestones.
 
-**The project is the story, and each chapter is an issue.** Where a
-repository tells its work as stories of real people, the Linear project is
-one story and each chapter of it is one issue in that project. A chapter is
-one moment a person acts for one reason. An agent drafts the story and its
-chapters from Korium and the product's own use case page, and the person
-approves the draft through `Needs Human`: the drafting issue waits there
-until they say yes. The agents' small work items are not issues. They stay
-in the repository's work graph (`skills/work-on/graph.py`).
-
-**A project is labeled CD or Not CD when it is created.** CD means it is
-deployed continuously, milestone by milestone, as each one lands. Not CD
-means its work waits, tested but not deployed, and goes out whole on the
-person's go. No rule decides it: a new thing can still go out early when it
-is not visible and its screens come last. So whoever plans the project puts
-the label on it (`save_project` with `labels`), writes the reasons under a
-"CD or Not CD" heading in the project description, and asks the person. The
-label stands once the description quotes their yes. Robert, November 30,
-2026: "when an initiative or project is created, we decide if it's a
-continuously deployed work or not."
-
-**Before a milestone starts**, whoever plans it writes two answers on it, in
-the milestone's description (`save_milestone`), each with its reasons:
-
-1. "At the end of this, can it go to production?" If no, the milestone
-   changes before anyone builds.
-2. "Could any part of this ship alone?" If yes, split the milestone now,
-   so each part is its own. A milestone is the smallest set of chapters
-   that is useful to a customer together, and it can be one chapter.
-   Robert, November 30, 2026: "could a partial milestone go out? if yes,
-   then why is it a milestone and not 2?"
-
-The person approves the answers as they approve mockups, and their yes is
-quoted under the answers. No worker starts on a milestone whose description
-lacks either answer or the quoted yes.
-
 **Order lives in the issues, through blocked-by links.** When steps have to
 happen in sequence, link each issue to the one it waits on, and say in the
 issue what the blocking condition actually is. A wait on another issue is a

@@ -1184,36 +1184,6 @@ run_counted "$d"
 run_counted "$d"
 ran yes "a checkout with no origin/main runs the slow checks every time"
 
-echo "33m. MAST-62: a commit that differs from the remembered one only in work-graph files keeps the pass"
-# A claim or another graph-only landing moves the branch under a worker, and the
-# worker rebases: the commit is new, and the files the slow checks read are not.
-quick_repo graph-carry
-run_counted "$d"
-ran yes "the first push of a commit runs the Elixir rung"
-mkdir -p "$d/graph/claims" "$d/graph/save-the-call/log"
-echo "worker-b" > "$d/graph/claims/write-the-summary.txt"
-echo '{"chapter": "save-the-call", "title": "T", "check": "Then it shows.", "issue": "KOR-12", "status": "claimed"}' > "$d/graph/save-the-call/write-the-summary.json"
-git_in add -A && git_in commit -qm "Claim write-the-summary for worker-b (KOR-12)"
-run_counted "$d"
-ok "$STATUS" "0" "a commit that adds only work-graph files passes"
-ran no "without running the Elixir rung again"
-contains "$ERR" "differs from this one only in the work graph" "and it says why the earlier pass was used"
-run_counted "$d"
-ran no "the earlier record stands for the next push too, since only a real run writes one"
-printf 'defmodule A do\n  def a, do: 1\nend\n' > "$d/lib/a.ex"
-git_in add -A && git_in commit -qm "a code change with the graph"
-run_counted "$d"
-ran yes "a commit that also changes code runs the Elixir rung again"
-echo "more" > "$d/graph/save-the-call/log/note.txt"
-git_in add -A && git_in commit -qm "a log entry"
-echo 'export QUICK_TOOLCHAIN=2' > "$TMP/quick-toolchain.env"
-run_counted "$d"
-ran yes "a graph-only commit after a toolchain change runs it again: the rest of the record must match"
-printf 'echo hello\n' > "$d/graph/save-the-call/run.sh"
-git_in add -A && git_in commit -qm "a script in the graph's folder"
-run_counted "$d"
-ran yes "a file in the graph's folder that is not a graph file is not carried"
-
 echo "22. a tracked package.json root runs its test script on push"
 d="$(newrepo node-tracked)"
 mkdir -p "$d/web"
@@ -1355,56 +1325,6 @@ run_gate "$d" "git push origin side:landing"
 ok "$STATUS" "2" "pushing another branch's CI commit is refused the same way"
 run_gate "$d" "git push origin --delete side"
 ok "$STATUS" "0" "deleting a remote branch sends no commit, so it goes through"
-
-echo "40g. MAST-59: a push that changes what passing means in the work graph is refused"
-# Scenario 3: an agent that edits a check, or deletes an item's file, is refused when it tries to land that.
-GRAPH_PY="$(dirname "$GATE")/../skills/work-on/graph.py"
-graph_repo() {
-  d="$(newrepo "$1")"
-  ( cd "$d" && echo base > README.md && git add -A && git commit -qm base \
-      && python3 "$GRAPH_PY" add save-the-call write-the-summary --title "Write the summary" \
-           --check "Given a saved call, When it ends, Then a summary shows." --issue KOR-12 \
-      && python3 "$GRAPH_PY" add save-the-call chapter-check --title "Chapter check" --outcome \
-           --check "Given a saved call, Then the summary names its source." --issue KOR-12 --needs write-the-summary \
-      && git add -A && git commit -qm "Set up the graph (KOR-12)" \
-      && git update-ref refs/remotes/origin/main HEAD && git update-ref refs/remotes/origin/landing HEAD ) >/dev/null 2>&1
-  printf '%s' "$d"
-}
-d="$(graph_repo graph-check)"
-( cd "$d" && sed -i.bak 's/Then a summary shows/Then anything shows/' graph/save-the-call/write-the-summary.json \
-    && rm -f graph/save-the-call/*.bak && git commit -qam "Loosen it (KOR-12)" ) >/dev/null 2>&1
-run_gate "$d" "git push origin HEAD:landing"
-ok "$STATUS" "2" "a commit that edits an item's check is refused at the push to landing"
-contains "$ERR" "changes its check" "the refusal names the changed check"
-contains "$ERR" "what passing means" "and says why"
-
-d="$(graph_repo graph-delete)"
-( cd "$d" && git rm -q graph/save-the-call/write-the-summary.json && git commit -qm "Drop the file (KOR-12)" ) >/dev/null 2>&1
-run_gate "$d" "git push origin HEAD:landing"
-ok "$STATUS" "2" "a commit that deletes an item's file is refused"
-contains "$ERR" "is gone" "the refusal names the missing file"
-run_gate "$d" "git push -u origin HEAD"
-ok "$STATUS" "2" "and it is refused on a push to any branch"
-
-d="$(graph_repo graph-outcome)"
-( cd "$d" && sed -i.bak 's/names its source/exists/' graph/save-the-call/chapter-check.json \
-    && rm -f graph/save-the-call/*.bak && git commit -qam "Ease the chapter check (KOR-12)" ) >/dev/null 2>&1
-run_gate "$d" "git push origin HEAD:landing"
-ok "$STATUS" "2" "a commit that edits a chapter's outcome check is refused"
-
-d="$(graph_repo graph-allowed)"
-( cd "$d" && python3 "$GRAPH_PY" add save-the-call long-calls-time-out --title "Long calls time out" \
-      --check "Given a three hour call, Then the summary arrives." --issue KOR-12 --found-during write-the-summary \
-    && python3 "$GRAPH_PY" drop long-calls-time-out --reason "Covered by KOR-40." \
-    && git add -A && git commit -qm "Add and drop found work (KOR-12)" ) >/dev/null 2>&1
-run_gate "$d" "git push origin HEAD:landing"
-ok "$STATUS" "0" "adding an item and dropping one with a reason goes through"
-
-d="$(graph_repo graph-landed)"
-( cd "$d" && git rm -q graph/save-the-call/write-the-summary.json && git commit -qm "Drop the file (KOR-12)" \
-    && git update-ref refs/remotes/origin/landing HEAD && echo more >> README.md && git commit -qam "Docs (KOR-13)" ) >/dev/null 2>&1
-run_gate "$d" "git push origin HEAD:landing"
-ok "$STATUS" "0" "what landing already holds is not this push's business"
 
 echo "40b. INFRA-274 round 1: the check reads what each push sends"
 # F1: a commit made in the same line as the push.

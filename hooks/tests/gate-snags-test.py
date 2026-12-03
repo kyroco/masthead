@@ -18,9 +18,9 @@ are not pointed at.
 Scenario 3: references/batch-run.md and the README write the three things
 down, step by step, with Kyroco's match as the example.
 
-INFRA-373: a batch run is on landing or on a pile and starts on a push there
-or on a go, so the match for one is its starter at the run's own ref, and an
-arm that names one event or one branch misses the rest.
+INFRA-285: a batch run now starts on a go, as a workflow_dispatch run on
+landing. A test for workflow_dispatch is true for it, a test of
+github.workflow_ref is not, and the push arm INFRA-283 advised is never true.
 
 Run from anywhere: python3 hooks/tests/gate-snags-test.py
 """
@@ -145,7 +145,10 @@ jobs:
     if: >-
       github.event_name == 'pull_request'
       || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
-      || endsWith(github.workflow_ref, format('/.github/workflows/masthead-batch.yml@{0}', github.ref))
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/landing'
+      && endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/landing'))
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/hotfix'
+      && endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/hotfix'))
     runs-on: ubuntu-latest
     steps:
       - run: echo plan
@@ -153,12 +156,10 @@ jobs:
     needs: [plan-checks]
     uses: ./.github/workflows/gate-plan.yml
 """
-BATCH_ARM = "      || endsWith(github.workflow_ref, format('/.github/workflows/masthead-batch.yml@{0}', github.ref))\n"
-# The batch arm as it was advised before the piles (INFRA-373): a go on landing, and nothing else.
+# The batch arm as INFRA-283 and INFRA-285 advised it, before a hotfix had its own pile (INFRA-286).
 LANDING_ONLY = AFTER.replace(
-    BATCH_ARM,
-    "      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/landing'\n"
-    "      && endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/landing'))\n")
+    "      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/hotfix'\n"
+    "      && endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/hotfix'))\n", "")
 
 # The helper fixed, not deleted: it lists both names and its test matches both (arch-1).
 RETRY_AFTER = RETRY.replace("workflows: [Gate]", "workflows: [Gate, Masthead batch]").replace(
@@ -175,7 +176,7 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     env:
-      BASE: ${{ endsWith(github.workflow_ref, format('/.github/workflows/masthead-batch.yml@{0}', github.ref)) && 'origin/main' || github.event.before }}
+      BASE: ${{ ((github.ref == 'refs/heads/landing' && endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/landing')) || (github.ref == 'refs/heads/hotfix' && endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/hotfix'))) && 'origin/main' || github.event.before }}
     steps:
       - run: gh api "repos/x/y/commits/$SHA/check-runs" --jq '.check_runs[] | select(.name == "gate" or .name == "gate / gate")'
 """
@@ -192,7 +193,7 @@ found = {(s["workflow"], s["line"], s["kind"]) for s in out.get("snags", [])}
 check("S2 status says there are snags", out.get("status") == "snags", out)
 check("INFRA-285 points at a test of github.workflow_ref in the Gate",
       (".github/workflows/gate.yml", 15, "event") in found, found)
-check("INFRA-285 does not point at a test for workflow_dispatch alone: a go is a workflow_dispatch run",
+check("INFRA-285 does not point at a test for workflow_dispatch: a batch run is a workflow_dispatch run now",
       (".github/workflows/gate-plan.yml", 6, "event") not in found, found)
 check("S2 points at github.event.before", (".github/workflows/gate.yml", 12, "base") in found, found)
 check("S2 points at a check named gate", (".github/workflows/gate-plan.yml", 8, "check") in found, found)
@@ -209,7 +210,7 @@ check("S2 each snag quotes its line and says what a batch run misses",
       each and all(s.get("text") and s.get("misses") for s in each), each)
 event = [s for s in each if s["kind"] == "event"]
 check("S2 the event snag says how to match a batch run",
-      event and "format('/.github/workflows/masthead-batch.yml@{0}', github.ref)" in event[0]["misses"], event)
+      event and "masthead-batch.yml@refs/heads/landing" in event[0]["misses"], event)
 base = [s for s in each if s["kind"] == "base"]
 check("S2 the base snag says to diff against main", base and "main" in base[0]["misses"], base)
 helper = [s for s in each if s["kind"] == "helper"]
@@ -300,6 +301,19 @@ check("S2 a lookup of the Gate's job test is pointed at",
       [(s["workflow"], s["line"]) for s in checks] == [(".github/workflows/notify.yml", 8)], out or err)
 check("S2 its message names the check gate / test", checks and "gate / test" in checks[0]["misses"], checks)
 
+# The push arm INFRA-283 advised is never true once a batch starts on a go (INFRA-285):
+# a Gate that still has it is pointed at that line, and told what to put there.
+PUSH_ARM = AFTER.replace("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/landing'",
+                         "github.event_name == 'push' && github.ref == 'refs/heads/landing'")
+root = repo({".claude/gate.json": STORED, ".github/workflows/gate.yml": PUSH_ARM})
+code, out, err = snags(root)
+pushes = [s for s in (out or {}).get("snags", []) if s["kind"] == "push"]
+check("INFRA-285 the old push arm for a batch run is pointed at, and only that line",
+      [(s["line"], s["kind"]) for s in (out or {}).get("snags", [])] == [(18, "push")], out or err)
+check("INFRA-285 its message says a batch run starts on a go and gives the workflow_dispatch arm",
+      pushes and "says go" in pushes[0]["misses"]
+      and "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/landing'" in pushes[0]["misses"],
+      pushes)
 def gate_module():
     import importlib.util
     spec = importlib.util.spec_from_file_location("gate_under_test", GATE)
@@ -308,41 +322,27 @@ def gate_module():
     return module
 
 
-ADVISED = "endsWith(github.workflow_ref, format('/.github/workflows/masthead-batch.yml@{0}', github.ref))"
-# An arm that tests for a push to landing is true for a batch a push started and misses one a go
-# started (INFRA-373): a Gate that has it is pointed at that line, and told what to put there.
-PUSH_ARM = AFTER.replace(BATCH_ARM, "      || (github.event_name == 'push' && github.ref == 'refs/heads/landing')\n")
-root = repo({".claude/gate.json": STORED, ".github/workflows/gate.yml": PUSH_ARM})
-code, out, err = snags(root)
-pushes = [s for s in (out or {}).get("snags", []) if s["kind"] == "push"]
-check("INFRA-373 a push arm for a batch run is pointed at, and only that line",
-      [(s["line"], s["kind"]) for s in (out or {}).get("snags", [])] == [(18, "push")], out or err)
-check("INFRA-373 its message says a go starts a batch too and gives the arm that tests for the starter",
-      pushes and "says go" in pushes[0]["misses"] and ADVISED in pushes[0]["misses"], pushes)
-
-# A batch arm that names the starter on landing alone misses a batch on a pile, and one that also tests
-# for workflow_dispatch misses a batch a push started. Snags points at that arm, and the arm it advises
-# names no branch and no event.
+# INFRA-286 arch-2: a hotfix's run is on refs/heads/hotfix, so a batch arm that matches landing alone misses
+# it. Snags points at that arm, and the arm it advises matches both piles.
 root = repo({".claude/gate.json": STORED, ".github/workflows/gate.yml": LANDING_ONLY,
              ".github/workflows/gate-plan.yml": PLAN_AFTER, ".github/workflows/retry.yml": RETRY_AFTER})
 code, out, err = snags(root)
-piles = [s for s in (out or {}).get("snags", []) if s["kind"] == "pile"]
-check("INFRA-373 a batch arm that matches landing alone is pointed at, and only that arm",
+hot = [s for s in (out or {}).get("snags", []) if s["kind"] == "hotfix"]
+check("286 arch-2 a batch arm that matches landing alone is pointed at, and only that arm",
       [(s["workflow"], s["line"]) for s in (out or {}).get("snags", [])] == [(".github/workflows/gate.yml", 19)]
-      and len(piles) == 1, out or err)
-check("INFRA-373 its message says a batch run is on landing or a pile and gives the arm for both",
-      piles and "pile/<name>/<n>" in piles[0]["misses"] and ADVISED in piles[0]["misses"], piles)
-check("INFRA-373 the arm snags advises names no branch and no event, so it matches every batch run",
-      all(ADVISED in gate_module().MISSES[k] for k in ("event", "push", "pile"))
-      and not any("refs/heads/" in gate_module().MISSES[k] or "event_name" in gate_module().MISSES[k]
-                  for k in ("event", "push", "pile")))
-check("INFRA-373 no snag names a hotfix lane", "hotfix" not in json.dumps(gate_module().MISSES))
+      and len(hot) == 1, out or err)
+check("286 arch-2 its message says a hotfix's run is on refs/heads/hotfix and gives the arm for it",
+      hot and "refs/heads/hotfix" in hot[0]["misses"]
+      and "masthead-batch.yml@refs/heads/hotfix" in hot[0]["misses"], hot)
+check("286 arch-2 the arm snags advises for a test of github.workflow_ref matches a hotfix's run too",
+      "masthead-batch.yml@refs/heads/hotfix" in gate_module().MISSES["event"]
+      and "masthead-batch.yml@refs/heads/landing" in gate_module().MISSES["event"])
 
 plain_push = "name: Gate\non:\n  push:\n    branches: [main]\n  workflow_call:\njobs:\n  deploy:\n" \
              "    if: github.event_name == 'push'\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"
 root = repo({".claude/gate.json": STORED, ".github/workflows/gate.yml": plain_push})
 code, out, err = snags(root)
-check("a push test with no landing or starter beside it is not a batch arm",
+check("INFRA-285 a push test with no landing or starter beside it is not a batch arm",
       out and [s["kind"] for s in out.get("snags", [])] == ["main-push"], out or err)
 
 # s1-C2: a workflow of the repository that runs on every push runs on each push to landing too,
@@ -420,8 +420,8 @@ far = AFTER.replace("    runs-on: ubuntu-latest\n    steps:\n      - run: echo p
 root = repo({".claude/gate.json": STORED, ".github/workflows/gate.yml": far})
 code, out, err = snags(root)
 found = {(s["line"], s["kind"]) for s in (out or {}).get("snags", [])}
-check("S2 a far-off workflow_ref test is still pointed at", (29, "event") in found, out or err)
-check("S2 the workflow_ref test inside the batch arm is not", (18, "event") not in found, found)
+check("S2 a far-off workflow_ref test is still pointed at", (32, "event") in found, out or err)
+check("S2 the workflow_ref test inside the batch arm is not", (19, "event") not in found, found)
 
 # No Gate stored: nothing to read, and it says so.
 root = repo({".github/workflows/gate.yml": BEFORE})
@@ -444,7 +444,7 @@ skill = flat(SKILL)
 batch_part = skill.split("### Then the batch run, only with a Gate stored", 1)[-1].split("## 10.", 1)[0]
 before_push = batch_part.split("Land the starter", 1)[0]
 check("S1 setup runs gate.py snags before the starter lands", "gate.py snags" in before_push, before_push[-800:])
-for words in ("workflow_dispatch", "a push there starts it", "`pile/<name>/<n>`", ADVISED,
+for words in ("workflow_dispatch", "event `workflow_dispatch`", "ref `refs/heads/landing`",
               "masthead-batch.yml@refs/heads/landing", "github.event.before", "gate / <job>", "Masthead batch"):
     check("S1 setup names " + words + " before the first batch", words in before_push)
 check("S1 setup does not tell every repository its check is gate / gate",
@@ -456,23 +456,20 @@ doc = flat(BATCH_DOC)
 readme = flat(README)
 readme_part = readme.split("### The optional batch run", 1)[-1].split("### Install options", 1)[0]
 for name, text in (("references/batch-run.md", doc), ("README batch section", readme_part)):
-    for words in ("workflow_dispatch", "github.workflow_ref", ADVISED, "pile",
+    for words in ("workflow_dispatch", "github.workflow_ref", "masthead-batch.yml@refs/heads/landing",
                   "refs/heads/landing", "github.event.before", "gate / <job>", "gate / gate", "Masthead batch",
                   "gate.py snags", "Kyroco"):
         check("S3 {} says {}".format(name, words), words in text)
 check("S3 the README does not say every Gate's job is named gate", "and so is your Gate's job" not in readme_part)
-# INFRA-373: an arm that names one event or one branch is no longer the match for a batch run.
-OLD_ARMS = ("github.event_name == 'push' && github.ref == 'refs/heads/landing'",
-            "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/landing'",
-            "refs/heads/hotfix")
+OLD_ARM = "github.event_name == 'push' && github.ref == 'refs/heads/landing'"
+NEW_ARM = "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/landing'"
 for name, text in (("references/batch-run.md", doc), ("README batch section", readme_part), ("setup", before_push)):
-    for old_arm in OLD_ARMS:
-        check("INFRA-373 {} no longer gives {} as the match for a batch run".format(name, old_arm),
-              old_arm not in text, text[:300])
-    check("INFRA-373 {} gives the arm that tests for the starter at the run's own ref".format(name), ADVISED in text)
-check("INFRA-373 the README says a push to landing starts no batch run unless the person turned that on",
-      "a push to `landing` starts nothing" not in readme_part and "starts no batch run" in readme_part
-      and "MASTHEAD_BATCH_ON_LANDING" in readme_part, readme_part[:600])
+    check("INFRA-285 {} no longer gives the push arm as the match for a batch run".format(name),
+          OLD_ARM not in text, text[:300])
+for name, text in (("references/batch-run.md", doc), ("README batch section", readme_part)):
+    check("INFRA-285 {} gives the workflow_dispatch arm".format(name), NEW_ARM in text)
+check("s1-C2 the README does not say a push to landing starts nothing at all",
+      "a push to `landing` starts nothing" not in readme_part and "starts no batch run" in readme_part, readme_part[:600])
 check("s1-C2 setup says the starter must reach main before the first go",
       "must be on main" in flat(SKILL), "")
 check("S3 the batch doc calls Kyroco's test an excerpt, not the whole test", "as it reads now" not in doc)

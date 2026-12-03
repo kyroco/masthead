@@ -13,10 +13,8 @@ Scenario 3: a red Gate (or a cancelled or skipped one) leaves main where it was.
 Scenario 4: the batch run runs the Gate stored in .claude/gate.json and never
 works it out; with none stored it does not start and says so.
 
-INFRA-285: the plan stops a go whose landing moved after the go checked it.
-INFRA-373: a push to landing or to a pile starts its own batch where the
-repository turned that on, a pile's batch moves nothing, and there is no
-hotfix lane.
+INFRA-285: the starter starts on a go only, never on a push or a schedule, and
+the plan stops a run that no go started or whose landing moved after the go.
 
 Run from anywhere: python3 hooks/tests/batch-run-test.py
 """
@@ -190,8 +188,7 @@ check("S3 the starter's move job waits on the Gate job",
       re.search(r"^    needs: \[plan, gate\]$", move_job, re.M) is not None, move_job)
 # INFRA-287: the move also runs after a Gate the plan skipped for documents, so its condition names
 # exactly the two ends it accepts, and none that runs it after a red Gate.
-MOVE_IF = ("    if: ${{ !cancelled() && github.ref == 'refs/heads/landing' && needs.plan.result == 'success' && "
-           "(needs.gate.result == 'success' || "
+MOVE_IF = ("    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.gate.result == 'success' || "
            "(needs.gate.result == 'skipped' && needs.plan.outputs.test == 'false')) }}")
 check("S3 the starter's move job runs only after a Gate that passed or one the plan skipped for documents",
       re.findall(r"^    if:.*$", move_job, re.M) == [MOVE_IF] and "always()" not in starter, move_job)
@@ -221,32 +218,35 @@ with tempfile.TemporaryDirectory() as top:
     code, out, _, _ = repo.move("main")
     check("S3 a sha that is not a full commit id is refused", code != 0 and repo.main() == stray, out)
 
-# INFRA-373: a pile's batch tests it and moves nothing, and there is no hotfix lane.
+# INFRA-286: a hotfix's own pile, on the branch hotfix, moves main from there, and only with a commit on hotfix.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    git(repo.work, "switch", "-q", "-c", "calls", repo.base)
-    waiting = commit(repo.work, "waiting.txt")
-    git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/pile/calls/1", "HEAD:refs/heads/hotfix")
-    for ref in ("refs/heads/pile/calls/1", "refs/heads/hotfix"):
-        code, out, _, _ = repo.move(waiting, ref=ref)
-        check("INFRA-373 a green run on {} never moves main".format(ref[len("refs/heads/"):]),
-              code != 0 and repo.main() == repo.base and "only from the landing branch" in out, out)
+    (pile,) = repo.land("pile.txt")
+    git(repo.work, "switch", "-q", "-c", "hot", repo.base)
+    hot = commit(repo.work, "hot.txt")
+    git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/hotfix")
+    code, out, _, _ = repo.move(pile, ref="refs/heads/hotfix")
+    check("INFRA-286 a run on hotfix refuses a commit that is not on hotfix", code != 0 and repo.main() == repo.base
+          and "no longer on hotfix" in out, out)
+    code, out, _, _ = repo.move(hot, ref="refs/heads/hotfix")
+    check("INFRA-286 a green run on hotfix moves main to the hotfix alone",
+          code == 0 and repo.main() == hot and git(repo.origin, "rev-list", repo.base + "..main").split() == [hot], out)
+    check("INFRA-286 the milestone pile on landing is left where it was",
+          git(repo.origin, "rev-parse", "refs/heads/landing") == pile)
 
 # ---- Scenario 1: one run per batch, carrying everything landed meanwhile ------
 on_block = re.search(r"^on:\n((?:  .*\n|\n)*?)(?=^\S)", starter, re.M)
 on_block = on_block.group(1) if on_block else ""
-check("INFRA-373 the starter starts on a push to landing or a pile and on a go, and on nothing else: no schedule",
-      re.findall(r"^  (\w+):", on_block, re.M) == ["push", "workflow_dispatch"]
-      and "  push:\n    branches: [landing, 'pile/**']\n" in on_block and "schedule:" not in starter, on_block)
-check("INFRA-373 a push starts a batch only where the repository turned it on, and a go always does",
-      "  plan:\n    # A push starts a batch only where the repository turned that on; a go always does.\n"
-      "    if: github.event_name != 'push' || vars.MASTHEAD_BATCH_ON_LANDING == 'true'\n" in starter, starter)
+check("INFRA-285 S1/S4 the starter starts on a go (workflow_dispatch) and on nothing else: no push, no schedule",
+      re.findall(r"^  (\w+):", on_block, re.M) == ["workflow_dispatch"], on_block)
+check("INFRA-285 S1 nothing in the starter starts it on a push to landing",
+      "push:" not in starter and "schedule:" not in starter and "branches:" not in starter, starter)
 check("INFRA-285 the go names its pile, its issues and landing's commit, and the starter hands them to the plan",
       all(re.search(r"^      {}:\n        description: .+\n        required: true\n        type: string\n".format(k),
                     on_block, re.M) for k in ("pile", "issues", "sha"))
       and all("{0}: ${{{{ inputs.{0} }}}}".format(k) in starter for k in ("sha", "pile", "issues")), starter)
 check("S1 the starter keeps one batch at a time on each pile, in one group per branch (INFRA-286)",
-      re.search(r"^concurrency:\n  group: masthead-batch-\$\{\{ github.ref_name \}\}\$\{\{ \(github.event_name == 'push' && vars.MASTHEAD_BATCH_ON_LANDING != 'true'\) && format\('-off-\{0\}', github.run_id\) \|\| '' \}\}\n  cancel-in-progress: false\n",
+      re.search(r"^concurrency:\n  group: masthead-batch-\$\{\{ github.ref_name \}\}\n  cancel-in-progress: false\n",
                 starter, re.M) is not None, starter)
 check("S1 the starter runs the Gate once per run, after the plan",
       starter.count("uses: ./__GATE__") == 1 and re.search(r"^  gate:\n    needs: plan\n", starter, re.M) is not None,
@@ -306,12 +306,10 @@ check("INFRA-285 S2 the plan says which go the batch is for, and its issues",
       "milestone Batch on go" in summary and "INFRA-285 INFRA-286" in summary, summary)
 
 STORED = {"workflow": GATE, "starts": ["workflow_call", "workflow_dispatch"]}
-for ref in ("refs/heads/landing", "refs/heads/pile/calls/1"):
-    code, out, summary, output = plan(STORED, event="push", go_sha="", ref=ref)
-    branch = ref[len("refs/heads/"):]
-    check("INFRA-373 a push to {} starts its own batch, and the Gate tests its commit".format(branch),
-          code == 0 and output.strip() == "sha=" + SHA and "A push to {} started this batch.".format(branch) in summary
-          and "Batch {} on {}: the Gate is {}".format(SHA, branch, GATE) in summary, out)
+code, out, summary, output = plan(STORED, event="push")
+check("INFRA-285 S1 a run an older starter starts on a push to landing stops at the plan, and the Gate never runs",
+      code != 0 and output.strip() == "" and "starts only when the person says go" in out
+      and "run /masthead:setup to write it again" in out, out)
 for event in ("schedule", "pull_request", "merge_group", ""):
     code, out, _, output = plan(STORED, event=event)
     check("INFRA-285 S4 a run started by '{}' and not a go stops at the plan".format(event or "no event"),
@@ -353,27 +351,28 @@ check("S4 a starter that runs a second workflow of its own beside the stored Gat
       code != 0 and output.strip() == "" and "runs only the stored Gate" in out, out)
 code, out, _, output = plan({"workflow": GATE, "starts": ["workflow_call"]}, ref="refs/heads/feature")
 check("S4 a batch run off landing does not start", code != 0 and output.strip() == "", out)
-check("INFRA-373 a run off landing and the piles says it tests only those",
-      "only landing and the piles" in out, out)
-for ref in ("refs/heads/hotfix", "refs/heads/pile/calls", "refs/heads/pile/Calls/1", "refs/heads/pile/calls/1/x",
-            "refs/heads/xpile/calls/1"):
-    code, out, _, output = plan({"workflow": GATE, "starts": ["workflow_call"]}, ref=ref)
-    check("INFRA-373 a run on {}, which is neither landing nor a pile, does not start".format(ref[len("refs/heads/"):]),
-          code != 0 and output.strip() == "" and "only landing and the piles" in out, out)
-code, out, _, output = plan({"workflow": GATE, "starts": ["workflow_call"]}, ref="refs/heads/pile/calls/2")
-check("INFRA-373 a go on a pile passes the plan, and the Gate tests its commit",
+check("INFRA-286 a run off both piles says it tests only landing and hotfix",
+      "only the landing and hotfix branches" in out, out)
+code, out, _, output = plan({"workflow": GATE, "starts": ["workflow_call"]}, ref="refs/heads/hotfix")
+check("INFRA-286 a hotfix's own run on hotfix passes the plan, and the Gate tests its commit",
       code == 0 and output.strip() == "sha=" + SHA, out)
-code, out, _, output = plan({"workflow": GATE, "starts": ["workflow_call"]}, ref="refs/heads/pile/calls/2", go_sha="b" * 40)
-check("INFRA-373 a pile that moved after its go stops the run",
-      code != 0 and output.strip() == "" and "The pile/calls/2 branch moved after the go" in out, out)
+code, out, _, output = plan({"workflow": GATE, "starts": ["workflow_call"]}, ref="refs/heads/hotfix", go_sha="b" * 40)
+check("INFRA-286 a hotfix pile that moved after its go stops the run",
+      code != 0 and output.strip() == "" and "The hotfix branch moved after the go" in out, out)
 
-# The plan job in batch-plan.yml carries no `if:`: whether a push starts a batch is the starter's
-# to say, and a run that reaches the plan on any other event fails there instead of being skipped.
+# s1-C1: a starter written before INFRA-285 still starts on every push and calls the plan at @main.
+# The plan job must fail there, not be skipped: GitHub documents that a job whose need failed is
+# skipped, but not what a caller sees when every job of a called workflow was skipped, and a
+# "success" there would run the whole Gate on every push. So the plan job carries no `if:` and its
+# step stops any run a go did not start (checked above with a push event).
 plan_job = read(PLAN).split("\njobs:\n  plan:\n", 1)[-1]
-check("the called plan job has no condition of its own, so a run on another event fails at the plan",
+check("s1-C1 the plan job has no condition of its own, so an older starter's push run fails at the plan",
       re.match(r"    if:", plan_job) is None and not re.search(r"^    if:", plan_job.split("\n    steps:\n", 1)[0], re.M),
       plan_job[:300])
-check("the starter's Gate and move both need the plan",
+code, out, _, output = plan({"workflow": GATE, "starts": ["workflow_call"]}, event="push")
+check("s1-C1 that failure comes before any sha is handed on, so the Gate (needs: plan) and the move are skipped",
+      code != 0 and output.strip() == "", out)
+check("s1-C1 the older starter's Gate and move both need the plan",
       re.search(r"^  gate:\n    needs: plan\n", starter, re.M) and re.search(r"^    needs: \[plan, gate\]$", starter, re.M))
 
 # ---- The starter calls this repository's workflows as they are written -------
@@ -381,12 +380,12 @@ plan_text, move_text = read(PLAN), read(MOVE)
 check("the starter calls batch-plan.yml and batch-move.yml in kyroco/masthead",
       "uses: kyroco/masthead/.github/workflows/batch-plan.yml@" in starter
       and "uses: kyroco/masthead/.github/workflows/batch-move.yml@" in starter)
-check("batch-plan.yml can be called with the go's three inputs, none required, so a push, which has none, reaches "
-      "the plan",
+check("batch-plan.yml can be called with the go's three inputs, none required, so an older starter reaches the plan "
+      "and is told why it stops",
       "workflow_call:" in plan_text
       and all(re.search(r"^      {}:\n        description: .+\n        required: false\n".format(k), plan_text, re.M)
               for k in ("sha", "pile", "issues"))
-      and re.search(r"^  plan:\n    #[^\n]+\n    if: [^\n]+\n    uses: [^\n]+\n    with:\n(      \w+: [^\n]+\n){3}  gate:\n", starter, re.M) is not None)
+      and re.search(r"^  plan:\n    uses: [^\n]+\n    with:\n(      \w+: [^\n]+\n){3}  gate:\n", starter, re.M) is not None)
 check("batch-move.yml can be called, with the inputs and secrets the starter passes",
       all(re.search(r"^      {}:\n".format(re.escape(k)), move_text, re.M)
           for k in ("sha", "gate-result", "BATCH_APP_ID", "BATCH_APP_PRIVATE_KEY")))

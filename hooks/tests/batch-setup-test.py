@@ -128,7 +128,8 @@ def ready_for_lock(gh, work, **leave_out):
     state["refs"]["landing"] = MAIN_SHA
     secrets = [s for s in ("BATCH_APP_ID", "BATCH_APP_PRIVATE_KEY") if s not in leave_out.get("secrets", ())]
     state["environments"]["masthead-batch"] = {"custom": True, "protected": False, "secrets": secrets,
-                                               "policies": [{"id": 1, "name": "landing", "type": "branch"}]}
+                                               "policies": [{"id": 1, "name": "landing", "type": "branch"},
+                                                            {"id": 2, "name": "hotfix", "type": "branch"}]}
     if not leave_out.get("starter"):
         state.setdefault("files", {}).setdefault("landing", {})[STARTER_PATH] = leave_out.get("starter_text") or starter_text(work)
     gh.save(state)
@@ -260,9 +261,8 @@ with tempfile.TemporaryDirectory() as top:
 with tempfile.TemporaryDirectory() as top:
     work = repo_with_gate(top)
     text = starter_text(work)
-    check("S3 the starter runs on a push to landing or a pile only where the repository turned it on, and on a go (INFRA-373)",
-          re.search(r"(?m)^on:\n  push:\n    branches: \[landing, 'pile/\*\*'\]\n  workflow_dispatch:\n", text)
-          and "if: github.event_name != 'push' || vars.MASTHEAD_BATCH_ON_LANDING == 'true'" in text, text)
+    check("S3 the starter runs only when the person says go, never on a push (INFRA-285)",
+          re.search(r"(?m)^on:\n  workflow_dispatch:\n", text) and "push:" not in text, text)
     check("S3 the starter calls the batch plan kept in kyroco/masthead",
           "    uses: kyroco/masthead/.github/workflows/batch-plan.yml@main\n" in text, text)
     check("S3 the starter calls the batch move kept in kyroco/masthead",
@@ -334,8 +334,8 @@ with tempfile.TemporaryDirectory() as top:
     env = gh.state()["environments"].get("masthead-batch", {})
     check("S5 environment makes masthead-batch open to chosen branches only",
           run.returncode == 0 and env.get("custom") is True and env.get("protected") is False, run.stdout + run.stderr)
-    check("S5 the only branch that may use it is landing, and any wider rule is removed (INFRA-373)",
-          sorted((p["name"], p["type"]) for p in env.get("policies", [])) == [("landing", "branch")],
+    check("S5 the only branches that may use it are landing and hotfix, and any wider rule is removed (INFRA-286)",
+          sorted((p["name"], p["type"]) for p in env.get("policies", [])) == [("hotfix", "branch"), ("landing", "branch")],
           env)
 
 with tempfile.TemporaryDirectory() as top:
@@ -343,33 +343,33 @@ with tempfile.TemporaryDirectory() as top:
     work = repo_with_gate(top)
     batch(gh, work, "environment")
     env = gh.state()["environments"].get("masthead-batch", {})
-    check("S5 a new environment gets exactly the landing rule (INFRA-373)",
-          sorted((p["name"], p["type"]) for p in env.get("policies", [])) == [("landing", "branch")],
+    check("S5 a new environment gets exactly the landing and hotfix rules (INFRA-286)",
+          sorted((p["name"], p["type"]) for p in env.get("policies", [])) == [("hotfix", "branch"), ("landing", "branch")],
           env)
     batch(gh, work, "environment")
     check("S5 running it again adds nothing",
-          len(gh.state()["environments"].get("masthead-batch", {}).get("policies", [])) == 1, gh.state())
+          len(gh.state()["environments"].get("masthead-batch", {}).get("policies", [])) == 2, gh.state())
 
-# INFRA-373: there is no hotfix lane, so an environment set up while there was one is still open to
-# hotfix, a branch that could then read the App key. check says so, and environment takes the rule out.
+# INFRA-286: an environment set up before the hotfix pile is open to landing alone, so a hotfix's run
+# could not read the App key and main would never move. check says so, and environment adds the rule.
 with tempfile.TemporaryDirectory() as top:
     gh = GitHub(top, refs={"main": MAIN_SHA, "landing": MAIN_SHA})
     work = repo_with_gate(top)
     ready_for_lock(gh, work)
     state = gh.state()
-    state["environments"]["masthead-batch"]["policies"] = [{"id": 1, "name": "landing", "type": "branch"},
-                                                           {"id": 2, "name": "hotfix", "type": "branch"}]
+    state["environments"]["masthead-batch"]["policies"] = [{"id": 1, "name": "landing", "type": "branch"}]
     gh.save(state)
     p = parts(batch(gh, work, "check"))
     env_part = p.get("environment", {})
-    check("INFRA-373 check fails an environment still open to hotfix, and says another branch could read the key",
-          env_part.get("ok") is False and "Branches other than landing may use" in env_part.get("say", ""), env_part)
+    check("INFRA-286 check fails an environment open to landing alone, and says a hotfix's run could not move main",
+          env_part.get("ok") is False and "hotfix's run could not move main" in env_part.get("say", ""), env_part)
     batch(gh, work, "environment")
     env = gh.state()["environments"]["masthead-batch"]
-    check("INFRA-373 environment takes the hotfix rule out and keeps the landing rule it found",
-          [(x["id"], x["name"], x["type"]) for x in env["policies"]] == [(1, "landing", "branch")], env)
+    check("INFRA-286 environment adds the hotfix rule and keeps the landing rule it found",
+          sorted((x["name"], x["type"]) for x in env["policies"]) == [("hotfix", "branch"), ("landing", "branch")]
+          and any(x["id"] == 1 for x in env["policies"]), env)
     p = parts(batch(gh, work, "check"))
-    check("INFRA-373 check then passes the environment", p.get("environment", {}).get("ok") is True, p)
+    check("INFRA-286 check then passes the environment", p.get("environment", {}).get("ok") is True, p)
 
 move = read(MOVE)
 move_job = move.split("\n  move:\n", 1)[-1]
@@ -386,7 +386,8 @@ with tempfile.TemporaryDirectory() as top:
 
 # check: the key in the environment and nowhere else.
 READY = {"masthead-batch": {"custom": True, "protected": False, "secrets": ["BATCH_APP_ID", "BATCH_APP_PRIVATE_KEY"],
-                            "policies": [{"id": 1, "name": "landing", "type": "branch"}]}}
+                            "policies": [{"id": 1, "name": "landing", "type": "branch"},
+                                         {"id": 2, "name": "hotfix", "type": "branch"}]}}
 with tempfile.TemporaryDirectory() as top:
     gh = GitHub(top, environments=READY, refs={"main": MAIN_SHA, "landing": MAIN_SHA})
     work = repo_with_gate(top)

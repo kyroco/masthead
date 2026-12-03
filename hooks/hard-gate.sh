@@ -240,46 +240,6 @@ if len(sys.argv) > 3 and sys.argv[3] == "revs":
                     out.append("--branches")  # ":" alone pushes every branch origin also has
     print("\n".join(dict.fromkeys(out)))
     sys.exit(0)
-# The landing rungs (MAST-62) ask where each push of the line sends its commits: one branch of origin per
-# line, and "?" for a push whose branch this reader cannot name (no refspec, another remote, HEAD or a full
-# ref outside refs/heads/ as the target, many branches at once). A "?" gets none of what those rungs allow.
-if len(sys.argv) > 3 and sys.argv[3] == "dests":
-    out = ["?"] if "create-pr.sh" in cmd else []
-    for ordered in (readings[:], second):
-        for words in ordered:
-            words = drop_assignments(list(words))
-            if re.search(r"(^|\s)gh\s+pr\s+create(\s|$)", " ".join(words)):
-                out.append("?")
-                continue
-            sub, rest = git_sub(words)
-            if sub != "push" or any(a in ("--delete", "-d") for a in rest):
-                continue
-            positional, j = [], 0
-            while j < len(rest):
-                a = rest[j]
-                if a in VALUED:
-                    j += 1
-                elif a.startswith("-"):
-                    if a in ("--all", "--branches", "--mirror", "--tags") or a.startswith(("--repo=", "--exec=", "--receive-pack=")):
-                        out.append("?")
-                else:
-                    positional.append(a)
-                j += 1
-            if len(positional) < 2 or positional[0] != "origin":
-                out.append("?")
-                continue
-            for spec in positional[1:]:
-                src, colon, dst = spec.lstrip("+").partition(":")
-                if not colon:
-                    dst = src
-                if not src:
-                    continue  # ":branch" deletes it
-                if dst.startswith("refs/heads/"):
-                    dst = dst[len("refs/heads/"):]
-                out.append(dst if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]*", dst) and dst != "HEAD"
-                           and not dst.startswith("refs/") and ".." not in dst else "?")
-    print("\n".join(dict.fromkeys(out)))
-    sys.exit(0)
 for ordered in (readings[:], second):
     moved = None
     for words in ordered:
@@ -497,49 +457,9 @@ gate_ci_change() {
   return 1
 }
 
-# The work graph is held still on every push (MAST-59). Robert's decision of December 2, 2026: agents add,
-# split and link items freely, an item is never deleted, only marked dropped with a reason, and the checks
-# stay fixed, "so an agent cannot make work pass by changing what passing means". graph.py guard says what it
-# reads. The base is where this branch left landing, or main when origin has no landing, so only what this
-# push adds is read; a repository with no graph folder passes at once.
-gate_work_graph() {
-  local graph base out
-  graph="$_HOOK_DIR/../skills/work-on/graph.py"
-  [ -f "$graph" ] || return 0
-  # Read landing as it is now: an old copy would hide an item that landed since the last fetch.
-  git fetch --quiet --no-tags origin '+refs/heads/landing:refs/remotes/origin/landing' 2>/dev/null || true
-  # The guard itself finds where this branch left landing, every such point when there are several.
-  base=""
-  git rev-parse --verify --quiet 'refs/remotes/origin/landing^{commit}' >/dev/null 2>&1 && base="origin/landing"
-  [ -n "$base" ] || base="$BASE"
-  [ -n "$base" ] || return 0
-  out="$(python3 "$graph" guard --base "$base" 2>&1)" && return 0
-  echo "BLOCK: $out" >&2
-  return 1
-}
-
-# Landings take turns (MAST-62). In the first run through the work graph the foreman ordered the landings by
-# hand, because each one moved the branch under every other worker's test run. graph.py turn keeps the line
-# in the graph, and this rung refuses a push that marks an item done while another item is first in line.
-# A repository with no graph, a push to anything but landing or a pile, and a branch with nobody in line
-# all pass at once.
-gate_landing_turn() {
-  local dest out failed=0
-  [ -f "$_GRAPH_PY" ] || return 0
-  while IFS= read -r dest; do
-    # Only where work lands: a worker's own branch holds a copy of the line and is nobody's turn to take.
-    case "$dest" in landing|pile/*) ;; *) continue ;; esac
-    git fetch --quiet --no-tags origin "+refs/heads/$dest:refs/remotes/origin/$dest" 2>/dev/null || true
-    out="$(python3 "$_GRAPH_PY" turn-check --pile "$dest" 2>&1)" && continue
-    echo "BLOCK: $out" >&2
-    failed=1
-  done <<<"$_DESTS"
-  return "$failed"
-}
-
 # With no origin/main an empty list does not mean nothing new is pushed, so the receipt rung still runs (MAST-37).
 if [ -z "$CHANGED" ] && [ -n "$BASE" ]; then
-  gate_ci_change && gate_work_graph && exit 0
+  gate_ci_change && exit 0
   echo "" >&2
   echo "Nothing was pushed. Fix the failures above and push again; the gate re-runs on the branch." >&2
   exit 2
@@ -908,63 +828,6 @@ each_root() {
   done
 }
 
-# Where the pushes of the line land: the reader's "dests", one branch of origin per line, and "?" when unknown.
-_DESTS="$(python3 -c "$_CMD_READER" "$_CMD" "" dests 2>/dev/null || echo '?')"
-[ -n "$_DESTS" ] || _DESTS='?'
-_GRAPH_PY="$_HOOK_DIR/../skills/work-on/graph.py"
-# Whether every push of the line lands on a branch origin already has, and adds only work-graph files to
-# it (MAST-62). The branch is read from origin now. Anything unknown is a no, and the tests are asked for.
-adds_only_graph() {
-  local dest
-  [ -f "$_GRAPH_PY" ] || return 1
-  case "$_DESTS" in *'?'*) return 1 ;; esac
-  while IFS= read -r dest; do
-    [ -n "$dest" ] || continue
-    git fetch --quiet --no-tags origin "+refs/heads/$dest:refs/remotes/origin/$dest" 2>/dev/null || true
-    git rev-parse --verify --quiet "refs/remotes/origin/$dest^{commit}" >/dev/null 2>&1 || return 1
-    python3 "$_GRAPH_PY" same-code "refs/remotes/origin/$dest" HEAD >/dev/null 2>&1 || return 1
-  done <<<"$_DESTS"
-  return 0
-}
-# The tree the push check last passed on, kept in this worktree's git directory with the merge base it
-# passed against. Only a pass of the check itself writes it: a commit let through because it differs from
-# this tree in graph files alone is never written here, so every such commit is compared with a tree the
-# tests really ran on.
-_TESTED_RECORD="$(python3 -I "$_HOOK_DIR/project_fact.py" --root "$PWD" --git-state masthead-push-check-passed 2>/dev/null || true)"
-remember_tested() {
-  local tree
-  [ -n "$_TESTED_RECORD" ] || return 0
-  tree="$(git rev-parse --verify -q 'HEAD^{tree}' 2>/dev/null)" || return 0
-  [ -n "$tree" ] || return 0
-  if printf 'masthead push check passed 1 tree=%s base=%s\n' "$tree" "${BASE:-none}" > "$_TESTED_RECORD.$$" 2>/dev/null; then
-    mv -f "$_TESTED_RECORD.$$" "$_TESTED_RECORD" 2>/dev/null || rm -f "$_TESTED_RECORD.$$"
-  fi
-}
-# Whether HEAD is the tested tree with only work-graph files changed, on the same merge base with main. A
-# commit whose tree is the tested one is not carried: the check said no for a reason of its own. When the
-# answer is no because other files changed, _CARRY_WHY names them for the refusal.
-_CARRY_WHY=""
-receipt_carries() {
-  local line tested base tree out
-  [ -f "$_GRAPH_PY" ] && [ -n "$_TESTED_RECORD" ] && [ -f "$_TESTED_RECORD" ] || return 1
-  line="$(head -1 "$_TESTED_RECORD" 2>/dev/null)"
-  case "$line" in "masthead push check passed 1 tree="*" base="*) ;; *) return 1 ;; esac
-  tested="${line#*tree=}"; tested="${tested%% *}"
-  base="${line##*base=}"
-  [ "$base" = "${BASE:-none}" ] || return 1
-  grep -Eq '^[0-9a-f]{40,64}$' <<<"$tested" || return 1
-  tree="$(git rev-parse --verify -q 'HEAD^{tree}' 2>/dev/null)" || return 1
-  [ -n "$tree" ] && [ "$tree" != "$tested" ] || return 1
-  git cat-file -e "$tested^{tree}" 2>/dev/null || return 1
-  if out="$(python3 "$_GRAPH_PY" same-code "$tested" HEAD 2>/dev/null)"; then
-    return 0
-  fi
-  case "$out" in "Files outside the work graph differ"*)
-    _CARRY_WHY="The tests passed on an earlier commit, but this one is not that work with only the work graph moved. $out" ;;
-  esac
-  return 1
-}
-
 # Local tests: require the push-check script's receipt for HEAD, and refuse a push of any other commit.
 gate_local_tests() {
   check_named="$(project_fact "$TOP" PROJECT_PUSH_CHECK)"
@@ -988,27 +851,10 @@ gate_local_tests() {
       return 0
       ;;
   esac
-  # A push that adds only work-graph files to the branch it lands on (a done mark for a check an earlier
-  # item already satisfied, a question, a release) carries no code of its own, so it needs no test run.
-  if adds_only_graph; then
-    echo "NOTE: this push changes only the work graph's files on the branch it lands on, so the local tests were not asked for. The work graph's own check still runs." >&2
-    return 0
+  if ! out="$(bash "$check_script" --check 2>&1)"; then
+    block "the local tests have not passed on this commit. Run 'bash $check_rel' (it says what it needs), then push again."
+    printf '%s\n' "$out" | sed 's/^/  /' >&2
   fi
-  if out="$(bash "$check_script" --check 2>&1)"; then
-    remember_tested
-    return 0
-  fi
-  # The check says no for this commit. When it said yes for an earlier one, and this one differs from it
-  # only in the work graph's files (a claim or another graph-only landing moved the branch, and this
-  # commit is the same work rebased onto it), the tests that passed still stand.
-  if receipt_carries; then
-    echo "NOTE: the local tests passed on an earlier commit, and this one differs from it only in the work graph's files, so they were not asked for again." >&2
-    return 0
-  fi
-  block "the local tests have not passed on this commit. Run 'bash $check_rel' (it says what it needs), then push again."
-  printf '%s\n' "$out" | sed 's/^/  /' >&2
-  [ -n "$_CARRY_WHY" ] && echo "  $_CARRY_WHY" >&2
-  return 0
 }
 
 # The quick rungs run first: what the push sends and the test receipt, then the secret scan. A refusal from
@@ -1016,8 +862,6 @@ gate_local_tests() {
 SLOW="$ELIXIR$NODE$SWIFT$KOTLIN$TF"
 gate_local_tests
 gate_ci_change || fail=1
-gate_work_graph || fail=1
-gate_landing_turn || fail=1
 [ -n "$SECRETSCAN" ] && gate_secrets
 if [ "$fail" -ne 0 ]; then
   echo "" >&2
@@ -1042,22 +886,6 @@ if [ -n "$PASS_KEY" ] && [ -n "$PASS_RECORD" ] && [ -f "$PASS_RECORD" ]; then
       if [ -n "$_PRINT" ] && [ "$_RECORDED" = "$PASS_KEY ignored=$_PRINT" ]; then
         echo "NOTE: the checks of the changed code (format, compile, lint and tests) passed earlier on exactly these files and this base, with nothing uncommitted and no ignored file changed since, so they were not run again." >&2
         exit 0
-      fi
-      ;;
-    "masthead push gate pass 3 tree="*)
-      # The record is for another tree. When that tree is this one with only work-graph files changed, and
-      # everything else the record names is as it was, the checks it passed read the same files (MAST-62).
-      _WAS="${_RECORDED#*tree=}"; _WAS="${_WAS%% *}"
-      _NOW="$(git rev-parse --verify -q 'HEAD^{tree}' 2>/dev/null || true)"
-      if [ -n "$_NOW" ] && [ "$_WAS" != "$_NOW" ] && grep -Eq '^[0-9a-f]{40,64}$' <<<"$_WAS" \
-          && [ "$(printf '%s' "$_RECORDED" | sed "s/ tree=$_WAS / tree=$_NOW /")" = "$PASS_KEY ignored=${_RECORDED##* ignored=}" ] \
-          && [ -f "$_GRAPH_PY" ] && git cat-file -e "$_WAS^{tree}" 2>/dev/null \
-          && python3 "$_GRAPH_PY" same-code "$_WAS" HEAD >/dev/null 2>&1; then
-        _PRINT="$(ignored_print)"
-        if [ -n "$_PRINT" ] && [ "${_RECORDED##* ignored=}" = "$_PRINT" ]; then
-          echo "NOTE: the checks of the changed code (format, compile, lint and tests) passed earlier on a commit that differs from this one only in the work graph's files, with no ignored file changed since, so they were not run again." >&2
-          exit 0
-        fi
       fi
       ;;
   esac

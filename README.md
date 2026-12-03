@@ -6,48 +6,13 @@ its own session, checked, reviewed by people who weren't in the room, tested
 on the exact commit that ships, and merged. You decide the things only you
 can decide.
 
-## What's new in 0.6.5
-
-- A go passes over a merge that only joins work already on the pile, even
-  when the merge names no issue. It still stops on a merge that someone
-  edited or settled by hand, and names it.
-- The host steps now say how a worker catches up with the landing branch:
-  rebase onto it, never merge it, in a Project thread too.
-- Workers on a work graph no longer lose a finished test run to each
-  other. A claim, or any other landing that changes only the graph's files,
-  no longer sends a worker back to its tests: the push gate lets the same work
-  land once it is rebased.
-- Landings take turns. `graph.py turn <item>` puts a worker in line and
-  tells it when to go, and `graph.py line` shows the line, so nobody has to
-  order landings by hand.
-- A done mark that changes only the graph's files lands with no test run.
-- When a landing did change code or tests, the next worker's tests run
-  again before it lands, as before.
-
-## What's new in 0.6.4
-
-`landing` now holds only whole things, so what lands can be tested and
-shipped without waiting.
-
-- A milestone builds on a pile of its own, a branch named
-  `pile/<name>/<n>`, and lands on `landing` in one move when its last issue
-  is done. An issue on its own, a fix included, lands alone.
-- You can let each landing start its own batch run: set the repository's
-  Actions variable `MASTHEAD_BATCH_ON_LANDING` to `true`. Until you do, a
-  batch still starts only when you say go.
-- When main moves, every open pile catches up by itself on a fresh branch.
-  Work that no longer fits goes back to ready, and the old branch is kept.
-- A project that is not continuously deployed waits on its pile, tested, and
-  lands when you say go.
-- The `hotfix` branch is gone. An urgent fix is an issue on its own.
-- No session can approve a run that waits for a person's approval.
-
 ## What's new in 0.5.0
 
 The optional `landing` branch run is now simpler and cheaper.
 
 - The batch run starts only when you say go, for a milestone or for a set of
   issues you name. Pushes to `landing` cost nothing.
+- A hotfix gets its own `hotfix` branch and goes straight to `main`.
 - A red run names the bad change, and its worker fixes it on top. Nothing is
   taken off `landing`.
 - Code that already passed is never tested again.
@@ -269,9 +234,8 @@ between the terminal, the desktop app and a Project are in
 `references/hosts.md`.
 
 With the batch run, the foreman instead accepts the landing and starts the
-next issue in that worker. Unfinished work waits on a pile, and a pile lands
-on `landing` in one move when it is whole. Main moves forward only from
-`landing`: once a
+next issue in that worker. Main moves forward only from `landing`, or from
+`hotfix` for an urgent fix that does not wait for the milestone: once a
 batch of landed commits is in, one run of the repo's Gate tests it, and when
 a green batch moves main, the foreman closes each issue it carried, and any
 big issue whose pieces are now all done, and starts the issues that waited on
@@ -354,9 +318,7 @@ repository, unless it is already there, the Gate cannot be started the way
 the batch run starts it, or the repository is on a personal account, which
 the App steps below do not cover. Say no and nothing changes: the repository
 ships the way it does today. Say yes and work lands on a branch named
-`landing`, a milestone in one move from a pile of its own and an issue on its
-own alone. Unless you turn it on with the repository's Actions variable
-`MASTHEAD_BATCH_ON_LANDING`, a push to `landing` starts no batch run. Setup
+`landing` and piles up there: a push to `landing` starts no batch run. Setup
 names any other workflow of yours that still runs on every push, so you can
 keep it off `landing`. When you say go, for a milestone, or for a set of issues you name where there is no
 milestone, the foreman starts one Gate run on the pile, then and there, and
@@ -369,7 +331,9 @@ documents; a pile that changes only those moves main with no Gate run, and
 setup names any workflow that would test again when main moves. On one more yes, setup then writes a small starter
 file, `.github/workflows/masthead-batch.yml`, which calls the batch run kept
 in this repository; makes the `landing` branch from main if it is missing;
-and makes an environment named `masthead-batch` that only `landing` may use,
+and makes an environment named `masthead-batch` that only `landing` and
+`hotfix` (a hotfix's own pile, whose run moves main without waiting for a go)
+may use,
 to hold the App's two secrets. Once you have stored the secrets and the
 starter file is on `landing`, setup locks main, on a yes of its own, with a
 ruleset whose only bypass is your batch App, so no person, session or pull
@@ -477,10 +441,9 @@ file is on `landing`, tell setup, and it locks main.
 
 Do this before the first batch, so the first batch is not where you find out.
 In a batch run your Gate's code is the same, but GitHub tells it different
-things: the starter calls it as a job of a run on `landing` or on a pile,
-started when you say go or, where you turned that on, by a push there.
-Kyroco's first batch run went green only after its Gate changed in the
-three ways below.
+things: the starter calls it as a job of a run started on `landing` when you
+say go. Kyroco's first batch run went green only after its Gate changed in the
+three ways below (that run started on a push; a batch run now starts on a go).
 Setup runs `gate.py snags` and shows you each line of your Gate that needs
 one of them; you can run it yourself the same way:
 
@@ -494,27 +457,29 @@ not read scripts. Masthead changes none of these files: they are yours.
 
 1. Find every test of `github.workflow_ref` in your Gate and in the scripts
    it runs, such as a step that picks which machine runs a job, or one that
-   decides whether plan checks run. In a batch run `github.workflow_ref`
-   names `masthead-batch.yml`, not your Gate, at the run's own ref:
-   `refs/heads/landing`, or a pile's, such as `refs/heads/pile/calls/1`. A
-   go's run has the event `workflow_dispatch`, so a test for
-   `workflow_dispatch` alone is true for it, and a run a push started has
-   the event `push`.
-2. Beside each one, add a test that matches every batch run, whatever
-   started it and whichever branch it is on:
+   decides whether plan checks run. A batch run is a `workflow_dispatch` run,
+   so a test for `workflow_dispatch` alone is true for it, but
+   `github.workflow_ref` names `masthead-batch.yml`, not your Gate. Its
+   event is `workflow_dispatch` and its ref is `refs/heads/landing`, or
+   `refs/heads/hotfix` for a hotfix's own run.
+2. Beside each one, add a test that matches a batch run on all three of
+   those:
 
    ```yaml
-   || endsWith(github.workflow_ref, format('/.github/workflows/masthead-batch.yml@{0}', github.ref))
+   || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/landing'
+   && endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/landing'))
+   || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/hotfix'
+   && endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/hotfix'))
    ```
 
-   In a shell script, Kyroco passes the two in as `GATE_REF` and
-   `GATE_WORKFLOW_REF` and checks that the workflow ref ends in
-   `/.github/workflows/masthead-batch.yml@` and the ref. A Gate that matches
-   a batch run on one event, or on `masthead-batch.yml@refs/heads/landing`
-   alone, misses the other batch runs: `gate.py snags` points at each.
-3. Find every use of `github.event.before`. After a go it is empty, and
-   after a push it is where that one push began, not where the batch did,
-   so a diff from it does not see the batch. For a
+   In a shell script, Kyroco passes the three in as `GATE_EVENT_NAME`,
+   `GATE_REF` and `GATE_WORKFLOW_REF` and checks that the workflow ref ends in
+   `/.github/workflows/masthead-batch.yml@refs/heads/landing`, or the same
+   with `hotfix`. A Gate that
+   matched a batch run on the event `push`, as Kyroco's did, must change that
+   test to `workflow_dispatch`: a batch run never starts on a push now.
+3. Find every use of `github.event.before`. A batch run starts on a go, not a
+   push, so it is empty, and a diff from it sees nothing of the batch. For a
    batch run, diff against main instead, the way a run you start by hand
    does.
 4. Find every place that looks up one of your Gate's checks by name. In a

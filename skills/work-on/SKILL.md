@@ -24,10 +24,6 @@ Read the text typed after `/work-on`:
   are the worker for that issue, and `KOR-12 dispatched` makes a dispatched
   worker, the same as `#1418 dispatched`. A key is never read as a project or
   milestone name. Read `worker.md`, and its **On Linear** section.
-- **`item dispatched`**, with or without a chapter after `item`: you are a
-  worker a foreman started on the work graph. You claim a ready item for
-  yourself and build that one item. Read `worker.md`, and its **On the work
-  graph** section first.
 - **`foreman`** on its own: you are the **foreman**, with no work yet. Say so
   in one line and ask what to run: a project, a milestone, issue numbers, or a
   mix, in words or GitHub links, now or later in this session. Read

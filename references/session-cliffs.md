@@ -209,10 +209,6 @@ own facts (its pre-push check, its changelog format) in its `CLAUDE.md` and
    `landing` yet, rebase onto `origin/main` instead; your push creates it
    in step 9. When the rebase stops on a conflict, keep both sides' intent,
    finish it, and put each conflict you settled on your did-not-prove list.
-   Do this as **Catch up with the landing branch** in
-   `${CLAUDE_PLUGIN_ROOT}/references/hosts.md` says for your host, and never
-   merge it into your branch: a merge names no issue, and the go refuses one
-   that was settled or edited by hand.
    Then run the repo's pre-push check on that last commit: the script
    its settings name as `PROJECT_PUSH_CHECK` (`settings.local.json` over
    `settings.json`, as `hooks/project_fact.py` reads them), or its own
@@ -258,30 +254,18 @@ In the batch way (`--ships` printed `batch`):
    needs the person's OK first: ask, with the reason for the change, and once
    they say OK in a comment on the issue, add the line
    `CI-change-OK: <link to that comment>` to that commit's message;
-   `hard-gate.sh` refuses the push without it. Push as soon as the check
-   passes, with no fetch in between: the gate notes the commit the check
-   passed on when it sees that push. When the push is refused because `landing` moved (another
-   worker landed first), fetch, rebase onto `origin/landing` again, and push
-   again. In a repository with a work graph, when all that moved outside the
-   graph's folder is nothing (a claim, a turn or another graph-only landing
-   came in), the gate lets the rebased commit through and says the earlier
-   tests still stand. When it refuses and names files that changed outside
-   the work graph, run the check again on the new commit, and push again. With no work graph, always
-   run the check again. Never force-push
+   `hard-gate.sh` refuses the push without it. When the push is refused because `landing` moved (another
+   worker landed first), fetch, rebase onto `origin/landing` again, run the
+   check again on the new commit, and push again. Never force-push
    `landing`. Never commit or push to main: main moves forward only from
-   `landing`, after one run of the repo's Gate passes on the batch, and
-   neither you nor the foreman moves it. When your foreman's prompt names a
-   pile, your work waits there and nothing of it lands on `landing`, which
-   holds only whole things: in step 8, rebase onto the branch
-   `python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/pile.py current <name>`
-   prints in place of `origin/landing`, and in place of the push above run
-   `python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/pile.py add <name>` and then
-   the plain push it prints, never forced. When it says the pile moved to a
-   fresh branch, main moved under it: rebase onto that branch, run the check
-   again and add again. Give each commit the line `Item: <item>` when you
-   work a graph item, so a commit that no longer fits a new main sends back
-   only its own item. The foreman lands the whole pile; never push a pile's
-   commits to `landing` yourself.
+   `landing`, or from `hotfix` for a hotfix, after one run of the repo's Gate
+   passes on the batch, and the foreman does that, not you. When your foreman's prompt says the issue is
+   a hotfix, it has its own pile, `hotfix`, and nothing of it lands on
+   `landing`: in step 8, rebase onto the branch
+   `python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/batch-go.py --hotfix --base`
+   prints in place of `origin/landing`, and land with
+   `git push origin HEAD:hotfix`, never forced. The foreman starts the
+   hotfix's own run once your landing is accepted.
 10. Post the change's record on the issue as a comment as soon as your
     commits land, in plain words: the commits you landed, what you did not prove, the extras you fixed with
     their scores, the agent-run count (the rows added to
