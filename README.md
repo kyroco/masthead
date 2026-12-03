@@ -6,6 +6,14 @@ its own session, checked, reviewed by people who weren't in the room, tested
 on the exact commit that ships, and merged. You decide the things only you
 can decide.
 
+## What's new in 0.6.5
+
+- A go passes over a merge that only joins work already on the pile, even
+  when the merge names no issue. It still stops on a merge that someone
+  edited or settled by hand, and names it.
+- The host steps now say how a worker catches up with the landing branch:
+  rebase onto it, never merge it, in a Project thread too.
+
 ## What's new in 0.6.4
 
 `landing` now holds only whole things, so what lands can be tested and

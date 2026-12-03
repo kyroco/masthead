@@ -129,6 +129,27 @@ way, or it split its issue.
   until its issue reaches main (**A worker's issue reached main**), or until
   **End a worker**.
 
+## Catch up with the landing branch
+
+In the batch way a worker brings its branch up to date with the landing
+branch before it lands, and again each time its push is refused because
+another worker landed first. A worker whose work waits on a pile does the
+same with the pile's branch in place of `origin/landing`.
+
+- **Desktop app and terminal:** `git fetch origin`, then
+  `git rebase origin/landing`. Never merge the landing branch into yours.
+- **Project:** `git fetch origin`, then `git rebase origin/landing`. Never
+  merge the landing branch into yours. A thread's own instructions for git
+  say to merge it in when a push is refused. They do not hold for a landing:
+  rebase, run the check again on the new commit, and push again, never
+  forced.
+
+A merge commit names no issue, and the go checks that every commit on the
+pile names one. The go passes over a merge that only joins work already on
+the pile, but it refuses one that was settled or edited by hand, and a
+rebase leaves no merge at all. When a merge cannot be avoided, end its
+subject with the issue's key in brackets, as on any other commit.
+
 ## Reach the foreman
 
 A dispatched worker sends every question and report to its foreman.

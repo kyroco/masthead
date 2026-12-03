@@ -68,6 +68,14 @@ subject, and the last key on that line. Every commit on `landing` past main
 must belong to a named issue, since the run tests `landing`'s last commit and
 a green run moves main to all of it. A commit of any other issue, or of none,
 stops the go: it names each such commit with its issue, and nothing starts.
+A merge that only joins work the pile already holds belongs to no issue and is
+passed over (MAST-60): a worker made it by merging the landing branch into
+its own before pushing, and every commit it joins is checked by itself. The
+go tells such a merge by building it again from its two parents
+(`git merge-tree`) and comparing the files. A merge that differs, because
+someone settled a conflict or edited it by hand, holds a change of its own:
+it must name its issue like any other commit, or the go names it and stops.
+Workers rebase and never merge, so a pile should hold no merge at all.
 Otherwise it starts the starter on `landing` with three inputs: `pile` (what
 the go was for), `issues` (the named issues found on the pile) and `sha`
 (`landing`'s last commit). `--check` checks and starts nothing.

@@ -209,6 +209,10 @@ own facts (its pre-push check, its changelog format) in its `CLAUDE.md` and
    `landing` yet, rebase onto `origin/main` instead; your push creates it
    in step 9. When the rebase stops on a conflict, keep both sides' intent,
    finish it, and put each conflict you settled on your did-not-prove list.
+   Do this as **Catch up with the landing branch** in
+   `${CLAUDE_PLUGIN_ROOT}/references/hosts.md` says for your host, and never
+   merge it into your branch: a merge names no issue, and the go refuses one
+   that was settled or edited by hand.
    Then run the repo's pre-push check on that last commit: the script
    its settings name as `PROJECT_PUSH_CHECK` (`settings.local.json` over
    `settings.json`, as `hooks/project_fact.py` reads them), or its own

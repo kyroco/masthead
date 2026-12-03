@@ -24,7 +24,9 @@ It reads `main` and `landing` from GitHub and checks that every commit on
 `landing` past main belongs to one of those issues, since the run tests
 landing's last commit and a green run moves main to exactly that commit. A
 commit of any other issue stops it, and it names each such commit and its
-issue. Then it starts the starter file, `masthead-batch.yml`, on `landing`
+issue. A merge that only joins work the pile already holds belongs to no
+issue and is passed over (MAST-60); one edited by hand is a commit like any
+other. Then it starts the starter file, `masthead-batch.yml`, on `landing`
 once, with landing's last commit, so the run tests the pile this script
 checked and no other: the run's plan step stops when landing moved in between.
 
@@ -190,17 +192,47 @@ def log(spec, pattern, *extra):
     return found
 
 
+# What a merge on the pile is, when it is passed over (MAST-60).
+ON_MAIN = "holds only what main holds"
+JOIN = "joins work the pile already holds"
+
+
+def plain_join(sha, parents):
+    """Whether merge `sha` holds exactly what git makes of its two parents by itself: no line added,
+    changed or dropped by hand. git says so by building the merge again (merge-tree, git 2.38 or
+    newer) and comparing the files. A merge git could not make by itself, one of more than two
+    parents, and a git too old to say are all not plain."""
+    if len(parents) != 2:
+        return False
+    made = git("merge-tree", "--write-tree", parents[0], parents[1], check=False)
+    tree = git("rev-parse", "--verify", "-q", sha + "^{tree}", check=False).stdout.strip()
+    return made.returncode == 0 and bool(tree) and made.stdout.split()[:1] == [tree]
+
+
 def pile(pattern, head):
-    """[(sha, subject, issue, merge)] for each commit of `head` past main, oldest first. `merge` is
-    true for a merge whose other parents are all on main: it brings in only work main already holds,
-    so it belongs to no issue and is passed over. A red batch puts
-    nothing on the pile (INFRA-288: its bad change is fixed on top), so every other commit is a
+    """[(sha, subject, issue, merge)] for each commit of `head` past main, oldest first. `merge` says
+    what a merge that is passed over is, and is empty for every other commit. Two kinds are passed
+    over, and neither belongs to an issue. One whose other parents are all on main brings in only work
+    main already holds. One that is a plain join (MAST-60) is made when a worker merges the landing
+    branch into its own before it pushes: every commit it joins is on the pile and is checked here by
+    itself, and the merge adds nothing to them. A merge someone edited by hand is neither: it holds a
+    change of its own, so it is a worker's commit like any other and must name its issue. A red batch
+    puts nothing on the pile (INFRA-288: its bad change is fixed on top), so every other commit is a
     worker's."""
     found = []
     for sha, parents, subject, issue in log("{}..{}".format(tracking(MAIN), head), pattern):
-        merge = len(parents) > 1 and all(is_ancestor(p, tracking(MAIN)) for p in parents[1:])
+        merge = ""
+        if len(parents) > 1:
+            if all(is_ancestor(p, tracking(MAIN)) for p in parents[1:]):
+                merge = ON_MAIN
+            elif plain_join(sha, parents):
+                merge = JOIN
         found.append((sha, subject, None if merge else issue, merge))
     return found
+
+
+def is_merge(sha):
+    return len(git("rev-list", "--parents", "-n", "1", sha).stdout.split()) > 2
 
 
 def starter_on(branch):
@@ -251,6 +283,12 @@ def check_pile(commits, keys, name, branch):
         lines.append("To send them to main as well, say go again with {} named too.".format(" ".join(named)))
     if any(issue is None for _, _, issue in strays):
         lines.append("A commit that names no issue goes nowhere until someone finds whose it is.")
+    for sha, _, issue in strays:
+        if issue is None and is_merge(sha):
+            lines.append("{} is a merge that changes something neither side of it holds, or that git could not "
+                         "make by itself, so it is not passed over as a plain join. Its worker rebases onto the "
+                         "landing branch in place of merging it; a merge that must stay ends its subject with its "
+                         "issue's key.".format(sha[:9]))
     raise Stop("\n".join(lines))
 
 
@@ -479,7 +517,7 @@ def go(argv):
     print("The pile for {}: {} commit{} on {} past main, up to {}.".format(
         name, len(commits), "" if len(commits) == 1 else "s", branch, head[:9]))
     for sha, subject, issue, merge in commits:
-        print("  {} {} ({})".format(sha[:9], subject, "holds only what main holds" if merge else issue))
+        print("  {} {} ({})".format(sha[:9], subject, merge or issue))
     if absent:
         print("Nothing on the pile for {}: already on main, or not landed yet.".format(" ".join(absent)))
     main_ref = "refs/remotes/{}/{}".format(REMOTE, MAIN)
