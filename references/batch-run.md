@@ -92,7 +92,7 @@ The starter's `concurrency` group lets one batch run at a time on each
 branch. A batch that arrives while one runs waits; a newer one replaces the
 one waiting (GitHub's concurrency rule, `cancel-in-progress: false`), so the
 run that follows tests everything landed meanwhile, together. The group is
-named for the branch (`masthead-batch-${{ github.ref_name }}`), so a pile's
+named for the branch (`masthead-batch-${{ github.ref_name }}`, and a push that starts nothing because the variable is off takes a group of its own, so it never replaces a waiting go), so a pile's
 run never waits behind the run on `landing`.
 
 ## Piles

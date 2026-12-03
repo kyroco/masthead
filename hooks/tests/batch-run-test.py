@@ -246,7 +246,7 @@ check("INFRA-285 the go names its pile, its issues and landing's commit, and the
                     on_block, re.M) for k in ("pile", "issues", "sha"))
       and all("{0}: ${{{{ inputs.{0} }}}}".format(k) in starter for k in ("sha", "pile", "issues")), starter)
 check("S1 the starter keeps one batch at a time on each pile, in one group per branch (INFRA-286)",
-      re.search(r"^concurrency:\n  group: masthead-batch-\$\{\{ github.ref_name \}\}\n  cancel-in-progress: false\n",
+      re.search(r"^concurrency:\n  group: masthead-batch-\$\{\{ github.ref_name \}\}\$\{\{ \(github.event_name == 'push' && vars.MASTHEAD_BATCH_ON_LANDING != 'true'\) && format\('-off-\{0\}', github.run_id\) \|\| '' \}\}\n  cancel-in-progress: false\n",
                 starter, re.M) is not None, starter)
 check("S1 the starter runs the Gate once per run, after the plan",
       starter.count("uses: ./__GATE__") == 1 and re.search(r"^  gate:\n    needs: plan\n", starter, re.M) is not None,

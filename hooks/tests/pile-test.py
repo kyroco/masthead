@@ -362,7 +362,95 @@ def scenario_6_not_cd():
         world.end()
 
 
+def scenario_4_empty_issue():
+    """The commits pile.py makes itself carry an issue's key, and are not that issue's work."""
+    world = World()
+    try:
+        pile(world.seed, "open", "solo", "--issue", "KOR-50")
+        r = pile(world.seed, "land", "solo")
+        check("4: a pile with no work for its one issue does not land",
+              r.returncode == 1 and "Nothing on the pile for KOR-50" in r.stdout
+              and world.ref("landing") == world.ref("main"), r.stdout + r.stderr)
+        pile(world.seed, "open", "pair", "--issue", "KOR-51", "--issue", "KOR-52")
+        a = world.worker("a", "pile/pair/1")
+        work(world, a, "second.txt", "second\n", "Do the second (KOR-52)")
+        add(a, "pair")
+        r = pile(world.seed, "land", "pair")
+        check("4: work for the second issue alone leaves the first, whose key opened the pile, not done",
+              r.returncode == 1 and "Nothing on the pile for KOR-51" in r.stdout
+              and world.ref("landing") == world.ref("main"), r.stdout + r.stderr)
+        # A commit on the pile takes the unfinished issue out of the record.
+        record = json.loads(world.show("pile/pair/1", ".claude/piles/pair.json"))
+        record["issues"] = ["KOR-52"]
+        work(world, a, ".claude/piles/pair.json", json.dumps(record), "Tidy the record (KOR-52)")
+        add(a, "pair")
+        r = pile(world.seed, "land", "pair")
+        check("4: an issue taken out of the record by a commit on the pile still has to be done",
+              r.returncode == 1 and "Nothing on the pile for KOR-51" in r.stdout
+              and world.ref("landing") == world.ref("main"), r.stdout + r.stderr)
+    finally:
+        world.end()
+
+
+def scenario_5_late_push():
+    """A push that reaches the old branch after the catch-up read it keeps the pile off landing."""
+    world = World()
+    try:
+        pile(world.seed, "open", "late", "--issue", "KOR-60")
+        a = world.worker("a", "pile/late/1")
+        work(world, a, "one.txt", "one\n", "First part (KOR-60)")
+        add(a, "late")
+        work(world, a, "two.txt", "two\n", "Second part (KOR-60)")
+        r = pile(a, "add", "late")
+        push = [l.strip() for l in r.stdout.splitlines() if l.strip().startswith("git push ")][0]
+        # Main moves and the pile catches up between the worker's check and its push.
+        work(world, world.seed, "other.txt", "other\n", "Something else lands (KOR-61)")
+        sh(world.seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/main", "HEAD:refs/heads/landing")
+        r = pile(world.seed, "catch-up")
+        check("5: the pile catches up onto a fresh branch", r.returncode == 0 and world.ref("pile/late/2") is not None,
+              r.stdout + r.stderr)
+        sh(a, *push.split())
+        r = pile(world.seed, "land", "late")
+        check("5: work pushed to the old branch after the catch-up keeps the pile off landing, and says where it is",
+              r.returncode == 1 and "gained work after the pile caught up" in r.stdout
+              and world.show("landing", "one.txt") is None, r.stdout + r.stderr)
+        # The worker brings it over, onto the pile's current branch.
+        sh(a, "git", "fetch", "--quiet", "origin", "+refs/heads/pile/late/2:refs/remotes/origin/pile/late/2")
+        sh(a, "git", "rebase", "--quiet", "--onto", "origin/pile/late/2", "HEAD~1")
+        r = add(a, "late")
+        check("5: the worker adds it again on the current branch", r.returncode == 0, r.stdout + r.stderr)
+        r = pile(world.seed, "land", "late")
+        check("5: and with the same change on the current branch the pile lands, holding it",
+              r.returncode == 0 and world.show("landing", "two.txt") == "two\n", r.stdout + r.stderr)
+    finally:
+        world.end()
+
+
+def scenario_6_mark_stays():
+    """A commit on the pile cannot take back the mark that the pile lands only on a go."""
+    world = World()
+    try:
+        pile(world.seed, "open", "mkt", "--issue", "KOR-41", "--not-cd")
+        a = world.worker("a", "pile/mkt/1")
+        record = json.loads(world.show("pile/mkt/1", ".claude/piles/mkt.json"))
+        record["cd"] = True
+        world.write(a, ".claude/piles/mkt.json", json.dumps(record))
+        work(world, a, "listing.txt", "listing\n", "Write the listing (KOR-41)")
+        add(a, "mkt")
+        r = pile(world.seed, "land", "mkt")
+        check("6: a commit that marks the pile as continuously deployed does not let it land without the go",
+              r.returncode == 1 and "person's go" in r.stdout and world.ref("landing") == world.ref("main"),
+              r.stdout + r.stderr)
+        r = pile(world.seed, "land", "mkt", "--go")
+        check("6: and on the go it lands", r.returncode == 0, r.stdout + r.stderr)
+    finally:
+        world.end()
+
+
 scenario_4_whole_only()
+scenario_4_empty_issue()
+scenario_5_late_push()
+scenario_6_mark_stays()
 scenario_4_graph_items()
 scenario_5_catch_up()
 scenario_5_behind_landing()

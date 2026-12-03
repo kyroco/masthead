@@ -29,9 +29,11 @@ on:
         type: string
 
 # One batch at a time on landing and on each pile. A batch that arrives while
-# one runs waits; a newer one replaces the one waiting.
+# one runs waits; a newer one replaces the one waiting. A push that starts
+# nothing, with the variable off, takes a group of its own, so it never
+# replaces a go that is waiting.
 concurrency:
-  group: masthead-batch-${{ github.ref_name }}
+  group: masthead-batch-${{ github.ref_name }}${{ (github.event_name == 'push' && vars.MASTHEAD_BATCH_ON_LANDING != 'true') && format('-off-{0}', github.run_id) || '' }}
   cancel-in-progress: false
 
 jobs:

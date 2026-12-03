@@ -74,6 +74,8 @@ PREFIX = "pile"
 RECORDS = ".claude/piles"
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,59}")
 ITEM_TRAILER = re.compile(r"^Item:\s*([a-z0-9][a-z0-9-]{0,79})\s*$", re.M)
+# The pile's own commits, which open it and catch it up, carry this trailer and are nobody's work.
+OWN_TRAILER = re.compile(r"^Pile:\s*\S+\s*$", re.M)
 # The name a catch-up's own commits carry when the machine that runs it has none set.
 MACHINE = ("Masthead pile catch-up", "masthead@users.noreply.github.com")
 
@@ -227,7 +229,7 @@ def cmd_open(args):
             "name": name, "issues": keys, "cd": not args.not_cd,
             "opened": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")})
         git("add", "--", record_path(name), cwd=tree)
-        git(*identity(tree), "commit", "--quiet", "-m", "Open the pile {} ({})".format(name, keys[0]), cwd=tree)
+        git(*identity(tree), "commit", "--quiet", "-m", "Open the pile {} ({})\n\nPile: {}".format(name, keys[0], name), cwd=tree)
         push = git("push", "--quiet", REMOTE, "HEAD:refs/heads/{}".format(branch), check=False, cwd=tree)
         if push.returncode != 0:
             raise Stop("GitHub refused the new pile: {}".format((push.stderr or push.stdout).strip()))
@@ -282,6 +284,20 @@ def commits_past(base, head, pattern, cwd=None):
     return found
 
 
+def own_commits(base, head):
+    """The commits of `head` past `base` that pile.py itself made."""
+    out = git("log", "--format=%H%x1f%B%x1e", "{}..{}".format(base, head)).stdout
+    return {entry.split("\x1f", 1)[0].strip() for entry in out.split("\x1e")
+            if "\x1f" in entry and OWN_TRAILER.search(entry.split("\x1f", 1)[1])}
+
+
+def records_past(base, head, name):
+    """Every state the pile's record has had past `base`, newest first, so a commit on the pile cannot take back
+    what an earlier one said."""
+    shas = git("log", "--format=%H", "{}..{}".format(base, head), "--", record_path(name)).stdout.split()
+    return [r for r in (record_at(sha, name) for sha in shas) if r is not None]
+
+
 def unfinished(root, head, keys):
     """The graph items of the pile's issues that are neither done nor dropped at `head`, as lines."""
     with Tree(root, head) as tree:
@@ -299,11 +315,37 @@ def unfinished(root, head, keys):
         return lines
 
 
+def late_work(record, head):
+    """Why work is still on the branch the pile caught up from, as lines: a push that reached the old branch after
+    the catch-up read it is on no branch that lands, until the same change is on the pile's current branch."""
+    caught = [c for c in record.get("caught_up") or [] if isinstance(c, dict) and c.get("head") and c.get("from")]
+    if not caught:
+        return []
+    last = caught[-1]
+    if last["from"] not in fetch(last["from"]):
+        return []
+    now = rev(tracking(last["from"]))
+    if now == last["head"]:
+        return []
+    # git cherry marks with "+" each late commit whose change the pile's head does not hold.
+    missing = [line for line in git("cherry", head, now, last["head"], check=False).stdout.splitlines()
+               if line.startswith("+")]
+    if not missing and is_ancestor(last["head"], now):
+        return []
+    return ["{0}/{1} gained work after the pile caught up from it ({2} then, {3} now). Rebase that work onto the "
+            "pile's current branch and add it again.".format(REMOTE, last["from"], last["head"][:9], now[:9])]
+
+
 def whole(root, name, branch, head, record):
     """Why the pile is not whole, as lines; none when it may land."""
-    keys = [str(k).upper() for k in record["issues"]]
+    # Every issue the record has ever named, so taking one out of the record does not make the pile whole.
+    keys = []
+    for state in [record] + records_past(tracking(LANDING), head, name):
+        keys += [k for k in (str(k).upper() for k in state["issues"]) if k not in keys]
     pattern = go.key_pattern(keys, project_fact.linear_team(root))
-    commits = commits_past(tracking(LANDING), head, pattern)
+    own = own_commits(tracking(LANDING), head)
+    # The commits that opened the pile and caught it up carry an issue's key and are not that issue's work.
+    commits = [c for c in commits_past(tracking(LANDING), head, pattern) if c[0] not in own]
     refused = []
     strays = [(sha, subject, issue) for sha, subject, issue, _ in commits if issue not in keys]
     for sha, subject, issue in strays:
@@ -312,6 +354,7 @@ def whole(root, name, branch, head, record):
     for key in keys:
         if not any(issue == key for _, _, issue, _ in commits):
             refused.append("Nothing on the pile for {}: it is not done.".format(key))
+    refused += late_work(record, head)
     refused += ["Graph item {}.".format(line) for line in unfinished(root, head, keys)]
     try:
         refused += graph.guard(tracking(LANDING), head, root)
@@ -343,7 +386,9 @@ def cmd_land(args):
     if refused:
         raise Stop("\n".join(["The pile {} is not whole, so nothing of it reaches {}:".format(name, LANDING)]
                              + ["  " + line for line in refused]))
-    if record.get("cd") is False and not args.go:
+    # Once a pile has been marked as not continuously deployed, no later commit on it takes the mark back.
+    states = [record] + records_past(tracking(LANDING), head, name)
+    if any(state.get("cd") is not True for state in states) and not args.go:
         raise Stop("The pile {} is whole, but its project is not continuously deployed: it lands on the person's go. "
                    "When the person has said go, land it with --go.".format(name))
     push = git("push", "--quiet", REMOTE, "{}:refs/heads/{}".format(head, LANDING), check=False)
@@ -426,7 +471,8 @@ def catch_up_one(root, name, n, main):
         return None  # landed: main holds all of it
     if is_ancestor(main, head):
         return None  # current: it already holds this main
-    record = record_at(head, name) or {"name": name, "issues": [], "cd": True}
+    # A record that cannot be read is taken as not continuously deployed, so the pile lands only on a go.
+    record = record_at(head, name) or {"name": name, "issues": [], "cd": False}
     keys = [str(k).upper() for k in record.get("issues") or []]
     pattern = go.key_pattern(keys or ["#0"], project_fact.linear_team(root))
     commits = commits_past(main, head, pattern)
@@ -437,7 +483,7 @@ def catch_up_one(root, name, n, main):
         back = send_back(tree, left)
         record = record_at("HEAD", name, cwd=tree) or record
         record.setdefault("caught_up", []).append({
-            "from": old, "onto": main, "left": left, "sent_back": back,
+            "from": old, "head": head, "onto": main, "left": left, "sent_back": back,
             "on": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")})
         write_json(os.path.join(tree, record_path(name)), record)
         git("add", "-A", "--", record_path(name), graph.graph_dir(tree), check=False, cwd=tree)
@@ -446,7 +492,7 @@ def catch_up_one(root, name, n, main):
         subject = "Catch the pile {} up with main".format(name)
         if back:
             subject += ", and send {} back to ready".format(", ".join(back))
-        git(*flags, "commit", "--quiet", "-m", "{} ({})".format(subject, key), cwd=tree)
+        git(*flags, "commit", "--quiet", "-m", "{} ({})\n\nPile: {}".format(subject, key, name), cwd=tree)
         push = git("push", "--quiet", REMOTE, "HEAD:refs/heads/{}".format(new), check=False, cwd=tree)
         if push.returncode != 0:
             raise Stop("GitHub refused the fresh pile branch {}: {}".format(new, (push.stderr or push.stdout).strip()))

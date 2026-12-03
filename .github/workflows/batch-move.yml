@@ -19,7 +19,8 @@
 # and never touches the old one. It pushes as the batch App, so each fresh
 # branch's own batch starts on that push. A catch-up that fails says so on the
 # run's page and fails nothing: main has moved, and `pile.py land` refuses a
-# pile that is behind.
+# pile that is behind. A run given again after main moved skips the catch-up; run
+# `pile.py catch-up` from a checkout then.
 #
 # references/batch-run.md says how the parts fit.
 name: Masthead batch move
@@ -211,6 +212,8 @@ jobs:
     if: needs.move.outputs.moved == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Main has moved, so nothing in this job may turn the batch run red: a red run is one no release trusts.
+    continue-on-error: true
     # The same environment as the move, for the same App: its push of a fresh pile branch may carry a change
     # to a workflow file, which the run's own token may not push, and starts that branch's batch.
     environment: masthead-batch

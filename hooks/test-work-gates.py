@@ -859,6 +859,34 @@ def main():
           bash_decision("gh api repos/x/y/actions/variables/GREEN_SHIPS_ITSELF"), "allow")
     check("an ordinary API write is still allowed",
           bash_decision("gh api -X POST repos/x/y/issues/3/comments -f body=done"), "allow")
+    # Other spellings of the same three, which the blind review of INFRA-373 found slipping past.
+    VARS = "repos/x/y/actions/variables"
+    for label, cmd in (
+            ("gh variable with the repository named first", "gh variable -R x/y set GREEN_SHIPS_ITSELF --body true"),
+            ("gh variable with --repo first", "gh variable --repo x/y delete GREEN_SHIPS_ITSELF"),
+            ("a GET that a later -X overrides", "gh api -X GET " + VARS + " -X POST -f name=A -f value=true"),
+            ("a method held in a variable", "M=PUT; gh api -X $M repos/x/y/environments/prod-release"),
+            ("fields in a cluster of short flags", "gh api " + VARS + " -if name=A -if value=true"),
+            ("--input shortened", "gh api " + VARS + " --inp body.json"),
+            ("an environment by repository id", "gh api -X PUT repositories/123/environments/prod-release"),
+            ("approving through GraphQL",
+             "gh api graphql -f query='mutation { approveDeployments(input: {workflowRunId: \"x\", environmentIds: [\"y\"]}) { clientMutationId } }'"),
+            ("changing an environment through GraphQL",
+             "gh api graphql -f query='mutation { updateEnvironment(input: {environmentId: \"y\", reviewers: []}) { clientMutationId } }'"),
+            ("rewriting the ruleset that locks main", "gh api -X PUT repos/x/y/rulesets/1 --input rules.json"),
+            ("removing a branch's protection", "gh api -X DELETE repos/x/y/branches/main/protection"),
+            ("approving with curl",
+             "curl -X POST -H \"Authorization: Bearer $(gh auth token)\" https://api.github.com/" + APPROVE + " -d '{\"state\":\"approved\"}'"),
+            ("setting a variable with curl",
+             "curl --request PATCH https://api.github.com/" + VARS + "/GREEN_SHIPS_ITSELF --json '{\"value\":\"true\"}'")):
+        check("refused: " + label, bash_decision(cmd), "deny")
+    check("reading the rulesets is allowed", bash_decision("gh api repos/x/y/rulesets"), "allow")
+    check("a search with fields sent as a GET is allowed",
+          bash_decision("gh api -X GET search/code -f q='environments repo:x/y'"), "allow")
+    check("reading a variable with curl is allowed",
+          bash_decision("curl -H 'Accept: application/json' https://api.github.com/" + VARS), "allow")
+    check("an ordinary GraphQL query is allowed",
+          bash_decision("gh api graphql -f query='query { viewer { login } }'"), "allow")
 
     # Added 2026-09-13 with the Tinker teardown. tendai-apply-gate.sh held these
     # and went away with the personas; every one of them was measured ALLOWED by
