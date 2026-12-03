@@ -30,7 +30,7 @@ Run from a checkout of the repository:
     graph.py link <item> --needs a,b
     graph.py ready [<chapter>]          the items a worker can claim now
     graph.py list [<chapter>]           every item and where it stands
-    graph.py claim <item> --as <worker> [--pile landing]
+    graph.py claim <item> --as <worker> [--pile pile/<name>/<n>]
     graph.py done <item> [--note N]
     graph.py release <item> --reason R  back to ready
     graph.py drop <item> --reason R     an item is never deleted, only dropped
@@ -82,7 +82,9 @@ STATUSES = ("ready", "claimed", "waiting", "done", "dropped")
 # What the guard holds still on an item once it has landed.
 FIXED = ("chapter", "check", "issue", "outcome")
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
-PILES = ("landing", "hotfix")
+# A claim goes onto the item's own pile, the branch `pile.py current` prints, so landing never holds
+# half-done work (INFRA-373); `landing` itself is still taken, for a repository that works without piles.
+PILE_BRANCH = re.compile(r"pile/([a-z0-9][a-z0-9-]{0,59})/(\d+)")
 CLAIM_TRIES = 5
 LOST = 3
 PACKET_DIR = "masthead-packets"
@@ -394,8 +396,17 @@ def cmd_claim(args):
     worker = " ".join(args.worker.split())
     if not worker:
         raise Stop("Say who claims it: --as <your thread or session name>.")
-    if args.pile not in PILES:
-        raise Stop("A claim goes onto a pile, {}, and '{}' is neither.".format(" or ".join(PILES), args.pile))
+    pile = PILE_BRANCH.fullmatch(args.pile)
+    if args.pile != DEFAULT_PILE and not pile:
+        raise Stop("A claim goes onto a pile: the branch pile.py current prints, such as pile/<name>/1, or {}. "
+                   "'{}' is neither.".format(DEFAULT_PILE, args.pile))
+    if pile:
+        # A pile that caught up with main lives on a fresh branch, and a claim on the old one would be lost.
+        heads = git("ls-remote", "--heads", REMOTE, "refs/heads/pile/{}/*".format(pile.group(1)), cwd=root).stdout
+        newest = max([int(m) for m in re.findall(r"refs/heads/pile/[^/\s]+/(\d+)\s*$", heads, re.M)] or [0])
+        if newest > int(pile.group(2)):
+            raise Stop("{} is an old branch of its pile, kept as the record. Claim onto pile/{}/{}."
+                       .format(args.pile, pile.group(1), newest))
     for _try in range(CLAIM_TRIES):
         sha = claim_once(root, name, worker, args.pile)
         if sha:

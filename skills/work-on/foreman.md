@@ -298,15 +298,20 @@ branch stay). List what it blocked:
 Then give that worker its next ready issue, those first, as **Give a free
 worker its next issue** in `hosts.md` says.
 
-Main moves forward only from `landing`, or from `hotfix` for a hotfix, by one
-run of the repo's Gate on the batch, never by a worker and never by you. You queue nothing and open nothing
-on GitHub: no pull request, no merge queue, no merge. Landed work piles up on
-`landing`, and a push starts no run. The run starts only when the person says
-go: for a milestone, or, where no milestone exists, for the issues they name
-(Robert, November 19, 2026: "batch means milestone", "and when no milestone
-exists, then it is a set of issues I say: go on to make a push", "I can say go
-when I want."). Never start one on your own. On a go, read the milestone's
-issues from the tracker, or take the ones named, and start the run at once:
+Main moves forward only from `landing`, by one run of the repo's Gate on the
+batch, never by a worker and never by you. You queue nothing and open nothing
+on GitHub: no pull request, no merge queue, no merge. `landing` holds only
+whole things, so unfinished work waits on a pile and lands in one move
+(**Piles**, below). What starts the run is the repository's choice. Where its
+variable `MASTHEAD_BATCH_ON_LANDING` is `true`, each landing starts its own
+run and you start none; never set that variable, it is the person's.
+Everywhere else a push starts nothing, and the run starts only when the
+person says go: for a milestone, or, where no milestone exists, for the
+issues they name (Robert, November 19, 2026: "batch means milestone", "and
+when no milestone exists, then it is a set of issues I say: go on to make a
+push", "I can say go when I want."). Never start one on your own. On a go,
+read the milestone's issues from the tracker, or take the ones named, and
+start the run at once:
 
     python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/batch-go.py --milestone "<name>" <issue> ...
     python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/batch-go.py <issue> ...
@@ -321,35 +326,48 @@ no Gate. Say what it printed. In a repository without the batch run, where the p
 told you to land by hand, start the Gate run by hand on `landing` on the go
 instead, and move main to `landing` only when it is green.
 
-A hotfix has its own pile, the branch `hotfix`, and does not wait for a go
-(Robert, November 19, 2026: "fine, figure out a way to make its own pile. On
-a hot fix, we land and push that fix to main."). An issue is a hotfix only
-when the person calls it one. Tell its worker in its prompt that the issue is
-a hotfix and lands on `hotfix`, not on `landing` (**Opening a PR**, step 9).
-Accept its landing as any other, on `origin/hotfix`, and start its run at
-once:
+**Piles.** Whatever lands is tested and moves main, so nothing unfinished
+may sit on `landing` (INFRA-373). Before the first worker of a milestone
+starts, open its pile, named for the milestone, with every issue it holds:
 
-    python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/batch-go.py --hotfix <issue> ...
+    python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/pile.py open <name> --issue <issue> ...
 
-A green run moves main to the hotfix alone, and `landing` is left as it is.
-The next go on `landing` brings main, with the hotfix, into the pile with one
-merge before its run starts, so a green run moves main to both. When that go
-stops because main and the pile change the same lines, or because the merge
-changes a CI file in a way neither side did, a worker merges `origin/main`
-into `landing` by hand (with the person's OK line for a CI file) and lands
-the merge; then start the go again. Read a finished hotfix run with
-`batch-issues.py merged <run id>` like any batch run. When its Gate failed,
-the hotfix goes back to its worker to fix on top on `hotfix`, then start its
-run again: the search for a red batch's bad change reads `landing` only.
+An issue outside any milestone, an urgent fix included, gets a pile of its
+own, named for the issue, so it lands alone; there is no hotfix lane. Add
+`--not-cd` when the project is not continuously deployed. Name the pile in
+each worker's prompt: the worker starts its branch from it, claims onto it
+and adds its commits with `pile.py add <name>` and the plain push it prints, and nothing of them is on
+`landing`. Accept that as you accept a landing, reading the pile's branch
+(`pile.py current <name>` prints it) where the steps above read
+`origin/landing`. An issue whose blocker is on the same pile waits only until
+you accept that blocker there.
 
-Each pile runs on its own, so the other pile can reach main while a batch
-runs. Its Gate then passes on code that lacks what main now holds, and its
-move stops, saying main moved while the batch ran and nothing in it is to
-blame. Run the same go again at once, the person's go still standing:
-`--hotfix` for a hotfix, the same milestone or issues for `landing`. It
-brings main in with one merge and tests the two together. When that go stops
-because git cannot put the two together on its own, a worker merges by hand
-as above; otherwise hand nothing back to a worker for it.
+When you have accepted the last issue of a pile, land it:
+
+    python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/pile.py land <name>
+
+It lands the whole pile on `landing` in one move, or nothing, and says what
+is missing: an issue with no commit, a commit of an issue the pile is not
+for, a graph item neither done nor dropped, or work on `landing` the pile
+does not hold. Never push a pile's commits to `landing` any other way, and
+never land part of one. A pile opened with `--not-cd` lands only with
+`--go`, and only when the person says go for that project; until then it
+waits on its pile, where its batch tests it.
+
+When main moves, every open pile catches up by itself: the batch run builds
+a fresh branch for it from the new main, `pile/<name>/<n+1>`, and carries
+its commits across. A commit that no longer fits is left behind, and its
+item goes back to ready in the work graph on the fresh branch; start a
+worker on it like any ready item. The old branch stays as the record: never
+delete it, and never force a push to a pile. After a batch moves main, read
+`pile.py list`, and tell each worker on a pile that moved to its new branch.
+The fix for a red batch is the one thing that lands straight on `landing`:
+what it fixes is already there.
+
+Main moves from `landing` alone. When a move stops because main holds a
+commit the batch does not, or a go stops for the same reason, something
+else moved main: stop and tell the person, and hand nothing back to a
+worker for it.
 
 When a batch run ends, read it, from a checkout of the repository:
 
@@ -441,6 +459,12 @@ holds, with these changes. This is the batch way only.
   chapter; until chapters exist, name it for the issue. Land the graph like
   any change. From then on those checks are fixed: the push gate and the go
   refuse a landing that edits one or deletes an item's file.
+- **The graph lives on the pile.** With a pile open, set the graph up on a
+  branch from the pile and add it as a worker does (`pile.py add <name>`); read
+  `graph.py list` and `graph.py log` from a checkout of the pile's branch,
+  and tell each worker to claim onto it (`graph.py claim <item> --as <worker>
+  --pile <branch>`). `pile.py land` refuses the pile while an item of one of
+  its issues is neither done nor dropped.
 - **No count to agree.** Do not ask how many workers. Run as many as
   `graph.py ready` lists items, and start more whenever a landing makes more
   ready. Robert, November 30, 2026: "I could care less if you run 100 agents

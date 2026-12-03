@@ -4,14 +4,22 @@
 # after its Gate passed on the batch's last commit. It moves main to exactly
 # that commit, forward only, as the GitHub App the main ruleset lets through
 # (Robert, November 19, 2026: "app route confirmed"; proven in INFRA-256). It
-# never moves main when the Gate did not pass, when the commit is not on the
-# pile's branch (`landing`, or `hotfix` for a hotfix's own pile, INFRA-286), or
-# when main holds a commit the batch does not.
+# never moves main when the Gate did not pass, when the run is not on `landing`
+# (a pile's batch tests it and moves nothing, INFRA-373), when the commit is
+# not on `landing`, or when main holds a commit the batch does not.
 #
 # The one move without a Gate run (INFRA-287): the plan found the batch changes
 # only documents since main, or nothing, and skipped the Gate. The move then
 # checks that again itself, with main's own list of document paths, before it
 # moves main.
+#
+# Once main has moved, every pile that does not hold the new main catches up by
+# itself (INFRA-373): the second job runs skills/work-on/pile.py from this
+# repository, which builds a fresh branch for each such pile from the new main
+# and never touches the old one. It pushes as the batch App, so each fresh
+# branch's own batch starts on that push. A catch-up that fails says so on the
+# run's page and fails nothing: main has moved, and `pile.py land` refuses a
+# pile that is behind.
 #
 # references/batch-run.md says how the parts fit.
 name: Masthead batch move
@@ -41,12 +49,14 @@ on:
 jobs:
   move:
     runs-on: ubuntu-latest
-    # The App key lives in this environment, which only `landing` and `hotfix` may use, and
+    # The App key lives in this environment, which only `landing` may use, and
     # GitHub hands its secrets only to a job that names it: this one, not the
     # repository's Gate, which the starter calls with `secrets: inherit` (INFRA-272).
     environment: masthead-batch
     permissions:
       contents: read
+    outputs:
+      moved: ${{ steps.move.outputs.moved }}
     steps:
       - name: Get a token from the batch App
         id: app
@@ -129,10 +139,10 @@ jobs:
           elif [ "$GATE_RESULT" != "success" ]; then
             stop "The Gate ended '$GATE_RESULT' on $SHA, so main does not move."
           fi
-          # The milestone pile on landing, or a hotfix's own pile on hotfix (INFRA-286).
+          # Main moves from landing alone, which holds only whole things; a pile lands there first (INFRA-373).
           case "${GITHUB_REF:-}" in
-            refs/heads/landing | refs/heads/hotfix) branch="${GITHUB_REF#refs/heads/}" ;;
-            *) stop "The batch run moves main only from the landing or hotfix branch, and this run is on ${GITHUB_REF:-no branch}. Main does not move." ;;
+            refs/heads/landing) branch=landing ;;
+            *) stop "The batch run moves main only from the landing branch, and this run is on ${GITHUB_REF:-no branch}. Main does not move." ;;
           esac
           case "$SHA" in
             *[!0-9a-f]* | "") stop "'$SHA' is not a full commit id, so main does not move." ;;
@@ -148,10 +158,9 @@ jobs:
             printf 'Main is already at %s; nothing to move.\n' "$SHA" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
             exit 0
           fi
-          # The two piles run apart (INFRA-286), so the other one can reach main while this batch runs.
-          # The Gate passed on code that lacks what main now holds: it is retested, never blamed (s2-J1).
+          # Main moves only from landing, so it holds a commit the batch lacks only when something moved it by hand.
           git merge-base --is-ancestor "$main" "$SHA" ||
-            stop "Main moved to $main while this batch ran, and holds work batch $SHA was not tested with (most often the other pile, landing or hotfix, reached main first), so moving it would drop work. Main does not move. Nothing in this batch is to blame: give the same go again. It brings main in with one merge and tests the two together, or, when it cannot make or push that merge on its own, it stops and says to merge by hand first."
+            stop "Main moved to $main while this batch ran, and holds work batch $SHA was not tested with, so moving it would drop work. Main does not move. Main is meant to move from landing alone, so find what moved it before anything else lands."
           if [ -n "$documents" ]; then
             why="$(documents_only "$main" "$SHA")" ||
               stop "The Gate did not run on $SHA, and main ($main) does not move: $why"
@@ -164,6 +173,7 @@ jobs:
           # A plain push, never forced: git refuses it unless main is still behind the batch.
           git push --quiet origin "$SHA:refs/heads/main" || stop "GitHub refused the move of main to $SHA, so main has not moved."
           printf 'Main is now at %s.\n' "$SHA" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          echo "moved=true" >> "${GITHUB_OUTPUT:-/dev/null}"
           # The autonomy report (MAST-59): chapters passed per time an agent needed Robert. It is for Robert
           # only, so it goes to this run's summary page and never to the log, and nothing reads it back.
           # Main has already moved: a fault in here says nothing and fails nothing.
@@ -194,3 +204,45 @@ jobs:
               fi
             } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
           ) 2>/dev/null || true
+
+  # When main moves, every open pile catches up by itself (INFRA-373).
+  catch-up:
+    needs: move
+    if: needs.move.outputs.moved == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The same environment as the move, for the same App: its push of a fresh pile branch may carry a change
+    # to a workflow file, which the run's own token may not push, and starts that branch's batch.
+    environment: masthead-batch
+    permissions:
+      contents: read
+    steps:
+      - name: Get a token from the batch App
+        id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.BATCH_APP_ID }}
+          private-key: ${{ secrets.BATCH_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.sha }}
+          token: ${{ steps.app.outputs.token }}
+          fetch-depth: 0
+      - name: Get the pile tool
+        uses: actions/checkout@v5
+        with:
+          repository: kyroco/masthead
+          ref: main
+          path: .masthead-tool
+          persist-credentials: false
+      - name: Rebuild every pile main moved under
+        id: piles
+        run: |
+          set -u
+          tool=.masthead-tool/skills/work-on/pile.py
+          if python3 "$tool" catch-up > "$RUNNER_TEMP/piles.txt" 2>&1; then
+            tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}" < "$RUNNER_TEMP/piles.txt"
+          else
+            tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}" < "$RUNNER_TEMP/piles.txt"
+            echo "::warning::A pile could not catch up with main. Main has moved and nothing else failed; run pile.py catch-up from a checkout to see why."
+          fi

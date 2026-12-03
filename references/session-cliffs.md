@@ -258,14 +258,19 @@ In the batch way (`--ships` printed `batch`):
    worker landed first), fetch, rebase onto `origin/landing` again, run the
    check again on the new commit, and push again. Never force-push
    `landing`. Never commit or push to main: main moves forward only from
-   `landing`, or from `hotfix` for a hotfix, after one run of the repo's Gate
-   passes on the batch, and the foreman does that, not you. When your foreman's prompt says the issue is
-   a hotfix, it has its own pile, `hotfix`, and nothing of it lands on
-   `landing`: in step 8, rebase onto the branch
-   `python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/batch-go.py --hotfix --base`
-   prints in place of `origin/landing`, and land with
-   `git push origin HEAD:hotfix`, never forced. The foreman starts the
-   hotfix's own run once your landing is accepted.
+   `landing`, after one run of the repo's Gate passes on the batch, and
+   neither you nor the foreman moves it. When your foreman's prompt names a
+   pile, your work waits there and nothing of it lands on `landing`, which
+   holds only whole things: in step 8, rebase onto the branch
+   `python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/pile.py current <name>`
+   prints in place of `origin/landing`, and in place of the push above run
+   `python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/pile.py add <name>` and then
+   the plain push it prints, never forced. When it says the pile moved to a
+   fresh branch, main moved under it: rebase onto that branch, run the check
+   again and add again. Give each commit the line `Item: <item>` when you
+   work a graph item, so a commit that no longer fits a new main sends back
+   only its own item. The foreman lands the whole pile; never push a pile's
+   commits to `landing` yourself.
 10. Post the change's record on the issue as a comment as soon as your
     commits land, in plain words: the commits you landed, what you did not prove, the extras you fixed with
     their scores, the agent-run count (the rows added to

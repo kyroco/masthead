@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Start one batch run when the person says go (INFRA-285), and a hotfix's run as soon as it lands (INFRA-286).
+"""Start one batch run when the person says go (INFRA-285).
 
-Commits pile up on `landing` with no run at all; a push starts nothing. The
-batch run starts only when the person says go, for a milestone or, where no
-milestone exists, for a set of issues they name. Robert, November 19, 2026:
-"Isn't the whole point of this change is to keep throwing things on the
-landing until I say: go to main?", "batch means milestone", "and when no
-milestone exists, then it is a set of issues I say: go on to make a push",
-and "I can say go when I want."
+Where the repository has not turned on batches that start themselves
+(INFRA-373: the variable MASTHEAD_BATCH_ON_LANDING), whole things wait on
+`landing` with no run at all, and the batch run starts when the person says
+go, for a milestone or, where no milestone exists, for a set of issues they
+name. Robert, November 19, 2026: "Isn't the whole point of this change is to
+keep throwing things on the landing until I say: go to main?", "batch means
+milestone", "and when no milestone exists, then it is a set of issues I say:
+go on to make a push", and "I can say go when I want." Where batches start
+themselves, a go is still how a batch is run again when nothing new has landed.
 
 The foreman runs this from a checkout of the repository the moment the person
 says go:
@@ -29,7 +31,7 @@ checked and no other: the run's plan step stops when landing moved in between.
 It never has the same commit tested twice (INFRA-287; Robert, November 19,
 2026: "then fix it so that if there is nothing new, DON'T FUCKING TEST
 AGAIN!"). Before it starts a run it reads the batch runs GitHub already holds
-for landing's last commit:
+for landing's last commit, however each was started:
 
 - one still running or waiting: nothing starts, since a second run would test
   the same commit again;
@@ -47,25 +49,12 @@ plan skips the Gate and the move checks that again (batch-plan.yml).
 
 `--check` checks the pile and starts nothing.
 
-A hotfix has its own pile, the branch `hotfix` (INFRA-286). Robert, November
-19, 2026: "fine, figure out a way to make its own pile. On a hot fix, we land
-and push that fix to main." Its worker lands it on `hotfix`, cut from main, and
-the foreman starts its run as soon as it lands, with no wait for a go:
+Main moves from `landing` alone (INFRA-373), so `landing` always holds main.
+When it does not, something else moved main, and the go stops and says so.
 
-    python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/batch-go.py --hotfix <issue> [<issue> ...]
-
-The same checks run on `hotfix` instead of `landing`, and a green run moves main
-to the hotfix alone. The milestone pile on `landing` is left as it is. Main then
-holds the hotfix and `landing` does not, so the next go on a pile behind main
-first makes one merge of main into it (with no checkout, and pushed plainly,
-never forced; a push that loses the race with a worker landing is made again
-on the new head) and starts the run on that merge. The run then tests the pile
-with the hotfix, and a green run moves main to both. The pile check passes
-over a merge that brings in only commits main already holds.
-
-`--base` prints the branch a worker rebases onto before it lands on the pile:
-`origin/landing`, or with `--hotfix`, `origin/hotfix` while a hotfix waits
-there and `origin/main` otherwise. It starts nothing.
+`--base` prints the branch a worker rebases onto before it lands on
+`landing`: `origin/landing`. It starts nothing. A worker whose issue has a
+pile asks `pile.py current` instead.
 """
 import datetime
 import importlib.util
@@ -96,14 +85,8 @@ graph = _load("graph", os.path.join(PLUGIN, "skills", "work-on", "graph.py"))
 
 REMOTE = "origin"
 LANDING = "landing"
-HOTFIX = "hotfix"
 MAIN = "main"
 STARTER = "masthead-batch.yml"
-# The push check of INFRA-274, run on the merge a go makes before it is pushed.
-CI_CHECK = os.path.join(PLUGIN, "hooks", "ci_change_ok.py")
-# A push of that merge that loses the race with a worker landing at the same moment is made again on the
-# new head; past this many tries the go stops and says so.
-PUSH_TRIES = 3
 LINEAR_KEY = re.compile(r"^([A-Z][A-Z0-9]{0,9})-\d+$")
 GITHUB_KEY = re.compile(r"^#?(\d+)$")
 OWNER_LINE = re.compile(r"\s*(fixes|closes|resolves|refs)\b", re.I)
@@ -210,7 +193,7 @@ def log(spec, pattern, *extra):
 def pile(pattern, head):
     """[(sha, subject, issue, merge)] for each commit of `head` past main, oldest first. `merge` is
     true for a merge whose other parents are all on main: it brings in only work main already holds,
-    such as a hotfix (INFRA-286), so it belongs to no issue and is passed over. A red batch puts
+    so it belongs to no issue and is passed over. A red batch puts
     nothing on the pile (INFRA-288: its bad change is fixed on top), so every other commit is a
     worker's."""
     found = []
@@ -221,14 +204,13 @@ def pile(pattern, head):
 
 
 def starter_on(branch):
-    """Stop unless the starter on the pile's branch starts on a go and on nothing else (s3-C1)."""
+    """Stop unless a go can start the starter on the pile's branch."""
     path = project_fact.STARTER_FILE
     text = git("show", "{}:{}".format(tracking(branch), path), check=False).stdout
-    starts = gate.triggers(text)
-    if "workflow_dispatch" not in starts or "push" in starts:
-        raise Stop("The starter on {}, {}, is the older one: it runs on every push to landing and a go cannot "
-                   "start it, so nothing starts. Run /masthead:setup to write it again (batch.py write), and land "
-                   "it with the person's OK for the change to .github/.".format(branch, path))
+    if "workflow_dispatch" not in gate.triggers(text):
+        raise Stop("The starter on {}, {}, cannot be started by a go, so nothing starts. Run /masthead:setup to "
+                   "write it again (batch.py write), and land it with the person's OK for the change to .github/."
+                   .format(branch, path))
 
 
 def fetch(branch):
@@ -244,49 +226,12 @@ def fetch(branch):
 
 
 def base(branch):
-    """The branch a worker rebases onto before it lands on the pile, and what to do next (INFRA-286)."""
+    """The branch a worker rebases onto before it lands on `branch`, and what to do next."""
     present = fetch(branch)
-    if branch == HOTFIX and (not present or is_ancestor(tracking(HOTFIX), tracking(MAIN))):
-        return "{}/{}".format(REMOTE, MAIN), ("No hotfix waits on {0}, so rebase onto main, then land with "
-                                              "git push origin HEAD:{0}.".format(HOTFIX))
     if not present:
         return "{}/{}".format(REMOTE, MAIN), ("GitHub has no {0} yet, so rebase onto main; your push of "
                                               "HEAD:{0} makes it.".format(branch))
     return "{}/{}".format(REMOTE, branch), "Rebase onto it, then land with git push origin HEAD:{}.".format(branch)
-
-
-def merge_main_into(branch, head, pattern):
-    """One merge of main into the pile's head, made with no checkout (INFRA-286). Stops on a
-    conflict, and on a change to the CI checks the push check would refuse (INFRA-274)."""
-    # git speaks the person's language, and the conflict lines are read by their English word, so this
-    # one call runs in English (r2-J2).
-    r = subprocess.run(["git", "merge-tree", "--write-tree", "--messages", head, tracking(MAIN)],
-                       capture_output=True, text=True, env=dict(os.environ, LC_ALL="C", LANGUAGE="C"))
-    if r.returncode == 1:
-        # git stops on any kind of conflict, so the stop gives git's own line for each one rather than
-        # guess the kind, and lists no file name of its own: git's working names are in neither branch
-        # (s3-2, msg-go).
-        said = [l.strip() for l in r.stdout.splitlines() if l.startswith("CONFLICT")]
-        raise Stop("Main and {0} cannot be put together on their own, for example where both change the same "
-                   "lines, or one deletes or renames a file the other changes. So the go cannot bring main into {0}, "
-                   "and nothing starts. A worker merges origin/main into {0} by hand and lands the merge, then say go "
-                   "again. git said:\n{1}".format(branch, "\n".join("  " + l for l in said) or "  nothing more"))
-    if r.returncode != 0:
-        raise Stop("git could not merge main into {}: {}".format(branch, (r.stderr or r.stdout).strip()))
-    tree = r.stdout.split()[0]
-    issues = []
-    for _, _, _, issue in log("{}..{}".format(head, tracking(MAIN)), pattern, "--no-merges"):
-        if issue and issue not in issues:
-            issues.append(issue)
-    subject = "Bring main into {} for the go".format(branch) + (" ({})".format(", ".join(issues)) if issues else "")
-    sha = git("commit-tree", tree, "-p", head, "-p", tracking(MAIN), "-m", subject).stdout.strip()
-    check = subprocess.run([sys.executable, CI_CHECK], input=sha + "\n", capture_output=True, text=True)
-    if check.returncode != 0:
-        raise Stop("The merge of main into {0} changes the CI checks in a way neither side did alone, and the push "
-                   "check refuses that without the person's OK, so nothing was pushed and nothing starts. A worker "
-                   "merges origin/main into {0} by hand, with the OK line, and lands it. The check said:\n{1}".format(
-                       branch, (check.stdout or check.stderr).strip()))
-    return sha
 
 
 def check_pile(commits, keys, name, branch):
@@ -347,7 +292,8 @@ def gh_json(*args):
 
 def runs_for(head, branch):
     """The batch runs GitHub holds for `head` on the pile's branch, newest first, or (None, why) when it cannot say."""
-    runs, error = gh_json("run", "list", "--workflow", STARTER, "--branch", branch, "--event", "workflow_dispatch",
+    # A run a push started proves as much as one a go started (INFRA-373), so both are read.
+    runs, error = gh_json("run", "list", "--workflow", STARTER, "--branch", branch,
                           "--json", "databaseId,headSha,status,conclusion,createdAt", "--limit", "50")
     if error:
         return None, error
@@ -438,7 +384,7 @@ def earlier(head, branch):
     if ago is not None:
         raise Stop("A go for {} started a batch run {} seconds ago, moments ago, and GitHub does not list it yet. A "
                    "second run would test the same commit again, so nothing starts. Watch it: gh run list --workflow "
-                   "{} --event workflow_dispatch --branch {} --limit 1".format(head[:9], ago, STARTER, branch))
+                   "{} --branch {} --limit 1".format(head[:9], ago, STARTER, branch))
     for run in runs:
         found, error = gh_json("run", "view", str(run.get("databaseId")), "--json", "jobs")
         if error or not isinstance(found, dict):
@@ -474,7 +420,7 @@ def starter_skips_documents(branch):
 
 
 def go(argv):
-    milestone, check_only, hotfix, want_base, words = None, False, False, False, []
+    milestone, check_only, want_base, words = None, False, False, []
     i = 0
     while i < len(argv):
         arg = argv[i]
@@ -486,8 +432,6 @@ def go(argv):
             continue
         if arg == "--check":
             check_only = True
-        elif arg == "--hotfix":
-            hotfix = True
         elif arg == "--base":
             want_base = True
         elif arg in ("-h", "--help"):
@@ -498,9 +442,7 @@ def go(argv):
         else:
             words.append(arg)
         i += 1
-    branch = HOTFIX if hotfix else LANDING
-    if hotfix and milestone:
-        raise Stop("A hotfix has its own pile and is not part of a milestone; name only its issues with --hotfix.")
+    branch = LANDING
 
     try:
         top = project_fact.repo_root(None, os.getcwd())
@@ -514,46 +456,22 @@ def go(argv):
         return 0
 
     keys = keys_of(words)
-    name = ("hotfix " + " ".join(keys)) if hotfix else (
-        "milestone {}".format(milestone) if milestone else "issues " + " ".join(keys))
+    name = "milestone {}".format(milestone) if milestone else "issues " + " ".join(keys)
     fetch(LANDING)
     if project_fact.ships(top) != project_fact.SHIPS_BATCH:
         raise Stop("This repository has no batch run: landing on GitHub holds no {} starter with a stored Gate, so "
                    "nothing starts. Run /masthead:setup to opt in, or start the Gate on landing by hand."
                    .format(STARTER))
-    if hotfix and not fetch(HOTFIX):
-        raise Stop("GitHub has no {0} branch, so there is no hotfix to send and nothing starts. The hotfix's worker "
-                   "lands it with git push origin HEAD:{0} first.".format(HOTFIX))
     pattern = key_pattern(keys, project_fact.linear_team(top))
 
-    for attempt in range(1, PUSH_TRIES + 1):
-        starter_on(branch)
-        head = rev(tracking(branch))
-        commits = pile(pattern, head)
-        check_pile(commits, keys, name, branch)
-        behind = not is_ancestor(tracking(MAIN), head)
-        if not behind:
-            break
-        # --check makes the merge too, pushing nothing, so it promises a merge only the go could make (s3-1).
-        merged = merge_main_into(branch, head, pattern)
-        if check_only:
-            break
-        push = git("push", "--quiet", REMOTE, "{}:refs/heads/{}".format(merged, branch), check=False)
-        if push.returncode == 0:
-            git("update-ref", tracking(branch), merged)
-            print("Main held work {} did not, so the go brought main into {} with one merge, {}.".format(
-                branch, branch, merged[:9]))
-            head, commits = merged, pile(pattern, merged)
-            break
-        moved = fetch(branch) and rev(tracking(branch)) != head
-        if not moved:
-            raise Stop("GitHub refused the merge of main into {}: {}\nNothing starts.".format(
-                branch, (push.stderr or push.stdout).strip()))
-        if attempt == PUSH_TRIES:
-            raise Stop("{} moved each time the go pushed its merge of main, {} times, so nothing starts. Say go again "
-                       "once workers stop landing.".format(branch.capitalize(), PUSH_TRIES))
-        print("{} moved while the go pushed its merge of main; checking the new pile and trying again.".format(
-            branch.capitalize()))
+    starter_on(branch)
+    head = rev(tracking(branch))
+    commits = pile(pattern, head)
+    check_pile(commits, keys, name, branch)
+    # Main moves from landing alone (INFRA-373), so landing always holds it.
+    if not is_ancestor(tracking(MAIN), head):
+        raise Stop("Main holds work {0} does not, so a green run could not move main and nothing starts. Main moves "
+                   "from {0} alone: find what moved it, and tell the person.".format(branch))
 
     check_graph(head, branch)
     carried = [k for k in keys if any(issue == k for _, _, issue, _ in commits)]
@@ -561,7 +479,7 @@ def go(argv):
     print("The pile for {}: {} commit{} on {} past main, up to {}.".format(
         name, len(commits), "" if len(commits) == 1 else "s", branch, head[:9]))
     for sha, subject, issue, merge in commits:
-        print("  {} {} ({})".format(sha[:9], subject, "brings main in" if merge else issue))
+        print("  {} {} ({})".format(sha[:9], subject, "holds only what main holds" if merge else issue))
     if absent:
         print("Nothing on the pile for {}: already on main, or not landed yet.".format(" ".join(absent)))
     main_ref = "refs/remotes/{}/{}".format(REMOTE, MAIN)
@@ -575,8 +493,6 @@ def go(argv):
                   "Gate anyway. Run /masthead:setup to write it again (batch.py write), with the person's OK for the "
                   "change to .github/.".format(branch))
     if check_only:
-        if behind:
-            print("Main holds work {} does not; a go first brings main into {} with one merge.".format(branch, branch))
         print("Checked only; nothing started.")
         return 0
     if earlier(head, branch):
@@ -593,7 +509,7 @@ def go(argv):
     remember_go(head)
     print("Started one batch run on {} at {} for {}. Main moves to {} only when it is green.".format(
         branch, head[:9], name, head[:9]))
-    print("Watch it: gh run list --workflow {} --event workflow_dispatch --branch {} --limit 1".format(STARTER, branch))
+    print("Watch it: gh run list --workflow {} --branch {} --limit 1".format(STARTER, branch))
     return 0
 
 

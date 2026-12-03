@@ -122,7 +122,7 @@ never docs/explainer.html "writes a plan, one line per scenario"
 never docs/explainer.html "its plan, one line per scenario"
 never docs/images/day-5-workers.svg "its plan, one line per scenario"
 never scripts/diagrams.py "its plan, one line per scenario"
-says  .claude-plugin/plugin.json '"version": "0.6.3"'
+says  .claude-plugin/plugin.json '"version": "0.6.4"'
 
 never_phrase() {
   local hit
@@ -2000,6 +2000,38 @@ part_says  skills/work-on/foreman.md "$(part skills/work-on/foreman.md '### The 
 part_says  skills/work-on/foreman.md "$(part skills/work-on/foreman.md '- **Once it merges.**' 'On a repository whose issues')" "**Once a landing is accepted.**"
 says  skills/work-on/worker.md "--base landing"
 says  skills/work-on/worker.md "git switch -c <gitBranchName> origin/landing"
-says  skills/work-on/worker.md "A hotfix always starts from main, never from \`landing\`"
+# INFRA-373: landing holds only whole things, so work waits on a pile; a landing may start its own batch;
+# there is no hotfix lane; and no session sets the switch or approves a waiting run.
+for f in skills/work-on/foreman.md skills/work-on/worker.md references/session-cliffs.md skills/setup/SKILL.md; do
+  never "$f" "hotfix\`"
+  never "$f" "--hotfix"
+done
+never references/batch-run.md "--hotfix"
+never references/batch-run.md "refs/heads/hotfix"
+says  references/batch-run.md "There is no hotfix lane. An urgent fix is an issue that stands alone"
+says  skills/work-on/foreman.md "there is no hotfix lane"
+says  skills/work-on/foreman.md "\`landing\` holds only"
+says  skills/work-on/foreman.md "pile.py open <name> --issue <issue> ..."
+says  skills/work-on/foreman.md "pile.py land <name>"
+says  skills/work-on/foreman.md "It lands the whole pile on \`landing\` in one move, or nothing"
+says  skills/work-on/foreman.md "never land part of one"
+says  skills/work-on/foreman.md "A pile opened with \`--not-cd\` lands only with"
+says  skills/work-on/foreman.md "only when the person says go for that project"
+says  skills/work-on/foreman.md "never set that variable, it is the person's"
+says  skills/work-on/foreman.md "The old branch stays as the record: never"
+says  skills/work-on/foreman.md "never force a push to a pile"
+says  skills/work-on/foreman.md "else moved main: stop and tell the person"
+says  skills/work-on/worker.md "names a pile, start from the pile instead of \`landing\`"
+says  skills/work-on/worker.md "claim onto it by adding \`--pile <that branch>\`"
+says  references/session-cliffs.md "your work waits there and nothing of it lands on"
+says  references/session-cliffs.md "the plain push it prints, never forced"
+says  references/session-cliffs.md "never push a pile's"
+says  references/batch-run.md "A session never sets"
+says  references/batch-run.md "it never moves main"
+says  references/batch-run.md "The old branch is never touched and nothing is force-pushed"
+says  skills/setup/SKILL.md "no session sets it"
+says  skills/setup/batch-starter.yml "if: github.event_name != 'push' || vars.MASTHEAD_BATCH_ON_LANDING == 'true'"
+says  README.md "The \`hotfix\` branch is gone"
+says  README.md "No session can approve a run that waits for a person's approval"
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

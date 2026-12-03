@@ -77,8 +77,10 @@ fetch it and switch to it, each as its own command:
 
 In the batch way, use `--base landing` instead, so your branch starts with
 every issue already landed, the ones that blocked yours among them. When
-origin has no `landing` yet, use `--base main`. A hotfix always starts from
-main, never from `landing`, since it reaches main alone.
+origin has no `landing` yet, use `--base main`. When your foreman's prompt
+names a pile, start from the pile instead of `landing`:
+`python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/pile.py current <name>` prints
+its branch, and that is your `--base`, without the `origin/`.
 
 The slug is three to six words of the title, lowercase, joined by hyphens.
 Delete the `worktree-<name>` branch the worktree was made on. Set the issue's
@@ -216,6 +218,12 @@ foreman started you with `/work-on item dispatched`, or with a chapter named
 after `item`. You build one item, not one issue. Every step above holds, with
 these changes. Run each `graph.py` command from your checkout.
 
+- **On a pile.** When your prompt names a pile, the graph lives on the
+  pile's branch, the one `pile.py current <name>` prints, not on `landing`:
+  read it there, claim onto it by adding `--pile <that branch>` to the claim
+  below, start your branch from it, and add your commits to it as **Opening
+  a PR**, step 9, says. Wherever the steps below say `landing`, read the
+  pile's branch. Each commit carries the line `Item: <item>`.
 - **Step 1, claim before anything else.** The graph lives on `landing`, so
   read it there: `git fetch origin landing` and
   `git switch --detach origin/landing`. Then `graph.py ready` lists the items
@@ -298,7 +306,7 @@ shown for KOR-12:
   the PR, to the issue. Make
   it with `git switch -c <gitBranchName> origin/main`, or in the batch way
   `git switch -c <gitBranchName> origin/landing` (`origin/main` when origin
-  has no `landing` yet, and always for a hotfix), after `git fetch origin`, then
+  has no `landing` yet, and the pile's branch when your prompt names a pile), after `git fetch origin`, then
   `git push -u origin <gitBranchName>`, never `gh issue develop`. Set the
   status with `save_issue` with `id` the key and `state` `In Progress`, unless
   a foreman already did, and never `set-status.sh`, which knows only GitHub
