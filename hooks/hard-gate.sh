@@ -468,7 +468,9 @@ gate_work_graph() {
   [ -f "$graph" ] || return 0
   # Read landing as it is now: an old copy would hide an item that landed since the last fetch.
   git fetch --quiet --no-tags origin '+refs/heads/landing:refs/remotes/origin/landing' 2>/dev/null || true
-  base="$(git merge-base HEAD origin/landing 2>/dev/null || true)"
+  # The guard itself finds where this branch left landing, every such point when there are several.
+  base=""
+  git rev-parse --verify --quiet 'refs/remotes/origin/landing^{commit}' >/dev/null 2>&1 && base="origin/landing"
   [ -n "$base" ] || base="$BASE"
   [ -n "$base" ] || return 0
   out="$(python3 "$graph" guard --base "$base" 2>&1)" && return 0
