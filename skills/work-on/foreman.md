@@ -482,6 +482,17 @@ holds, with these changes. This is the batch way only.
 - **Hear from a worker.** After each landing, `git fetch origin landing` and
   read `graph.py list` and `graph.py log` from a checkout of it. That, with
   git's history, is where the work stands; never rebuild it from the tracker.
+- **Landings take turns, and the graph keeps the line.** You order no
+  landings. Each worker gets in line with `graph.py turn <item>` when its
+  work is ready, and `graph.py line` (with `--pile <branch>` on a pile)
+  prints who lands now and who waits. After each landing, read the line and
+  tell the worker it names first that its turn has come. A worker that is
+  gone, or that sits first in line and cannot land, is taken out with
+  `graph.py turn <item> --leave --reason "<why>"`, which anyone may run. A
+  claim, a turn and any other landing of graph files alone costs no worker
+  a test run, so workers claim whenever they like. Work that lands from
+  outside the graph takes no turn: when it changes code, the worker whose
+  turn it was runs its tests again, and the push gate tells it so.
 - **Accept a landing.** As **The batch way** says, and also: the item is
   marked done in the landed commits, and
   `graph.py guard --base origin/main --head origin/landing` passes.

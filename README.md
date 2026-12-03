@@ -15,6 +15,16 @@ can decide.
   edited or settled by hand, and names it.
 - The host steps now say how a worker catches up with the landing branch:
   rebase onto it, never merge it, in a Project thread too.
+- Workers on a work graph no longer lose a finished test run to each
+  other. A claim, or any other landing that changes only the graph's files,
+  no longer sends a worker back to its tests: the push gate lets the same work
+  land once it is rebased.
+- Landings take turns. `graph.py turn <item>` puts a worker in line and
+  tells it when to go, and `graph.py line` shows the line, so nobody has to
+  order landings by hand.
+- A done mark that changes only the graph's files lands with no test run.
+- When a landing did change code or tests, the next worker's tests run
+  again before it lands, as before.
 
 ## What's new in 0.5.0
 
