@@ -624,7 +624,7 @@ def go(argv):
     remember_go(head)
     if follows:
         print("This go follows the red batch run at {}, so the run measures from there and reruns {}.".format(
-            follows["since"][:9], follows["rerun"]))
+            follows["since"], follows["rerun"]))
     print("Started one batch run on {} at {} for {}. Main moves to {} only when it is green.".format(
         branch, head[:9], name, head[:9]))
     print("Watch it: gh run list --workflow {} --event workflow_dispatch --branch {} --limit 1".format(STARTER, branch))

@@ -372,6 +372,22 @@ report it done. Every other GitHub call here goes through the connector when
 it is loaded, as **Which tool makes the call** in the github-issues skill
 says.
 
+After each batch run ends, green or red, tell the person its billed GitHub
+minutes in one line (Robert, December 3, 2026, replacing his December 2
+ruling: "my yes now replaces dec 2 ruling"). GitHub bills each job on its own
+hosted runners rounded up to a whole minute; this prints each job and the
+total:
+
+    gh api "repos/{owner}/{repo}/actions/runs/<run id>/jobs?filter=latest&per_page=100" --paginate --jq '.jobs[] | select(.started_at != null and .completed_at != null and .conclusion != "skipped" and ((.labels | index("self-hosted")) | not)) | "\((((.completed_at | fromdate) - (.started_at | fromdate) + 59) / 60) | floor)\t\(.conclusion)\t\(.name)"' | awk -F'\t' '{m+=$1; print} END {print "billed minutes:", m}'
+
+On a go after a red (`batch-go.py` said "This go follows the red batch run
+at <commit>"), the same line also says what a full run would have cost: this
+run's minutes plus, for each job this run skipped, that job's minutes in the
+red run (`gh run list --workflow masthead-batch.yml --commit <commit>` finds
+it; run the command above on it). Note the jobs it skipped. At the next batch
+run that sends no `since`, a full run, name any of those jobs that fails
+there as a miss on that run's line, or say "no misses".
+
 When a batch goes red, read the red run, with its id:
 
     python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/red-run.py <run id>
