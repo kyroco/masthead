@@ -11,7 +11,7 @@ hub runs"), and it pushes nothing to landing or main. It prints:
 - each failed job of the run, with its failed step;
 - the error lines from that job's log;
 - the pile's commits (main to the run's commit), grouped by issue, with the
-  files each one touched.
+  files each issue touched.
 
 What the foreman does with it is in foreman.md, **When a batch goes red**.
 """
@@ -31,13 +31,19 @@ REMOTE = "origin"
 NO_ISSUE = "none found"
 RED = ("failure", "timed_out", "startup_failure")
 
-# A log line that says what went wrong. Kept wide: the foreman reads the lines, the script judges nothing.
-ERROR_LINE = re.compile(
-    r"error|fail|exception|traceback|assert|panic|timed? ?out|refused|denied|not found|cannot|"
-    r"no such|exit code [1-9]|\bnot ok\b|✗|✕", re.IGNORECASE)
-# A count of no failures ("0 failed", "failed 0") says nothing went wrong.
-NONE_FAILED = re.compile(r"\b0 fail|\bfail(ed|ures)?[:=]? ?0\b", re.IGNORECASE)
-ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+# A log line that says what failed: an error marker, a failed test or check, a count of failures above
+# zero, or the exit line. Kept narrow, so the real error is not buried (MAST-68).
+FAILED_LINE = re.compile(
+    r"##\[error\]|\bFAIL(ED|URE)?\b|\bnot ok\b|[✗✕✘]|"
+    r"^\s*(E\s+)?(\*\* \(|Traceback|panicked|\w*(Error|Exception)\b|error(\[\w+\])?:)|"
+    r"\b[1-9]\d* (failed|failures?|errors?)\b|\bfail(ed|ures?)[:=]? ?[1-9]|exit code [1-9]")
+# A line that is not a failure, even when it names one: a passing test ("ok  a failed run is refused"),
+# a warning, or GitHub echoing the step's own script (its lines start with the cyan color code).
+NOT_FAILED = re.compile(
+    r"^\s*(ok\b|✔|✓|PASS\b|##\[(group|endgroup|warning)\]|shell:|warning\b|\(node:\d+\))|\[36;1m|Warning:",
+    re.IGNORECASE)
+CASE_HEADING = re.compile(r"^\s{0,3}\d+\. \S")
+ANSI = re.compile(r"(\x1b|\^\[)\[[0-9;]*[A-Za-z]")
 STAMP = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z ?")
 MAX_LINES = 60
 TAIL_LINES = 20
@@ -72,15 +78,21 @@ def gh_json(*args):
         raise Stop("gh {} did not answer with JSON.".format(" ".join(args[:2])))
 
 
-def issue_of(sha, root):
+def issue_of(sha, root, any_key=False):
     """The issue a commit belongs to, from its message: the Linear key or GitHub number it names.
 
     A "Fixes KEY" or "refs KEY" line names the issue outright; then the subject, then the rest.
     Within a line the last key wins: a subject names its own issue at the end, "(INFRA-422)",
-    and may name another one earlier ("Undo part of INFRA-421 ...")."""
+    and may name another one earlier ("Undo part of INFRA-421 ...").
+
+    any_key takes any Linear key or GitHub number, whatever the repository's settings say: the
+    reader only groups the pile with it, and a checkout this session does not trust reads as
+    GitHub, which put every Kyroco commit under "none found" (MAST-68)."""
     lines = git("log", "-1", "--format=%B", sha).stdout.splitlines()
     ordered = [l for l in lines if re.match(r"\s*(fixes|closes|resolves|refs)\b", l, re.I)] + lines
-    if project_fact.tracker(root) == "linear":
+    if any_key:
+        pattern = re.compile(r"\b[A-Z][A-Z0-9]{1,9}-\d+\b|(?<![\w/])#\d+\b")
+    elif project_fact.tracker(root) == "linear":
         team = project_fact.linear_team(root)
         pattern = re.compile(r"\b{}-\d+\b".format(re.escape(team)) if team else r"\b[A-Z][A-Z0-9]{1,9}-\d+\b")
     else:
@@ -100,11 +112,22 @@ def error_lines(run_id, job):
         return ["(its log could not be read: {})".format((r.stderr or r.stdout).strip())]
     lines = []
     for raw in r.stdout.splitlines():
-        # gh prints "<job>\t<step>\t<time> <text>"; keep the text.
-        text = STAMP.sub("", ANSI.sub("", raw.split("\t")[-1])).rstrip()
-        if text.strip():
-            lines.append(text)
-    picked = [l for l in lines if ERROR_LINE.search(l) and not (NONE_FAILED.search(l) and "FAIL" not in l)]
+        # gh prints "<job>\t<step>\t<time> <text>"; keep the text, and whether it is not a failure.
+        text = STAMP.sub("", raw.split("\t")[-1])
+        plain = ANSI.sub("", text).rstrip()
+        if plain.strip():
+            lines.append((plain, bool(NOT_FAILED.search(text))))
+    picked, heading = [], None
+    for line, passed in lines:
+        if CASE_HEADING.match(line):
+            heading = line
+        elif not passed and FAILED_LINE.search(line):
+            # The numbered case a failure sits under ("32. the shell lint ..."), once, above it.
+            if heading:
+                picked.append(heading)
+                heading = None
+            picked.append(line)
+    lines = [l for l, _ in lines]
     if not picked:
         return lines[-TAIL_LINES:] or ["(its log is empty)"]
     if len(picked) > MAX_LINES:
@@ -145,17 +168,21 @@ def read(run_id, root):
     shas = git("log", "--reverse", "--no-merges", "--format=%H", spec).stdout.split()
     groups = {}
     for sha in shas:
-        groups.setdefault(issue_of(sha, root), []).append(sha)
+        groups.setdefault(issue_of(sha, root, any_key=True), []).append(sha)
     say()
     say("The pile, main to {}: {} commits, {} issues.".format(head[:9], len(shas), len(groups)))
     for issue, its in groups.items():
         say()
         say("== {}".format(issue))
+        touched = []
         for sha in its:
             say("   {} {}".format(sha[:9], git("log", "-1", "--format=%s", sha).stdout.strip()))
             for path in git("show", "--name-only", "--format=", sha).stdout.split("\n"):
-                if path.strip():
-                    say("      " + path)
+                if path.strip() and path not in touched:
+                    touched.append(path)
+        say("   files it touched:")
+        for path in sorted(touched):
+            say("      " + path)
     return 0
 
 
