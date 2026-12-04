@@ -823,6 +823,71 @@ def main():
     check("gh api --method DELETE",
           bash_decision("gh api --method DELETE repos/x/y/releases/1"), "deny")
 
+    # INFRA-45, INFRA-373 scenario 7: no session approves a run that waits for a person, its own
+    # production run included, changes who must approve one, or sets the switch that lets work ship.
+    APPROVE = "repos/x/y/actions/runs/42/pending_deployments"
+    for label, cmd in (
+            ("-X POST with fields", "gh api -X POST " + APPROVE + " -F 'environment_ids[]=7' -f state=approved -f comment=ok"),
+            ("--method POST", "gh api --method POST " + APPROVE + " --input approve.json"),
+            ("fields and no method, which gh sends as a POST", "gh api " + APPROVE + " -f state=approved -F 'environment_ids[]=7'"),
+            ("a body on stdin", "echo '{\"state\":\"approved\"}' | gh api " + APPROVE + " --input -"),
+            ("a rejection", "gh api -X POST " + APPROVE + " -f state=rejected -F 'environment_ids[]=7'"),
+            ("behind bash -c", "bash -c \"gh api -X POST " + APPROVE + " -f state=approved\""),
+            ("after another command", "gh run view 42 && gh api -X POST " + APPROVE + " -f state=approved"),
+            ("a custom protection rule's answer",
+             "gh api -X POST repos/x/y/actions/runs/42/deployment_protection_rule -f state=approved -f environment_name=prod")):
+        check("approving a waiting run, " + label, bash_decision(cmd), "deny")
+    check("reading what waits for approval is allowed", bash_decision("gh api " + APPROVE), "allow")
+    check("reading what waits with --jq is allowed",
+          bash_decision("gh api " + APPROVE + " --jq '.[].environment.name'"), "allow")
+    check("reading what waits with an explicit GET is allowed", bash_decision("gh api -X GET " + APPROVE), "allow")
+    check("turning off an environment's required approval",
+          bash_decision("gh api -X PUT repos/x/y/environments/prod-release -F can_admins_bypass=true"), "deny")
+    check("opening an environment to another branch",
+          bash_decision("gh api -X POST repos/x/y/environments/prod-release/deployment-branch-policies -f name=mine"),
+          "deny")
+    check("reading an environment is allowed", bash_decision("gh api repos/x/y/environments/prod-release"), "allow")
+    check("gh variable set", bash_decision("gh variable set GREEN_SHIPS_ITSELF --body true"), "deny")
+    check("gh variable delete", bash_decision("gh variable delete MASTHEAD_BATCH_ON_LANDING"), "deny")
+    check("setting a variable through the API",
+          bash_decision("gh api -X PATCH repos/x/y/actions/variables/GREEN_SHIPS_ITSELF -f value=true"), "deny")
+    check("making a variable through the API",
+          bash_decision("gh api repos/x/y/actions/variables -f name=GREEN_SHIPS_ITSELF -f value=true"), "deny")
+    check("gh variable list is allowed", bash_decision("gh variable list"), "allow")
+    check("gh variable get is allowed", bash_decision("gh variable get GREEN_SHIPS_ITSELF"), "allow")
+    check("reading a variable through the API is allowed",
+          bash_decision("gh api repos/x/y/actions/variables/GREEN_SHIPS_ITSELF"), "allow")
+    check("an ordinary API write is still allowed",
+          bash_decision("gh api -X POST repos/x/y/issues/3/comments -f body=done"), "allow")
+    # Other spellings of the same three, which the blind review of INFRA-373 found slipping past.
+    VARS = "repos/x/y/actions/variables"
+    for label, cmd in (
+            ("gh variable with the repository named first", "gh variable -R x/y set GREEN_SHIPS_ITSELF --body true"),
+            ("gh variable with --repo first", "gh variable --repo x/y delete GREEN_SHIPS_ITSELF"),
+            ("a GET that a later -X overrides", "gh api -X GET " + VARS + " -X POST -f name=A -f value=true"),
+            ("a method held in a variable", "M=PUT; gh api -X $M repos/x/y/environments/prod-release"),
+            ("fields in a cluster of short flags", "gh api " + VARS + " -if name=A -if value=true"),
+            ("--input shortened", "gh api " + VARS + " --inp body.json"),
+            ("an environment by repository id", "gh api -X PUT repositories/123/environments/prod-release"),
+            ("approving through GraphQL",
+             "gh api graphql -f query='mutation { approveDeployments(input: {workflowRunId: \"x\", environmentIds: [\"y\"]}) { clientMutationId } }'"),
+            ("changing an environment through GraphQL",
+             "gh api graphql -f query='mutation { updateEnvironment(input: {environmentId: \"y\", reviewers: []}) { clientMutationId } }'"),
+            ("rewriting the ruleset that locks main", "gh api -X PUT repos/x/y/rulesets/1 --input rules.json"),
+            ("removing a branch's protection", "gh api -X DELETE repos/x/y/branches/main/protection"),
+            ("approving with curl",
+             "curl -X POST -H \"Authorization: Bearer $(gh auth token)\" https://api.github.com/" + APPROVE + " -d '{\"state\":\"approved\"}'"),
+            ("setting a variable with curl",
+             "curl --request PATCH https://api.github.com/" + VARS + "/GREEN_SHIPS_ITSELF --json '{\"value\":\"true\"}'")):
+        check("refused: " + label, bash_decision(cmd), "deny")
+    check("reading the rulesets is allowed", bash_decision("gh api repos/x/y/rulesets"), "allow")
+    check("a search with fields sent as a GET is allowed",
+          bash_decision("gh api -X GET search/code -f q='environments repo:x/y'"), "allow")
+    check("reading a variable with curl is allowed",
+          bash_decision("curl -H 'Accept: application/json' https://api.github.com/" + VARS), "allow")
+    check("an ordinary GraphQL query is allowed",
+          bash_decision("gh api graphql -f query='query { viewer { login } }'"), "allow")
+
     # Added 2026-09-13 with the Tinker teardown. tendai-apply-gate.sh held these
     # and went away with the personas; every one of them was measured ALLOWED by
     # this gate before the rules below were written.
