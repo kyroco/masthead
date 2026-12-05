@@ -8,7 +8,7 @@
 # In GitHub Actions it runs as --since origin/main, so a batch tests only what it changes (MAST-71).
 #
 # Each suite names the files it reads, after its label. A suite runs when one of those files changed,
-# or its own test file did. No suite reads a document (.md, .html, .svg), so a change to documents alone
+# or its own test file did. No suite reads a document (.md, .html, .svg) but the agent files' settings (agents/*.md), so a change to documents alone
 # runs nothing. A change to a SHARED file below, or to any file no suite names, runs every suite, so a
 # gap in this list never leaves a change untested.
 #
@@ -100,7 +100,7 @@ run() {
     local hit=""
     while IFS= read -r path; do
       [ -n "$path" ] || continue
-      matches "$path" $DOCUMENTS && continue
+      case "$path" in agents/*.md) ;; *) matches "$path" $DOCUMENTS && continue ;; esac # agent settings are read (MAST-74)
       matches "$path" $reads && { hit=1; break; }
     done <<< "$changed"
     if [ -z "$hit" ]; then
@@ -167,6 +167,7 @@ run "batch setup"             "$BATCH" python3 "$here/tests/batch-setup-test.py"
 run "batch issues"            "$BATCH" python3 "$here/tests/batch-issues-test.py"
 run "work graph"              "skills/work-on/graph.py" python3 "$here/tests/work-graph-test.py"
 run "landing turns"           "$PUSH" python3 "$here/tests/landing-turns-test.py"
+run "agent settings"          "agents/*.md" python3 "$here/tests/agent-settings-test.py"
 run "state folder"            "hooks/*" python3 "$here/tests/state-folder-test.py"
 run "architecture trial"      "" python3 "$here/tests/architecture-trial-test.py"
 run "architecture alignment"  "$ADR" python3 "$here/tests/architecture-alignment-test.py"
@@ -195,7 +196,7 @@ if [ -n "$since" ] && [ "$changed" != all ]; then
     if matches "$path" $SHARED; then
       echo "$path is read by many suites, so every suite runs."; changed=all; break
     fi
-    matches "$path" $DOCUMENTS $named && continue
+    case "$path" in agents/*.md) matches "$path" $named && continue ;; *) matches "$path" $DOCUMENTS $named && continue ;; esac
     echo "No suite names $path, so every suite runs."; changed=all; break
   done <<< "$changed"
 fi

@@ -8,7 +8,10 @@
     "LICENSE",
     "NOTICE",
     ".gitignore",
-    "*.md",
+    "README.md",
+    "docs/*.md",
+    "references/*.md",
+    "skills/*.md",
     "*.html",
     "*.svg",
     ".kyroco/*"
