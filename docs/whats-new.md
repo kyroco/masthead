@@ -3,6 +3,14 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 0.6.7
+
+| Change | What it means for you |
+|---|---|
+| No more tests of wording | Tests no longer check the exact sentences in docs and instructions, so a doc can be rewritten without editing tests. |
+| Tests run only for what changed | A docs-only change runs no tests; a change to one hook runs only the suites that read it. |
+| The push check follows the right folder | A push that starts with `cd` into a folder named through a variable is checked in that folder, and refused if the folder cannot be opened. |
+
 ## 0.6.6
 
 | Change | What it means for you |
