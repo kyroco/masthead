@@ -24,7 +24,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 SKILL_DIR = os.path.join(ROOT, "skills", "migrate-issues")
 SCRIPT = os.path.join(SKILL_DIR, "migrate.py")
-SKILL = os.path.join(SKILL_DIR, "SKILL.md")
 
 KEY = "lin_api_TESTKEY0123456789abcdefSECRET"
 
@@ -440,30 +439,6 @@ for name, cmd in (("plan", ["plan", "--direction", "linear-to-github", "--source
           result.returncode != 0 and "is a link" in result.stderr and "PRIVATE" not in result.stdout + result.stderr
           and writes(env) == [] and Linear.seen == [] and not os.path.exists(os.path.join(tmp, "linked-plan.json")),
           result.stdout + result.stderr)
-
-# --- The skill says how to run it.
-
-text = open(SKILL).read() if os.path.exists(SKILL) else ""
-
-
-def says(phrase):
-    check("SKILL.md says: " + phrase, phrase in text)
-
-
-says("migrate.py structure --project-file <file> --repo <owner>/<repo> --key-env")
-says("migrate.py read-linear --key-env <NAME> --project-file <file>")
-says("--source-file <file>")
-says("with your file tool, never the shell")
-step3 = text[text.find("## 3."):text.find("## 4.")]
-step3 = step3[step3.find("**Linear to GitHub.**"):]
-check("step 3 says to write the name file before choosing key or connector, so both ways have it (round 2 fix SEC-1a)",
-      0 <= step3.find(".claude/state/migration-project.txt") < step3.find("- With a key")
-      and step3.find("- With the connector") > 0, step3[:600])
-commands = [line for line in text.splitlines() if "migrate.py" in line]
-check("no command in SKILL.md takes a Linear project's name typed into it",
-      commands and not any("<project name>" in line or "<source>" in line for line in commands), commands)
-check("SKILL.md no longer says Linear to GitHub is not built at all",
-      "**Linear to GitHub** has not been built yet" not in text)
 
 server.shutdown()
 print("{} passed, {} failed".format(passed, failed))

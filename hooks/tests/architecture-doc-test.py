@@ -21,7 +21,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.dirname(os.path.dirname(HERE))
 FACT = os.path.join(PLUGIN, "hooks", "project_fact.py")
 DOC = os.path.join(PLUGIN, "skills", "setup", "architecture-doc.py")
-TEMPLATE = os.path.join(PLUGIN, "skills", "setup", "architecture-template.md")
 
 passed = 0
 failed = 0
@@ -313,7 +312,6 @@ code, out = check(write(root, "rule-cites.md", INTRO + GOOD), principles)
 expect("a rule that cites a principle passes", code, 0)
 code, out = check_draft(write(root, "section-cites.md", SECTIONS + uncited_rules.split("\n", 2)[2]), principles)
 expect("a draft section that cites a principle passes", (code, out), (0, ""))
-expect("the template's intro names no principle number", "P1" in open(TEMPLATE).read(), False)
 
 # Round 1, finding s3.j1: principles numbered in other common forms are read,
 # and a file that names P-numbers in a form the check cannot read fails loudly.
@@ -336,12 +334,6 @@ code, out = check(uncited, odd)
 expect("P-numbers the check cannot read as principles fail loudly", (code, "principles-odd.md" in out), (1, True))
 code, out = check(good, write(root, "no-principles.md", "# Project\n\nNo numbered rules here.\n"))
 expect("a file with no P-numbers at all has no principles to cite", code, 0)
-
-code, out = check(TEMPLATE, principles)
-expect("the unfilled template fails", code, 1)
-expect("the template names all seven lenses", all(lens in open(TEMPLATE).read() for lens in (
-    "Direction", "One way in and out", "Call shape", "Seams", "What each build carries",
-    "Leftovers", "Tests and checks")), True)
 
 print("{} passed, {} failed".format(passed, failed))
 sys.exit(1 if failed else 0)

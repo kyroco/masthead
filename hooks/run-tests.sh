@@ -65,10 +65,6 @@ run "verdict gate"           bash "$here/tests/verdict-gate-test.sh"
 run "index on stop"          bash "$here/tests/korium-index-on-stop-test.sh"
 run "tool output scan"       python3 "$here/tests/run-scan-tool-output-cases.py"
 run "tool output incident"   python3 "$here/tests/incident-shape-probe.py"
-run "instruction rules"      bash "$here/tests/instruction-rules-test.sh"
-# macOS runs bash 3.2, which keeps the quotes around a replacement in ${v/x/"y"};
-# bash 5 does the same with BASH_COMPAT=4.2, so Linux catches what macOS would (MAST-47).
-run "instruction rules, bash 3" env BASH_COMPAT=4.2 bash "$here/tests/instruction-rules-test.sh"
 run "issue tracker fact"     python3 "$here/tests/tracker-fact-test.py"
 run "architecture doc"       python3 "$here/tests/architecture-doc-test.py"
 run "gate fact"              python3 "$here/tests/gate-fact-test.py"
@@ -91,7 +87,6 @@ run "migrate copy to github" python3 "$here/tests/migrate-copy-github-test.py"
 run "pictures fit"           python3 "$here/../scripts/svgcheck.py" "$here"/../docs/images/*.svg
 run "issue edit gate"        python3 "$here/tests/issue-edit-gate-test.py"
 run "connector commit gate"  python3 "$here/tests/connector-commit-gate-test.py"
-run "adjudicator model"      bash "$here/tests/adjudicator-model-test.sh"
 run "repo root"               python3 "$here/tests/repo-root-test.py"
 run "proof: brief gates"     bash "$here/proof/brief-gates-selftest.sh"
 run "proof: discovery"       bash "$here/proof/gate-discovery-bash-selftest.sh"

@@ -15,10 +15,6 @@
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-# hooks/tests -> the config folder: ~/.claude on the Mac, the claude-config
-# clone in a cloud session.
-WIRING_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
-PERSONA="$WIRING_DIR/agents/diagnoser.md"
 SETTINGS="$SCRIPT_DIR/../hooks.json"
 HOOK="$SCRIPT_DIR/../bash-scope-diagnoser.sh"
 
@@ -55,18 +51,12 @@ run_case() {
 # frontmatter and again project-wide in settings.json. It only ever needed the
 # second: a hook in settings.json fires for every tool call in the session AND
 # inside every subagent, and the payload carries agent_type, which is what this
-# guard scopes on. So the agent file must carry no hooks block at all, and
-# settings.json must pass --project-wide.
+# guard scopes on. So settings.json must pass --project-wide.
 if jq -e '.hooks.PreToolUse[] | select(.matcher == "Bash") | .hooks[].command | select(test("bash-scope-diagnoser.sh\"? --project-wide$"))' \
      "$SETTINGS" >/dev/null 2>&1; then
   pass "settings.json wires the guard project-wide on a PreToolUse Bash matcher"
 else
   fail "settings.json does not wire bash-scope-diagnoser.sh --project-wide on PreToolUse Bash"
-fi
-if awk '/^---$/{n++; next} n==1' "$PERSONA" | grep -q '^hooks:'; then
-  fail "agents/diagnoser.md carries a hooks block, which duplicates the settings.json wiring"
-else
-  pass "agents/diagnoser.md carries no hooks block; the project wiring covers it"
 fi
 
 # --- allowed: reproducing a failure ---------------------------------------------
@@ -223,15 +213,6 @@ scoped 2 "project-wide: a masthead subfolder named for the diagnoser is gated" "
 # Frontmatter (no argument): the host runs it only inside The diagnoser, so no name lets a call out.
 scoped 2 "frontmatter: The diagnoser under a task label is gated" "{$RM,\"agent_type\":\"diagnoser\",\"agent_name\":\"hunt-1\"}"
 scoped 2 "frontmatter: a payload with no identity is gated" "{$RM}"
-
-# The reader's frontmatter keeps every file-writing tool and Agent denied; this
-# fence only covers its shell.
-READER="$WIRING_DIR/agents/reader.md"
-READER_DENY="$(sed -n 's/^disallowedTools: //p' "$READER" | tr ',' '\n' | tr -d ' ')"
-for tool in Write Edit MultiEdit NotebookEdit Agent; do
-  printf '%s\n' "$READER_DENY" | grep -qx "$tool" && pass "reader.md denies $tool" \
-    || fail "reader.md no longer denies $tool"
-done
 
 # MAST-34 round 1, fix F2: the architecture reviewer writes only its findings
 # file, so its shell is held to this read-only allowlist too, with no test

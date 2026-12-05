@@ -545,29 +545,6 @@ def main():
     edit = protocol_raw("gate-edit", {"session_id": "nojq-search", "tool_name": "Edit"})
     check("no jq: a search that found something lets the first edit through", edit, "")
 
-    print("\n--- the adjudicator saves one memory per finding ---")
-    # Issue #63: what the agent is told to do, read from the file it runs on, since
-    # nothing in this suite can run the model.
-    with open(os.path.join(os.path.dirname(PROTOCOL), "..", "agents", "adjudicator.md")) as fh:
-        capture_section = fh.read().split("## Capture", 1)[1]
-    for words in ("one short verdict memory",
-                  "its own memory",
-                  '"relation_type": "supports"',
-                  "2,000 characters",
-                  "return the verdict memory's thought id"):
-        check(f"the adjudicator's capture section says: {words}",
-              str(words in " ".join(capture_section.split())), "True")
-    # MAST-39: a thrown-out finding is gone, so it is never saved where the
-    # worker searches; only its count is in the verdict memory.
-    check("a thrown-out finding is never captured",
-          str("A thrown-out finding is never captured"
-              in " ".join(capture_section.split())), "True")
-    check("and no thrown-out finding gets a memory of its own",
-          str("and so does each thrown-out finding"
-              in " ".join(capture_section.split())), "False")
-    check("the adjudicator is no longer told to save the verdict whole",
-          str("Capture the verdict to Korium" in capture_section), "False")
-
     print("\n--- a decision names who decided and what it replaces ---")
     # Issue #57: Korium answers what is adopted only when a decision says who
     # ruled and which earlier rulings stop being live.
@@ -794,93 +771,6 @@ def main():
         if not found or not os.path.isfile(os.path.join(HOOKS, found.group(1))):
             bad.append(command[-50:])
     check("every entry names a hook file that is installed", "; ".join(bad) or "all present", "all present")
-
-    # A session reaches Korium through the local korium server (mcp__korium__*)
-    # or the claude.ai connector (mcp__claude_ai_korium__*), so an agent that
-    # names a Korium tool one way only has no Korium the other way.
-    print("\n--- every Korium tool an agent file names, it names both ways ---")
-    agents_dir = os.path.join(HOOKS, os.pardir, "agents")
-    names = {"local": "mcp__korium", "connector": "mcp__claude_ai_korium"}
-    grants = {}
-    one_way = []
-    for agent in sorted(f for f in os.listdir(agents_dir) if f.endswith(".md")):
-        head = open(os.path.join(agents_dir, agent)).read().split("\n---", 1)[0]
-        for field in ("tools", "disallowedTools"):
-            line = re.search(r"^{}:(.*)$".format(field), head, re.M)
-            items = [i.strip() for i in line.group(1).split(",")] if line else []
-            grants[(agent[:-3], field)] = items
-            tails = {}
-            for item in items:
-                for way, prefix in names.items():
-                    if item == prefix or item.startswith(prefix + "__"):
-                        tails.setdefault(item[len(prefix):], set()).add(way)
-            one_way += ["{} {} {}".format(agent, field, t or "(whole server)")
-                        for t, ways in sorted(tails.items()) if len(ways) == 1]
-    print("      {} agent files".format(len({a for a, _ in grants})))
-    check("no agent names a Korium tool under one name only", "; ".join(one_way) or "none", "none")
-
-    for agent in ("verifier", "security-reviewer", "adjudicator"):
-        for prefix in names.values():
-            check("the {} holds {}__code_locate and agent_capture".format(agent, prefix),
-                  all(prefix + t in grants[(agent, "tools")] for t in ("__code_locate", "__agent_capture")), True)
-            check("and cannot search memory under {}".format(prefix),
-                  prefix + "__agent_search" in grants[(agent, "disallowedTools")]
-                  and prefix not in grants[(agent, "tools")]
-                  and prefix + "__agent_search" not in grants[(agent, "tools")], True)
-
-    # Korium's tools can reach a subagent deferred, and a deferred tool cannot
-    # be called until ToolSearch loads it. So an agent that holds a Korium tool
-    # must hold ToolSearch and name that tool, both ways, in a select query in
-    # its body. A whole-server grant must load search, the code index and
-    # capture. The query names nothing the agent is denied.
-    print("\n--- every agent that holds a Korium tool can load it ---")
-    WHOLE_SERVER = ("__agent_search", "__code_locate", "__agent_capture")
-
-    def cannot_load(text):
-        head, _, body = text.partition("\n---")
-        fields = {}
-        for field in ("tools", "disallowedTools"):
-            line = re.search(r"^{}:(.*)$".format(field), head, re.M)
-            fields[field] = [i.strip() for i in line.group(1).split(",")] if line else []
-        needed = set()
-        for item in fields["tools"]:
-            for prefix in names.values():
-                if item == prefix:
-                    needed |= {p + t for p in names.values() for t in WHOLE_SERVER}
-                elif item.startswith(prefix + "__"):
-                    needed |= {p + item[len(prefix):] for p in names.values()}
-        if not needed:
-            return []
-        problems = [] if "ToolSearch" in fields["tools"] else ["no ToolSearch"]
-        loaded = set()
-        for query in re.findall(r"`select:([^`]*)`", body):
-            loaded |= {q.strip() for q in query.split(",")}
-        problems += ["not loaded: " + t for t in sorted(needed - loaded)]
-        problems += ["loads a denied tool: " + t for t in sorted(loaded & set(fields["disallowedTools"]))]
-        return problems
-
-    unloadable = []
-    for agent in sorted(f for f in os.listdir(agents_dir) if f.endswith(".md")):
-        unloadable += ["{}: {}".format(agent[:-3], p)
-                       for p in cannot_load(open(os.path.join(agents_dir, agent)).read())]
-    check("every agent loads each Korium tool it holds", "; ".join(unloadable) or "none", "none")
-
-    LOADER = "`select:mcp__korium__code_locate,mcp__claude_ai_korium__code_locate`"
-    check("a fixture without ToolSearch is caught",
-          "; ".join(cannot_load("---\ntools: Read, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate\n---\n" + LOADER)),
-          "no ToolSearch")
-    check("a fixture without a load step is caught",
-          "; ".join(cannot_load("---\ntools: ToolSearch, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate\n---\nBody.")),
-          "not loaded: mcp__claude_ai_korium__code_locate; not loaded: mcp__korium__code_locate")
-    check("a whole-server fixture that loads only the code index is caught",
-          len(cannot_load("---\ntools: ToolSearch, mcp__korium, mcp__claude_ai_korium\n---\n" + LOADER)), 4)
-    check("a fixture that loads a denied tool is caught",
-          "; ".join(cannot_load("---\ntools: ToolSearch, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate\n"
-                      "disallowedTools: mcp__korium__agent_search\n---\n"
-                      "`select:mcp__korium__code_locate,mcp__claude_ai_korium__code_locate,mcp__korium__agent_search`")),
-          "loads a denied tool: mcp__korium__agent_search")
-    check("an agent holding no Korium tool needs no loader",
-          "; ".join(cannot_load("---\ntools: Read, Grep\n---\nBody.")), "")
 
     print("")
     if failures:

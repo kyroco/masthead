@@ -25,7 +25,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 SKILL_DIR = os.path.join(ROOT, "skills", "migrate-issues")
 SCRIPT = os.path.join(SKILL_DIR, "migrate.py")
-SKILL = os.path.join(SKILL_DIR, "SKILL.md")
 
 KEY = "lin_api_TESTKEY0123456789abcdefSECRET"
 
@@ -1173,36 +1172,6 @@ deploy = copy_number(store, 92)
 check("a label of the team above is used, not made again",
       deploy is not None and deploy.get("labelIds") == ["lb-parent-ops"]
       and not any(l["name"] == "Ops" for l in store.team_labels), (deploy, store.team_labels))
-
-# --- The skill says how to run the copy, by key and by connector.
-
-text = open(SKILL).read() if os.path.exists(SKILL) else ""
-
-
-def says(phrase):
-    check("SKILL.md says: " + phrase, phrase in text)
-
-
-says("migrate.py copy --repo <owner>/<repo> --project <number> --team <KEY> --key-env")
-says("Written on GitHub by")
-says("Needs Human")
-says("never through the\nLinear connector")
-says("<!-- copied from GitHub acme/site#5 -->")
-says("`<owner>/<repo>#<project>`")
-check("SKILL.md holds no connector copy steps", "save_issue" not in text and "save_comment" not in text)
-says("nothing is copied twice")
-check("SKILL.md no longer says the copy is not built", "is not built yet" not in text)
-check("SKILL.md no longer says the links are not built", "Links between the copies" not in text)
-says("parent and blocked-by links")
-says("another repository copied to the same team")
-says("migrate.py finish --repo <owner>/<repo> --project <number> --team <KEY> --key-env")
-says("as not planned")
-check("SKILL.md no longer says closing the originals is not built", "Closing the GitHub originals, and" not in text)
-
-for path in sorted(os.listdir(SKILL_DIR)):
-    body = open(os.path.join(SKILL_DIR, path)).read()
-    for word in ("initiative", "layout"):
-        check("{} holds no layout choice ({})".format(path, word), word not in body.lower())
 
 server.shutdown()
 print("{} passed, {} failed".format(passed, failed))

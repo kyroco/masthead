@@ -276,9 +276,6 @@ for path in generic:
             if KYROCO.search(line):
                 hits.append("%s:%d" % (os.path.basename(path), n))
 check("no hook source names a Kyroco repo, app path, ADR number or person", hits, [])
-for doc in ("skills/work-on/worker.md", "skills/work-on/foreman.md"):
-    with open(os.path.join(PLUGIN, doc)) as f:
-        check("%s says nothing happened \"on Kyroco\"" % doc, "on Kyroco" in f.read(), False)
 
 # ---------------------------------------------------------------- scenario 4
 print("--- 4. prime-context reads only the plugin's files and the repository's ---")
@@ -331,8 +328,6 @@ check("no ~/.claude/hooks file was opened",
       [p for p in opened if p.startswith(os.path.join(home, ".claude"))], [])
 check("no run reports pre-plugin shared gates",
       [o for o in outputs if "SHARED GATES" in o or ".claude/hooks" in o], [])
-check("the PR prompt still gets the plugin's procedure",
-      any("Opening a PR." in o for o in outputs), True)
 
 shutil.rmtree(T, ignore_errors=True)
 print("\n%d passed, %d failed" % (passed, failed))

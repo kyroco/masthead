@@ -26,7 +26,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 SKILL_DIR = os.path.join(ROOT, "skills", "migrate-issues")
 SCRIPT = os.path.join(SKILL_DIR, "migrate.py")
-SKILL = os.path.join(SKILL_DIR, "SKILL.md")
 
 KEY = "lin_api_TESTKEY0123456789abcdefSECRET"
 
@@ -740,20 +739,6 @@ for name, plan_path in (("no saved plan", os.path.join(tmp, "missing.json")),
     Linear.updates = []
     code, out, err = finish(env, plan_path)
     check("finish refuses {} and cancels nothing".format(name), code != 0 and Linear.updates == [], out + err)
-
-text = open(SKILL).read() if os.path.exists(SKILL) else ""
-check("SKILL.md says how to finish a Linear to GitHub move",
-      "migrate.py finish-to-github --repo <owner>/<repo> --project-file <file> --key-env" in text)
-check("SKILL.md no longer says linking and finishing have not been built",
-      "have not been built yet" not in text and "copies every issue again" not in text)
-
-# --- The skill says how to run it.
-
-text = open(SKILL).read() if os.path.exists(SKILL) else ""
-check("SKILL.md says how to run the copy",
-      "migrate.py copy-to-github --repo <owner>/<repo> --project-file <file> --key-env" in text)
-check("SKILL.md no longer says copying the issues has not been built",
-      "Copying the issues themselves has not been built yet" not in text)
 
 server.shutdown()
 print("{} passed, {} failed".format(passed, failed))

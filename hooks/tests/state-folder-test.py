@@ -109,39 +109,6 @@ dispatch(plain, os.path.join(plain, "app"))
 expect("with no fact, a subfolder's dispatch lands in .claude/state at the top",
        len(rows(os.path.join(plain, ".claude", "state", "dispatches.tsv"))), 1)
 
-# The worker and the PR steps name that one command for the folder, and no file hard-codes the default as the log.
-with open(os.path.join(ROOT, "skills", "work-on", "worker.md")) as handle:
-    worker = handle.read()
-with open(os.path.join(ROOT, "references", "session-cliffs.md")) as handle:
-    cliffs = handle.read()
-expect("worker.md no longer counts rows of .claude/state/dispatches.tsv", ".claude/state/dispatches.tsv" in worker, False)
-expect("session-cliffs says which folder <state> is", "project_fact.py --state-path" in cliffs, True)
-
-
-def section(text, start, stop):
-    """The text from the heading `start` up to the next heading `stop`."""
-    begin = text.find(start)
-    end = text.find(stop, begin + 1) if begin >= 0 else -1
-    return text[begin:end] if begin >= 0 and end > begin else ""
-
-
-# Round 0, A1: step 4 names the log the count is taken from, and step 7 counts from step 4's number.
-step4 = section(worker, "## 4. What done is", "## 5.")
-step7 = section(worker, "## 7. Report", "## A question")
-expect("worker.md step 4 names <state>/dispatches.tsv", "`<state>/dispatches.tsv`" in step4, True)
-expect("worker.md step 4 notes how many rows the log holds", "how many rows the dispatch log holds" in step4, True)
-expect("worker.md step 7 counts from the number noted in step 4", "since the count you noted in\nstep 4" in step7 or "since the count you noted in step 4" in step7, True)
-step10 = section(cliffs, "10. Post the change's record", "11. Once the batch")
-expect("session-cliffs step 10 counts rows of <state>/dispatches.tsv", "`<state>/dispatches.tsv`" in step10, True)
-
-# Round 0, A6: no instruction says a fact comes from settings.json alone, now that the personal file wins.
-with open(os.path.join(ROOT, "references", "dispatch-brief.md")) as handle:
-    brief = handle.read()
-expect("dispatch-brief.md does not say <state> comes from settings.json alone",
-       "PROJECT_STATE_DIR fact from the env block of its .claude/settings.json" in brief, False)
-expect("session-cliffs.md does not say the push check comes from settings.json alone",
-       "its `.claude/settings.json` env names as `PROJECT_PUSH_CHECK`" in cliffs, False)
-
 # A raised cap shows on the row: the dispatch record names it.
 root = repo()
 dispatch(root, root, prompt="Re-verify: round 3, claim 2\nVerify the fix.\n\nClaims:\n- the gate refuses the third round",

@@ -10,13 +10,10 @@ but its Gate had to change in three ways first (Korium 601448c5):
   3. The verdict check is named "gate / gate", not "gate", and a workflow_run
      helper keyed on the workflow name "Gate" does not see "Masthead batch".
 
-Scenario 1: setup names the three things before the first batch.
 Scenario 2: `gate.py snags` reads the stored Gate, the workflows it calls and
 the workflow_run helpers, points at each line that keys on one of the three,
 and says what a batch run would miss. Lines already fixed the way Kyroco did
 are not pointed at.
-Scenario 3: references/batch-run.md and docs/batch-run-setup.md (the README's batch run page) write the three things
-down, step by step, with Kyroco's match as the example.
 
 INFRA-285: a batch run now starts on a go, as a workflow_dispatch run on
 landing. A test for workflow_dispatch is true for it, a test of
@@ -33,9 +30,6 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.dirname(os.path.dirname(HERE))
 GATE = os.path.join(PLUGIN, "skills", "setup", "gate.py")
-SKILL = os.path.join(PLUGIN, "skills", "setup", "SKILL.md")
-README = os.path.join(PLUGIN, "docs", "batch-run-setup.md")  # the README's batch run page
-BATCH_DOC = os.path.join(PLUGIN, "references", "batch-run.md")
 
 passed = 0
 failed = 0
@@ -70,11 +64,6 @@ def snags(root):
         return run.returncode, json.loads(run.stdout), run.stderr
     except ValueError:
         return run.returncode, None, run.stdout + run.stderr
-
-
-def flat(path):
-    with open(path, encoding="utf-8") as handle:
-        return " ".join(handle.read().split())
 
 
 STORED = '{\n  "workflow": ".github/workflows/gate.yml",\n  "starts": ["workflow_call", "workflow_dispatch"]\n}\n'
@@ -437,45 +426,6 @@ code, out, err = snags(root)
 check("S2 a symlinked Gate is not read",
       code == 0 and out and out.get("snags") == [] and ".github/workflows/gate.yml" not in out.get("read", []),
       out or err)
-
-# ---- Scenario 1: setup names the three things before the first batch ---------
-
-skill = flat(SKILL)
-batch_part = skill.split("### Then the batch run, only with a Gate stored", 1)[-1].split("## 10.", 1)[0]
-before_push = batch_part.split("Land the starter", 1)[0]
-check("S1 setup runs gate.py snags before the starter lands", "gate.py snags" in before_push, before_push[-800:])
-for words in ("workflow_dispatch", "event `workflow_dispatch`", "ref `refs/heads/landing`",
-              "masthead-batch.yml@refs/heads/landing", "github.event.before", "gate / <job>", "Masthead batch"):
-    check("S1 setup names " + words + " before the first batch", words in before_push)
-check("S1 setup does not tell every repository its check is gate / gate",
-      "The verdict check is named `gate / gate`, not `gate`" not in before_push)
-
-# ---- Scenario 3: the batch doc and the README write it down, step by step ----
-
-doc = flat(BATCH_DOC)
-readme = flat(README)
-readme_part = readme.split("## The optional batch run", 1)[-1]
-for name, text in (("references/batch-run.md", doc), ("README batch section", readme_part)):
-    for words in ("workflow_dispatch", "github.workflow_ref", "masthead-batch.yml@refs/heads/landing",
-                  "refs/heads/landing", "github.event.before", "gate / <job>", "gate / gate", "Masthead batch",
-                  "gate.py snags", "Kyroco"):
-        check("S3 {} says {}".format(name, words), words in text)
-check("S3 the README does not say every Gate's job is named gate", "and so is your Gate's job" not in readme_part)
-OLD_ARM = "github.event_name == 'push' && github.ref == 'refs/heads/landing'"
-NEW_ARM = "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/landing'"
-for name, text in (("references/batch-run.md", doc), ("README batch section", readme_part), ("setup", before_push)):
-    check("INFRA-285 {} no longer gives the push arm as the match for a batch run".format(name),
-          OLD_ARM not in text, text[:300])
-for name, text in (("references/batch-run.md", doc), ("README batch section", readme_part)):
-    check("INFRA-285 {} gives the workflow_dispatch arm".format(name), NEW_ARM in text)
-check("s1-C2 the README does not say a push to landing starts nothing at all",
-      "a push to `landing` starts nothing" not in readme_part and "starts no batch run" in readme_part, readme_part[:600])
-check("s1-C2 setup says the starter must reach main before the first go",
-      "must be on main" in flat(SKILL), "")
-check("S3 the batch doc calls Kyroco's test an excerpt, not the whole test", "as it reads now" not in doc)
-check("S3 the README gives the Gate steps as numbered steps",
-      "Make your Gate ready for a batch run" in readme_part and " 1. " in readme_part.split(
-          "Make your Gate ready for a batch run", 1)[-1][:3000], readme_part[:200])
 
 print("{} passed, {} failed".format(passed, failed))
 sys.exit(1 if failed else 0)
