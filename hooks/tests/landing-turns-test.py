@@ -4,9 +4,8 @@
 Each case builds a throwaway repository (a bare "GitHub" remote and one checkout
 per worker), lands a small graph on `landing`, and runs the real
 skills/work-on/graph.py and the real hooks/hard-gate.sh as a worker would. The
-repository's push check is a small script that keeps a receipt for one tree, as
-a real one does: run plain it records the tree of HEAD, and with --check it
-says yes only for that tree.
+repository's push check is the one /masthead:setup writes, from
+skills/setup/push-check.sh, with a test command that counts its runs.
 
 Scenario 1: a worker's tests passed on a commit, another worker's claim reaches
 `landing` first, and the worker lands after a rebase without running its tests
@@ -37,18 +36,8 @@ GRAPH = os.path.join(PLUGIN, "skills", "work-on", "graph.py")
 GATE = os.path.join(PLUGIN, "hooks", "hard-gate.sh")
 LAND = "git push origin HEAD:landing"
 
-CHECK = """#!/usr/bin/env bash
-# A push check with a receipt for one tree.
-receipt="$(git rev-parse --absolute-git-dir)/test-receipt"
-tree="$(git rev-parse 'HEAD^{tree}')"
-if [ "${1:-}" = --check ]; then
-  [ "$(cat "$receipt" 2>/dev/null)" = "$tree" ] && exit 0
-  echo "push-check: the tests have not passed on this commit."
-  exit 1
-fi
-echo run >> "$(git rev-parse --absolute-git-dir)/test-runs"
-printf '%s' "$tree" > "$receipt"
-"""
+TEMPLATE = os.path.join(PLUGIN, "skills", "setup", "push-check.sh")
+CHECK = ".claude/push-check.sh"
 
 passed = 0
 failed = 0
@@ -94,9 +83,11 @@ class World:
         seed = self.clone("seed")
         os.makedirs(os.path.join(seed, ".claude"))
         with open(os.path.join(seed, ".claude", "settings.json"), "w") as handle:
-            json.dump({"env": {"PROJECT_PUSH_CHECK": "check.sh"}}, handle)
-        with open(os.path.join(seed, "check.sh"), "w") as handle:
-            handle.write(CHECK)
+            json.dump({"env": {"PROJECT_PUSH_CHECK": CHECK}}, handle)
+        with open(TEMPLATE) as handle:
+            write(seed, CHECK, handle.read().replace("__STATE_DIR__", ".claude/state"))
+        write(seed, ".claude/push-check.cmd", 'echo run >> "$(git rev-parse --absolute-git-dir)/test-runs"\n')
+        write(seed, ".gitignore", ".claude/state/\n")
         with open(os.path.join(seed, "README.md"), "w") as handle:
             handle.write("A product.\n")
         sh(seed, "git", "add", "-A")
@@ -163,7 +154,7 @@ def build(path, item, name, text="code\n"):
 
 
 def run_tests(path):
-    sh(path, "bash", "check.sh")
+    sh(path, "bash", CHECK)
 
 
 def test_runs(path):
@@ -189,7 +180,7 @@ def scenario_1_a_claim_keeps_the_run():
         a = world.worker("worker-a", "one")
         build(a, "one", "lib/one.txt")
         run_tests(a)
-        check("1: the worker's tests passed on its commit", sh(a, "bash", "check.sh", "--check", ok=False).returncode == 0)
+        check("1: the worker's tests passed on its commit", sh(a, "bash", CHECK, "--check", ok=False).returncode == 0)
         # Another worker's claim reaches landing before the worker lands.
         world.worker("worker-b", "two")
         r = push(a)
@@ -197,7 +188,7 @@ def scenario_1_a_claim_keeps_the_run():
               r.returncode != 0 and "BLOCK" not in r.stderr, r.stdout + r.stderr)
         catch_up(a)
         check("1: after the rebase the check itself says no for the new commit",
-              sh(a, "bash", "check.sh", "--check", ok=False).returncode == 1)
+              sh(a, "bash", CHECK, "--check", ok=False).returncode == 1)
         g = gate(a)
         check("1: the gate lets the rebased commit land", g.returncode == 0, g.stderr)
         check("1: and says the tests that passed still stand", "only in the work graph's files" in g.stderr, g.stderr)
@@ -209,7 +200,8 @@ def scenario_1_a_claim_keeps_the_run():
 
 
 def scenario_1_without_a_first_push():
-    """The worker sees that landing moved before it ever pushes: the first gate run is on the rebased commit."""
+    """MAST-75: the worker sees that landing moved before it ever pushes, so the gate never saw the check say
+    yes. What the check itself recorded when its tests passed is what keeps the run."""
     world = World()
     try:
         a = world.worker("worker-a", "one")
@@ -218,18 +210,11 @@ def scenario_1_without_a_first_push():
         world.worker("worker-b", "two")
         catch_up(a)
         g = gate(a)
-        check("1: with no push between the tests and the rebase, the tests are asked for again",
-              g.returncode == 2 and "local tests have not passed" in g.stderr, g.stderr)
-        # Any push of the tested commit lets the gate see the pass, the worker's own branch included.
-        b = world.worker("worker-c", "three")
-        build(b, "three", "lib/three.txt")
-        run_tests(b)
-        g = gate(b, "git push -u origin HEAD")
-        check("1: a push of the tested commit to the worker's own branch passes", g.returncode == 0, g.stderr)
-        world.worker("worker-d", "four")
-        catch_up(b)
-        g = gate(b)
-        check("1: and after a claim and a rebase its landing needs no second run", g.returncode == 0, g.stderr)
+        check("1: with no push between the tests and the rebase, the gate lets the rebased commit land",
+              g.returncode == 0 and "only in the work graph's files" in g.stderr, g.stderr)
+        r = push(a)
+        check("1: the worker lands with one test run", r.returncode == 0 and on_landing(world, "lib/one.txt")
+              and test_runs(a) == 1, r.stdout + r.stderr + str(test_runs(a)))
     finally:
         world.end()
 
@@ -455,7 +440,7 @@ def scenario_4_code_moved():
               and "local tests have not passed" in g.stderr, g.stderr)
         # The settings file names the graph's folder, and it is not in that folder: moving it is a code change.
         e = world.worker("worker-f")
-        write(e, ".claude/settings.json", json.dumps({"env": {"PROJECT_PUSH_CHECK": "check.sh", "PROJECT_GRAPH_DIR": "lib"}}))
+        write(e, ".claude/settings.json", json.dumps({"env": {"PROJECT_PUSH_CHECK": CHECK, "PROJECT_GRAPH_DIR": "lib"}}))
         write(e, "lib/five.txt", "code called a graph\n")
         sh(e, "git", "add", "-A")
         sh(e, "git", "commit", "--quiet", "-m", "Call lib the graph (KOR-12)")
