@@ -419,6 +419,17 @@ edit them by hand.
 | `PROJECT_GRAPH_DIR` | The work map's folder, if not `graph` |
 | `PROJECT_KORIUM_SCOPE` | The start of the Korium scope where lessons from each issue's tasks are saved |
 
+A push check of your own meets two rules. Run with `--check`, it exits 0
+only when its tests passed on the tree of HEAD. And when its tests pass, it
+writes one line to the file `git rev-parse --git-path masthead-push-check-passed`
+names:
+
+    masthead push check passed 1 tree=<git rev-parse HEAD^{tree}> base=<git merge-base HEAD origin/main, or none>
+
+With that line, a commit that differs from the tested one only in the work
+graph's files, such as your own work rebased onto a claim, keeps the pass and
+is not tested again. The script setup writes does both.
+
 The batch run keeps its own facts in `.claude/gate.json`, which setup writes.
 
 ## The checks that keep the rules

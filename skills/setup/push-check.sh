@@ -29,4 +29,7 @@ echo "push-check: running the command in ${cmd_file#"$root"/}"
 (cd "$root" && bash "$cmd_file") || { echo "push-check: tests failed, nothing recorded" >&2; exit 1; }
 mkdir -p "$(dirname "$receipt")"
 printf '{"tree": "%s", "when": "%s"}\n' "$tree" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$receipt"
+# The pass record the push gate reads, so a commit that differs from this one only in work-graph files keeps the pass (MAST-75).
+passed="$(git -C "$root" rev-parse --path-format=absolute --git-path masthead-push-check-passed)"
+printf 'masthead push check passed 1 tree=%s base=%s\n' "$tree" "$(git -C "$root" merge-base HEAD origin/main 2>/dev/null || echo none)" > "$passed"
 echo "push-check: tests passed on this commit; record written to $STATE_DIR/push-check.json"
