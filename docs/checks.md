@@ -3,76 +3,208 @@
 Back to the [README](../README.md). The full catalog, with the file and line each
 check reads, is in [references/gate-catalog.md](../references/gate-catalog.md).
 
-Each check is a short script under `hooks/`, run by Claude Code at a fixed
-moment: before a tool call, after one, or when a session or helper stops. It
-reads what is about to happen and either lets it through or refuses it with a
-reason Claude can act on.
+Each check is a short script under `hooks/`. Claude Code runs it at a fixed moment:
+before a tool call, after one, or when a session or helper stops. It reads what is
+about to happen and either lets it through or refuses it with a reason Claude can
+act on.
+
+## Contents
+
+- [Always on](#always-on)
+- [On once setup writes a fact](#on-once-setup-writes-a-fact)
+- [On or off with an install option](#on-or-off-with-an-install-option)
+- [Off switches](#off-switches)
 
 ## Always on
 
-| Check | Runs | Refuses | Where it falls short |
+### Secrets
+
+| Check | Runs | Refuses |
+|---|---|---|
+| `block-secret-reads.py` | Before a Read, Grep or shell command | Reading a credential file: `.env`, keys, tokens, password files, cloud and SSH credentials, even through the masked reader |
+| `block-secret-fetches.py` | Before a shell command | Pulling a secret out of a vault or secret store on the command line |
+| `scan-tool-output-for-secrets.py` | After a shell command | Nothing. It warns when the output looks like a credential. |
+
+Where they fall short:
+
+- Both block checks match file names and command text, so a secret in an oddly
+  named file is not recognized.
+- A 1Password reference passes inside `op run`, which hands the value only to the
+  command and masks it in output. It is refused if the same command also runs
+  `op read`, `op inject`, `op item get` or `op document get`.
+- The output scan is a backstop after the fact.
+
+### Issues and commits
+
+| Check | Runs | Refuses |
+|---|---|---|
+| `issue-edit-gate.py` | Before a shell command, a GitHub connector issue edit or a Linear `save_issue` | An issue edit that drops a line quoted as yours, or adds a `[NEEDS CLARIFICATION]` question with no `looked in:` part |
+| `connector-commit-gate.py` | Before a GitHub connector call | `push_files`, `create_or_update_file` and `delete_file`. These write a commit on GitHub that never passes the push gate's test check. Work goes up with `git push`. |
+
+How `issue-edit-gate.py` reads an edit:
+
+- **A line quoted as yours** is three or more words in quotes, with your name on
+  the line or on a heading above it. It knows you by the first name in git config,
+  or "the user" when you are the one speaking. A document quote on the same line
+  as your words is kept too.
+- **A `looked in:` part** names the decision record, the README rule and the
+  Korium query searched. A question already on the issue is left alone.
+- **On the shell**, it reads the new body only from `--body-file <path>`: a real
+  file (not a link) inside the git checkout, with the edit alone in its own
+  command. It refuses `--body`, standard input, a heredoc, a here-string, a session
+  folder that is no checkout, and anything around the edit, such as `sudo`, `env`,
+  `$(...)`, a shell keyword, a `cd` or another command.
+- **A connector edit with no `gh`, and every Linear edit** of an issue's text, is
+  checked against the issue as the session last read it. It is refused when the
+  session has not read it. A Linear `patch` is applied to that copy first.
+
+Where they fall short: `issue-edit-gate.py` guards against a line dropped by
+accident, like the other checks. It does not stop a session set on getting past
+it. `connector-commit-gate.py` also refuses another server's tool with the same
+name.
+
+### Risky actions and the web
+
+| Check | Runs | Refuses | Falls short |
 |---|---|---|---|
-| `block-secret-reads.py` | before a Read, Grep or shell command | reading a credential file: `.env`, keys, tokens, password files, cloud and SSH credentials, even through the masked reader | matches file names and command text, so a secret in an oddly named file isn't recognized; a 1Password reference passes inside `op run`, which hands the value only to the command and masks it in output, unless the same command also runs `op read`, `op inject`, `op item get` or `op document get` |
-| `block-secret-fetches.py` | before a shell command | pulling a secret out of a vault or secret store on the command line | matches command text |
-| `scan-tool-output-for-secrets.py` | after a shell command | nothing; warns when the output looks like a credential | a backstop after the fact |
-| `issue-edit-gate.py` | before a shell command, a GitHub connector issue edit or a Linear `save_issue` | an issue edit whose new body drops a line quoted as yours (three or more words in quotes, with your name on the line or on a heading above it), or adds a `[NEEDS CLARIFICATION]` question with no `looked in:` part naming the decision record, the README rule and the Korium query searched | on the shell it reads the body from `--body-file <path>` only, a real file (not a link) inside the git checkout, with the edit alone in its own command, and refuses with that form to use `--body`, standard input, a heredoc, a here-string, a session folder that is no checkout, and anything around the edit (a wrapper such as `sudo` or `env`, `$(...)`, a shell keyword, a `cd`, another command); a connector edit with no `gh`, and every Linear edit of an issue's text, is checked against the issue as the session last read it, and refused when it has not read it; a Linear `patch` is applied to that copy first; knows you by the first name in git config, or "the user" when it is the one speaking; a document quote on the same line as your words is kept too; a question already on the issue is left alone; it guards against a line dropped by accident, like the other checks, and does not resist a session set on getting past it |
-| `connector-commit-gate.py` | before a GitHub connector call | `push_files`, `create_or_update_file` and `delete_file`, which write a commit on GitHub that never passes the push gate's test check; work goes up with `git push` | another server's tool with the same name is refused too |
-| `irreversible-action-gate.sh` | before a shell command | force pushes, hard resets, `git clean`, deleting a remote branch, skipping the checks with `--no-verify`, and destructive data and infrastructure commands | emits a refusal, not a question |
-| `untrusted-domain-deny.py` | before a web fetch or search | requests to paste sites and other hosts code shouldn't reach | the host list is in the script |
-| `web-to-memory-gate.py` | after a web fetch; before a write | copying text fetched from the web into files every session loads, or into memory, without a marker saying the web was read | files inside a git repository are left alone, since a pull request shows them |
-| `agent-brief-gates.sh` | before a helper is sent | a brief to a verifier or security reviewer that leaves out the claims it must check; a third re-verify round; a brief to the architecture reviewer without the decision record's path, its alignment lines or the architecture doc's path | checks the shape of the brief, not whether it's true |
-| `dispatch-record-gate.sh` | before a helper is sent | nothing; records which model each helper ran on, and whether it was a re-verify round | |
-| `review-write-fence.py` | before a file write | a verifier or the architecture reviewer writing anything but its own findings file, or a scratch file under the review folder | a shell write isn't seen |
-| `bash-scope-reviewer.sh` | before a shell command | a verifier or security reviewer running any command but the shapes in `reviewer_shapes.py` (read-only git, the repository's tests, semgrep and opengrep with their calls home off, a few reading tools, rm of its own scratch files); an architecture reviewer running a common network program (curl, ssh, gh and the like) or any command with a URL, though it may run `gh issue view <n>` for its issue | reads the command typed, not what a test or script it runs then does; with no jq, the verifier's and security reviewer's every command is refused |
-| `bash-scope-diagnoser.sh` | before a shell command | the diagnoser or reader doing anything but running tests, reading git history and inspecting files; the architecture reviewer running anything but `git diff`, `git show` or `git log` with plain revisions and paths, `project_fact.py --tracker` or `--architecture-doc`, and `gh issue view <n>`, bare or with `--comments` | scoped by the agent's type |
-| `verdict-gate.sh` | when a session or helper stops | a diagnosis case file whose verdict names no file and line, or has fewer than two numbered observations | |
-| `scope-gate.py` | before and after a write | while a scope file exists in the checkout, writes outside its allowed paths; puts back a protected file a command changed | a background command's later writes aren't seen |
-| `skill-review-gate.py` | before a skill or helper runs | invoking a changed project skill or agent nobody in the session has read | project files only |
-| `prime-context.py` | at session start and on each prompt | nothing; says once when the repository is unclear or the decision records folder is outside the repository, and injects the procedure that fits the prompt (before a commit, before a push, before reading a test result) | |
+| `irreversible-action-gate.sh` | Before a shell command | Force pushes, hard resets, `git clean`, deleting a remote branch, `--no-verify`, and destructive data and infrastructure commands | It refuses; it does not ask |
+| `untrusted-domain-deny.py` | Before a web fetch or search | Requests to paste sites and other hosts code should not reach | The host list is in the script |
+| `web-to-memory-gate.py` | After a web fetch, and before a write | Copying web text into files every session loads, or into memory, without a marker saying the web was read | Files inside a git repository are left alone, since a pull request shows them |
 
-## Fully on once the repository states the fact setup writes
+### Helpers and reviewers
 
-| Check | Runs | Refuses | Needs |
+| Check | Runs | Refuses |
+|---|---|---|
+| `agent-brief-gates.sh` | Before a helper is sent | A verifier or security reviewer brief that leaves out the claims to check; a third re-verify round; an architecture reviewer brief without the decision record's path, its alignment lines or the architecture doc's path |
+| `dispatch-record-gate.sh` | Before a helper is sent | Nothing. It records which model each helper ran on, and whether it was a re-verify round. |
+| `review-write-fence.py` | Before a file write | A verifier or the architecture reviewer writing anything but its own findings file, or a scratch file under the review folder |
+| `bash-scope-reviewer.sh` | Before a shell command | A verifier or security reviewer running any command but the shapes in `reviewer_shapes.py`; an architecture reviewer running a common network program or any command with a URL |
+| `bash-scope-diagnoser.sh` | Before a shell command | The diagnoser or reader doing anything but running tests, reading git history and inspecting files; the architecture reviewer running anything but a short list |
+| `verdict-gate.sh` | When a session or helper stops | A diagnosis case file whose verdict names no file and line, or has fewer than two numbered observations |
+
+What the reviewers' shells may run:
+
+| Agent | Allowed |
+|---|---|
+| Verifier, security reviewer | Read-only git, the repository's tests, semgrep and opengrep with their calls home off, a few reading tools, and `rm` of its own scratch files |
+| Architecture reviewer | `git diff`, `git show` or `git log` with plain revisions and paths, `project_fact.py --tracker` or `--architecture-doc`, and `gh issue view <n>`, bare or with `--comments` |
+| Diagnoser, reader | Running tests, reading git history, and inspecting files |
+
+Where they fall short:
+
+- `agent-brief-gates.sh` checks the shape of a brief, not whether it is true.
+- `review-write-fence.py` does not see a shell write.
+- `bash-scope-reviewer.sh` reads the command typed, not what a test or script it
+  runs then does. With no jq, every command of the verifier and security reviewer
+  is refused.
+- `bash-scope-diagnoser.sh` is scoped by the agent's type.
+
+### Session
+
+| Check | Runs | Refuses | Falls short |
 |---|---|---|---|
-| `hard-gate.sh` | before `git push`, `gh pr create` or a GitHub connector's `create_pull_request`; the test receipt and the secret scan first, then the stack checks, which are skipped when this exact commit already passed them | a push that carries something shaped like a secret, a push of a commit that changes a file under `.github/` or `scripts/ci/` with no `CI-change-OK:` line pointing to the comment where the person said OK, or fails a changed stack's format, compile, lint or type check; with the test command, a push until the push check reports the tests passed on this exact commit, a push of any other commit, and a command line that changes the commit before it pushes (a rebase, commit or pull ahead of the push) | nothing for the secret scan and the stack checks; the test command from setup (`PROJECT_PUSH_CHECK`) for the test receipt |
-| `adr-sections-gate.py`, `adr-structure-gate.sh` | before a write; at stop; at session start | a decision record written without the sections in `hooks/adr_shape.py`, or an edit that drops one; with an architecture doc recorded, a new record that does not say how it applies the doc and which builds it must work in, and a pull request whose record diverges from the doc while leaving the doc unchanged; a finish that leaves one short of them or with an unchecked claims list; at session start, one line when `ADR_DIR` names a folder outside the repository, since decision records live in the repository | the two gates only with a decision records folder named (`ADR_DIR`, which setup writes when you ask for the fixed shape) inside the repository, and nothing is held in a repository that named none or named a folder outside it |
-| `elixir-toolchain-env.sh`, `elixir-format-after-edit.sh` | at session start; after an edit | nothing; pins the Elixir toolchain and formats an edited file | an Elixir root (`PROJECT_ELIXIR_ROOT`) |
+| `scope-gate.py` | Before and after a write | While a scope file exists in the checkout, writes outside its allowed paths. It puts back a protected file a command changed. | A background command's later writes are not seen |
+| `skill-review-gate.py` | Before a skill or helper runs | Running a changed project skill or agent nobody in the session has read | Project files only |
+| `prime-context.py` | At session start and on each prompt | Nothing. It says once when the repository is unclear or the decision records folder is outside the repository, and adds the procedure that fits the prompt (before a commit, before a push, before reading a test result). | |
 
-Where these three fall short, together: the fact names a file, and the copy
-that runs is the one in the checkout you are in. A branch can change the push
-check script or the toolchain file, the same way CI runs a pull request's own
-tests. The record of which commit passed is a file in the checkout too. So the
-push check is a guard against forgetting, not against intent; the guard
-against intent is you, since a change to the checks themselves waits for your
-OK.
+## On once setup writes a fact
 
-The push gate also remembers that a commit passed its stack checks, in one
-line in the checkout's git folder, so a second push of the same commit does
-not wait for them again. The line holds for the same files,
-the same base on main, the same gate script, the same pinned toolchain and the
-same place on the path for the main tools the checks call, and
-only while nothing is uncommitted or untracked and no file git ignores
-(installed packages, build output) has been added, removed, or changed in size
-or time stamp. Nothing is remembered in a checkout that holds a submodule, or
-after a run that skipped a check because its tool was not installed. It does
-not see a tool upgraded in place, or a change inside another worktree of the
-repository kept in the checkout: that one is a checkout of its own, with its
-own files and its own line.
+| Check | Runs | Needs |
+|---|---|---|
+| `hard-gate.sh` | Before `git push`, `gh pr create` or a connector's `create_pull_request` | Nothing for the secret scan and stack checks. The test command from setup (`PROJECT_PUSH_CHECK`) for the test receipt. |
+| `adr-sections-gate.py`, `adr-structure-gate.sh` | Before a write, at stop, and at session start | A decision records folder (`ADR_DIR`) inside the repository |
+| `elixir-toolchain-env.sh`, `elixir-format-after-edit.sh` | At session start, and after an edit | An Elixir root (`PROJECT_ELIXIR_ROOT`) |
+
+### What the push gate refuses
+
+It runs the test receipt and the secret scan first, then the stack checks. It
+refuses:
+
+1. A push that carries something shaped like a secret.
+2. A push of a commit that changes a file under `.github/` or `scripts/ci/` with no
+   `CI-change-OK:` line pointing to the comment where the person said OK.
+3. A push that fails a changed stack's format, compile, lint or type check. These
+   are skipped when this exact commit already passed them.
+4. With a test command set: a push until the push check reports the tests passed
+   on this exact commit, a push of any other commit, and a command line that
+   changes the commit before it pushes (a rebase, commit or pull ahead of the
+   push).
+
+### What the decision record gates refuse
+
+- A decision record written without the sections in `hooks/adr_shape.py`, or an
+  edit that drops one.
+- With an architecture doc recorded: a new record that does not say how it applies
+  the doc and which builds it must work in, and a pull request whose record
+  differs from the doc while leaving the doc unchanged.
+- A finish that leaves a record short of them, or with an unchecked claims list.
+- At session start, one line when `ADR_DIR` names a folder outside the repository,
+  since decision records live in the repository.
+
+Nothing is held in a repository that named no folder, or a folder outside it.
+
+The Elixir checks refuse nothing. They pin the Elixir toolchain and format an
+edited file.
+
+### Where these fall short
+
+The fact names a file, and the copy that runs is the one in your checkout. A branch
+can change the push check script or the toolchain file, the same way CI runs a pull
+request's own tests. The record of which commit passed is a file in the checkout
+too. So the push check guards against forgetting, not against intent. The guard
+against intent is you, since a change to the checks themselves waits for your OK.
+
+### How the push gate remembers a passed commit
+
+It keeps one line in the checkout's git folder, so a second push of the same commit
+does not wait for the stack checks again. The line holds only while all of these
+are the same:
+
+- the files, and the base on main,
+- the gate script and the pinned toolchain,
+- the place on the path of the main tools the checks call,
+- nothing uncommitted or untracked, and
+- no file git ignores (installed packages, build output) added, removed, or changed
+  in size or time stamp.
+
+Nothing is remembered in a checkout that holds a submodule, or after a run that
+skipped a check because its tool was not installed. It does not see a tool upgraded
+in place, or a change inside another worktree kept in the checkout. That worktree
+is a checkout of its own, with its own files and its own line.
 
 ## On or off with an install option
 
 | Check | Option | Refuses |
 |---|---|---|
-| `engram-protocol.sh` | Connect Korium memory | the first edit before a memory search; a finish with nothing saved; a capture over 2,000 characters; a capture filed under another agent's name; a decision saved with no `decided_by` field, or with no word on what it replaces (it checks the field is there, not who it names) |
-| `capture-finding-reminder.py` | Connect Korium memory | nothing; reminders only |
-| `korium-index-on-stop.sh` and the code index gates in `engram-protocol.sh` | Keep a code index in Korium | a grep for a name the code index holds until the index is asked (and every grep while korium-cli is signed out or Korium does not answer), a search that repeats a name it just answered, and, once, a whole-file read of a file it just placed; the index refresh at the end of a session refuses nothing |
-| `commit-attribution-gate.py` | Keep AI attribution out of commits | a commit message or pull request body with an AI co-author line, a session link or a generated-with footer |
-| `model-choice-gate.sh` | Ask for a reason before a helper runs on the biggest model | a helper sent to the big model, by the call or by inheriting this session's, with no reason on the first line of its brief; a call that names no model is not asked for a helper whose file in the project's or the plugin's agents folder names one, or for another plugin's helper |
+| `engram-protocol.sh` | Connect Korium memory | The first edit before a memory search; a finish with nothing saved; a capture over 2,000 characters; a capture filed under another agent's name; a decision saved with no `decided_by` field, or with no word on what it replaces |
+| `capture-finding-reminder.py` | Connect Korium memory | Nothing. Reminders only. |
+| `korium-index-on-stop.sh` and the code index gates in `engram-protocol.sh` | Keep a code index in Korium | A grep for a name the code index holds until the index is asked; a search that repeats a name it just answered; once, a whole-file read of a file it just placed |
+| `commit-attribution-gate.py` | Keep AI attribution out of commits | A commit message or pull request body with an AI co-author line, a session link or a generated-with footer |
+| `model-choice-gate.sh` | Ask for a reason before a helper runs on the biggest model | A helper sent to the big model, by the call or by inheriting this session's, with no reason on the first line of its brief |
 
-The off switches are environment variables read from the check's own
-environment, so a session can't switch a check off for itself:
-`MASTHEAD_CODE_GATE`, `MASTHEAD_SEARCH_GATE`, `MASTHEAD_CAPTURE_GATE`,
-`MASTHEAD_MODEL_GATE`, `MASTHEAD_BRIEF_GATE`, `MASTHEAD_DONE_GATE` and
-`MASTHEAD_INDEX_ON_STOP`, each set to `off`. A switch that a repository's
-own committed settings file sets is ignored, so a clone can't turn a check off
-for the sessions that open it.
+Notes:
+
+- `engram-protocol.sh` checks that `decided_by` is there, not who it names.
+- While korium-cli is signed out or Korium does not answer, every grep is refused.
+  The index refresh at the end of a session refuses nothing.
+- `model-choice-gate.sh` does not ask about a call that names no model when the
+  helper's file in the project's or the plugin's agents folder names one, or for
+  another plugin's helper.
+
+## Off switches
+
+Each switch is an environment variable set to `off`. It is read from the check's
+own environment, so a session cannot switch a check off for itself.
+
+| Switch |
+|---|
+| `MASTHEAD_CODE_GATE` |
+| `MASTHEAD_SEARCH_GATE` |
+| `MASTHEAD_CAPTURE_GATE` |
+| `MASTHEAD_MODEL_GATE` |
+| `MASTHEAD_BRIEF_GATE` |
+| `MASTHEAD_DONE_GATE` |
+| `MASTHEAD_INDEX_ON_STOP` |
+
+A switch set in a repository's own committed settings file is ignored, so a clone
+cannot turn a check off for the sessions that open it.
