@@ -8,6 +8,8 @@ can decide.
 
 ## What's new in 0.6.5
 
+- The work graph is back: one file per item, claims that git settles, and a
+  guard at the push gate and at the go on what passing means.
 - A go passes over a merge that only joins work already on the pile, even
   when the merge names no issue. It still stops on a merge that someone
   edited or settled by hand, and names it.
