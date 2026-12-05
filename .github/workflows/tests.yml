@@ -2,11 +2,6 @@ name: tests
 # The batch run calls this as the repository's Gate (workflow_call), and a
 # person can start it by hand (workflow_dispatch); .claude/gate.json names it.
 on:
-  # Not on landing or main: the batch run tests the pile on landing when the
-  # person says go, and main only ever moves to a commit that run proved.
-  push:
-    branches-ignore: [landing, main]
-  pull_request:
   workflow_call:
   workflow_dispatch:
 jobs:
@@ -17,19 +12,29 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
-      - name: Install jq
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y jq
       - name: Run the hook suites
         run: bash hooks/run-tests.sh
   manifest:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      # Validate only when a plugin file changed since main, so Claude Code is not installed on every run (MAST-73).
+      - name: Did a plugin file change?
+        id: changed
+        run: |
+          git fetch -q --depth=1 origin main
+          if git diff --quiet FETCH_HEAD HEAD -- .claude-plugin agents skills hooks/hooks.json; then
+            echo "plugin=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "plugin=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v5
+        if: steps.changed.outputs.plugin == 'true'
         with:
           node-version: 22
       - name: Install Claude Code
+        if: steps.changed.outputs.plugin == 'true'
         run: npm install -g @anthropic-ai/claude-code
       - name: Validate the plugin and the marketplace
+        if: steps.changed.outputs.plugin == 'true'
         run: claude plugin validate --strict .
