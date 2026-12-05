@@ -6,6 +6,14 @@ its own session, checked, reviewed by people who weren't in the room, tested
 on the exact commit that ships, and merged. You decide the things only you
 can decide.
 
+## What's new in 0.6.6
+
+- Before you are asked to approve a milestone, its work graph is written and
+  drawn as a roadmap in the milestone's description in Linear: who works on
+  what, wave by wave, and what waits on what.
+- CD or Not CD is decided per milestone, not per project, and written as the
+  first line of the milestone's description.
+
 ## What's new in 0.6.5
 
 - The work graph is back: one file per item, claims that git settles, and a

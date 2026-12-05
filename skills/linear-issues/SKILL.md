@@ -40,19 +40,30 @@ approves the draft through `Needs Human`: the drafting issue waits there
 until they say yes. The agents' small work items are not issues. They stay
 in the repository's work graph (`skills/work-on/graph.py`).
 
-**A project is labeled CD or Not CD when it is created.** CD means it is
-deployed continuously, milestone by milestone, as each one lands. Not CD
-means its work waits, tested but not deployed, and goes out whole on the
-person's go. No rule decides it: a new thing can still go out early when it
-is not visible and its screens come last. So whoever plans the project puts
-the label on it (`save_project` with `labels`), writes the reasons under a
-"CD or Not CD" heading in the project description, and asks the person. The
-label stands once the description quotes their yes. Robert, November 30,
-2026: "when an initiative or project is created, we decide if it's a
-continuously deployed work or not."
+**Each milestone is marked CD or Not CD, never a project.** CD means it is
+deployed continuously, as its work lands. Not CD means its work waits,
+tested but not deployed, and goes out whole on the person's go. Linear
+milestones have no labels, so the mark is the first line of the
+milestone's description, with the reasons under it, for the person's yes.
+A project is not tagged: a project of many milestones is never CD as a
+whole. Robert, December 4, 2026: "I asked for a tag on a milestone."
 
-**Before a milestone starts**, whoever plans it writes two answers on it, in
-the milestone's description (`save_milestone`), each with its reasons:
+Judge it from the roadmap below, whose waves already put what a stop needs
+before it:
+
+1. Can each stop ship as soon as its batch is green, wave by wave? If yes,
+   CD by stop.
+2. If a stop cannot stand alone, can its whole issue ship once all its
+   stops are done? If yes, CD by issue.
+3. Not CD only when neither works, and the reason says why.
+
+Robert, December 4, 2026: "I'd do 53 wave 1 and send it out, then each step
+of wave 2 as they get done", "if you can't do it that way, then I'd do it by
+issue and send out", and "I want it to think of it this way".
+
+**Before a milestone starts**, whoever plans it writes two answers and the
+roadmap on it, in the milestone's description (`save_milestone`), each
+answer with its reasons:
 
 1. "At the end of this, can it go to production?" If no, the milestone
    changes before anyone builds.
@@ -62,9 +73,43 @@ the milestone's description (`save_milestone`), each with its reasons:
    Robert, November 30, 2026: "could a partial milestone go out? if yes,
    then why is it a milestone and not 2?"
 
-The person approves the answers as they approve mockups, and their yes is
-quoted under the answers. No worker starts on a milestone whose description
-lacks either answer or the quoted yes.
+3. The milestone's work graph, written before the person is asked
+   (`foreman.md`, **Set up the graph**, with no claim and no worker), and
+   shown to them as a roadmap: a left-to-right Mermaid flowchart in the
+   milestone's description, never in the project's overview and never in
+   a comment. Its
+   format is fixed:
+   - their yes as a coral start circle, and the green batch and their go
+     as a coral finish circle;
+   - one column (a `subgraph`) per wave of items that can run at the same
+     time, titled with its worker count, such as "Wave 2 · 5 workers";
+   - one colour (a `classDef`) per line of work;
+   - each stop in plain words: its line's name, what it does, and its
+     issue key;
+   - arrows for what waits on what.
+
+   ```mermaid
+   flowchart LR
+     yes(("Your yes<br/>on this roadmap")):::you
+     subgraph W1["Wave 1 · 1 worker"]
+       a1["Approvers<br/>The approver role<br/>KOR-53"]:::appr
+     end
+     subgraph W2["Wave 2 · 1 worker"]
+       l1["Legal flags<br/>A flag reaches Legal<br/>KOR-54"]:::legal
+     end
+     done(("Batch green,<br/>then your go")):::you
+     yes --> a1 --> l1 --> done
+     classDef you fill:#ff6f59,stroke:#b8412f,color:#fff
+     classDef appr fill:#ffffff,stroke:#00463c,color:#10201c
+     classDef legal fill:#d6effd,stroke:#2b8bc4,color:#10201c
+   ```
+
+   Robert, December 4, 2026: "how can I say yes if I don't know what it
+   looks like?"
+
+The person approves the answers and the roadmap as they approve mockups,
+and their yes is quoted under the answers. No worker starts on a milestone
+whose description lacks either answer, the roadmap or the quoted yes.
 
 **Order lives in the issues, through blocked-by links.** When steps have to
 happen in sequence, link each issue to the one it waits on, and say in the

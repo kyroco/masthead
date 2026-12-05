@@ -122,7 +122,7 @@ never docs/explainer.html "writes a plan, one line per scenario"
 never docs/explainer.html "its plan, one line per scenario"
 never docs/images/day-5-workers.svg "its plan, one line per scenario"
 never scripts/diagrams.py "its plan, one line per scenario"
-says  .claude-plugin/plugin.json '"version": "0.6.5"'
+says  .claude-plugin/plugin.json '"version": "0.6.6"'
 
 never_phrase() {
   local hit
@@ -1996,5 +1996,11 @@ part_says "hosts.md, catch up, Project" "$(part references/hosts.md "## Catch up
 says  references/session-cliffs.md "as **Catch up with the landing branch** in \`\${CLAUDE_PLUGIN_ROOT}/references/hosts.md\` says for your host, and never merge it into your branch"
 says  references/batch-run.md "A merge that only joins work the pile already holds belongs to no issue and is passed over"
 says  README.md "passes over a merge that only joins work already on the pile"
+# MAST-59 scenario 5: the graph is written and shown as a roadmap before the person's yes.
+says  skills/linear-issues/SKILL.md "a left-to-right Mermaid flowchart in the"
+says  skills/linear-issues/SKILL.md "never in a comment"
+says  skills/work-on/foreman.md "draw it as the roadmap the same section asks for"
+says  skills/linear-issues/SKILL.md "Each milestone is marked CD or Not CD, never a project."
+says  skills/linear-issues/SKILL.md "Not CD only when neither works"
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

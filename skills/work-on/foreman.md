@@ -458,11 +458,13 @@ holds, with these changes. This is the batch way only.
 - **Before any worker starts.** A milestone carries two written answers, and
   the person's approval of them, as the tracker's skill says (**Before a
   milestone starts** in `linear-issues`): "at the end of this, can it go to
-  production?" and "could any part of this ship alone?". Its project carries
-  the CD or not CD label with its reasons, approved the same way. With either
-  missing, write the answers and the reasons on the milestone and the
-  project, set the first issue to `Needs Human`, ask the person, and start
-  nothing until they have said yes.
+  production?" and "could any part of this ship alone?", and opens with CD or
+  Not CD and its reasons, approved the same way. With any of them missing,
+  write them on the milestone, set up the graph as the next step says and land it, but claim
+  nothing, then draw it as the roadmap the same section asks for, in the
+  milestone's description and never in a comment. Set the first issue to
+  `Needs Human`, ask the person, and start no worker until they have said
+  yes to the answers and the roadmap.
 - **Set up the graph.** For each issue with no items yet, on a branch from
   `origin/landing`: one outcome item per scenario, its `check` the
   scenario's Given/When/Then copied word for word from the issue
