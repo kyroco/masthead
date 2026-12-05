@@ -15,7 +15,7 @@ Scenario 2: `gate.py snags` reads the stored Gate, the workflows it calls and
 the workflow_run helpers, points at each line that keys on one of the three,
 and says what a batch run would miss. Lines already fixed the way Kyroco did
 are not pointed at.
-Scenario 3: references/batch-run.md and the README write the three things
+Scenario 3: references/batch-run.md and docs/batch-run-setup.md (the README's batch run page) write the three things
 down, step by step, with Kyroco's match as the example.
 
 INFRA-285: a batch run now starts on a go, as a workflow_dispatch run on
@@ -34,7 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.dirname(os.path.dirname(HERE))
 GATE = os.path.join(PLUGIN, "skills", "setup", "gate.py")
 SKILL = os.path.join(PLUGIN, "skills", "setup", "SKILL.md")
-README = os.path.join(PLUGIN, "README.md")
+README = os.path.join(PLUGIN, "docs", "batch-run-setup.md")  # the README's batch run page
 BATCH_DOC = os.path.join(PLUGIN, "references", "batch-run.md")
 
 passed = 0
@@ -454,7 +454,7 @@ check("S1 setup does not tell every repository its check is gate / gate",
 
 doc = flat(BATCH_DOC)
 readme = flat(README)
-readme_part = readme.split("### The optional batch run", 1)[-1].split("### Install options", 1)[0]
+readme_part = readme.split("## The optional batch run", 1)[-1]
 for name, text in (("references/batch-run.md", doc), ("README batch section", readme_part)):
     for words in ("workflow_dispatch", "github.workflow_ref", "masthead-batch.yml@refs/heads/landing",
                   "refs/heads/landing", "github.event.before", "gate / <job>", "gate / gate", "Masthead batch",

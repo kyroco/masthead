@@ -223,9 +223,9 @@ answers `"offer"` false, and setup asks nothing, when the batch run is already
 in place, the stored Gate cannot be started with `workflow_call`, or the
 repository is on a personal account, which the App steps do not cover.
 `batch.py check` says which parts are in place, changes nothing, and names any
-other rule on main that would refuse the App. The README's "Set up the batch
-run's GitHub App" holds the click-by-click App steps; `batch.py steps` prints
-them for setup.
+other rule on main that would refuse the App. "Set up the batch run's GitHub
+App" in `docs/batch-run-setup.md` holds the click-by-click App steps;
+`batch.py steps` prints them for setup.
 
 The key stays out of every workflow but the move. GitHub hands an
 environment's secrets only to a job that names the environment, and only

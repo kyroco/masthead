@@ -14,7 +14,16 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 pass=0
 fail=0
 
-flat() { tr '\n' ' ' <"$ROOT/$1" | tr -s ' '; }
+# The README links to pages under docs/ that hold the detail it once held inline.
+# A check on README.md reads the README and those pages, as a reader would.
+README_PAGES="README.md docs/whats-new.md docs/a-day-with-masthead.md docs/setup.md docs/issues.md docs/batch-run-setup.md docs/checks.md docs/cloud.md docs/work-graph.md"
+flat() {
+  if [ "$1" = README.md ]; then
+    for page in $README_PAGES; do cat "$ROOT/$page"; echo; done | tr '\n' ' ' | tr -s ' '
+  else
+    tr '\n' ' ' <"$ROOT/$1" | tr -s ' '
+  fi
+}
 
 says() {
   if flat "$1" | grep -qiF -- "$2"; then

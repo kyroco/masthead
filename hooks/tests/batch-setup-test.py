@@ -11,7 +11,7 @@ repository, not here (the INFRA-272 record says which runs).
 Scenario 1: after a yes, setup writes the small starter file.
 Scenario 2: main is locked: only the batch App may update, force-push or delete it.
 Scenario 3: the starter calls the batch workflows kept in kyroco/masthead.
-Scenario 4: setup and the README give the click-by-click App steps.
+Scenario 4: setup and the README's batch run page (docs/batch-run-setup.md) give the click-by-click App steps.
 Scenario 5: the App key lives in an environment only the move job names and
 only `landing` may use, so no other workflow can read it.
 
@@ -31,7 +31,7 @@ BATCH = os.path.join(PLUGIN, "skills", "setup", "batch.py")
 GATE_PY = os.path.join(PLUGIN, "skills", "setup", "gate.py")
 MOVE = os.path.join(PLUGIN, ".github", "workflows", "batch-move.yml")
 SKILL = os.path.join(PLUGIN, "skills", "setup", "SKILL.md")
-README = os.path.join(PLUGIN, "README.md")
+README = os.path.join(PLUGIN, "docs", "batch-run-setup.md")  # the README's batch run page
 GATE = ".github/workflows/gate.yml"
 STARTER_PATH = ".github/workflows/masthead-batch.yml"
 REPO = "acme/site"
@@ -482,7 +482,7 @@ check("F2 setup stops when a batch.py step fails, before the lock",
       re.search(r"(?i)if any of (them|these) fails?.*stop", read(SKILL), re.DOTALL) is not None)
 
 # F3: the README says how setup really asks: one yes for three parts, the lock a yes of its own.
-section = read(README).split("### The optional batch run", 1)[-1].split("### Set up the batch run", 1)[0]
+section = read(README).split("## The optional batch run", 1)[-1].split("## Set up the batch run", 1)[0]
 check("F3 the README no longer says setup asks for each part on its own", "after your yes to each part" not in section)
 check("F3 the README says the lock gets a yes of its own", "a yes of its own" in section, section)
 

@@ -96,8 +96,8 @@ tool found, Korium is down, not off: stop and tell the person.
 
 ## What enforces this
 
-These steps are checked by a hook; the README's check list says where each
-falls short:
+These steps are checked by a hook; the check list in `docs/checks.md` says
+where each falls short:
 
 - `gate-edit` refuses the first edit until a Korium search has run, with the
   Korium memory option on.

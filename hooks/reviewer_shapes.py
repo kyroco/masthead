@@ -45,7 +45,7 @@ import os
 import re
 import sys
 
-# What a refused agent is told, and what the README says, word for word (a test holds them together).
+# What a refused agent is told, and what docs/a-day-with-masthead.md says, word for word (a test holds them together).
 SUMMARY = ("read-only git, the repository's own tests with their offline switches, semgrep and "
            "opengrep with their calls home turned off, a few reading tools such as cat, grep and "
            "jq, and rm of the agent's own scratch files, one command at a time or several joined "

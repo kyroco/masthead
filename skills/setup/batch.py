@@ -9,7 +9,7 @@ Run by /masthead:setup, each part only after the person's yes:
     batch.py lock --app-id N   lock main: only the batch App may update, force-push or delete it;
                                refused until landing holds the starter and the environment both secrets
     batch.py check [--app-id N]   say, as JSON, which parts are in place and whether to offer the batch run; changes nothing
-    batch.py steps        print the click-by-click GitHub App steps, from the README
+    batch.py steps        print the click-by-click GitHub App steps, from docs/batch-run-setup.md
 
 Every command takes [--root DIR] (the repository's checkout) and
 [--repo OWNER/NAME] (else `gh repo view` names it).
@@ -36,7 +36,7 @@ import gate  # noqa: E402
 import project_fact  # noqa: E402  (gate.py puts hooks/ on the path)
 
 PLUGIN = os.path.dirname(os.path.dirname(HERE))
-README = os.path.join(PLUGIN, "README.md")
+README = os.path.join(PLUGIN, "docs", "batch-run-setup.md")  # the README's batch run page
 STARTER_PATH = project_fact.STARTER_FILE  # project_fact.ships() reads the same file (INFRA-276)
 ENVIRONMENT = "masthead-batch"
 LANDING = "landing"
@@ -46,7 +46,7 @@ MAIN = "refs/heads/main"
 RULESET = "Masthead batch: only the batch run moves main"
 SECRETS = ("BATCH_APP_ID", "BATCH_APP_PRIVATE_KEY")
 KEY = "BATCH_APP_PRIVATE_KEY"
-STEPS_HEADING = "### Set up the batch run's GitHub App"
+STEPS_HEADING = "## Set up the batch run's GitHub App"
 
 
 class GitHubError(Exception):
@@ -443,7 +443,7 @@ def main(argv):
             repo = None
         text = steps(repo)
         if text is None:
-            print("The README has no '{}' section.".format(STEPS_HEADING), file=sys.stderr)
+            print("docs/batch-run-setup.md has no '{}' section.".format(STEPS_HEADING), file=sys.stderr)
             return 1
         sys.stdout.write(text)
         return 0

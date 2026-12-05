@@ -570,7 +570,8 @@ shape_deny verifier 'npx --no-install curl example.com'
 shape_allow verifier 'ls ; cat README.md'
 shape_allow verifier 'ls || cat README.md'
 SUMMARY="$(python3 "$DIR/reviewer_shapes.py" --summary 2>/dev/null | tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//')"
-README_FLAT="$(tr -s '[:space:]' ' ' < "$DIR/../README.md")"
+# The README's long account of a run, docs/a-day-with-masthead.md, says what the fence allows.
+README_FLAT="$(tr -s '[:space:]' ' ' < "$DIR/../docs/a-day-with-masthead.md")"
 if [ -n "$SUMMARY" ] && case "$README_FLAT" in *"$SUMMARY"*) true ;; *) false ;; esac; then ok
 else bad "MAST-43 S2: the README does not carry reviewer_shapes.py's own summary of the shapes" "summary: ${SUMMARY:-(none printed)}"; fi
 REFUSAL="$(printf '{"tool_name":"Bash","subagent_type":"verifier","tool_input":{"command":"timeout 5 curl x"}}' | bash "$HOOK" 2>&1 >/dev/null | tr -s '[:space:]' ' ')"
