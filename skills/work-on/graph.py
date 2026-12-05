@@ -42,6 +42,7 @@ Run from a checkout of the repository:
     graph.py turn <item> [--pile landing|hotfix] [--leave --reason R]
     graph.py line [--pile landing|hotfix]   who lands now, and who waits
     graph.py same-code <old> <new>      the two differ only in the graph's files
+    graph.py carries --base <merge base with main>   the push check's last pass stands for HEAD
     graph.py turn-check --pile <branch> [--head <ref>]
 
 A claim is one of the two commands that push; the other is a turn, below. A worker claims for itself: it writes
@@ -68,10 +69,13 @@ the commit to push differs from the one the tests passed on only in the
 graph's folder, and the gate lets it land. Second, `turn` puts an item in line
 to land: one log entry pushed onto the pile, as a claim is. The line is the
 claimed items whose last such entry says turn, in the order those entries
-reached the pile, which is git's order and nobody's clock. A worker rebases
-and runs its tests when `turn` says the turn is its own, so nobody lands code
-under it meanwhile; `turn-check` is how the push gate refuses a landing that
-marks an item done out of turn. An item leaves the line when it is done,
+reached the pile, which is git's order and nobody's clock. An item gets in
+line only once the project's push check passed on the worker's commit on top
+of the pile's newest commit (MAST-75), so a worker's own mistakes are found
+before the line. A worker rebases when `turn` says the turn is its own, and
+tests again only when code moved, so nobody lands code under it meanwhile;
+`turn-check` is how the push gate refuses a landing that marks an item done
+out of turn. An item leaves the line when it is done,
 released or dropped, or with `turn --leave`, which anyone may run for a
 worker that is gone.
 
@@ -110,6 +114,9 @@ STATUSES = ("ready", "claimed", "waiting", "done", "dropped")
 FIXED = ("chapter", "check", "issue", "outcome")
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
 PILES = ("landing", "hotfix")
+PUSH_CHECK_FACT = "PROJECT_PUSH_CHECK"
+# The one line a push check writes, in the checkout's own git folder, when its tests pass (MAST-75).
+TESTED_RECORD = "masthead-push-check-passed"
 CLAIM_TRIES = 5
 LOST = 3
 WAIT = 4
@@ -561,6 +568,7 @@ def cmd_turn(args):
             return None
         if standing(name, items) != "claimed":
             raise Stop("{} is {}, and only a claimed item gets in line to land.".format(name, standing(name, items)))
+        practice(root, pile, name)
         entry = log_entry(tree, item["chapter"], name, "turn", "{} is in line to land.".format(name))
         state["line"] = line + [(name, holder(tree, name))]
         return [entry], "Put {} in line to land ({})".format(name, item.get("issue", ""))
@@ -600,12 +608,95 @@ def outside_graph(old, new, cwd=None):
                   if path and not (path.startswith(gdir + "/") and path.endswith((".json", ".txt"))))
 
 
+def main_base(root):
+    """The merge base with main the push gate compares against, or "none"."""
+    return git("merge-base", "HEAD", "origin/main", check=False, cwd=root).stdout.strip() or "none"
+
+
+def remember_tested(root, base):
+    """Note that the push check passed on HEAD's tree: the line a project's push check writes (MAST-75)."""
+    path = project_fact.git_state_path(root, TESTED_RECORD)
+    tree = git("rev-parse", "--verify", "-q", "HEAD^{tree}", check=False, cwd=root).stdout.strip()
+    if path and tree:
+        try:
+            with open(path + ".tmp", "w", encoding="utf-8") as handle:
+                handle.write("masthead push check passed 1 tree={} base={}\n".format(tree, base))
+            os.replace(path + ".tmp", path)
+        except OSError:
+            pass
+
+
+def carries(root, base):
+    """Whether HEAD is the tree the push check last passed on with only the graph's files changed, on the same
+    merge base with main. Returns (yes, why not). A commit whose tree is the tested one is not carried: the
+    check said no for a reason of its own."""
+    path = project_fact.git_state_path(root, TESTED_RECORD)
+    try:
+        with open(path or "", encoding="utf-8") as handle:
+            line = handle.readline().strip()
+    except OSError:
+        return False, ""
+    match = re.fullmatch(r"masthead push check passed 1 tree=([0-9a-f]{40,64}) base=(\S+)", line)
+    if not match or match.group(2) != base:
+        return False, ""
+    tested = match.group(1)
+    tree = git("rev-parse", "--verify", "-q", "HEAD^{tree}", check=False, cwd=root).stdout.strip()
+    if not tree or tree == tested or git("cat-file", "-e", tested + "^{tree}", check=False, cwd=root).returncode:
+        return False, ""
+    try:
+        outside = outside_graph(tested, "HEAD", cwd=root)
+    except Stop:
+        return False, ""
+    return (False, outside_line(outside)) if outside else (True, "")
+
+
+def outside_line(outside):
+    return "Files outside the work graph differ: {}{}.".format(
+        ", ".join(outside[:5]), " and {} more".format(len(outside) - 5) if len(outside) > 5 else "")
+
+
+def cmd_carries(args):
+    """For the push gate: the push check's last pass stands for HEAD (exit 0), or why not (exit 1)."""
+    yes, why = carries(top(), args.base)
+    if not yes:
+        if why:
+            say(why)
+        raise SystemExit(1)
+
+
+def practice(root, pile, name):
+    """An item gets in line only when the project's push check passed on HEAD on top of the pile's newest
+    commit, by its own --check or by the carry rule, so the worker's own mistakes are found before the line
+    and not in its turn (MAST-75). A project that names no push check has none to run."""
+    if not project_fact.fact(PUSH_CHECK_FACT, None, root):
+        return
+    script = project_fact.fact_path(PUSH_CHECK_FACT, None, root)
+    if not script or not os.path.isfile(script):
+        raise Stop("This repository names a push check, {}, and this checkout does not hold it.".format(
+            project_fact.fact(PUSH_CHECK_FACT, None, root)))
+    run_it = "bash " + os.path.relpath(script, root)
+    if git("merge-base", "--is-ancestor", "refs/remotes/{}/{}".format(REMOTE, pile), "HEAD",
+           check=False, cwd=root).returncode:
+        raise Stop("This commit is not on top of {0}'s newest commit, so {1} does not get in line yet. Rebase "
+                   "onto origin/{0}, run the push check ({2}), then run this again.".format(pile, name, run_it))
+    base = main_base(root)
+    run = subprocess.run(["bash", script, "--check"], cwd=root, capture_output=True, text=True)
+    if run.returncode == 0:
+        remember_tested(root, base)
+        return
+    yes, why = carries(root, base)
+    if yes:
+        return
+    raise Stop("The push check has not passed on this commit, so {} does not get in line yet. Run it first "
+               "({}), then run this again.\n{}{}".format(name, run_it, (run.stdout + run.stderr).strip(),
+                                                         "\n" + why if why else ""))
+
+
 def cmd_same_code(args):
     """For the push gate: a commit that differs from a tested one only in the graph's files keeps its tests."""
     outside = outside_graph(args.old, args.new)
     if outside:
-        say("Files outside the work graph differ: {}{}.".format(
-            ", ".join(outside[:5]), " and {} more".format(len(outside) - 5) if len(outside) > 5 else ""))
+        say(outside_line(outside))
         raise SystemExit(1)
     say("Only the work graph's files differ.")
 
@@ -978,6 +1069,9 @@ def main(argv):
     p.add_argument("old")
     p.add_argument("new")
     p.set_defaults(run=cmd_same_code)
+    p = sub.add_parser("carries")
+    p.add_argument("--base", required=True)
+    p.set_defaults(run=cmd_carries)
     p = sub.add_parser("turn-check")
     p.add_argument("--pile", required=True)
     p.add_argument("--head")

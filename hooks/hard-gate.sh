@@ -947,28 +947,15 @@ remember_tested() {
     mv -f "$_TESTED_RECORD.$$" "$_TESTED_RECORD" 2>/dev/null || rm -f "$_TESTED_RECORD.$$"
   fi
 }
-# Whether HEAD is the tested tree with only work-graph files changed, on the same merge base with main. A
-# commit whose tree is the tested one is not carried: the check said no for a reason of its own. When the
-# answer is no because other files changed, _CARRY_WHY names them for the refusal.
+# Whether HEAD is the tested tree with only work-graph files changed, on the same merge base with main: the
+# rule graph.py keeps, so `graph.py turn` asks the same. When the answer is no because other files changed,
+# _CARRY_WHY names them for the refusal.
 _CARRY_WHY=""
 receipt_carries() {
-  local line tested base tree out
-  [ -f "$_GRAPH_PY" ] && [ -n "$_TESTED_RECORD" ] && [ -f "$_TESTED_RECORD" ] || return 1
-  line="$(head -1 "$_TESTED_RECORD" 2>/dev/null)"
-  case "$line" in "masthead push check passed 1 tree="*" base="*) ;; *) return 1 ;; esac
-  tested="${line#*tree=}"; tested="${tested%% *}"
-  base="${line##*base=}"
-  [ "$base" = "${BASE:-none}" ] || return 1
-  grep -Eq '^[0-9a-f]{40,64}$' <<<"$tested" || return 1
-  tree="$(git rev-parse --verify -q 'HEAD^{tree}' 2>/dev/null)" || return 1
-  [ -n "$tree" ] && [ "$tree" != "$tested" ] || return 1
-  git cat-file -e "$tested^{tree}" 2>/dev/null || return 1
-  if out="$(python3 "$_GRAPH_PY" same-code "$tested" HEAD 2>/dev/null)"; then
-    return 0
-  fi
-  case "$out" in "Files outside the work graph differ"*)
-    _CARRY_WHY="The tests passed on an earlier commit, but this one is not that work with only the work graph moved. $out" ;;
-  esac
+  local out
+  [ -f "$_GRAPH_PY" ] || return 1
+  out="$(python3 "$_GRAPH_PY" carries --base "${BASE:-none}" 2>/dev/null)" && return 0
+  [ -n "$out" ] && _CARRY_WHY="The tests passed on an earlier commit, but this one is not that work with only the work graph moved. $out"
   return 1
 }
 

@@ -485,8 +485,8 @@ holds, with these changes. This is the batch way only.
   read `graph.py list` and `graph.py log` from a checkout of it. That, with
   git's history, is where the work stands; never rebuild it from the tracker.
 - **Landings take turns, and the graph keeps the line.** You order no
-  landings. Each worker gets in line with `graph.py turn <item>` when its
-  work is ready, and `graph.py line` (with `--pile <branch>` on a pile)
+  landings. Each worker gets in line with `graph.py turn <item>` once its
+  push check passed on top of the pile, and `graph.py line` (with `--pile <branch>` on a pile)
   prints who lands now and who waits. After each landing, read the line and
   tell the worker it names first that its turn has come. A worker that is
   gone, or that sits first in line and cannot land, is taken out with

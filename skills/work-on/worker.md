@@ -262,13 +262,17 @@ these changes. Run each `graph.py` command from your checkout.
   `graph.py done <item> --note "<one line a fresh session needs>"` and commit
   the graph's files with the code, in the same landing. Each commit names the
   item's issue. A landing whose item is not marked done is half finished.
-- **Landing takes turns.** Before the last rebase and the push check of
-  **Opening a PR**, step 8, get in line:
+- **Landing takes turns.** When your work is committed, fetch, rebase onto
+  `origin/landing`, run the push check, and get in line:
 
       python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/graph.py turn <item>
 
-  Exit 0 says it is your turn: rebase, run the push check and push, and
-  nobody lands code under you meanwhile. Exit 4 says who lands first: tell
+  `turn` refuses until the push check has passed on your commit on top of
+  the pile's newest commit, so your own mistakes show up before the line and
+  not in your turn. Exit 0 says it is your turn: fetch, rebase and push
+  (step 8). When only graph files moved since your check, the gate lets it
+  land; when code moved, it names the files, and you run the check again.
+  Nobody lands code under you meanwhile. Exit 4 says who lands first: tell
   your foreman you wait for your turn and stop, and run the same command
   again when the foreman says that item has landed. On a pile, add
   `--pile <that branch>`. The push gate refuses a landing that marks an item

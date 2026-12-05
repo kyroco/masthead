@@ -229,9 +229,13 @@ def scenario_2_turns():
         check("2: with nobody in line the tooling says so", "Nobody is in line" in r.stdout, r.stdout + r.stderr)
         build(a, "one", "lib/one.txt")
         build(b, "two", "lib/two.txt")
+        catch_up(a)
+        run_tests(a)
         r = graph(a, "turn", "one")
         check("2: the first worker ready to land is told it is its turn", r.returncode == 0
               and "It is one's turn to land on landing" in r.stdout, r.stdout + r.stderr)
+        catch_up(b)
+        run_tests(b)
         r = graph(b, "turn", "two")
         check("2: the second is told to wait, exit 4", r.returncode == 4, r.stdout + r.stderr)
         check("2: and who lands first", "two is second in line" in r.stdout
@@ -263,8 +267,8 @@ def scenario_2_turns():
         g = gate(c)
         check("2: a landing by a worker not in line is refused while there is a line", g.returncode == 2
               and "three is not in line. Get in line: graph.py turn three" in g.stderr, g.stderr)
-        # The first worker lands; turn entries that reached landing since are graph files, so its run stands.
-        run_tests(a)
+        # The first worker lands; turn entries that reached landing since are graph files, so the run it made
+        # before getting in line stands.
         r = push(a)
         if r.returncode != 0:
             catch_up(a)
@@ -302,7 +306,11 @@ def scenario_2_order_and_leaving():
         check("2: an item nobody holds cannot get in line", r.returncode == 1 and "only a claimed item" in r.stdout,
               r.stdout)
         # Worker b's clock runs a day behind: the order is the order the entries reached landing.
+        catch_up(a)
+        run_tests(a)
         graph(a, "turn", "one")
+        catch_up(b)
+        run_tests(b)
         r = graph(b, "turn", "two")
         entry = [n for n in sh(b, "git", "ls-tree", "-r", "--name-only", "origin/landing").stdout.splitlines()
                  if n.endswith("-two-turn.txt")][0]
@@ -320,6 +328,7 @@ def scenario_2_order_and_leaving():
         r = graph(b, "turn", "one", "--leave", "--reason", "worker-a is gone")
         check("2: anyone can take a worker that is gone out of the line", r.returncode == 0
               and "one is out of the line" in r.stdout and "1\ttwo\tworker-b\tlands now" in r.stdout, r.stdout + r.stderr)
+        catch_up(a)
         r = graph(a, "turn", "one")
         check("2: an item that left gets back in at the end", r.returncode == 4 and "one is second in line" in r.stdout,
               r.stdout + r.stderr)
@@ -331,11 +340,43 @@ def scenario_2_order_and_leaving():
         graph(b, "release", "two", "--reason", "blocked")
         sh(b, "git", "add", "-A")
         sh(b, "git", "commit", "--quiet", "-m", "Release two (KOR-12)")
+        runs = test_runs(b)
         r = push(b)
         check("3: a release changes only graph files and lands with no test run", r.returncode == 0
-              and test_runs(b) == 0, r.stdout + r.stderr)
+              and test_runs(b) == runs, r.stdout + r.stderr)
         r = graph(a, "turn", "one")
         check("2: an item that is no longer claimed is out of the line", r.returncode == 0, r.stdout + r.stderr)
+    finally:
+        world.end()
+
+
+def practice_before_the_line():
+    """MAST-75 scenario 1: an item gets in line only once the push check passed on its commit on top of the
+    pile's newest commit."""
+    world = World()
+    try:
+        a = world.worker("worker-a", "one")
+        build(a, "one", "lib/one.txt")
+        r = graph(a, "turn", "one")
+        check("MAST-75 1: with no passing push check, the item is refused a place in line", r.returncode == 1
+              and "Nobody is in line" in graph(a, "line").stdout, r.stdout + r.stderr)
+        run_tests(a)
+        world.worker("worker-b", "two")
+        r = graph(a, "turn", "one")
+        check("MAST-75 1: a commit not on top of the pile's newest commit is refused", r.returncode == 1
+              and "Nobody is in line" in graph(a, "line").stdout, r.stdout + r.stderr)
+        catch_up(a)
+        r = graph(a, "turn", "one")
+        check("MAST-75 1: rebased over a claim, the pass stands and the item gets in line", r.returncode == 0
+              and test_runs(a) == 1, r.stdout + r.stderr)
+        b = world.worker("worker-c", "three")
+        build(b, "three", "lib/three.txt")
+        run_tests(b)
+        write(b, "lib/three.txt", "changed after the tests\n")
+        sh(b, "git", "commit", "--quiet", "-am", "One more fix (KOR-12)")
+        r = graph(b, "turn", "three")
+        check("MAST-75 1: code changed after the tests is refused a place in line", r.returncode == 1
+              and "lib/three.txt" in r.stdout, r.stdout + r.stderr)
     finally:
         world.end()
 
@@ -474,6 +515,7 @@ def main():
     scenario_1_without_a_first_push()
     scenario_2_turns()
     scenario_2_order_and_leaving()
+    practice_before_the_line()
     scenario_3_graph_only()
     scenario_4_code_moved()
     same_code()

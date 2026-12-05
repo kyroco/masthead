@@ -106,9 +106,13 @@ first. Two rules prevent that:
 1. A commit that changes only the graph's files (a claim, a turn, a question, a
    done mark with no code) does not undo a test run. The push gate sees that the
    commit differs from the tested one only in the graph's folder and lets it land.
-2. Workers get in line with `graph.py turn <item>`. The line is kept in the log,
-   in the order git received the entries. A worker rebases and runs its tests when
-   its turn comes, so nobody lands code under it meanwhile. A worker that is gone
+   The push check tells the gate which tree passed, as the README's Repository
+   settings say.
+2. Workers get in line with `graph.py turn <item>`, which refuses until the push
+   check has passed on the worker's commit on top of the pile's newest commit.
+   The line is kept in the log, in the order git received the entries. A worker
+   rebases when its turn comes, and runs its tests again only when code moved,
+   so nobody lands code under it meanwhile. A worker that is gone
    is taken out with `graph.py turn <item> --leave --reason "..."`.
 
 ## The Korium packet
