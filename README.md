@@ -489,7 +489,9 @@ verifier, the security reviewer, the architecture reviewer, the judge (the
 `references/` holds the steps agents follow, such as the pull request steps and
 the brief format.
 
-To run every check's tests: `bash hooks/run-tests.sh`.
+To run every check's tests: `bash hooks/run-tests.sh`. To run only the suites that
+read a file you changed: `bash hooks/run-tests.sh --since origin/main`. A change to
+documents alone runs none.
 
 Masthead is made by [Kyroco](https://kyroco.ai). It's the setup we run on our own
 repositories every day. Apache 2.0.

@@ -6,6 +6,11 @@
   ],
   "documents": [
     "LICENSE",
-    "NOTICE"
+    "NOTICE",
+    ".gitignore",
+    "*.md",
+    "*.html",
+    "*.svg",
+    ".kyroco/*"
   ]
 }
