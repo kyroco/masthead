@@ -9,7 +9,7 @@ Run by /masthead:setup, each part only after the person's yes:
     batch.py lock --app-id N   lock main: only the batch App may update, force-push or delete it;
                                refused until landing holds the starter and the environment both secrets
     batch.py check [--app-id N]   say, as JSON, which parts are in place and whether to offer the batch run; changes nothing
-    batch.py steps        print the click-by-click GitHub App steps, from docs/batch-run-setup.md
+    batch.py steps        print the click-by-click GitHub App steps, with the repository filled in
 
 Every command takes [--root DIR] (the repository's checkout) and
 [--repo OWNER/NAME] (else `gh repo view` names it).
@@ -36,7 +36,6 @@ import gate  # noqa: E402
 import project_fact  # noqa: E402  (gate.py puts hooks/ on the path)
 
 PLUGIN = os.path.dirname(os.path.dirname(HERE))
-README = os.path.join(PLUGIN, "docs", "batch-run-setup.md")  # the README's batch run page
 STARTER_PATH = project_fact.STARTER_FILE  # project_fact.ships() reads the same file (INFRA-276)
 ENVIRONMENT = "masthead-batch"
 LANDING = "landing"
@@ -46,7 +45,97 @@ MAIN = "refs/heads/main"
 RULESET = "Masthead batch: only the batch run moves main"
 SECRETS = ("BATCH_APP_ID", "BATCH_APP_PRIVATE_KEY")
 KEY = "BATCH_APP_PRIVATE_KEY"
-STEPS_HEADING = "## Set up the batch run's GitHub App"
+# The click-by-click steps `batch.py steps` prints, with OWNER/REPO replaced by the repository.
+APP_STEPS = """\
+## Set up the batch run's GitHub App
+
+You need to be an owner of the organization that owns the repository. Each
+button below is named as GitHub shows it.
+
+Register the App:
+
+1. On GitHub, click your profile picture in the upper-right corner, click
+   **Your organizations**, then click **Settings** to the right of the
+   organization.
+2. In the left sidebar, near the bottom, click **Developer settings**, then
+   **GitHub Apps**.
+3. Click **New GitHub App**.
+4. Under **GitHub App name**, type a name of 34 characters or fewer that no
+   one on GitHub uses yet, such as `acme-batch`.
+5. Under **Homepage URL**, paste any address of yours, such as the
+   organization's website. GitHub only needs a link.
+6. Under **Webhook**, untick **Active**. The App needs no events.
+7. Under **Permissions**, open **Repository permissions**. Set **Contents** to
+   **Read and write** and **Workflows** to **Read and write**. Leave the rest
+   at **No access**; GitHub sets Metadata to read-only by itself. Workflows is
+   needed because a batch can carry a change to a workflow file, and GitHub
+   refuses such a push without it.
+8. Under **Where can this GitHub App be installed?**, choose
+   **Only on this account**.
+9. Click **Create GitHub App**.
+
+Copy the App ID:
+
+10. The App's page opens. Near the top, under **About**, copy the number next
+    to **App ID**, such as `5832645`. It is not a secret; setup asks you for
+    it. The Client ID beside it is a different thing; do not use it.
+
+Make the private key:
+
+11. On the same page, in the left sidebar, click **Credentials**, then
+    **Key pairs**, then **New key**. If you left the page, go back to
+    **Developer settings**, **GitHub Apps**, and click **Edit** next to the
+    App first. On older GitHub pages the button is **Generate a private key**,
+    under **Private keys** at the bottom of the App's page.
+12. Your browser saves a file ending in `.private-key.pem` to your Downloads
+    folder. It downloads once, when the key is made, and GitHub keeps no copy,
+    so move it somewhere safe outside every repository. The install below does
+    not ask for it. If you lose it, make a new key the same way; the App can
+    hold several at once. Store the new key in every repository that uses the
+    App before you delete the old key under **Key pairs**: each of those
+    repositories still moves main with the old one until then. To see which
+    repositories use it, open the App's **Configure** page (steps 15 to 17
+    below) and read the list under **Repository access**. Run the second
+    command below once for each of them, with its name after `--repo`.
+
+Install the App:
+
+13. In the App's left sidebar, click **Install App**, then click **Install**
+    next to your organization.
+14. Choose **Only select repositories** and pick this repository from the
+    **Select repositories** list. Click **Install**. Install it only on the
+    repositories that chose the batch run: the App can move main in every
+    repository it is installed on.
+
+Add this repository to an App you already have:
+
+One batch App serves the whole organization. For each further repository that
+chooses the batch run, skip the steps above and do these instead, then store
+the two secrets below in that repository too, with the same App ID and the
+same `.pem` file. If no one has the `.pem` file any more, make a new key as
+step 11 says and follow step 12: the new key goes into every repository that
+uses the App before you delete the old one.
+
+15. Click your profile picture, click **Your organizations**, then click
+    **Settings** to the right of the organization.
+16. In the left sidebar, under **Third-party Access**, click **GitHub Apps**.
+17. Next to the batch App, click **Configure**.
+18. Under **Repository access**, keep **Only select repositories**, open the
+    **Select repositories** list, and add this repository. Click **Save**.
+
+Store the two secrets, after setup has made the `masthead-batch` environment.
+Run these in a terminal, with your App ID and the path to your `.pem` file:
+
+```
+gh secret set BATCH_APP_ID --env masthead-batch --repo OWNER/REPO --body 5832645
+gh secret set BATCH_APP_PRIVATE_KEY --env masthead-batch --repo OWNER/REPO < ~/keys/acme-batch.private-key.pem
+```
+
+Keep the two only on the environment. As a repository or organization secret
+the key would reach every workflow on every branch, the Gate included, and
+any of them could move main with it. Once the secrets are in and the starter
+file is on `landing`, tell setup, and it locks main.
+"""
 
 
 class GitHubError(Exception):
@@ -390,14 +479,7 @@ def offer(top, repo, found):
 
 
 def steps(repo):
-    text = open(README, encoding="utf-8").read()
-    start = text.find("\n" + STEPS_HEADING + "\n")
-    if start < 0:
-        return None
-    body = text[start + 1:]
-    end = re.search(r"\n#{1,3} ", body[len(STEPS_HEADING):])
-    body = body[:len(STEPS_HEADING) + end.start() + 1] if end else body
-    return body.replace("OWNER/REPO", repo) if repo else body
+    return APP_STEPS.replace("OWNER/REPO", repo) if repo else APP_STEPS
 
 
 # ---- the command line --------------------------------------------------------
@@ -441,11 +523,7 @@ def main(argv):
             repo = repository(top, given)
         except GitHubError:
             repo = None
-        text = steps(repo)
-        if text is None:
-            print("docs/batch-run-setup.md has no '{}' section.".format(STEPS_HEADING), file=sys.stderr)
-            return 1
-        sys.stdout.write(text)
+        sys.stdout.write(steps(repo))
         return 0
     if argv not in (["landing"], ["environment"], ["lock"], ["check"]):
         print(__doc__.strip().splitlines()[0], file=sys.stderr)

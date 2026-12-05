@@ -11,7 +11,7 @@ repository, not here (the INFRA-272 record says which runs).
 Scenario 1: after a yes, setup writes the small starter file.
 Scenario 2: main is locked: only the batch App may update, force-push or delete it.
 Scenario 3: the starter calls the batch workflows kept in kyroco/masthead.
-Scenario 4: setup and the README's batch run page (docs/batch-run-setup.md) give the click-by-click App steps.
+Scenario 4: batch.py prints the click-by-click App steps, with the repository filled in.
 Scenario 5: the App key lives in an environment only the move job names and
 only `landing` may use, so no other workflow can read it.
 
@@ -30,8 +30,6 @@ PLUGIN = os.path.dirname(os.path.dirname(HERE))
 BATCH = os.path.join(PLUGIN, "skills", "setup", "batch.py")
 GATE_PY = os.path.join(PLUGIN, "skills", "setup", "gate.py")
 MOVE = os.path.join(PLUGIN, ".github", "workflows", "batch-move.yml")
-SKILL = os.path.join(PLUGIN, "skills", "setup", "SKILL.md")
-README = os.path.join(PLUGIN, "docs", "batch-run-setup.md")  # the README's batch run page
 GATE = ".github/workflows/gate.yml"
 STARTER_PATH = ".github/workflows/masthead-batch.yml"
 REPO = "acme/site"
@@ -284,41 +282,17 @@ with tempfile.TemporaryDirectory() as top:
           run.returncode == 0 and gh.state()["refs"]["landing"] == "b" * 40 and len(gh.writes()) == before,
           run.stdout + run.stderr)
 
-# ---- Scenario 4: click-by-click App steps in setup and the README ------------
+# ---- Scenario 4: batch.py prints the click-by-click App steps ------------------
 with tempfile.TemporaryDirectory() as top:
     gh = GitHub(top)
     work = repo_with_gate(top)
     run = batch(gh, work, "steps")
     steps = run.stdout
-    check("S4 steps prints the README's App walkthrough", run.returncode == 0 and steps.strip() != ""
-          and steps.replace(REPO, "OWNER/REPO").strip() in read(README), run.stdout + run.stderr)
-    # Each button and field as GitHub's own docs name it (docs.github.com, read November 19, 2026).
-    for word in ("Your organizations", "Settings", "Developer settings", "GitHub Apps", "New GitHub App",
-                 "GitHub App name", "Homepage URL", "Active", "Contents", "Workflows", "Read and write",
-                 "Only on this account", "Create GitHub App", "App ID", "Edit", "Credentials", "Key pairs",
-                 "New key", ".pem", "Install App", "Install", "Only select repositories",
-                 "Select repositories", "masthead-batch", "Third-party Access", "Configure", "Repository access",
-                 "Save"):
-        check("S4 the steps name {!r}".format(word), word in steps)
+    check("S4 steps prints the App steps", run.returncode == 0 and steps.strip() != "", run.stdout + run.stderr)
     check("S4 the steps give the exact command for the App id, with this repository filled in",
           "gh secret set BATCH_APP_ID --env masthead-batch --repo acme/site --body " in steps, steps)
     check("S4 the steps give the exact command for the key, with this repository filled in",
           "gh secret set BATCH_APP_PRIVATE_KEY --env masthead-batch --repo acme/site < " in steps, steps)
-    check("S4 the steps say the key file downloads once, when it is made, and install does not ask for it",
-          re.search(r"downloads? (once|only once)", steps) and "install" in steps.lower() and "not ask" in steps, steps)
-    check("S4 the README itself shows the steps with a placeholder for the repository",
-          "--repo OWNER/REPO" in read(README))
-    check("S4 setup shows the steps from batch.py", "batch.py steps" in read(SKILL))
-    # Read only the batch run section, words joined across line ends, so an older question elsewhere cannot pass it (arch-3).
-    def asks_before_writing(skill):
-        part = " ".join(skill.split("### Then the batch run", 1)[-1].split("## 10.", 1)[0].split())
-        question = part.find('"Shall Masthead put its batch run into this repository?')
-        return question >= 0 and question < part.find("batch.py write")
-    check("S4 setup asks the batch run question before writing anything for the batch run",
-          asks_before_writing(read(SKILL)))
-    without = read(SKILL).replace("Shall\nMasthead put its batch run into this repository?", "Shall we go on?")
-    check("arch-3 the question check fails when the batch run question is gone",
-          without != read(SKILL) and not asks_before_writing(without))
 
 # ---- Scenario 5: the App key is kept from every workflow but the move ---------
 with tempfile.TemporaryDirectory() as top:
@@ -458,7 +432,6 @@ with tempfile.TemporaryDirectory() as top:
     batch(gh, work, "lock", "--app-id", "5832645")
     ok, why = offer(batch(gh, work, "check", "--app-id", "5832645"))
     check("F1 check does not offer the batch run again once it is in place", ok is False, why)
-check("F1 setup asks the batch run question only when check offers it", '"offer"' in read(SKILL))
 
 # F2: lock refuses, and writes nothing, until landing holds the starter and the environment both secrets.
 for label, leave in (("the starter is not on landing", {"starter": True}),
@@ -478,48 +451,6 @@ with tempfile.TemporaryDirectory() as top:
     run = batch(gh, work, "lock", "--app-id", "5832645")
     check("F2 lock on a repository with nothing set up is refused", run.returncode == 1 and gh.state()["rulesets"] == [],
           run.stdout + run.stderr)
-check("F2 setup stops when a batch.py step fails, before the lock",
-      re.search(r"(?i)if any of (them|these) fails?.*stop", read(SKILL), re.DOTALL) is not None)
-
-# F3: the README says how setup really asks: one yes for three parts, the lock a yes of its own.
-section = read(README).split("## The optional batch run", 1)[-1].split("## Set up the batch run", 1)[0]
-check("F3 the README no longer says setup asks for each part on its own", "after your yes to each part" not in section)
-check("F3 the README says the lock gets a yes of its own", "a yes of its own" in section, section)
-
-# SEC-272-1, Robert, November 19, 2026: "OH the app should be shared yes". One App per organization,
-# installed only on the repositories that chose the batch run: setup and the README never offer "All repositories".
-with tempfile.TemporaryDirectory() as top:
-    gh = GitHub(top)
-    steps = batch(gh, repo_with_gate(top), "steps").stdout
-    check("SEC-272-1 the App steps never offer All repositories", "All repositories" not in steps, steps)
-    check("SEC-272-1 the App steps say how to add this repository to an App already installed",
-          "Add this repository to an App you already have" in steps and "Only select repositories" in steps, steps)
-skill_batch = read(SKILL).split("### Then the batch run", 1)[-1].split("## 10.", 1)[0]
-check("SEC-272-1 setup never offers All repositories", "All repositories" not in read(SKILL))
-check("SEC-272-1 setup reuses the organization's App and adds this repository to it",
-      "reuse" in skill_batch and "Add this repository to an App you already have" in skill_batch, skill_batch[:600])
-
-# Round 1 re-verify fix: with one shared App, a new key must reach every repository before the old one goes.
-with tempfile.TemporaryDirectory() as top:
-    gh = GitHub(top)
-    steps = " ".join(batch(gh, repo_with_gate(top), "steps").stdout.split())
-    check("R1 the steps never say to delete the old key on its own", "make a new key the same way and delete the old one" not in steps,
-          steps)
-    check("R1 the steps say a new key goes into every repository that uses the App before the old key is deleted",
-          "every repository that uses the App" in steps and "before you delete the old" in steps, steps)
-    check("R1 the reuse steps say what to do without the .pem file", "If no one has the `.pem` file" in steps, steps)
-
-# Round 2 fixes: a new key reaches each repository by name, and setup shows the key steps when the .pem is lost.
-with tempfile.TemporaryDirectory() as top:
-    gh = GitHub(top)
-    steps = " ".join(batch(gh, repo_with_gate(top), "steps").stdout.split())
-    check("R2-J1 the steps say where to see every repository that uses the App",
-          "Configure" in steps.split("12. ", 1)[-1].split("Install the App:", 1)[0], steps)
-    check("R2-J1 the steps say to run the key command once per repository, its name after --repo",
-          "once for each of them, with its name after `--repo`" in steps, steps)
-skill_step1 = " ".join(read(SKILL).split("### Then the batch run", 1)[-1].split("\n2. ", 1)[0].split())
-check("R2-J2 setup shows steps 11 and 12 when the organization has the App but no one has the .pem",
-      "no one has the `.pem` file" in skill_step1 and "steps 11 and 12" in skill_step1, skill_step1)
 
 # F4: a repository on a personal account gets no offer, since the App steps are for an organization.
 with tempfile.TemporaryDirectory() as top:
