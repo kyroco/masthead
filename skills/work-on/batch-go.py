@@ -216,7 +216,7 @@ def log(spec, pattern, *extra):
 
 
 # What a merge on the pile is, when it is passed over (MAST-60).
-ON_MAIN = "holds only what main holds"
+ON_MAIN = "brings main in"
 JOIN = "joins work the pile already holds"
 
 
