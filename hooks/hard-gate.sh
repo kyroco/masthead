@@ -349,10 +349,17 @@ fi
 [ -n "$_CWD" ] && { cd "$_CWD" 2>/dev/null || true; }
 # Move into the checkout the push acts on: a leading `cd DIR`, then each `git -C DIR`, with quotes stripped.
 _unquote() { printf '%s' "$1" | sed -E "s/^[\"']//; s/[\"']$//"; }
+# Expand $VAR, ${VAR} and a leading ~ the way the shell will, and refuse when the folder cannot be entered, so the gate never checks another checkout (MAST-72).
+_enter() {
+  local d; d="$(python3 -c 'import os,sys; print(os.path.expanduser(os.path.expandvars(sys.argv[1])))' "$(_unquote "$1")")"
+  cd "$d" 2>/dev/null && return 0
+  echo "BLOCK: this push runs in '$1', which the push check could not open, so it cannot check that checkout's tests. Run the push from that folder, or name the folder without a variable the check cannot read. Nothing was pushed." >&2
+  exit 2
+}
 _LEAD_CD="$(printf '%s' "$_CMD" | sed -nE 's/^[[:space:]]*cd[[:space:]]+("[^"]+"|'"'"'[^'"'"']+'"'"'|[^[:space:];&|]+)[[:space:]]*&&.*/\1/p' | head -1)"
-[ -n "$_LEAD_CD" ] && { cd "$(_unquote "$_LEAD_CD")" 2>/dev/null || true; }
+[ -n "$_LEAD_CD" ] && _enter "$_LEAD_CD"
 for _d in $(printf '%s' "$_CMD" | grep -oE -- '-C[[:space:]]+("[^"]+"|[^[:space:]]+)' | sed -E 's/^-C[[:space:]]+//'); do
-  cd "$(_unquote "$_d")" 2>/dev/null || true
+  _enter "$_d"
 done
 
 # Outside a checkout (a pull request opened from the workspace), the repository is the workspace's one
