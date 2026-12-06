@@ -656,6 +656,9 @@ gate_elixir() {
     . "$toolchain" >/dev/null 2>&1 || true
   fi
 
+  # The test build, unless the session chose one, since a project's own push check compiles that build and a second dev build costs minutes (MAST-76)
+  export MIX_ENV="${MIX_ENV:-test}"
+
   command -v mix >/dev/null 2>&1 || { block "Elixir files changed but 'mix' is not installed, so the change cannot be verified. Source the toolchain env before declaring done."; return; }
 
   files="$(existing "$ELIXIR")"
