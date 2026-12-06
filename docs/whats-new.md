@@ -3,6 +3,12 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 0.6.9
+
+| Change | What it means for you |
+|---|---|
+| The push gate checks Elixir in the test build | The gate no longer compiles a second, dev copy of an Elixir project after the project's own push check built the test copy, which saved about 10 minutes per cloud worker. A session that sets `MIX_ENV` itself keeps its choice. |
+
 ## 0.6.8
 
 | Change | What it means for you |

@@ -12,7 +12,7 @@ It is for anyone who already uses Claude Code on a real codebase and wants to ha
 it a list of work without watching over its shoulder: a solo developer or a team,
 with issues in GitHub or in Linear.
 
-Version 0.6.8. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
+Version 0.6.9. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## Contents
 
