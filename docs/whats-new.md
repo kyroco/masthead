@@ -3,6 +3,12 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 0.7.0
+
+| Change | What it means for you |
+|---|---|
+| Land first, check after | A project that sets `PROJECT_LANDING=check-after` has no landing line. A worker lands as soon as its own push check passed and its work goes on top of landing with no hand changes. `pile-check.py` then tests the pile, marks the newest commit that passed as `landing-green`, and takes an item that broke it back off and hands it to its worker. Workers build on `landing-green`, and a batch starts only from it. Projects that leave the setting unset keep the line. |
+
 ## 0.6.9
 
 | Change | What it means for you |
