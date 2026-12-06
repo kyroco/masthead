@@ -3,6 +3,13 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 0.6.8
+
+| Change | What it means for you |
+|---|---|
+| A practice run before the landing line | A worker joins the line to land only after its push check passes on the newest pile, so its own mistakes no longer hold up everyone behind it. |
+| A passed check survives work-graph moves | When only claims, turns or done marks land ahead of a worker, its passed push check still counts, in any project whose push check writes Masthead's one-line pass record. |
+
 ## 0.6.7
 
 | Change | What it means for you |
