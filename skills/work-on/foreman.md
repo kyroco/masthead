@@ -495,6 +495,19 @@ holds, with these changes. This is the batch way only.
   a test run, so workers claim whenever they like. Work that lands from
   outside the graph takes no turn: when it changes code, the worker whose
   turn it was runs its tests again, and the push gate tells it so.
+- **When the project lands first and checks after** (`PROJECT_LANDING` is
+  `check-after`), there is no line to read or order. After workers land,
+  run the pile check from a clean checkout kept for it, one at a time:
+
+      python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/pile-check.py
+
+  It tests landing's newest commit once and marks it `landing-green` when it
+  passes. When it fails, it finds the item that broke it, takes that item's
+  code back off landing, and sets the item back to claimed with the failing
+  output in its log; tell the worker it names to fix it on top of
+  `origin/landing-green` and land it again. It ends when landing is checked,
+  so run it again after the next landings. A go starts a batch only when
+  landing's newest commit is `landing-green`.
 - **Accept a landing.** As **The batch way** says, and also: the item is
   marked done in the landed commits, and
   `graph.py guard --base origin/main --head origin/landing` passes.

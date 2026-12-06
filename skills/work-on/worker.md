@@ -280,6 +280,18 @@ these changes. Run each `graph.py` command from your checkout.
   (a test fails and the fix will take a while), leave the line so the next
   worker can go: `graph.py turn <item> --leave --reason "..."`, and get in
   again when you are ready. An item leaves the line by itself when it lands.
+- **When the project lands first and checks after** (`PROJECT_LANDING` is
+  `check-after` in `.claude/settings.json`; `graph.py turn` says so), there
+  is no line and no turn. Start your branch from `origin/landing-green`, the
+  newest pile the pile check passed, and run the push check there. Then
+  fetch, rebase onto `origin/landing` and push at once. When your work went
+  on top with no hand changes, the gate lets it land on the check you ran;
+  when you fixed a clash by hand, it asks for the check again. Landing may
+  hold work nobody has checked together yet: never build on it, and
+  `graph.py pile` says where it stands. If the pile check finds your item
+  broke the pile, it takes your code back off, sets your item back to
+  claimed with the failing output in its log, and your foreman tells you:
+  fix it on top of `origin/landing-green` and land it again.
 - **What does not cost you a test run.** A claim, a turn, a question or
   any other landing that changes only the graph's files can reach `landing`
   while you test or after. Fetch, rebase and push again, as step 9 says: the

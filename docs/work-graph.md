@@ -67,6 +67,7 @@ Run these from a checkout of the repository.
 | `graph.py log [<chapter>]` | Read the progress log. |
 | `graph.py packet <item>` / `packet-check <item>` | Print the searches that build the item's Korium packet, then check the packet. |
 | `graph.py turn <item>` / `graph.py line` | Get in line to land, and see who lands now and who waits. |
+| `graph.py pile` | In check-after landing, whether landing is checked, and where to build. |
 | `graph.py guard --base <ref> [--head <ref>]` | Check that no landed rule was changed (see below). |
 
 Exit codes: 0 when all is well, 1 with the reason when not, 3 when a claim was
@@ -114,6 +115,23 @@ first. Two rules prevent that:
    rebases when its turn comes, and runs its tests again only when code moved,
    so nobody lands code under it meanwhile. A worker that is gone
    is taken out with `graph.py turn <item> --leave --reason "..."`.
+
+## Land first, check after
+
+A project can drop the line (MAST-77): `PROJECT_LANDING=check-after` in
+`.claude/settings.json`. Then:
+
+1. A worker builds and runs the push check on `landing-green`, the newest
+   commit of landing the pile check passed, rebases onto landing and pushes at
+   once. The push check's pass stands when the work's own change, outside the
+   graph's files, is line for line the change it was tested as. A clash fixed by
+   hand needs the check again. `turn` and the line stand down.
+2. `pile-check.py` tests landing's newest commit once and marks it
+   `landing-green`. When it fails, it finds the first failing commit by halving,
+   reverts that item's code on top of landing, and sets the item back to claimed
+   with the failing output in its log. The graph's files are never reverted.
+3. `graph.py pile` says whether landing is checked. A go starts a batch only
+   from `landing-green`.
 
 ## The Korium packet
 
