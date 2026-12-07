@@ -89,7 +89,12 @@ by hand on `landing` before the repository has the batch run, the foreman's
 prompt to you says so, and you follow the batch way's steps whatever
 `--ships` prints; the foreman starts the Gate run on the batch by hand. By
 hand is the person's choice, never inferred from a `landing` branch alone.
-Steps 1 to 8 are the same for both; from step 9 on, follow only your way's
+A third way comes first: `--ships` prints `landfall` when the repository's
+settings name a Landfall server (`PROJECT_LANDFALL`, MAST-78). Landfall holds
+the repository and lands the work, so there is no branch to push, no push
+check of your own and no line: steps 1 to 7 hold, and **In the Landfall
+way** below takes the place of steps 8 to 11. Otherwise steps 1 to 8 are the
+same for both; from step 9 on, follow only your way's
 steps. The lead keeps its old name so a repository's own version still
 replaces it. The steps live here and nowhere else; a repo supplies only its
 own facts (its pre-push check, its changelog format) in its `CLAUDE.md` and
@@ -301,6 +306,53 @@ In the batch way (`--ships` printed `batch`):
     remote branch for the user to delete when you pushed one. The
     irreversible-action gate refuses a session that deletes a remote branch,
     so the user makes that call.
+
+In the Landfall way (`--ships` printed `landfall`):
+
+You work in the folder Landfall gave you (`skills/work-on/worker.md`, **On
+Landfall**), and commit there with git as usual. Robert, December 7, 2026:
+"Landfall holds the repo, agents don't push to github."
+
+8. Commit, then run the project's checks through Landfall, once, after the
+   fixes of the last verification round are in: `landfall check` runs every
+   check the repository lists in its `landfall.toml`, and `landfall check
+   <name>` runs one. A check that already passed on exactly the same files is
+   answered from what Landfall keeps, without running. Read the output: each
+   check says passed or failed, and a failed one shows what it printed. Fix
+   what failed and check again. Do not run the repository's push check as
+   well: Landfall's checks take its place, and nothing is pushed for the push
+   gate to see.
+9. Hand the work in: `landfall done`. There is no rebase, no turn and no push;
+   Landfall merges your commits with the newest shared branch and copies the
+   landing out to GitHub. It answers one of three ways.
+   - `Landed`: your work is on the shared branch as the commit it names.
+   - Not landed because your work and another agent's changed the same lines,
+     or a check failed on the two together: it names the files or the check
+     and the other agent. Fix your side: save your commits
+     (`git format-patch -o <a folder outside it> <commit>`, with the commit
+     `landfall state` says your work started from), drop them with the `git reset --keep` line `landfall
+     start` prints, then leave the folder (`cd` out of it, since Landfall
+     cannot renew a folder your shell is in) and `landfall start` again for a
+     folder holding the newest shared branch, the other agent's work in it.
+     Put your commits back with `git am -3`, settle what clashes keeping both
+     sides' intent, and put each thing you settled on your did-not-prove
+     list. When the fix would change what the other agent's work does, do not
+     change it alone: tell your foreman which agent and which check or files,
+     and agree the fix through the foreman before you make it. Then step 8
+     again and `landfall done` again.
+   - Any other refusal says in one sentence what to do: do it. When it asks
+     you to tell the person who runs Landfall, tell your foreman.
+   `landfall state` says where the shared branch is and where your work
+   stands, and `landfall wait` waits for news: a landing, a clash, or another
+   agent changing files a check you both run reads.
+10. Post the change's record on the issue as in the batch way's step 10, with
+    the landing commit `landfall done` named in place of the commits you
+    pushed. Never set Done and never close the issue yourself: the batch run
+    to main stays the safety net, and the foreman closes it once a green
+    batch moves main past your landing.
+11. Once the batch has moved main past your landing, bring down your test
+    stack and tunnels and delete your code index, as in the batch way's step
+    11. There is no worktree or branch of yours to remove.
 
 **Updating main.** Never commit or push directly to main. Build on a branch
 and ship it the way `project_fact.py --ships` names, as **Opening a PR**

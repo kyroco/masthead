@@ -409,6 +409,7 @@ edit them by hand.
 | Setting | What it is |
 |---|---|
 | `PROJECT_PUSH_CHECK` | The script that runs your tests before a push, such as `.claude/push-check.sh` |
+| `PROJECT_LANDFALL` | The address of the Landfall server this repository lands through. With it set, workers build in the folder Landfall gives them, run checks through it and hand their work in to it, with no push and no line |
 | `ISSUE_TRACKER` | `github` or `linear` |
 | `LINEAR_TEAM_KEY` | Your Linear team's key, such as `APP` |
 | `ADR_DIR` | The folder of decision records, such as `docs/adr` |

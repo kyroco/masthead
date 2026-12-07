@@ -159,7 +159,28 @@ def checkout_top(path):
 def repo_key(path):
     """One name for a repository whichever of its checkouts `path` is."""
     top = checkout_top(path)
-    return os.path.realpath(main_checkout(top) or top)
+    return os.path.realpath(main_checkout(top) or landfall_home(top) or top)
+
+
+# The setting that names the Landfall server a repository lands through (MAST-78).
+LANDFALL_FACT = "PROJECT_LANDFALL"
+
+
+def landfall_home(top):
+    """The workspace repository whose Landfall folder `top` is, or None (MAST-78).
+
+    Landfall's helper gives each agent its folder at ~/landfall/<agent>, outside the session's workspace,
+    so that folder counts as the one workspace repository that names a Landfall server, as a worktree
+    counts as its main checkout. Facts are then read from that repository, never from the folder."""
+    root = os.path.realpath(os.path.expanduser(os.path.join("~", "landfall")))
+    if os.path.dirname(os.path.realpath(top)) != root or not os.path.exists(os.path.join(top, ".git")):
+        return None
+    space = workspace()
+    # A workspace inside the folders root would find itself here again.
+    if space == root or space.startswith(root + os.sep):
+        return None
+    homes = [repo for repo in workspace_repos() if settings_fact(repo, LANDFALL_FACT)]
+    return homes[0] if len(homes) == 1 else None
 
 
 WORKSPACE_ENV = "MASTHEAD_WORKSPACE"
@@ -243,7 +264,7 @@ def fact(name, default=None, root=None):
     # settings supply a fact; a relative value still resolves in the worktree.
     # A subfolder reads the settings at the top of its checkout.
     top = checkout_top(root)
-    value = settings_fact(main_checkout(top) or top, name)
+    value = settings_fact(main_checkout(top) or landfall_home(top) or top, name)
     return value if value is not None else default
 
 
@@ -595,6 +616,13 @@ SHIPS_REF = "origin/landing"
 SHIPS_FETCH_TIMEOUT = 60
 SHIPS_BATCH = "batch"
 SHIPS_PR = "pull-request"
+SHIPS_LANDFALL = "landfall"
+
+
+def landfall(root=None):
+    """The address of the Landfall server this repository lands through, or None (MAST-78)."""
+    value = (fact(LANDFALL_FACT, None, root) or "").strip()
+    return value or None
 
 
 def committed_blob(top, ref, relative):
@@ -667,7 +695,9 @@ def fetch_landing_once(top):
 
 
 def ships(root=None):
-    """Which way a change reaches main here (INFRA-276): "batch" or "pull-request".
+    """Which way a change reaches main here (INFRA-276): "landfall", "batch" or "pull-request".
+
+    "landfall" when the repository's settings name a Landfall server (PROJECT_LANDFALL, MAST-78).
 
     "batch" only when the repository opted in to the batch run: the stored Gate
     (.claude/gate.json, naming a workflow that is there too) and the starter
@@ -680,6 +710,9 @@ def ships(root=None):
     root = root or project_root()
     if not trusted(root):
         return SHIPS_PR
+    # Landfall holds the repository and lands the work, so nothing of the batch files is read (MAST-78).
+    if landfall(root):
+        return SHIPS_LANDFALL
     top = checkout_top(root)
     try:
         fetch_landing_once(top)
@@ -724,7 +757,7 @@ def main(argv):
     # Skills run these from the shell, so with no --root the repository is repo_root()'s. When that is
     # unclear the skill stops with its one line, never reading the defaults of no repository.
     if argv in (["--tracker"], ["--linear-team"], ["--architecture-doc"], ["--architecture-trial"], ["--state-path"],
-                ["--gate"], ["--ships"]) and root is None:
+                ["--gate"], ["--ships"], ["--landfall"]) and root is None:
         try:
             root = repo_root(None, os.getcwd())
         except RepoUnclear as unclear:
@@ -775,7 +808,11 @@ def main(argv):
             return 1
         print(json.dumps(stored))
         return 0
-    # --ships prints batch or pull-request: which way a change reaches main here
+    # --landfall prints the Landfall server's address, or nothing when the repository does not land through one.
+    if argv == ["--landfall"]:
+        print(landfall(root) or "")
+        return 0
+    # --ships prints landfall, batch or pull-request: which way a change reaches main here
     # (references/session-cliffs.md, Opening a PR). Read after git fetch origin.
     if argv == ["--ships"]:
         print(ships(root))

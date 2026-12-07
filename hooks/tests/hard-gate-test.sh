@@ -483,6 +483,14 @@ run_gate "$d" "git branch -d old && git push"
 ok "$STATUS" "2" "a -d on another command does not excuse the push after it"
 run_gate "$d" "git push -d origin old && git push origin HEAD"
 ok "$STATUS" "2" "a deletion beside a real push does not excuse the real push"
+# MAST-78 scenario 3: a worker in a project that lands through Landfall hands its work in with
+# landfall done, which pushes nothing, so the failing receipt does not refuse it.
+echo '{"env": {"PROJECT_PUSH_CHECK": "scripts/local-tests.sh", "PROJECT_LANDFALL": "https://landfall.example.com"}}' > "$d/.claude/settings.json"
+run_gate "$d" "landfall check"
+ok "$STATUS" "0" "a check through Landfall is not refused for a missing receipt"
+run_gate "$d" "landfall done"
+ok "$STATUS" "0" "handing work in to Landfall is not refused for a missing receipt"
+echo '{"env": {"PROJECT_PUSH_CHECK": "scripts/local-tests.sh"}}' > "$d/.claude/settings.json"
 # A checkout outside the session's repository names a check script too. The
 # gate must not run it: that would run a stranger's code from a hook.
 : > "$TMP/stranger-ran"; rm -f "$TMP/stranger-ran"

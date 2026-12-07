@@ -3,6 +3,12 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 0.7.0
+
+| Change | What it means for you |
+|---|---|
+| Workers can land through Landfall | In a repository whose settings name a Landfall server (`PROJECT_LANDFALL`), a worker builds in the folder Landfall gives it, runs the checks through Landfall, and hands its work in with no push, no push check of its own and no landing line. A clash with another agent's work comes back to the worker to fix. Repositories without the setting work as before. |
+
 ## 0.6.9
 
 | Change | What it means for you |

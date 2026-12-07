@@ -5,7 +5,8 @@ it as you go. That is the pull request way. In a repository that opted in to
 the batch run, the batch way, you build to commits landed on the `landing`
 branch instead, and no pull request is opened. **Opening a PR** says how to
 tell which way applies: `project_fact.py --ships` prints `pull-request` or
-`batch`, and a foreman's prompt that says to land by hand on `landing` puts
+`batch`, or `landfall` in a repository that lands through a Landfall server,
+where **On Landfall** at the end of this file says which steps change, and a foreman's prompt that says to land by hand on `landing` puts
 you on the batch way whatever it prints. You were started either by the person, with `/work-on #1418`,
 who is waiting and wants to see your brief before you build, or by a foreman,
 with `/work-on #1418 dispatched`, who wants you to build through to the PR,
@@ -352,3 +353,40 @@ shown for KOR-12:
   Done the same way.
 
 On a repository whose issues live on GitHub, none of this section applies.
+
+## On Landfall
+
+When `project_fact.py --ships` prints `landfall`, the repository's settings
+name a Landfall server (`PROJECT_LANDFALL`), and Landfall holds the
+repository: you build in the folder it gives you and hand the work in to it.
+Robert, December 7, 2026: "Landfall holds the repo, agents don't push to
+github." Every step above holds, with these changes:
+
+- **Step 1, a folder from Landfall, not a worktree.** Make no worktree and no
+  branch from GitHub. When `landfall state` does not answer, connect this
+  machine first, with the server's address from `project_fact.py --landfall`
+  and the name your foreman's prompt gives on its `Landfall name:` line:
+  `landfall connect --server <address> --name <name>`, with that agent's
+  token in `LANDFALL_TOKEN`. In a cloud environment the token is the
+  variable `LANDFALL_TOKEN_<NAME>` (the name in capitals, so `w3` reads
+  `LANDFALL_TOKEN_W3`): hand that variable's value to `landfall connect` as
+  `LANDFALL_TOKEN` in the same command, never with the token written out. With no `landfall` command, install it first with
+  the command in Landfall's readme. With no name in your prompt, or no token,
+  ask your foreman. Never print a token or put one in a message. Then, with
+  your shell outside the folder, `landfall start`: it names your folder,
+  `~/landfall/<name>`, which holds the newest shared branch. Work and commit
+  there with git, from that folder; Masthead reads the repository's settings
+  there as it does in a worktree.
+- **Step 3.** No branch is made or pushed. Set the issue's status as step 3
+  says.
+- **Step 4, what done is.** Every scenario has a test that passes, if your
+  work involves UI every UI element related to this issue is functional, the
+  project's checks pass through Landfall, Landfall has landed your work, and
+  the change's record is a comment on the issue. Then you stop.
+- **Step 6.** **Opening a PR**, its **In the Landfall way** steps: run the
+  checks with `landfall check`, never the push check, hand the work in with
+  `landfall done`, and take no turn in any line (`graph.py turn` is not run).
+  A clash or a failed check together with another agent's work comes back to
+  you there, with what to do.
+- **After the landing.** Your foreman may give you your next issue in the
+  same session: leave the folder and `landfall start` again for it.

@@ -107,6 +107,11 @@ The foreman starts one worker per issue. On Linear, the prompt names the key
   project's and it changes only on the person's word, so the issue's
   effort is not set.
 
+In a repository that lands through Landfall (`project_fact.py --ships`
+prints `landfall`), add "Landfall name: <name>." to every worker's prompt,
+each worker a name of its own from the agents the Landfall server knows,
+never one that another running worker holds.
+
 On the work graph, a worker is started for an item it claims itself, not for
 an issue: the prompt says `/work-on item <chapter> dispatched`, its thread or
 session is titled "item" with the chapter and a number of its own, and the

@@ -272,6 +272,46 @@ expect("mast-54 s3 full single-branch clone fetched nothing",
                       capture_output=True).returncode, 1)
 expect("mast-54 s3 full single-branch clone stays full", is_shallow(single), "false")
 
+# MAST-78: a repository whose settings name a Landfall server lands through it, and the folder Landfall's
+# helper gives an agent (~/landfall/<agent>, outside the workspace) reads that repository's facts.
+def fact_in(cwd, project, home, *args):
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=project, HOME=home)
+    r = subprocess.run([sys.executable, FACT] + list(args), capture_output=True, text=True, cwd=cwd, env=env)
+    return r.returncode, r.stdout.strip()
+
+
+LANDFALL_SETTINGS = json.dumps({"env": {"PROJECT_LANDFALL": "https://landfall.example.com",
+                                        "ISSUE_TRACKER": "linear", "LINEAR_TEAM_KEY": "MAST"}})
+# Scenario 1: the settings name the server, even with the batch run set up: the Landfall way.
+base, work = repo(landing=OPTED_IN)
+made.append(base)
+write(work, ".claude/settings.json", LANDFALL_SETTINGS)
+home = os.path.join(base, "home")
+expect("mast-78 s1 ships", fact_in(work, work, home, "--ships"), (0, "landfall"))
+expect("mast-78 s1 the server's address", fact_in(work, work, home, "--landfall"),
+       (0, "https://landfall.example.com"))
+# Scenario 1: the agent's folder is a checkout of the shared branch at ~/landfall/<agent>.
+folder = os.path.join(home, "landfall", "ada")
+git(base, "clone", "-q", os.path.join(base, "origin"), folder)
+expect("mast-78 s1 the folder ships the Landfall way", fact_in(folder, work, home, "--ships"), (0, "landfall"))
+expect("mast-78 s1 the folder reads the repository's tracker", fact_in(folder, work, home, "--tracker"), (0, "linear"))
+os.makedirs(os.path.join(folder, "deep"))
+expect("mast-78 s1 from a folder inside it", fact_in(os.path.join(folder, "deep"), work, home, "--linear-team"),
+       (0, "MAST"))
+# The folder holds branch content, so its own settings never supply a fact, as in a worktree.
+write(folder, ".claude/settings.json", json.dumps({"env": {"ISSUE_TRACKER": "github"}}))
+expect("mast-78 s1 the folder's own settings are not read", fact_in(folder, work, home, "--tracker"), (0, "linear"))
+# Scenario 5: a repository that names no Landfall server works as it does today.
+base, work = repo(landing=OPTED_IN)
+made.append(base)
+write(work, ".claude/settings.json", json.dumps({"env": {"ISSUE_TRACKER": "linear"}}))
+home = os.path.join(base, "home")
+expect("mast-78 s5 ships as before", fact_in(work, work, home, "--ships"), (0, "batch"))
+expect("mast-78 s5 no address", fact_in(work, work, home, "--landfall"), (0, ""))
+folder = os.path.join(home, "landfall", "ada")
+git(base, "clone", "-q", os.path.join(base, "origin"), folder)
+expect("mast-78 s5 a clone at ~/landfall reads no facts", fact_in(folder, work, home, "--tracker"), (0, "github"))
+
 # Outside a git repository, with none in the workspace: which repository is unclear, so the skill stops and
 # prints nothing (MAST-48, repo_root step 4).
 plain = os.path.realpath(tempfile.mkdtemp(prefix="ships-plain-"))
