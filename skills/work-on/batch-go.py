@@ -602,7 +602,7 @@ def go(argv):
     name = ("hotfix " + " ".join(keys)) if hotfix else (
         "milestone {}".format(milestone) if milestone else "issues " + " ".join(keys))
     fetch(LANDING)
-    if project_fact.ships(top) != project_fact.SHIPS_BATCH:
+    if not project_fact.batch_run(top):
         raise Stop("This repository has no batch run: landing on GitHub holds no {} starter with a stored Gate, so "
                    "nothing starts. Run /masthead:setup to opt in, or start the Gate on landing by hand."
                    .format(STARTER))

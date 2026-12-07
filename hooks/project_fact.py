@@ -179,7 +179,9 @@ def landfall_home(top):
     # A workspace inside the folders root would find itself here again.
     if space == root or space.startswith(root + os.sep):
         return None
-    homes = [repo for repo in workspace_repos() if settings_fact(repo, LANDFALL_FACT)]
+    # A worker started in a worktree has that worktree as its workspace: its main checkout is the repository.
+    homes = [main_checkout(repo) or repo for repo in workspace_repos()]
+    homes = [home for home in homes if settings_fact(home, LANDFALL_FACT)]
     return homes[0] if len(homes) == 1 else None
 
 
@@ -697,22 +699,29 @@ def fetch_landing_once(top):
 def ships(root=None):
     """Which way a change reaches main here (INFRA-276): "landfall", "batch" or "pull-request".
 
-    "landfall" when the repository's settings name a Landfall server (PROJECT_LANDFALL, MAST-78).
-
-    "batch" only when the repository opted in to the batch run: the stored Gate
-    (.claude/gate.json, naming a workflow that is there too) and the starter
-    file setup writes are both committed on origin/landing, as last fetched, or
-    fetched now when this shallow checkout never fetched it (MAST-54).
-    Anything else, a part-way setup included, is "pull-request", the way
-    Masthead 0.3.1 ships. Robert, November 19, 2026: "yes that's the right
-    recommendation, keep the old way, new way is an option".
+    "landfall" when the repository's settings name a Landfall server (PROJECT_LANDFALL, MAST-78): the
+    worker hands its work to Landfall. Otherwise "batch" when the repository opted in to the batch run
+    (batch_run()), and "pull-request" for anything else, the way Masthead 0.3.1 ships. Robert, November
+    19, 2026: "yes that's the right recommendation, keep the old way, new way is an option".
     """
     root = root or project_root()
     if not trusted(root):
         return SHIPS_PR
-    # Landfall holds the repository and lands the work, so nothing of the batch files is read (MAST-78).
     if landfall(root):
         return SHIPS_LANDFALL
+    return SHIPS_BATCH if batch_run(root) else SHIPS_PR
+
+
+def batch_run(root=None):
+    """Whether the repository opted in to the batch run to main, which a Landfall repository keeps too (MAST-78).
+
+    True only when the stored Gate (.claude/gate.json, naming a workflow that is there too) and the
+    starter file setup writes are both committed on origin/landing, as last fetched, or fetched now when
+    this shallow checkout never fetched it (MAST-54). A part-way setup is False.
+    """
+    root = root or project_root()
+    if not trusted(root):
+        return False
     top = checkout_top(root)
     try:
         fetch_landing_once(top)
@@ -722,11 +731,9 @@ def ships(root=None):
     # The starter and the Gate's workflow need only be plain files, at any size, as gate()
     # asks of the workflow on disk (INFRA-276 arch-2); gate.json is read, as gate() reads it.
     if committed_blob(top, SHIPS_REF, STARTER_FILE) is None:
-        return SHIPS_PR
+        return False
     stored = committed_file(top, SHIPS_REF, GATE_FILE)
-    if not gate_answer(stored, lambda path: committed_blob(top, SHIPS_REF, path) is not None):
-        return SHIPS_PR
-    return SHIPS_BATCH
+    return bool(gate_answer(stored, lambda path: committed_blob(top, SHIPS_REF, path) is not None))
 
 
 def main(argv):
