@@ -313,7 +313,10 @@ You work in the folder Landfall gave you (`skills/work-on/worker.md`, **On
 Landfall**), and commit there with git as usual. Robert, December 7, 2026:
 "Landfall holds the repo, agents don't push to github."
 
-8. Commit, then run the project's checks through Landfall, once, after the
+8. Commit. Each commit message is a short summary that names the issue
+   (`#<issue>`, or its key, such as `KOR-12`): Landfall keeps every commit
+   as it is, and the batch go refuses a pile with a commit that names no
+   issue. Then run the project's checks through Landfall, once, after the
    fixes of the last verification round are in: `landfall check` runs every
    check the repository lists in its `landfall.toml`, and `landfall check
    <name>` runs one. A check that already passed on exactly the same files is
