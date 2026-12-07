@@ -375,8 +375,11 @@ github." Every step above holds, with these changes:
   ask your foreman. Never print a token or put one in a message. Then, with
   your shell outside the folder, `landfall start`: it names your folder,
   `~/landfall/<name>`, which holds the newest shared branch. Work and commit
-  there with git, from that folder; Masthead reads the repository's settings
-  there as it does in a worktree.
+  there with git; Masthead reads the repository's settings there as it does
+  in a worktree. The folder is outside the session's own folders, so the
+  shell goes back to its start folder after each command: put the `cd` and
+  the command in one call (`cd ~/landfall/<name> && git commit ...`), and
+  give the edit tools the folder's full paths.
 - **Step 3.** No branch is made or pushed. Set the issue's status as step 3
   says.
 - **Step 4, what done is.** Every scenario has a test that passes, if your
@@ -388,5 +391,9 @@ github." Every step above holds, with these changes:
   `landfall done`, and take no turn in any line (`graph.py turn` is not run).
   A clash or a failed check together with another agent's work comes back to
   you there, with what to do.
+- **No work graph.** A repository that lands through Landfall runs no work
+  graph, since a claim is a push to GitHub: you are started for an issue.
 - **After the landing.** Your foreman may give you your next issue in the
-  same session: leave the folder and `landfall start` again for it.
+  same session: leave the folder and `landfall start` again for it. Until
+  your foreman accepts your landing, answer its messages: another agent's
+  clash with your work comes to you through it, to agree a fix.
