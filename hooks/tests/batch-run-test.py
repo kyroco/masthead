@@ -117,13 +117,18 @@ def run_script(script, cwd, env):
 
 
 class Repo:
-    """A bare origin with main and landing, and a clone of it as the move job checks it out."""
+    """A bare origin with main and landing, in git's SHA-1 or SHA-256 format, served to the
+    workflows' own fetch steps the way GitHub serves it (MAST-79)."""
 
-    def __init__(self, top):
+    def __init__(self, top, fmt="sha1"):
+        self.top = top
         self.origin = os.path.join(top, "origin.git")
         self.work = os.path.join(top, "work")
         self.job = os.path.join(top, "job", "checkout")
-        git(top, "init", "-q", "--bare", "-b", "main", self.origin)
+        git(top, "init", "-q", "--bare", "-b", "main", "--object-format=" + fmt, self.origin)
+        # GitHub lets a fetch name any commit and ask for commits and folders only.
+        git(self.origin, "config", "uploadpack.allowFilter", "true")
+        git(self.origin, "config", "uploadpack.allowAnySHA1InWant", "true")
         git(top, "clone", "-q", self.origin, self.work)
         self.base = commit(self.work, "base.txt")
         git(self.work, "push", "-q", "origin", "HEAD:refs/heads/main", "HEAD:refs/heads/landing")
@@ -141,9 +146,16 @@ class Repo:
         if os.path.exists(os.path.dirname(self.job)):
             shutil.rmtree(os.path.dirname(self.job))
         os.makedirs(os.path.dirname(self.job))
-        git(os.path.dirname(self.job), "clone", "-q", self.origin, self.job)
-        return run_script(step_script(MOVE, "move"), self.job,
-                          {"SHA": sha, "GATE_RESULT": gate_result, "GITHUB_REF": ref, "PROOF": proof})
+        os.makedirs(self.job)
+        env = self.github(SHA=sha, GATE_RESULT=gate_result, GITHUB_REF=ref, PROOF=proof)
+        code, out, summary, output = run_script(step_script(MOVE, "checkout"), self.job, env)
+        if code != 0:
+            return code, out, summary, output
+        return run_script(step_script(MOVE, "move"), self.job, env)
+
+    def github(self, **env):
+        """What GitHub hands a step: where the repository is, and a token GitHub would mint."""
+        return dict(env, GITHUB_SERVER_URL="file://" + self.top, GITHUB_REPOSITORY="origin.git", TOKEN="t0ken")
 
     def put(self, name, text):
         full = os.path.join(self.work, name)
@@ -603,6 +615,51 @@ for label, documents in (("a pattern with a bracket", ["docs/[a]*"]), ("a patter
         stored = project_fact.document_patterns(json.dumps({"documents": documents}))
         check("INFRA-287 {} makes nothing a document, in the shell and in Python".format(label),
               code != 0 and not stored, (out, stored))
+
+# ---- MAST-79: the batch run on a repository in git's SHA-256 format -----------
+# Scenario 1: the plan fetches, passes, runs the Gate, and the move moves main. Scenario 3: a pile of
+# documents only skips the Gate and main still moves. Scenario 2, SHA-1, is every Repo above.
+def plan_on(repo, sha):
+    """The plan job's steps in order, on a fresh job folder, as GitHub runs them on a go for `sha`."""
+    job = os.path.join(repo.top, "plan-job", "checkout")
+    if os.path.exists(os.path.dirname(job)):
+        shutil.rmtree(os.path.dirname(job))
+    os.makedirs(job)
+    env = repo.github(GITHUB_REF="refs/heads/landing", GITHUB_SHA=sha, GITHUB_EVENT_NAME="workflow_dispatch",
+                      GO_SHA=sha, GITHUB_REPOSITORY="origin.git",
+                      STARTER_REF="origin.git/" + STARTER_FILE + "@refs/heads/landing")
+    outputs = ""
+    for step_id in ("checkout", "plan", "proof"):
+        code, out, _, output = run_script(step_script(PLAN, step_id), job, env)
+        outputs += output
+        if code != 0:
+            return code, out, outputs
+    return 0, out, outputs
+
+
+with tempfile.TemporaryDirectory() as top:
+    repo = Repo(top, fmt="sha256")
+    repo.put(STARTER_FILE, starter.replace("uses: ./__GATE__", "uses: ./" + GATE))
+    repo.put(GATE, "name: Gate\non: [workflow_call]\n")
+    repo.put(".claude/gate.json", DOC_GATE)
+    git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/main")
+    head = repo.put("lib/app.py", "code\n")
+    check("MAST-79 the test repository is in git's SHA-256 format", len(head) == 64, head)
+    code, out, outputs = plan_on(repo, head)
+    check("MAST-79 S1 on SHA-256 the plan fetches the batch, passes, and runs the Gate on its commit",
+          code == 0 and "sha=" + head in outputs and "test=true" in outputs and "proof=gate" in outputs,
+          out + outputs)
+    code, out, _, _ = repo.move(head)
+    check("MAST-79 S1 on SHA-256 a green Gate moves main to the batch's commit", code == 0 and repo.main() == head, out)
+    doc = repo.put("docs/how.md", "how\n")
+    code, out, outputs = plan_on(repo, doc)
+    check("MAST-79 S3 on SHA-256 a pile of documents only skips the Gate",
+          code == 0 and "test=false" in outputs and "proof=documents" in outputs, out + outputs)
+    code, out, _, _ = repo.move(doc, gate_result="skipped", proof="documents")
+    check("MAST-79 S3 on SHA-256 main still moves after the skipped Gate", code == 0 and repo.main() == doc, out)
+    configs = [read(os.path.join(job, ".git", "config")) for job in (repo.job, os.path.join(top, "plan-job", "checkout"))]
+    check("MAST-79 the token is never written into either job's git config",
+          not any("AUTHORIZATION" in c or "extraheader" in c for c in configs), configs)
 
 # ---- arch-2: without jq the suite skips, as run-tests.sh expects --------------
 if not os.environ.get("BATCH_RUN_NO_JQ_CHILD"):
