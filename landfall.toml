@@ -1,0 +1,7 @@
+# Landfall's checks for Masthead: one check for each suite in hooks/run-tests.sh.
+
+[checks_from]
+# Prints each suite's label, one a line, as hooks/run-tests.sh names it.
+list = "sed -n 's/^run \"\\([^\"]*\\)\".*/\\1/p' hooks/run-tests.sh"
+# Runs the one suite named $1.
+run = "RUN_ONLY=\"$1\" bash hooks/run-tests.sh"
