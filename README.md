@@ -12,7 +12,7 @@ It is for anyone who already uses Claude Code on a real codebase and wants to ha
 it a list of work without watching over its shoulder: a solo developer or a team,
 with issues in GitHub or in Linear.
 
-Version 0.7.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
+Version 0.6.9. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## Contents
 
@@ -417,7 +417,6 @@ edit them by hand.
 | `PROJECT_WARM_BUILD` | A command that builds the repository once, so local workers copy the build instead of each building from nothing |
 | `PROJECT_WARM_PATHS` | Which built paths a worker copies (by default, every path git ignores) |
 | `PROJECT_GRAPH_DIR` | The work map's folder, if not `graph` |
-| `PROJECT_LANDING` | `check-after` to land finished work at once and check the pile after (`pile-check.py`); unset keeps the landing line |
 | `PROJECT_KORIUM_SCOPE` | The start of the Korium scope where lessons from each issue's tasks are saved |
 
 A push check of your own meets two rules. Run with `--check`, it exits 0

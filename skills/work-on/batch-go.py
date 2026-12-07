@@ -558,17 +558,6 @@ def starter_skips_documents(branch):
     return "needs.plan.outputs.test" in text
 
 
-def unchecked(top, head):
-    """In a project that lands first and checks after, a batch starts only from the last checked pile, so main
-    never takes an item the pile check has not passed (MAST-77)."""
-    if not graph.checks_after(top):
-        return
-    if fetch(graph.GREEN) and rev(tracking(graph.GREEN)) == head:
-        return
-    raise Stop("Landing's newest commit, {}, has not passed the pile check, so nothing starts. Run pile-check.py "
-               "first, then say go again.".format(head[:9]))
-
-
 def go(argv):
     milestone, check_only, hotfix, want_base, words = None, False, False, False, []
     i = 0
@@ -625,8 +614,6 @@ def go(argv):
     for attempt in range(1, PUSH_TRIES + 1):
         starter_on(branch)
         head = rev(tracking(branch))
-        if branch == LANDING:
-            unchecked(top, head)
         commits = pile(pattern, head)
         check_pile(commits, keys, name, branch)
         behind = not is_ancestor(tracking(MAIN), head)

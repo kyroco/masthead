@@ -44,7 +44,6 @@ Run from a checkout of the repository:
     graph.py same-code <old> <new>      the two differ only in the graph's files
     graph.py carries --base <merge base with main>   the push check's last pass stands for HEAD
     graph.py turn-check --pile <branch> [--head <ref>]
-    graph.py pile                       where landing stands against the last checked pile (check-after)
 
 A claim is one of the two commands that push; the other is a turn, below. A worker claims for itself: it writes
 the claim file on top of the pile's newest commit and pushes that one commit.
@@ -79,18 +78,6 @@ tests again only when code moved, so nobody lands code under it meanwhile;
 out of turn. An item leaves the line when it is done,
 released or dropped, or with `turn --leave`, which anyone may run for a
 worker that is gone.
-
-A project can land first and check after instead (MAST-77; Robert, December 6,
-2026: "No build 2"). Its settings name PROJECT_LANDING=check-after, and then
-there is no line: `turn` and `turn-check` stand down, and a worker lands as
-soon as its push check passed and its work goes on top of landing with no hand
-changes. The push check's pass stands for the rebased commit when the work's
-own change, outside the graph's files, is the same line for line as the change
-the check passed on, over some earlier commit of landing (`carries`). A checker,
-pile-check.py, tests the pile afterwards, marks the newest commit that passed
-on the branch `landing-green`, and takes a bad item back off. Workers build and
-check on `landing-green`, never on an unchecked pile; `pile` says where it
-stands.
 
 Claims stay on the pile, and are passed over, and do not move to a branch of
 their own. A claim also sets the item's status in the item's file, so a
@@ -130,12 +117,6 @@ PILES = ("landing", "hotfix")
 PUSH_CHECK_FACT = "PROJECT_PUSH_CHECK"
 # The one line a push check writes, in the checkout's own git folder, when its tests pass (MAST-75).
 TESTED_RECORD = "masthead-push-check-passed"
-LANDING_FACT = "PROJECT_LANDING"
-CHECK_AFTER = "check-after"
-# The newest commit of landing the pile check passed on, in check-after landing (MAST-77).
-GREEN = "landing-green"
-# How far back on landing the push check's pass is looked for, in commits.
-CARRY_DEPTH = 400
 CLAIM_TRIES = 5
 LOST = 3
 WAIT = 4
@@ -410,7 +391,7 @@ def holder(root, name):
 def on_pile(root, pile, change):
     """Make one commit on top of the pile's newest commit and push it, with no force. `change(tree)` writes
     the files in a checkout of that commit and returns (paths, message), or None when there is nothing to
-    push; an empty list of paths commits what `change` staged itself. Returns the commit the pile is at afterwards, and raises Moved when git refused the push because
+    push. Returns the commit the pile is at afterwards, and raises Moved when git refused the push because
     someone pushed first: that refusal is the lock."""
     ref = "refs/remotes/{}/{}".format(REMOTE, pile)
     git("fetch", "--quiet", "--no-tags", REMOTE, "+refs/heads/{0}:{1}".format(pile, ref), cwd=root)
@@ -422,12 +403,8 @@ def on_pile(root, pile, change):
         if made is None:
             return git("rev-parse", ref, cwd=root).stdout.strip()
         paths, message = made
-        if paths:
-            git("add", "--", *paths, cwd=tree)
-            git("commit", "--quiet", "-m", message, "--", *paths, cwd=tree)
-        else:
-            # The change staged its own files, deletions included.
-            git("commit", "--quiet", "-m", message, cwd=tree)
+        git("add", "--", *paths, cwd=tree)
+        git("commit", "--quiet", "-m", message, "--", *paths, cwd=tree)
         sha = git("rev-parse", "HEAD", cwd=tree).stdout.strip()
         push = git("push", "--quiet", REMOTE, "{}:refs/heads/{}".format(sha, pile), check=False, cwd=tree)
         if push.returncode == 0:
@@ -573,9 +550,6 @@ def cmd_turn(args):
     reason = " ".join((args.reason or "").split())
     if args.leave and not reason:
         raise Stop("Say why it leaves the line: --reason. The reason stays in the log.")
-    if checks_after(root):
-        say(NO_LINE)
-        return 0
     state = {}
 
     def change(tree):
@@ -613,57 +587,12 @@ def cmd_turn(args):
     raise Stop("{} moved {} times in a row. Run this again.".format(pile, CLAIM_TRIES))
 
 
-NO_LINE = ("This project lands first and checks after, so there is no line. Build and run the push check on "
-           "origin/{0}, rebase onto origin/landing, and push. Where landing stands: graph.py pile".format(GREEN))
-
-
 def cmd_line(args):
     root = top()
     pile = a_pile(root, args.pile)
-    if checks_after(root):
-        say(NO_LINE)
-        return
     ref = "refs/remotes/{}/{}".format(REMOTE, pile)
     git("fetch", "--quiet", "--no-tags", REMOTE, "+refs/heads/{0}:{1}".format(pile, ref), cwd=root)
     say_line(line_at(ref, cwd=root), pile)
-
-
-def fetch_pile(root):
-    """Landing's newest commit and the last checked one, read from origin now: (tip, green). Before the pile
-    check has passed once, the last checked pile is where landing left main."""
-    refs = []
-    for branch in (DEFAULT_PILE, GREEN, "main"):
-        ref = "refs/remotes/{}/{}".format(REMOTE, branch)
-        git("fetch", "--quiet", "--no-tags", REMOTE, "+refs/heads/{}:{}".format(branch, ref), check=False, cwd=root)
-        refs.append(git("rev-parse", "--verify", "-q", ref + "^{commit}", check=False, cwd=root).stdout.strip())
-    tip, green, main = refs
-    if not tip:
-        raise Stop("origin has no {} branch.".format(DEFAULT_PILE))
-    if not green and main:
-        green = git("merge-base", tip, main, check=False, cwd=root).stdout.strip()
-    return tip, green or None
-
-
-def cmd_pile(args):
-    root = top()
-    if not checks_after(root):
-        say("This project lands through the line, not check-after, so there is no checked pile. "
-            "See graph.py line.")
-        return
-    tip, green = fetch_pile(root)
-    named_green = "origin/{}".format(GREEN) if git(
-        "rev-parse", "--verify", "-q", "refs/remotes/{}/{}".format(REMOTE, GREEN), check=False,
-        cwd=root).returncode == 0 else "origin/main"
-    if green == tip:
-        say("Landing is checked: the pile check passed on its newest commit, {}.".format(tip[:12]))
-    else:
-        code = [sha for sha in git("rev-list", "--first-parent", "{}..{}".format(green, tip) if green else tip,
-                                   cwd=root).stdout.split()
-                if outside_graph(sha + "^", sha, cwd=root)] if green else []
-        say("Landing is not checked yet: {} commit{} with code landed since the last checked pile, {}. "
-            "It may be broken until the pile check has run.".format(
-                len(code), "" if len(code) == 1 else "s", (green or "none")[:12]))
-    say("Build and run the push check on {}, then rebase onto origin/{} and push.".format(named_green, DEFAULT_PILE))
 
 
 def outside_graph(old, new, cwd=None):
@@ -718,51 +647,7 @@ def carries(root, base):
         outside = outside_graph(tested, "HEAD", cwd=root)
     except Stop:
         return False, ""
-    if not outside:
-        return True, ""
-    if checks_after(root) and rebased(root, tested):
-        return True, ""
-    return False, outside_line(outside)
-
-
-def checks_after(root):
-    """Whether this project lands first and checks after (MAST-77)."""
-    try:
-        return (project_fact.fact(LANDING_FACT, None, root) or "").strip() == CHECK_AFTER
-    except Exception:
-        return False
-
-
-def own_change(old, new, gdir, cwd=None):
-    """An id for what `new` changes against `old` outside the graph's files, line for line with no
-    surrounding lines, so a change that went on top of other work with no hand changes keeps its id. None
-    when nothing outside the graph changed."""
-    diff = git("diff", "-U0", "--binary", "--no-renames", old, new, "--", ".",
-               ":(exclude,glob){}/**/*.json".format(gdir), ":(exclude,glob){}/**/*.txt".format(gdir),
-               check=False, cwd=cwd)
-    if diff.returncode != 0 or not diff.stdout.strip():
-        return None
-    r = subprocess.run(["git", "patch-id", "--stable"], input=diff.stdout, capture_output=True, text=True, cwd=cwd)
-    return (r.stdout.split() or [None])[0]
-
-
-def rebased(root, tested):
-    """Whether HEAD is the tested work put on top of landing with no hand changes: HEAD sits on landing's
-    newest commit as last fetched, and its own change on top of it is the change the tested tree made over
-    some earlier commit of landing. The check passed on that work, so it stands; the pile check tests the
-    two together afterwards (MAST-77)."""
-    pile = "refs/remotes/{}/{}".format(REMOTE, DEFAULT_PILE)
-    if git("merge-base", "--is-ancestor", pile, "HEAD", check=False, cwd=root).returncode:
-        return False
-    gdir = graph_dir_at_in("HEAD", root)
-    want = own_change(pile, "HEAD", gdir, cwd=root)
-    if not want:
-        return False
-    out = git("rev-list", "--first-parent", "--max-count={}".format(CARRY_DEPTH), pile, check=False, cwd=root)
-    for sha in out.stdout.split():
-        if own_change(sha, tested, gdir, cwd=root) == want:
-            return True
-    return False
+    return (False, outside_line(outside)) if outside else (True, "")
 
 
 def outside_line(outside):
@@ -820,8 +705,6 @@ def cmd_turn_check(args):
     """For the push gate: a push that marks an item done while another item is first in line is refused.
     A push that changes only the graph's files is nobody's landing, and a push that marks nothing done is
     not ordered: work outside the graph lands when it lands, and the tests run again for whoever it passes."""
-    if checks_after(top()):
-        return
     head = args.head or "HEAD"
     ref = "refs/remotes/{}/{}".format(REMOTE, args.pile)
     if git("rev-parse", "--verify", "--quiet", ref + "^{commit}", check=False).returncode != 0:
@@ -1189,8 +1072,6 @@ def main(argv):
     p = sub.add_parser("carries")
     p.add_argument("--base", required=True)
     p.set_defaults(run=cmd_carries)
-    p = sub.add_parser("pile")
-    p.set_defaults(run=cmd_pile)
     p = sub.add_parser("turn-check")
     p.add_argument("--pile", required=True)
     p.add_argument("--head")
