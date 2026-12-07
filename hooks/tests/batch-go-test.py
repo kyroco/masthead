@@ -269,7 +269,7 @@ class Repo:
             gate_result = "skipped"
         code, out, moved, _ = run_step(step_script(MOVE, "move"), checkout,
                                        {"SHA": sha, "GATE_RESULT": gate_result, "GITHUB_REF": ref,
-                                        "PROOF": outputs.get("proof", "")})
+                                        "PROOF": outputs.get("proof", ""), "GITHUB_SERVER_URL": "https://github.com"})
         self.last_log, self.last_summary = out, moved
         return "move", code, said + out + summary
 

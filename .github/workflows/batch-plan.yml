@@ -59,16 +59,21 @@ jobs:
       test: ${{ steps.proof.outputs.test }}
       proof: ${{ steps.proof.outputs.proof }}
     steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 1
+      # A plain git fetch, because actions/checkout cannot fetch a repository in git's SHA-256 format (MAST-79).
+      - name: Fetch the batch's .claude and .github
+        id: checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -u
+          # This run's read token goes in a header for this step's git calls only, never into the git config.
+          GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${TOKEN:-}" | base64 | tr -d '\n')"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" GIT_CONFIG_VALUE_0
           # Commits and folders only, so the proof step can read main's without the whole of it.
-          filter: blob:none
-          persist-credentials: false
-          sparse-checkout: |
-            .claude
-            .github
+          git clone --quiet --no-checkout --depth=1 --filter=blob:none "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          git sparse-checkout set .claude .github
+          git fetch --quiet --no-tags --depth=1 --filter=blob:none origin "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
       - name: Read the stored Gate
         id: plan
         env:

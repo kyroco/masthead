@@ -55,20 +55,33 @@ jobs:
         with:
           app-id: ${{ secrets.BATCH_APP_ID }}
           private-key: ${{ secrets.BATCH_APP_PRIVATE_KEY }}
-      - uses: actions/checkout@v5
+      # A plain git fetch, because actions/checkout cannot fetch a repository in git's SHA-256 format (MAST-79).
+      - name: Fetch the batch's .claude
+        id: checkout
         if: inputs.gate-result == 'success' || (inputs.gate-result == 'skipped' && inputs.proof == 'documents')
-        with:
-          ref: ${{ inputs.sha }}
-          token: ${{ steps.app.outputs.token }}
-          fetch-depth: 0
-          filter: blob:none
-          sparse-checkout: .claude
+        env:
+          SHA: ${{ inputs.sha }}
+          TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          set -u
+          case "$SHA" in
+            *[!0-9a-f]* | "") echo "::error::'$SHA' is not a full commit id, so main does not move."; exit 1 ;;
+          esac
+          # The App's token goes in a header for this step's git calls only, never into the git config.
+          GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${TOKEN:-}" | base64 | tr -d '\n')"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" GIT_CONFIG_VALUE_0
+          # Full history of commits and folders, so the move can tell main is behind the batch.
+          git clone --quiet --no-checkout --filter=blob:none "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          git sparse-checkout set .claude
+          git fetch --quiet --no-tags --filter=blob:none origin "$SHA"
+          git checkout --quiet --detach FETCH_HEAD
       - name: Move main to the batch
         id: move
         env:
           SHA: ${{ inputs.sha }}
           GATE_RESULT: ${{ inputs.gate-result }}
           PROOF: ${{ inputs.proof }}
+          TOKEN: ${{ steps.app.outputs.token }}
         run: |
           set -u
           stop() {
@@ -76,6 +89,9 @@ jobs:
             printf '%s\n' "$1" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
             exit 1
           }
+          # The App's token, for this step's fetch and push only, in a header and never in the git config.
+          GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${TOKEN:-}" | base64 | tr -d '\n')"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" GIT_CONFIG_VALUE_0
           # documents-only: begin. These lines are the same in batch-plan.yml and batch-move.yml.
           # documents_only BASE HEAD returns 0 when HEAD's files differ from BASE's only in the paths
           # BASE's own .claude/gate.json names as documents, or not at all, and 1 otherwise; either way it
@@ -137,7 +153,8 @@ jobs:
           case "$SHA" in
             *[!0-9a-f]* | "") stop "'$SHA' is not a full commit id, so main does not move." ;;
           esac
-          [ "${#SHA}" -eq 40 ] || stop "'$SHA' is not a full commit id, so main does not move."
+          # 40 characters in git's SHA-1 format, 64 in its SHA-256 format (MAST-79).
+          [ "${#SHA}" -eq 40 ] || [ "${#SHA}" -eq 64 ] || stop "'$SHA' is not a full commit id, so main does not move."
           git fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main "+refs/heads/$branch:refs/remotes/origin/$branch" ||
             stop "Could not read main and $branch from GitHub, so main does not move."
           main="$(git rev-parse --verify --quiet 'refs/remotes/origin/main^{commit}')" || stop "This repository has no main branch, so main does not move."
