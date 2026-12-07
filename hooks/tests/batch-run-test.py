@@ -616,9 +616,9 @@ for label, documents in (("a pattern with a bracket", ["docs/[a]*"]), ("a patter
         check("INFRA-287 {} makes nothing a document, in the shell and in Python".format(label),
               code != 0 and not stored, (out, stored))
 
-# ---- MAST-79: the batch run on a repository in git's SHA-256 format -----------
-# Scenario 1: the plan fetches, passes, runs the Gate, and the move moves main. Scenario 3: a pile of
-# documents only skips the Gate and main still moves. Scenario 2, SHA-1, is every Repo above.
+# ---- MAST-79: the batch run's own fetch steps, in both of git's formats ------
+# On SHA-256, scenarios 1 and 3: the plan fetches, passes, runs the Gate, and the move moves main; a pile
+# of documents only skips the Gate and main still moves. On SHA-1, scenario 2: the same plan, proof and move.
 def plan_on(repo, sha):
     """The plan job's steps in order, on a fresh job folder, as GitHub runs them on a go for `sha`."""
     job = os.path.join(repo.top, "plan-job", "checkout")
@@ -637,29 +637,32 @@ def plan_on(repo, sha):
     return 0, out, outputs
 
 
-with tempfile.TemporaryDirectory() as top:
-    repo = Repo(top, fmt="sha256")
-    repo.put(STARTER_FILE, starter.replace("uses: ./__GATE__", "uses: ./" + GATE))
-    repo.put(GATE, "name: Gate\non: [workflow_call]\n")
-    repo.put(".claude/gate.json", DOC_GATE)
-    git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/main")
-    head = repo.put("lib/app.py", "code\n")
-    check("MAST-79 the test repository is in git's SHA-256 format", len(head) == 64, head)
-    code, out, outputs = plan_on(repo, head)
-    check("MAST-79 S1 on SHA-256 the plan fetches the batch, passes, and runs the Gate on its commit",
-          code == 0 and "sha=" + head in outputs and "test=true" in outputs and "proof=gate" in outputs,
-          out + outputs)
-    code, out, _, _ = repo.move(head)
-    check("MAST-79 S1 on SHA-256 a green Gate moves main to the batch's commit", code == 0 and repo.main() == head, out)
-    doc = repo.put("docs/how.md", "how\n")
-    code, out, outputs = plan_on(repo, doc)
-    check("MAST-79 S3 on SHA-256 a pile of documents only skips the Gate",
-          code == 0 and "test=false" in outputs and "proof=documents" in outputs, out + outputs)
-    code, out, _, _ = repo.move(doc, gate_result="skipped", proof="documents")
-    check("MAST-79 S3 on SHA-256 main still moves after the skipped Gate", code == 0 and repo.main() == doc, out)
-    configs = [read(os.path.join(job, ".git", "config")) for job in (repo.job, os.path.join(top, "plan-job", "checkout"))]
-    check("MAST-79 the token is never written into either job's git config",
-          not any("AUTHORIZATION" in c or "extraheader" in c for c in configs), configs)
+for fmt, length in (("sha256", 64), ("sha1", 40)):
+    with tempfile.TemporaryDirectory() as top:
+        repo = Repo(top, fmt=fmt)
+        repo.put(STARTER_FILE, starter.replace("uses: ./__GATE__", "uses: ./" + GATE))
+        repo.put(GATE, "name: Gate\non: [workflow_call]\n")
+        repo.put(".claude/gate.json", DOC_GATE)
+        git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/main")
+        head = repo.put("lib/app.py", "code\n")
+        check("MAST-79 the test repository is in git's {} format".format(fmt), len(head) == length, head)
+        code, out, outputs = plan_on(repo, head)
+        check("MAST-79 on {} the plan fetches the batch, passes, and runs the Gate on its commit".format(fmt),
+              code == 0 and "sha=" + head in outputs and "test=true" in outputs and "proof=gate" in outputs,
+              out + outputs)
+        code, out, _, _ = repo.move(head)
+        check("MAST-79 on {} a green Gate moves main to the batch's commit".format(fmt),
+              code == 0 and repo.main() == head, out)
+        doc = repo.put("docs/how.md", "how\n")
+        code, out, outputs = plan_on(repo, doc)
+        check("MAST-79 on {} a pile of documents only skips the Gate".format(fmt),
+              code == 0 and "test=false" in outputs and "proof=documents" in outputs, out + outputs)
+        code, out, _, _ = repo.move(doc, gate_result="skipped", proof="documents")
+        check("MAST-79 on {} main still moves after the skipped Gate".format(fmt), code == 0 and repo.main() == doc, out)
+        configs = [read(os.path.join(job, ".git", "config"))
+                   for job in (repo.job, os.path.join(top, "plan-job", "checkout"))]
+        check("MAST-79 on {} the token is never written into either job's git config".format(fmt),
+              not any("AUTHORIZATION" in c or "extraheader" in c for c in configs), configs)
 
 # ---- arch-2: without jq the suite skips, as run-tests.sh expects --------------
 if not os.environ.get("BATCH_RUN_NO_JQ_CHILD"):
