@@ -120,7 +120,7 @@ def run_step(script, cwd, env):
 class Repo:
     """A bare remote opted in to the batch run, a checkout of it, and a gh that logs each call."""
 
-    def __init__(self, top, linear=True, opted_in=True, starter=None, gh_fails="", documents=None):
+    def __init__(self, top, linear=True, opted_in=True, starter=None, gh_fails="", documents=None, landfall=False):
         self.top = top
         self.remote = os.path.join(top, "remote.git")
         self.work = os.path.join(top, "work")
@@ -130,6 +130,8 @@ class Repo:
         git(top, "clone", "-q", self.remote, self.work)
         git(self.work, "switch", "-q", "-c", "main")
         env = {"ISSUE_TRACKER": "linear", "LINEAR_TEAM_KEY": "INFRA"} if linear else {}
+        if landfall:
+            env["PROJECT_LANDFALL"] = "https://landfall.example.com"
         self.write(".claude/settings.json", json.dumps({"env": env}))
         self.write(GATE, "name: Gate\non: [workflow_call, workflow_dispatch]\njobs:\n  gate:\n    runs-on: ubuntu-latest\n")
         stored = {"workflow": GATE, "starts": ["workflow_call", "workflow_dispatch"]}
@@ -442,6 +444,14 @@ with tempfile.TemporaryDirectory() as top:
     check("a repository with no batch run starts nothing and says so",
           code != 0 and repo.calls() == [] and "has no batch run" in out, out)
 
+
+# MAST-78: a repository that lands through Landfall keeps its batch run to main as the safety net.
+with tempfile.TemporaryDirectory() as top:
+    repo = Repo(top, landfall=True)
+    repo.land("Fix the login page (INFRA-301)")
+    code, out = repo.go("INFRA-301")
+    check("mast-78 a go in a repository that lands through Landfall starts one run",
+          code == 0 and len(dispatches(repo.calls())) == 1, out)
 
 # ---- Round 1 fixes ----------------------------------------------------------------
 # s3-C1: a repository set up before INFRA-285 still holds the starter that runs on every push. GitHub

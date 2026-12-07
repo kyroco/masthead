@@ -301,6 +301,13 @@ expect("mast-78 s1 from a folder inside it", fact_in(os.path.join(folder, "deep"
 # The folder holds branch content, so its own settings never supply a fact, as in a worktree.
 write(folder, ".claude/settings.json", json.dumps({"env": {"ISSUE_TRACKER": "github"}}))
 expect("mast-78 s1 the folder's own settings are not read", fact_in(folder, work, home, "--tracker"), (0, "linear"))
+# Round 1 F1: a worker started in a worktree (the desktop app's use_worktree) has that worktree as its
+# workspace; its Landfall folder still reads the repository's facts.
+tree = os.path.join(base, "tree")
+git(work, "worktree", "add", "-q", "-b", "side", tree)
+expect("mast-78 f1 the folder of a worker in a worktree ships the Landfall way",
+       fact_in(folder, tree, home, "--ships"), (0, "landfall"))
+expect("mast-78 f1 and reads the repository's tracker", fact_in(folder, tree, home, "--tracker"), (0, "linear"))
 # Scenario 5: a repository that names no Landfall server works as it does today.
 base, work = repo(landing=OPTED_IN)
 made.append(base)
