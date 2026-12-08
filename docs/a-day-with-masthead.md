@@ -27,7 +27,7 @@ used to mean a week of watching over someone's shoulder. You open Claude Code in
 the repository and type one thing:
 
 ```
-/work-on milestone 4
+/kickoff milestone 4
 ```
 
 ![You type one command; the milestone has nine issues](images/day-1-start.svg)

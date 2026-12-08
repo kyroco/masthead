@@ -14,7 +14,7 @@ on their own and cite none.
 - **The settings reader** (`hooks/project_fact.py`): the one script that reads
   a repository's answers and says where working files go. Part of the core.
 - **Skills** (`skills/`): the workflows a person starts by name, such as
-  setup and work-on, with the scripts each one runs. Extensions.
+  setup, kickoff and work-on, with the scripts each one runs. Extensions.
 - **Agents** (`agents/`): the six helpers (four reviewers, a diagnoser and a
   reader). Extensions.
 - **References** (`references/`): the shared pages that skills and agents read.

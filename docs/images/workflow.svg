@@ -14,7 +14,7 @@
   <text x="673" y="144" text-anchor="middle" font-size="12" fill="#92400e">asks you only what nothing settles</text>
   <line x1="406" y1="110" x2="444" y2="110" stroke="#6b7280" stroke-width="2" marker-end="url(#m6b7280)"/>
   <rect x="186" y="220" width="568" height="74" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
-  <text x="470" y="246" text-anchor="middle" font-size="14" font-weight="600" fill="#312e81">/work-on foreman</text>
+  <text x="470" y="246" text-anchor="middle" font-size="14" font-weight="600" fill="#312e81">/kickoff</text>
   <text x="470" y="262" text-anchor="middle" font-size="12" fill="#4338ca">reads the brief and every issue, works out the order, asks how many workers</text>
   <text x="470" y="278" text-anchor="middle" font-size="12" fill="#4338ca">you decide how many run at once</text>
   <path d="M 673 160 L 673 190 L 470 190 L 470 218" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" marker-end="url(#m6b7280)"/>

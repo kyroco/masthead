@@ -259,7 +259,8 @@ conflict, a dependency, or changes that interact. Say which.
 
 ## Merge or land, and clean up
 
-An extra, whoever found it, is settled by its worker, as `worker.md` **What
+An extra, whoever found it, is settled by its worker, as
+`${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md` **What
 done is** says, never by you or the person. When a worker reports its PR, or
 its landing in the batch way, with an extra that rule says to fix and it did
 not fix, send it back to fix it, without asking the person.

@@ -153,11 +153,13 @@ command-line tool for some steps (`brew install gh`, then `gh auth login`).
 3. **Try one issue.** Type `/work-on #123`, or with Linear, `/work-on KOR-12`. You
    are the foreman. The worker tells you in a few lines what it will build and
    waits for your go.
-4. **Run a milestone.** Type `/work-on milestone 4`, a project name, or
-   `/work-on foreman` and then say what to run. The foreman asks how many workers
-   to run at once, and starts them.
+4. **Run a milestone.** Type `/kickoff milestone 4`, a project name, or
+   `/kickoff` alone and then say what to run. The foreman asks how many workers
+   to run at once, and starts them. Each worker runs `/work-on` for its own
+   issue by itself.
 
-This page writes the command as `/work-on`. Its full name is `/masthead:work-on`.
+This page writes the commands as `/kickoff` and `/work-on`. Their full names
+are `/masthead:kickoff` and `/masthead:work-on`.
 
 **Where the workers run.** In the terminal, each worker is a background Claude Code
 session. In the Claude desktop app, each worker is a session with its own copy of
@@ -222,8 +224,8 @@ the same thread.
    example:
 
    > Start one thread titled "Milestone 4 foreman" with this prompt: "Read the
-   > Masthead plugin's skills/work-on/SKILL.md (under ~/.claude/plugins/cache/masthead/)
-   > and follow it as if `/work-on milestone 4` had been typed. You are the foreman
+   > Masthead plugin's skills/kickoff/SKILL.md (under ~/.claude/plugins/cache/masthead/)
+   > and follow it as if `/kickoff milestone 4` had been typed. You are the foreman
    > thread of this run."
 
    From then on, the foreman asks the project conversation to start each worker
@@ -381,8 +383,8 @@ and any changes your Gate needs: [docs/batch-run-setup.md](docs/batch-run-setup.
 |---|---|
 | `/masthead:setup` | Sets Masthead up for this repository. Run again to change an answer. |
 | `/work-on #123` or `/work-on KOR-12` | Works one issue with you as the foreman. The worker says what it will build and waits for your go. |
-| `/work-on milestone 4`, or a project name | Runs that work with this session as the foreman. |
-| `/work-on foreman` | Starts a foreman and asks what to run. |
+| `/kickoff milestone 4`, or a project name | Runs that work with this session as the foreman. |
+| `/kickoff` | Starts a foreman and asks what to run. |
 | `/masthead:analyze-issues` | Checks a milestone, project or list of issues against their sources before any are built. The foreman runs it for you. |
 | `/masthead:review-design` | Checks a decision record, its architecture doc and its mockups against each other and the code, before issues are written. |
 | `/masthead:migrate-issues` | Moves a set of issues from GitHub to Linear or back. It shows the plan and writes nothing until you say yes. See [docs/issues.md](docs/issues.md). |
@@ -492,8 +494,8 @@ Every check, what it refuses, and where it falls short:
 
 ### What's in the plugin
 
-The skills under `skills/` are the written procedures Claude follows: `work-on`
-(the foreman and the worker), `review-design`, `analyze-issues`, `github-issues`
+The skills under `skills/` are the written procedures Claude follows: `kickoff`
+(the foreman), `work-on` (the worker), `review-design`, `analyze-issues`, `github-issues`
 (how the tracker is used), `linear-issues` (the same for Linear),
 `migrate-issues`, `setup`, and the two Korium skills. `agents/` holds the
 verifier, the security reviewer, the architecture reviewer, the judge (the

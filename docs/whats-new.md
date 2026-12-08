@@ -8,6 +8,7 @@ What changed in each release of Masthead, newest first. The version you have is 
 | Change | What it means for you |
 |---|---|
 | Workers can land through Landfall | In a repository whose settings name a Landfall server (`PROJECT_LANDFALL`), a worker builds in the folder Landfall gives it, runs the checks through Landfall, and hands its work in with no push, no push check of its own and no landing line. A clash with another agent's work comes back to the worker to fix. Repositories without the setting work as before. |
+| `/kickoff` starts a run, and `/work-on` is the worker's | Type `/kickoff milestone 4`, a project, several issues, or `/kickoff` alone to start a foreman; `/work-on` no longer starts one. `/work-on #123` still works one issue with you waiting. A worker a foreman started now runs `/work-on` by itself from its start prompt, so in a Claude Code Project you no longer type the command in each worker thread. |
 
 ## 0.6.9
 

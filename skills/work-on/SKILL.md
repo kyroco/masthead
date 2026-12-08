@@ -1,7 +1,6 @@
 ---
 name: work-on
-description: Work on GitHub or Linear issues, one session per issue. /work-on #1418, or a Linear key such as /work-on KOR-12, makes this session the worker for that one issue in this repo, from worktree to one PR, or, in a repo that opted in to the batch run, to commits landed on the `landing` branch with no pull request. /work-on foreman makes this session the foreman and then asks what to run (a project, milestone or issue numbers); /work-on <project or milestone> does the same with the work already named. The foreman proposes a plan, the user decides how many workers run at once, and each issue runs in a fresh session of its own through to merge, or in the batch way until its landing is accepted, and the issue closes once a green batch moves main. Run it from the repo the issue lives in.
-disable-model-invocation: true
+description: Work one GitHub or Linear issue as its worker in this repo, to one PR or, in the batch way, to commits landed on the `landing` branch. /work-on #1418 or /work-on KOR-12 shows the person a brief and waits for their go. Add dispatched (or /work-on item dispatched on a work graph) when a foreman started this session, and it builds without waiting; a worker runs this skill itself from its start prompt. A run of several issues, a milestone or a project starts with /kickoff.
 ---
 
 # Work on an issue
@@ -28,20 +27,12 @@ Read the text typed after `/work-on`:
   worker a foreman started on the work graph. You claim a ready item for
   yourself and build that one item. Read `worker.md`, and its **On the work
   graph** section first.
-- **`foreman`** on its own: you are the **foreman**, with no work yet. Say so
-  in one line and ask what to run: a project, a milestone, issue numbers, or a
-  mix, in words or GitHub links, now or later in this session. Read
-  `${CLAUDE_PLUGIN_ROOT}/skills/work-on/foreman.md`.
-- **A project or milestone**, in words or as a link, quoted or not, or
-  `foreman` followed by a project, milestone or issue numbers: the foreman,
-  with that work named. Read `foreman.md`.
 
-With nothing typed, ask for an issue or a project; do not guess and do not
-offer a list. A typo is not a missing argument: do what was meant. The word
-`foreman` anywhere, or several issues, means foreman.
-Every way to be the foreman, several issues included, starts with **Start
-the foreman** in `${CLAUDE_PLUGIN_ROOT}/references/hosts.md`, which says
-whether this session is the foreman or starts it elsewhere.
+With nothing typed, ask for an issue; do not guess and do not offer a list. A
+typo is not a missing argument: do what was meant. The word `foreman`, a
+project, a milestone or several issues is a run, not one issue: only the
+person starts a run, with `/kickoff` (`${CLAUDE_PLUGIN_ROOT}/skills/kickoff/SKILL.md`).
+Say so in one line and stop.
 
 ## Which tracker
 

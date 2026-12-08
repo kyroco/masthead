@@ -144,12 +144,12 @@ def workflow():
                                          ("one check of every issue: what was dropped, what is too big", "body"), ("asks you only what nothing settles", "body")], CHECK)
     c.arrow(right(work), work[1] + 40, check[0] - 2, work[1] + 40)
     fy = bottom(check) + 60
-    foreman = c.box(0, fy, [("/work-on foreman", "title"), ("reads the brief and every issue, works out the order, asks how many workers", "body"),
+    foreman = c.box(0, fy, [("/kickoff", "title"), ("reads the brief and every issue, works out the order, asks how many workers", "body"),
                             ("you decide how many run at once", "body")], FOREMAN)
     # centre the foreman under the two boxes above
     fx = (right(check) + 40) / 2 - foreman[2] / 2
     c.parts = c.parts[:-4]  # redraw at the centred x
-    foreman = c.box(fx, fy, [("/work-on foreman", "title"), ("reads the brief and every issue, works out the order, asks how many workers", "body"),
+    foreman = c.box(fx, fy, [("/kickoff", "title"), ("reads the brief and every issue, works out the order, asks how many workers", "body"),
                              ("you decide how many run at once", "body")], FOREMAN)
     ey = (bottom(check) + foreman[1]) / 2
     c.path(f"M {mid(check):.0f} {bottom(check):.0f} L {mid(check):.0f} {ey:.0f} L {mid(foreman):.0f} {ey:.0f} L {mid(foreman):.0f} {foreman[1] - 2:.0f}")
@@ -238,7 +238,7 @@ def day1():
     c.text(90, 136, "Monday morning", size=12, anchor="middle")
     c.add('<rect x="160" y="40" width="360" height="110" rx="10" fill="#1f2937"/>')
     c.add('<circle cx="178" cy="56" r="4" fill="#f87171"/><circle cx="192" cy="56" r="4" fill="#fbbf24"/><circle cx="206" cy="56" r="4" fill="#34d399"/>')
-    c.text(180, 100, "> /work-on milestone 4", size=18, color="#e5e7eb", mono=True)
+    c.text(180, 100, "> /kickoff milestone 4", size=18, color="#e5e7eb", mono=True)
     c.text(180, 130, "one command, that's all you type", size=12, color="#9ca3af", mono=True)
     c.arrow(530, 95, 580, 95)
     items = ["milestone 4: nine issues", "#41 the sign-in page remembers the email", "#42 export a month as a file",

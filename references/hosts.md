@@ -2,8 +2,9 @@
 
 Masthead's foreman and workers run in a host: the terminal, the Claude
 desktop app, or a Claude Code Project, where the foreman and each worker is a
-thread. Most of `/work-on` is the same in all three. The steps below are not:
-`skills/work-on/SKILL.md`, `foreman.md` and `worker.md` name each one and
+thread. Most of `/kickoff` and `/work-on` is the same in all three. The steps
+below are not: `skills/kickoff/SKILL.md`, `skills/kickoff/foreman.md`,
+`skills/work-on/SKILL.md` and `skills/work-on/worker.md` name each one and
 point here, and never name a host's tool or command themselves. Each step has
 one version per host. A new host adds its own version to each step.
 
@@ -20,14 +21,14 @@ deferred:
 
 ## Start the foreman
 
-- **Desktop app and terminal:** the session `/work-on` was typed in is the
+- **Desktop app and terminal:** the session `/kickoff` was typed in is the
   foreman.
 - **Project:** a foreman is a thread, never the coordinator: the coordinator's
   context is swapped out to stay small, and a long run would block the
   project chat. The coordinator starts one thread for the run, titled for the
   milestone or the issues, with this prompt: "Read
-  ${CLAUDE_PLUGIN_ROOT}/skills/work-on/SKILL.md and follow it as if
-  `/work-on <what the person asked for>` had been typed. You are the foreman
+  ${CLAUDE_PLUGIN_ROOT}/skills/kickoff/SKILL.md and follow it as if
+  `/kickoff <what the person asked for>` had been typed. You are the foreman
   thread of this run." Add the person's own messages about the run, attached
   as theirs. Then the coordinator does nothing more of the run: it starts the
   worker threads the foreman asks for (**Start a worker**) and passes on what
@@ -78,8 +79,8 @@ The foreman starts one worker per issue. On Linear, the prompt names the key
   message began, so start one session per slot in the turn they say go and
   reuse them for the whole run. `start_session` with `initiation`
   "user_asked", `context` "fresh", `effort` the issue's level, `use_worktree`
-  true, and this prompt: "Read ${CLAUDE_PLUGIN_ROOT}/skills/work-on/SKILL.md
-  and follow it as if `/work-on #<n> dispatched` had been typed. Your foreman
+  true, and this prompt: "Run the masthead:work-on skill with
+  `#<n> dispatched`. Your foreman
   is session <this session's id>: send every question and report to it with
   SendMessage." Add the person's instructions for this run in their own
   words. A worker cannot start above this session's effort: start it with
@@ -97,8 +98,8 @@ The foreman starts one worker per issue. On Linear, the prompt names the key
   instructions for the run in their words.
 - **Project:** a thread cannot start a thread. Ask the coordinator with
   `message_coordinator`, one message per worker, for a new thread titled
-  with the issue's key or number and its title, with this prompt: "Read ${CLAUDE_PLUGIN_ROOT}/skills/work-on/SKILL.md and follow it
-  as if `/work-on #<n> dispatched` had been typed. Your foreman is the thread
+  with the issue's key or number and its title, with this prompt: "Run the
+  masthead:work-on skill with `#<n> dispatched`. Your foreman is the thread
   <this thread's title> (<this thread's id>): send every question and report
   to it with message_thread." Attach the person's messages about the run, so
   their instructions reach the worker in their own words. When **Show the
