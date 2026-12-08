@@ -186,7 +186,7 @@ section, with its finding id, its `file:line`, its lens (every lens, for a
 merged one), its smell, its class, the reviewer's customer score, its drift
 answer, and your placement (fix, extra, for the foreman, or thrown out) with
 a few words on why. A disagreement goes under For the foreman too. The
-worker fixes only the ones the person sends back. When it reads `off`, the
+foreman sends back every one you did not throw out, to be fixed. When it reads `off`, the
 findings go under Fix, Extras and For the foreman as placed, with no one in
 between.
 

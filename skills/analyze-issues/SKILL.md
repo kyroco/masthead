@@ -1,6 +1,6 @@
 ---
 name: analyze-issues
-description: Check a milestone, a project or a list of issues before any of them is built, verify each issue against its sources (its four parts Why, Scenarios, Out of scope and Questions, the user's lines, each scenario's source line, its shape, no how, the size rule, the user's rulings, and, where the project records an architecture doc, the ADR's target shape, a scenario per build and patterns to copy), fix only the part that fails, split the ones that are too big, and bring the user the questions nothing else answers. /analyze-issues milestone 4, /analyze-issues <project>, or /analyze-issues #3074 #3075. The foreman runs it as its first step; the user runs it alone any time after planning. Run it from the repo the issues live in.
+description: Check a milestone, a project or a list of issues before any of them is built, verify each issue against its sources (its four parts Why, Scenarios, Out of scope and Questions, the user's lines, each scenario's source line, its shape, no how, the size rule, the user's rulings, and, where the project records an architecture doc, the ADR's target shape, a scenario per build and patterns to copy), fix only the part that fails, split the ones that are too big, and decide the questions nothing else answers under the user's standing rules. /analyze-issues milestone 4, /analyze-issues <project>, or /analyze-issues #3074 #3075. The foreman runs it as its first step; the user runs it alone any time after planning. Run it from the repo the issues live in.
 disable-model-invocation: true
 ---
 
@@ -104,17 +104,17 @@ It reports, and changes nothing for, what would change what gets built:
 ## 4. Questions
 
 Every open question is already on its issue, with the `needs-decision`
-label: the per-issue agent looked in the sources before it asked. Put them
-to the user one at a time, in build order, each as one paragraph: what is
-blocked, your one recommendation with its reason, and the question. Hand
-each answer's write to one `general-purpose` agent with `model: "haiku"`,
-sending the issue number, the `[NEEDS CLARIFICATION]` line it answers word
-for word, your recommendation when the user's words refer to it, and the
-user's words verbatim. It reads the issue and, in this order: captures in
-Korium the question, the recommendation marked as the session's when it
-was sent, and the user's own words unchanged, and when that fails reports
+label: the per-issue agent looked in the sources before it asked. Put none
+of them to the user. Decide each one, in build order, as **Decide, don't
+ask** in `${CLAUDE_PLUGIN_ROOT}/skills/work-on/SKILL.md` says, and name the
+rule it rests on. Hand each decision's write to one `general-purpose` agent
+with `model: "haiku"`, sending the issue number, the `[NEEDS
+CLARIFICATION]` line it answers word for word, your decision and the rule
+it rests on. It reads the issue and, in this order: captures in Korium the
+question and the decision, marked as the session's own under that rule,
+and when that fails reports
 it and carries on; then, stopping at the first of these that fails, posts
-the same three as a comment, takes only that line out of the body (the new
+the question and the decision as a comment, takes only that line out of the body (the new
 body written to a file inside the checkout and sent with
 `gh issue edit <n> --body-file <path>`, the one form the edit check reads), and
 removes the label when no such line is left; and returns one short line

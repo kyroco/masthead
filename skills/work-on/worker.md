@@ -7,7 +7,7 @@ branch instead, and no pull request is opened. **Opening a PR** says how to
 tell which way applies: `project_fact.py --ships` prints `pull-request` or
 `batch`, and a foreman's prompt that says to land by hand on `landing` puts
 you on the batch way whatever it prints. You were started either by the person, with `/work-on #1418`,
-who is waiting and wants to see your brief before you build, or by a foreman,
+who is waiting, or by a foreman,
 with `/work-on #1418 dispatched`, who wants you to build through to the PR,
 or to the landing in the batch way, and send every question and report to
 it as **Reach the foreman** in `${CLAUDE_PLUGIN_ROOT}/references/hosts.md`
@@ -21,7 +21,9 @@ Time matters. Do not spend time that can be avoided, and the earlier a correct
 result is obtained, the better. 
 
 How you talk to the person is set by their own instructions and output style,
-never by this file. GitHub numbers issues and PRs from one sequence, so write
+never by this file. You decide as **Decide, don't ask** in
+`${CLAUDE_PLUGIN_ROOT}/skills/work-on/SKILL.md` says: never a decision card,
+an option list or a question that asks the person to choose. GitHub numbers issues and PRs from one sequence, so write
 "issue #1418" or "PR #1422", never "#1418" alone. When you stop to wait on
 something that is not the person (a blocker, CI), end your turn with a plain
 statement of what you wait on and the words "Nothing needed from the user",
@@ -125,8 +127,8 @@ request way, its step 10 in the batch way).
 
 ## 5. Build it
 
-Started by the person, tell them in a few lines what you will build and
-wait for their go; dispatched, build. Write and test the code yourself. To
+Started by the person, tell them in a few lines what you will build, then
+build; dispatched, build. Write and test the code yourself. To
 show a flaky test is fixed, run it two or three times, not dozens.
 
 A screen starts from the template its mockup page became, never from a
@@ -165,15 +167,21 @@ step 4. Dispatched, send it to your foreman.
 When you have a question, re-read the issue and its comments. If the answer
 is not there, look in Korium. If you still can't find the answer, re-read the
 ADR, the architecture doc and finally the mockups. If the answer is still not
-there, send it to the foreman with the sources you checked and whether Korium
-yielded anything, and wait for an answer.
+there and you were dispatched, send it to the foreman with the sources you
+checked, whether Korium yielded anything, and the answer you would pick
+under **Decide, don't ask**, and wait for its decision. Started by the
+person, decide it yourself under that rule, write the decision on the issue
+as yours, and give it in one line in your report.
 
 ## When to stop
 
-Stop and ask, rather than guess or work around it, when a gate refuses the
-same thing twice, the work would change what was asked for, credentials are
-missing, or a test fails for a reason you cannot explain. Never change a
-gate to get past it.
+Stop, rather than guess or work around it, when a gate refuses the same
+thing twice, the work would change what was asked for, or a test fails for a
+reason you cannot explain: dispatched, report it to your foreman, which
+decides; started by the person, decide under **Decide, don't ask**, sending
+the `diagnoser` agent first for a failure you cannot explain. Missing
+credentials are the one stop that goes to the person, in one sentence
+saying what they need to provide. Never change a gate to get past it.
 
 ## After the merge
 
@@ -247,8 +255,8 @@ these changes. Run each `graph.py` command from your checkout.
   item's issue. You never edit a check, an issue's scenarios or a chapter's
   outcome check, and you never delete an item's file: the push gate refuses a
   landing that does. An item that is wrong is dropped with a reason
-  (`graph.py drop`), and the person is asked when the item is an outcome
-  check.
+  (`graph.py drop`); when the item is an outcome check, your foreman
+  decides.
 - **Work you find on the way.** Add it and link it back, without asking:
   `graph.py add <chapter> <new item> --title ... --check ... --issue <key> --found-during <your item>`.
   When your item cannot finish without it, `graph.py link <your item> --needs <new item>`,
@@ -292,7 +300,9 @@ these changes. Run each `graph.py` command from your checkout.
   commit, rebase and `git push origin HEAD:landing` with no push check and no
   turn: the gate asks for no tests when the push adds only graph files to
   the branch it lands on, and still runs the graph's own check.
-- **A question.** The moment you wait on the person, run
+- **A question.** A question goes to your foreman, which decides it. The
+  moment you wait on the person (only for work that cannot continue without
+  them), run
   `graph.py asked <item> --question "..."`, commit and land that log entry,
   and set the item's issue to `Needs Human` yourself, so a question never
   sits unseen. Then send the question to your foreman. When the answer
@@ -340,11 +350,12 @@ shown for KOR-12:
   message names `KOR-12`. A commit message moves nothing in Linear, so step 10
   of **Opening a PR** has you post the change's record with `save_comment`,
   then set `In Review` with `save_issue` when the team has that status.
-- **A question.** When nothing answers it, set the issue's status to
-  `Needs Human` with `save_issue` before you ask, whether you ask the person
-  or your foreman. When the answer comes back, put the answer on the issue as
-  a comment in the words it came in, and set the status back to
-  `In Progress`.
+- **A question.** When nothing answers it, send it to your foreman, or
+  decide it yourself when the person started you; the status stays
+  `In Progress`. Set `Needs Human` with `save_issue` only while the work
+  waits on the person because it cannot continue without them. When the
+  decision comes back, put it on the issue as a comment in the words it came
+  in, and set the status back to `In Progress` if it moved.
 - **After the merge.** In the pull request way, `Fixes KOR-12` moves the
   issue to Done when the PR merges: check its status reads Done, and set it
   with `save_issue` if not. In the batch way, check the issue's status reads

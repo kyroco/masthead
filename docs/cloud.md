@@ -117,8 +117,8 @@ start. With none, or more than one, nothing is written and the run goes on.
 | Who | Does what |
 |---|---|
 | The project conversation | Starts the foreman thread, then starts each worker thread the foreman asks for and passes on what you say about the run |
-| The foreman thread | Plans the run, asks you questions in its own thread, and never starts threads itself |
-| A worker thread | Sends every question and report to the foreman thread. It never asks you directly. |
+| The foreman thread | Plans the run, decides open questions under your rules, reports in its own thread, and never starts threads itself |
+| A worker thread | Starts from the prompt alone, with no command from you, and sends every question and report to the foreman thread. It never asks you. |
 
 A thread cannot sleep while it waits on a batch run, because that would hold the
 thread. The foreman schedules a message to itself for later and ends its turn.

@@ -53,7 +53,7 @@ Full release notes: [docs/whats-new.md](docs/whats-new.md).
 | It... | So that... |
 |---|---|
 | Checks every issue before work starts, fixes only what fails, and splits issues that are too big | No worker builds from a vague or wrong issue |
-| Asks you only what the sources do not answer, one question at a time | Your time goes to real decisions, and each answer is saved on the issue |
+| Decides what the sources leave open under your standing rules, and reports it | You read results, not questions; each decision is saved on the issue |
 | Plans the run and starts one worker per piece of work, many at once | A milestone is built in parallel, not one issue at a time |
 | Has every piece proved by tests, then checked by reviewers who never saw it being built | A worker never grades its own work |
 | Runs small checks before risky actions, such as a push with no passing tests or a read of a secret file | The rules hold even when a session forgets them |
@@ -69,7 +69,7 @@ we built it is in [docs/a-day-with-masthead.md](docs/a-day-with-masthead.md).
 | Word | Meaning |
 |---|---|
 | **Session** | One conversation with Claude Code. In the cloud it is called a **thread**. |
-| **Foreman** | The session that runs a milestone or a list of issues. It plans, starts workers, and brings you questions. It writes no code. |
+| **Foreman** | The session that runs a milestone or a list of issues. It plans, starts workers, decides open questions under your rules, and reports results. It writes no code. |
 | **Worker** | A session that builds one piece of work, proves it with tests and lands it. |
 | **Reviewers** | Helper agents that check a worker's finished change without seeing its notes: a **verifier** for each scenario, a **security reviewer** when needed, an **architecture reviewer**, and a **judge** that decides which findings hold. |
 | **Scenario** | One line of "Given this, When that, Then this is true" in an issue. Each one needs a test that proves it. |
@@ -151,11 +151,11 @@ command-line tool for some steps (`brew install gh`, then `gh auth login`).
    connect a memory. It writes nothing until you say yes. Run it again any time to
    change an answer. Every question is in [docs/setup.md](docs/setup.md).
 3. **Try one issue.** Type `/work-on #123`, or with Linear, `/work-on KOR-12`. You
-   are the foreman. The worker tells you in a few lines what it will build and
-   waits for your go.
+   are the foreman. The worker tells you in a few lines what it will build, then
+   builds.
 4. **Run a milestone.** Type `/work-on milestone 4`, a project name, or
-   `/work-on foreman` and then say what to run. The foreman asks how many workers
-   to run at once, and starts them.
+   `/work-on foreman` and then say what to run. The foreman starts every issue that
+   can start now, or the number of workers you name.
 
 This page writes the command as `/work-on`. Its full name is `/masthead:work-on`.
 
@@ -227,7 +227,7 @@ the same thread.
    > thread of this run."
 
    From then on, the foreman asks the project conversation to start each worker
-   thread, and asks you its questions in its own thread. Workers report to the
+   thread, decides the questions that come up, and reports in its own thread. Workers report to the
    foreman, not to you.
 
 ### Good to know
@@ -350,8 +350,8 @@ can edit files with Claude's editing tools. The judge's placement is final; no i
 review. Fixes are checked again, at most twice. Every detail is in
 [docs/a-day-with-masthead.md](docs/a-day-with-masthead.md#blind-review).
 
-The architecture reviewer starts on trial: every one of its findings comes to you
-until you set `"ARCHITECTURE_TRIAL": "off"` in the `env` block of
+The architecture reviewer starts on trial: every one of its findings the judge
+keeps is fixed, and the whole list comes to you in the foreman's report, until you set `"ARCHITECTURE_TRIAL": "off"` in the `env` block of
 `.claude/settings.json`.
 
 ### The batch run (optional)

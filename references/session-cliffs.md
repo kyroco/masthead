@@ -142,15 +142,17 @@ own facts (its pre-push check, its changelog format) in its `CLAUDE.md` and
    (`skills/work-on/worker.md`); one you fix is fixed as step 4 says. Its For
    the foreman section (a security finding it could not
    settle, or an ADR line and a mockup that disagree) goes to the foreman
-   unedited (to the user when there is none), who brings it to the user; the
-   PR waits for that answer, and in the batch way your commits wait for that
-   answer before they land. So does its Architecture trial section, while
+   unedited, who settles it without asking the person: you fix the security
+   finding, and build to the ADR where it and a mockup disagree. With no
+   foreman, settle it the same way yourself (**Decide, don't ask** in
+   `skills/work-on/SKILL.md`). The PR waits for the fix, and in the batch
+   way your commits wait for it before they land. So does its Architecture trial section, while
    the trial period is on: whenever that section lists a finding, whatever
    your brief's `Architecture trial:` line said, since the adjudicator reads
    a missing or misspelled line as on (`references/dispatch-brief.md` has
-   the switch). While the trial is on, you fix only the architecture
-   findings the person sends back, and none of the others, each as step 4
-   says; once it is off, the section reads "None, the trial is off" and the
+   the switch). While the trial is on, you fix every architecture finding
+   the adjudicator did not throw out, as the foreman sends them back (or on
+   your own with no foreman), each as step 4 says; once it is off, the section reads "None, the trial is off" and the
    adjudicator's Fix list holds them like any other finding, fixed as step
    4 says.
 4. Fix each finding on the adjudicator's fix list in this change, test first,
@@ -160,8 +162,9 @@ own facts (its pre-push check, its changelog format) in its `CLAUDE.md` and
    did-not-prove list.
    First name in one sentence why
    the code goes wrong, and fix that cause, so the other wrong results it
-   causes go too. When only a new approach would fix it, stop and ask before
-   rewriting.
+   causes go too. When only a new approach would fix it, take the simplest
+   one that does, tell your foreman in one line before rewriting when you
+   were dispatched, and say so in your record.
 5. Re-verify, over the fix commits only, and only the claims the fix broke:
    one `verifier` given those claims and the fix diff, its brief opening
    `Re-verify: round N, claims ...`, and the `security-reviewer` again when a

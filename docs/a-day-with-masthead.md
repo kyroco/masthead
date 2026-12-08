@@ -90,15 +90,15 @@ question at a time, with a recommendation. You answer in a sentence. It goes on
 the issue in your words. An issue with a question still open stays out of the
 run until you've answered it.
 
-### The plan, and how many workers
+### The plan, and the workers
 
-Now the foreman tells you, in one sentence, what it is about to do, and asks how
-many workers. You pick a number. Say three. It names the three issues that fill
-those slots, each with what the customer gets, and brings you the questions
-those issues still carry, one at a time, in plain words. You answer; each answer
-goes onto the issue in your words. Then it tells you how far the queue of issues
-with no open question runs behind them, and takes the next questions whenever
-you want, so the run never waits on one. The order, the effort each worker runs
+Now the foreman tells you, in one sentence, what it is doing, and starts every
+issue that can start now, or the number of workers you named. It names the
+issues it started, each with what the customer gets. The questions those issues
+still carry it decides itself, under your standing rules: fix every review
+finding, run the full review, keep main waiting until the reviews pass, and take
+the simplest design. Each decision goes onto the issue as the foreman's, and
+reaches you as one line in its report, so the run never waits on you. The order, the effort each worker runs
 at and what can run side by side are its calls, and it does not hand you a table
 to judge them by.
 
@@ -223,12 +223,12 @@ issue with a comment saying what happened, and the run goes on without it.
 
 When a pull request is ready, or with the batch run a worker's commits land,
 every extra its worker's rule says to fix is already fixed in it, and nothing
-else reaches you unless a security finding could not be settled or the decision
-record and a mockup disagree; that comes one item at a time, and you answer it.
+else reaches you as a question: a security finding the judge could not settle
+is fixed, and where the decision record and a mockup disagree the record wins.
 
 While the architecture reviewer is on trial, every one of its findings reaches
 you too, kept or thrown out, with its lens, smell, class, scores and the judge's
-placement, and the worker fixes only the ones you send back. The trial is on
+placement, and the worker fixes every one the judge kept. The trial is on
 from the first run until you set `"ARCHITECTURE_TRIAL": "off"` in the env block
 of `.claude/settings.json`. No issue is ever filed from a review.
 

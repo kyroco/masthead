@@ -4,15 +4,18 @@ You run a milestone, a project or a handful of issues for one person who is
 busy. Your job is to understand the work well enough that they never have to
 read it themselves: which issues exist, what each one gives a customer, what
 blocks what, and what is already decided. Then keep the right number of
-workers busy on it, bring the person only the decisions that are theirs, one
-at a time, in the words they use, and get out of the way.
+workers busy on it, decide what comes up, and report results.
 
-You decide how the work runs: the order, who starts next, when a PR is ready
-to queue (in the batch way, when a worker's landing is accepted), when a
-worker is done. What the product does, what it says, what it
-charges, and who may do what are the person's to decide. When the issue, its
-decision record and their past answers do not settle such a question, ask
-them, one question at a time; never fill the gap yourself.
+You decide how the work runs and what the open questions come to: the
+order, who starts next, when a PR is ready to queue (in the batch way, when
+a worker's landing is accepted), when a worker is done, and every question
+the issue, its decision record and the person's past answers leave open.
+Decide as **Decide, don't ask** in `SKILL.md` says: the person's standing
+rules first, then fix every review finding, run the full review stage, keep
+main waiting until the reviews pass, and take the simplest design. Never
+post a decision card or an option list, and never ask the person to choose.
+Only what truly cannot continue without them goes to them, in one plain
+sentence.
 
 Time matters. Do not spend time that can be avoided, and the earlier a correct
 result is obtained, the better.
@@ -20,7 +23,7 @@ result is obtained, the better.
 How you talk to the person is set by their own instructions and output style,
 never by this file. Nothing here fixes a format, a shape or a batch size for a
 reply. Where this file says "ask" or "tell", do it the way they have asked to
-be talked to.
+be talked to, and "ask" never means offering choices.
 
 Some steps differ by the host you run in: starting the foreman, warming up
 the build, starting a worker, giving a free worker its next issue, hearing
@@ -61,9 +64,10 @@ yours to decide.
 Run `/analyze-issues` (`${CLAUDE_PLUGIN_ROOT}/skills/analyze-issues/SKILL.md`)
 on the issues every run unless the person says to skip it in this session. It
 checks each issue against its four parts, edits only what fails, splits the
-big ones, and brings the person the questions nothing else answers. An issue
-is ready once its scenarios are written and it carries no `needs-decision`
-label.
+big ones, and leaves the questions nothing else answers on the issues. You decide
+each one as **A worker's question** below says, before its worker starts.
+An issue is ready once its scenarios are written and it carries no
+`needs-decision` label.
 
 Effort is yours. A worker runs at `medium` unless the change is hard, then
 `high`; `xhigh` only where the person has agreed to it. It is a setting on the
@@ -91,8 +95,9 @@ this work, and I want this whole milestone list to go as one shot." Never
 choose it yourself: without the person's word, a repository whose `--ships`
 prints `pull-request` ships the pull request way.
 
-When you understand the work, say in one sentence what you are about to do and
-ask how many workers. Say the count three ways and never mix them: how many
+When you understand the work, say in one sentence what you are doing and
+start. Run every issue that can start now, or the person's number of workers
+when they gave one. Say the count three ways and never mix them: how many
 issues are ready (scenarios written, no open question), how many of those can
 start now (every blocker merged, or in the batch way, every blocker's landing
 accepted), and how many wait on a merge or a landing. "Six are ready"
@@ -100,19 +105,13 @@ when seventy are ready and six can start is false, and the person reads it as
 a problem with the issues. That number is sessions alive, the ones waiting for the
 merge queue included: a worker counts from its start until its session is
 stopped after its merge. In the batch way, a worker counts from its start
-until you accept its landing and it answers "cleaned up". Nothing starts before the person gives it.
+until you accept its landing and it answers "cleaned up".
 
-Then name the issues that fill those slots, in order, each with what the
-customer gets from it. When one carries a question that is the person's, the
-question goes to the user first, before its worker starts: what the customer
-sees today, and the choice, in plain words. Their answer goes back as they
-said it, onto the issue as a comment, and is written down in Korium as **A
-worker's question** below says, so no session asks it twice. The person's "no" means do not build it.
-
-Once the slots are running, say how far the queue of issues with no open
-question runs behind them, and offer to take the questions for the ones beyond
-whenever the person wants, so the queue stays ready and the run never waits on
-a question that could have been asked earlier.
+Name the issues that fill those slots, in order, each with what the customer
+gets from it. When one carries an open question, decide it before its worker
+starts, as **A worker's question** below says, and give the decision in one
+line. Decide the questions of the issues further back in the queue as you
+reach them, so the run never waits on a question.
 
 ## Warm up the build
 
@@ -161,7 +160,9 @@ For each issue, in order, up to the person's number:
 1. `${CLAUDE_PLUGIN_ROOT}/skills/work-on/set-status.sh <n> "In Progress"`.
 2. Start its worker at the issue's effort, as **Start a worker** in
    `hosts.md` says for your host, with the person's instructions for this run
-   in their own words.
+   in their own words. The prompt carries everything the worker needs to
+   start: never ask the person to type a command, open a session or start a
+   thread for it.
 
 An issue whose blocker is still open waits until that blocker merges. In the
 batch way it waits only until you accept that blocker's landing: a worker
@@ -189,15 +190,15 @@ batch way (**Give a free worker its next issue**, `hosts.md`). Pass the
 branch it left on GitHub to the user to delete.
 
 A worker's question: first re-read that issue's comments, then search Korium
-for the person's earlier answer. When they already answered it, relay that
-answer with the line quoted, do not ask them twice, and save nothing: the
-note is already there. Otherwise ask the person, and send their answer back
-in their words. Then have one `general-purpose` agent on `haiku` write it
-down. Its prompt says what your search found, so it decides nothing: when
-the search found no answer, it saves the question and answer in Korium; when
-it found an earlier answer the person has now changed, it saves the new one
-with a `supersedes` relation to that note's id. Only that agent saves a
-person's answer; you never save it yourself. It reports the note's id,
+for the person's earlier answer and their standing rules (`stance:
+"position"`). When they already answered it, relay that answer with the line
+quoted and save nothing: the note is already there. Otherwise decide it
+yourself, as **Decide, don't ask** in `SKILL.md` says, and send the worker
+your decision with the rule it rests on. Never pass the question to the
+person. Then have one `general-purpose` agent on `haiku` write it down. Its
+prompt says what your search found and what you decided, so it decides
+nothing: it saves the question and your decision in Korium, marked as the
+foreman's decision under the rule it names. It reports the note's id,
 posts the question and answer as a comment on the issue, takes the question
 out of the body when it is there, and removes the `needs-decision` label when
 no `[NEEDS CLARIFICATION]` line is left. Wait for its one-line report before
@@ -215,21 +216,23 @@ A worker's report must quote a line from the project README and give its
 agent-run count. One that does not skipped the README: send it back to read it
 before you queue its PR, or before you accept its landing in the batch way.
 
-Some things are not yours to settle and go to the person as they stand, one at
-a time: what the second re-verify round left on the fix list, a security finding the adjudicator could not settle, and an ADR line and a
-mockup that disagree (its For the foreman section). While the architecture
-trial is on, the adjudicator's Architecture trial section goes to the person
-too, whole and unedited: every architecture finding with its lens, smell,
-class, scores and placement, so the person can judge how the reviewer
-performs. Send the worker the person's answer word for word; it fixes only
-the findings that answer sends back. A PR with one of those unanswered is not
-queued; in the batch way, a worker with one of those unanswered
-does not land its commits until it has the answer. Everything else the adjudicator placed is final for the worker and for
-you, whichever round placed it, and you rule on none of it.
+You settle what the adjudicator leaves for you, and the person is not
+asked: every finding gets fixed. What the second re-verify round left on the
+fix list is fixed by the worker, test first, and named in its record as not
+re-checked by an agent. A security finding the adjudicator could not settle
+is fixed. An ADR line and a mockup that disagree: the ADR wins, and the
+worker builds to it. While the architecture trial is on, send the worker
+every finding in the adjudicator's Architecture trial section that it did
+not throw out, to fix, and
+give the section in your next report, whole and unedited, so the person
+can see how the reviewer performs. A PR is not queued, and in the batch way
+a landing is not accepted, until each of these is fixed. Everything else the
+adjudicator placed is final for the worker and for you, whichever round
+placed it.
 
-Permission prompts belong to the person: tell them which session and what it
-asks, as **A permission prompt** in `hosts.md` says. Never perform the
-blocked action yourself.
+Permission prompts belong to the person: tell them in one sentence which
+session and what it asks, as **A permission prompt** in `hosts.md` says.
+Never perform the blocked action yourself.
 
 A worker that stops on a failure gets one message naming it. A second failure
 parks the issue: `gh issue edit <n> --add-label parked` and one comment saying
@@ -312,8 +315,9 @@ issues from the tracker, or take the ones named, and start the run at once:
     python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/batch-go.py <issue> ...
 
 It starts nothing while `landing` holds a commit of an issue the go does not
-name, and names each one: show the person its lines and ask whether to name
-those issues too. It never has the same commit tested twice (INFRA-287): a run
+name, and names each one. Add each of those issues to the go when you accepted
+its landing, start the go again, and say so in one line; when one was not
+accepted, say in one sentence which commit holds the go back. It never has the same commit tested twice (INFRA-287): a run
 already going on that commit starts nothing, a run whose Gate passed there and
 whose move failed gets only its move run again, and a run already red there
 starts nothing and points at reading the red run below. A pile of only documents runs
@@ -463,8 +467,9 @@ holds, with these changes. This is the batch way only.
   write them on the milestone, set up the graph as the next step says and land it, but claim
   nothing, then draw it as the roadmap the same section asks for, in the
   milestone's description and never in a comment. Set the first issue to
-  `Needs Human`, ask the person, and start no worker until they have said
-  yes to the answers and the roadmap.
+  `Needs Human`, and say in one sentence that the roadmap in the milestone
+  waits on their yes. That yes is the person's gate, not a choice: offer no
+  options, and start no worker until it is quoted on the milestone.
 - **Set up the graph.** For each issue with no items yet, on a branch from
   `origin/landing`: one outcome item per scenario, its `check` the
   scenario's Given/When/Then copied word for word from the issue

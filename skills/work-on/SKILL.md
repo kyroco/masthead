@@ -1,6 +1,6 @@
 ---
 name: work-on
-description: Work on GitHub or Linear issues, one session per issue. /work-on #1418, or a Linear key such as /work-on KOR-12, makes this session the worker for that one issue in this repo, from worktree to one PR, or, in a repo that opted in to the batch run, to commits landed on the `landing` branch with no pull request. /work-on foreman makes this session the foreman and then asks what to run (a project, milestone or issue numbers); /work-on <project or milestone> does the same with the work already named. The foreman proposes a plan, the user decides how many workers run at once, and each issue runs in a fresh session of its own through to merge, or in the batch way until its landing is accepted, and the issue closes once a green batch moves main. Run it from the repo the issue lives in.
+description: Work on GitHub or Linear issues, one session per issue. /work-on #1418, or a Linear key such as /work-on KOR-12, makes this session the worker for that one issue in this repo, from worktree to one PR, or, in a repo that opted in to the batch run, to commits landed on the `landing` branch with no pull request. /work-on foreman makes this session the foreman and then asks what to run (a project, milestone or issue numbers); /work-on <project or milestone> does the same with the work already named. The foreman plans the run and starts it, deciding as it goes under the person's standing rules, and each issue runs in a fresh session of its own through to merge, or in the batch way until its landing is accepted, and the issue closes once a green batch moves main. Run it from the repo the issue lives in.
 disable-model-invocation: true
 ---
 
@@ -8,6 +8,49 @@ disable-model-invocation: true
 
 One session works on one issue, on GitHub or in Linear. Starting hundreds of short sessions is
 fine; one session carrying several issues drifts.
+
+## Started from a prompt, not a command
+
+`/work-on` is the person's command: the Skill tool refuses it to a model,
+and no session asks the person to type it. A foreman or worker started by
+a prompt ("follow it as if `/work-on ...` had been typed") reads this file
+and the files it names with the Read tool, and that is the whole start.
+Those files write the plugin's folder as `${CLAUDE_PLUGIN_ROOT}`, which only
+a hook's shell sets. Find the folder once:
+
+    ls -d ~/.claude/plugins/cache/*/masthead/*/ | sort -V | tail -1
+
+Read every `${CLAUDE_PLUGIN_ROOT}` in Masthead's files as that folder, and
+write the folder itself into every command and every prompt you send.
+
+## Decide, don't ask
+
+The foreman and its workers decide; the person reads results. Where a step
+in these files once asked the person, the session decides, under the
+person's standing rules first (their instructions, the project's
+instructions, `CLAUDE.md` and Korium's `stance: "position"` answers), and
+where those are silent, under these:
+
+- Fix every review finding: every item on the adjudicator's fix list, every
+  item it puts For the foreman, and, while the architecture trial is on,
+  every architecture finding.
+- Run the full review stage, every round **Opening a PR** asks for.
+- Main waits until the reviews pass: no PR is queued and no landing is
+  accepted with a finding open.
+- Take the simplest design that makes the issue's scenarios true; between
+  two proposed designs, the simpler one. Where the decision record and a
+  mockup disagree, the record wins.
+
+Write the decision where the answer would have gone (the issue's comment,
+Korium), marked as the session's own, and give it in one line in the next
+report. Never post a decision card, an option list, a "which do you want"
+or a "shall I" question, to the person or to a worker.
+
+Only work that truly cannot continue without the person goes to them, as
+one plain sentence saying what they need to do and nothing else: missing
+work to run, credentials, a permission prompt, the go for a batch run, a
+`CI-change-OK` line, the yes on a milestone's roadmap, or an action only
+they may take. Everything else keeps moving.
 
 ## What you typed decides the role
 
@@ -29,15 +72,15 @@ Read the text typed after `/work-on`:
   yourself and build that one item. Read `worker.md`, and its **On the work
   graph** section first.
 - **`foreman`** on its own: you are the **foreman**, with no work yet. Say so
-  in one line and ask what to run: a project, a milestone, issue numbers, or a
-  mix, in words or GitHub links, now or later in this session. Read
+  in one sentence that names what you need: a project, a milestone, issue
+  numbers, or a mix, in words or GitHub links. Read
   `${CLAUDE_PLUGIN_ROOT}/skills/work-on/foreman.md`.
 - **A project or milestone**, in words or as a link, quoted or not, or
   `foreman` followed by a project, milestone or issue numbers: the foreman,
   with that work named. Read `foreman.md`.
 
-With nothing typed, ask for an issue or a project; do not guess and do not
-offer a list. A typo is not a missing argument: do what was meant. The word
+With nothing typed, say in one sentence that you need an issue or a
+project; do not guess and do not offer a list. A typo is not a missing argument: do what was meant. The word
 `foreman` anywhere, or several issues, means foreman.
 Every way to be the foreman, several issues included, starts with **Start
 the foreman** in `${CLAUDE_PLUGIN_ROOT}/references/hosts.md`, which says
