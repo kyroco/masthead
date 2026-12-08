@@ -25,12 +25,10 @@ deferred:
 - **Project:** a foreman is a thread, never the coordinator: the coordinator's
   context is swapped out to stay small, and a long run would block the
   project chat. The coordinator starts one thread for the run, titled for the
-  milestone or the issues, with this prompt: "Masthead is installed in the
-  folder `ls -d ~/.claude/plugins/cache/*/masthead/*/ | sort -V | tail -1`
-  prints. Read skills/work-on/SKILL.md there with the Read tool and follow it
-  as if `/work-on <what the person asked for>` had been typed; do not call
-  the Skill tool for it and do not ask anyone to type it. You are the
-  foreman thread of this run." Add the person's own messages about the run, attached
+  milestone or the issues, with this prompt: "Read
+  ${CLAUDE_PLUGIN_ROOT}/skills/work-on/SKILL.md and follow it as if
+  `/work-on <what the person asked for>` had been typed. You are the foreman
+  thread of this run." Add the person's own messages about the run, attached
   as theirs. Then the coordinator does nothing more of the run: it starts the
   worker threads the foreman asks for (**Start a worker**) and passes on what
   the person says about the run. A thread that reads this step is already
@@ -80,9 +78,8 @@ The foreman starts one worker per issue. On Linear, the prompt names the key
   message began, so start one session per slot in the turn they say go and
   reuse them for the whole run. `start_session` with `initiation`
   "user_asked", `context` "fresh", `effort` the issue's level, `use_worktree`
-  true, and this prompt: "Read <the plugin folder>/skills/work-on/SKILL.md
-  with the Read tool and follow it as if `/work-on #<n> dispatched` had been
-  typed; do not call the Skill tool for it. Your foreman
+  true, and this prompt: "Read ${CLAUDE_PLUGIN_ROOT}/skills/work-on/SKILL.md
+  and follow it as if `/work-on #<n> dispatched` had been typed. Your foreman
   is session <this session's id>: send every question and report to it with
   SendMessage." Add the person's instructions for this run in their own
   words. A worker cannot start above this session's effort: start it with
@@ -100,15 +97,10 @@ The foreman starts one worker per issue. On Linear, the prompt names the key
   instructions for the run in their words.
 - **Project:** a thread cannot start a thread. Ask the coordinator with
   `message_coordinator`, one message per worker, for a new thread titled
-  with the issue's key or number and its title, with this prompt: "Masthead
-  is installed in the folder `ls -d ~/.claude/plugins/cache/*/masthead/*/ |
-  sort -V | tail -1` prints. Read skills/work-on/SKILL.md there with the Read
-  tool and follow it as if `/work-on #<n> dispatched` had been typed; do not
-  call the Skill tool for it and do not ask anyone to type it. Your foreman
-  is the thread <this thread's title> (<this thread's id>): send every
-  question and report to it with message_thread, and never ask the person."
-  The prompt is the whole start: the worker needs no command from the
-  person. Attach the person's messages about the run, so
+  with the issue's key or number and its title, with this prompt: "Read ${CLAUDE_PLUGIN_ROOT}/skills/work-on/SKILL.md and follow it
+  as if `/work-on #<n> dispatched` had been typed. Your foreman is the thread
+  <this thread's title> (<this thread's id>): send every question and report
+  to it with message_thread." Attach the person's messages about the run, so
   their instructions reach the worker in their own words. When **Show the
   crew** found a status page, add "Status page: <its link>. Your foreman's
   session is <this session's id>." to the prompt. A thread's effort is the

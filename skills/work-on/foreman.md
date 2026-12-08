@@ -160,9 +160,7 @@ For each issue, in order, up to the person's number:
 1. `${CLAUDE_PLUGIN_ROOT}/skills/work-on/set-status.sh <n> "In Progress"`.
 2. Start its worker at the issue's effort, as **Start a worker** in
    `hosts.md` says for your host, with the person's instructions for this run
-   in their own words. The prompt carries everything the worker needs to
-   start: never ask the person to type a command, open a session or start a
-   thread for it.
+   in their own words.
 
 An issue whose blocker is still open waits until that blocker merges. In the
 batch way it waits only until you accept that blocker's landing: a worker

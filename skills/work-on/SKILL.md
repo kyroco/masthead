@@ -9,20 +9,6 @@ disable-model-invocation: true
 One session works on one issue, on GitHub or in Linear. Starting hundreds of short sessions is
 fine; one session carrying several issues drifts.
 
-## Started from a prompt, not a command
-
-`/work-on` is the person's command: the Skill tool refuses it to a model,
-and no session asks the person to type it. A foreman or worker started by
-a prompt ("follow it as if `/work-on ...` had been typed") reads this file
-and the files it names with the Read tool, and that is the whole start.
-Those files write the plugin's folder as `${CLAUDE_PLUGIN_ROOT}`, which only
-a hook's shell sets. Find the folder once:
-
-    ls -d ~/.claude/plugins/cache/*/masthead/*/ | sort -V | tail -1
-
-Read every `${CLAUDE_PLUGIN_ROOT}` in Masthead's files as that folder, and
-write the folder itself into every command and every prompt you send.
-
 ## Decide, don't ask
 
 The foreman and its workers decide; the person reads results. Where a step

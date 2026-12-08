@@ -8,7 +8,6 @@ What changed in each release of Masthead, newest first. The version you have is 
 | Change | What it means for you |
 |---|---|
 | The foreman and workers decide, and report | No decision cards and no lists of options. Open questions are settled under your standing rules (fix every review finding, run the full review, keep main waiting until the reviews pass, take the simplest design) and reach you as one line in a report. You are asked only when work cannot go on without you, in one sentence. |
-| Workers start from the foreman's prompt | A worker or foreman thread finds Masthead's files itself and reads `/work-on` from them, so nobody has to type the command. |
 
 ## 0.6.9
 
