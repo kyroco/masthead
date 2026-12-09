@@ -69,8 +69,8 @@ we built it is in [docs/a-day-with-masthead.md](docs/a-day-with-masthead.md).
 | Word | Meaning |
 |---|---|
 | **Session** | One conversation with Claude Code. In the cloud it is called a **thread**. |
-| **Foreman** | The session that runs a milestone or a list of issues. It plans, starts workers, and brings you questions. It writes no code. |
-| **Worker** | A session that builds one piece of work, proves it with tests and lands it. |
+| **Foreman** | The session that runs a milestone or a list of issues. You start it with `/kickoff`. It plans, starts workers, and brings you questions. It writes no code. |
+| **Worker** | A session that builds one piece of work, proves it with tests and lands it. It runs `/work-on` for that one piece. A worker the foreman starts runs it on its own. |
 | **Reviewers** | Helper agents that check a worker's finished change without seeing its notes: a **verifier** for each scenario, a **security reviewer** when needed, an **architecture reviewer**, and a **judge** that decides which findings hold. |
 | **Scenario** | One line of "Given this, When that, Then this is true" in an issue. Each one needs a test that proves it. |
 | **Check** (or hook) | A small script Claude Code runs before or after an action. It lets the action through or refuses it with a reason. |
@@ -229,8 +229,9 @@ the same thread.
    > thread of this run."
 
    From then on, the foreman asks the project conversation to start each worker
-   thread, and asks you its questions in its own thread. Workers report to the
-   foreman, not to you.
+   thread, and asks you its questions in its own thread. Each worker thread runs
+   `/work-on` on its own, so you never type anything in one. Workers report to
+   the foreman, not to you.
 
 ### Good to know
 
@@ -382,8 +383,8 @@ and any changes your Gate needs: [docs/batch-run-setup.md](docs/batch-run-setup.
 | Command | What it does |
 |---|---|
 | `/masthead:setup` | Sets Masthead up for this repository. Run again to change an answer. |
-| `/work-on #123` or `/work-on KOR-12` | Works one issue with you as the foreman. The worker says what it will build and waits for your go. |
-| `/kickoff milestone 4`, or a project name | Runs that work with this session as the foreman. |
+| `/work-on #123` or `/work-on KOR-12` | Works one issue with you as the foreman. The worker says what it will build and waits for your go. A worker a foreman started runs `/work-on` on its own, so you never type it there. |
+| `/kickoff milestone 4`, a project name, or several issues | Runs that work with this session as the foreman. Only you can start it. |
 | `/kickoff` | Starts a foreman and asks what to run. |
 | `/masthead:analyze-issues` | Checks a milestone, project or list of issues against their sources before any are built. The foreman runs it for you. |
 | `/masthead:review-design` | Checks a decision record, its architecture doc and its mockups against each other and the code, before issues are written. |
