@@ -23,6 +23,7 @@ FAKE_KEY = "sk_live_AAAABBBBCCCCDDDD"
 INCIDENT = (
     'DENIED: {"SECRET_KEY_BASE":"aaa",'
     '"STRIPE_SECRET_KEY":"' + FAKE_KEY + '",'
+    # allow-secret: a made-up webhook secret, the shape of the incident
     '"STRIPE_METER_ERROR_WEBHOOK_SECRET":"whsec_BBBBCCCCDDDDEEEEFFFF0000",'
     '"ENGRAM_CONTROL_POSTGRES_URL":"postgres://app:pw@db.internal:5432/engram"}'
 )
