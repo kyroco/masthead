@@ -94,11 +94,11 @@ always git.
 
 ## 4. What done is
 
-In the pull request way, done is four things: every scenario in the issue has a test that passes, if your work involves UI then every UI element related to this issue is functional,
+In the pull request way, done is four things: every scenario in the issue has its one test, and it passes, if your work involves UI then every UI element related to this issue is functional,
 the repo's pre-push check passes, and the PR is open. Then you stop.
 
-In the batch way, done is five things: every scenario in the issue has a test
-that passes, if your work involves UI then every UI element related to this
+In the batch way, done is five things: every scenario in the issue has its
+one test, and it passes, if your work involves UI then every UI element related to this
 issue is functional, the repo's pre-push check passes, the commits are on
 `landing`, and the change's record is a comment on the issue. Then you stop.
 
@@ -107,8 +107,9 @@ each such thing is an extra. Score each one from 1 to 10 the way the person
 would: who, using what this code builds, really runs into this, and would
 they care? 1 is nope, and 10 is if we don't do this, we will cause a
 catastrophic failure. Judge it on its own merit, even if it might contradict
-something written. An extra that scores 8 or more is fixed in this change, test
-first when it is a bug, and its fix is verified in a round of its own (step
+something written. An extra that scores 8 or more is fixed in this change,
+and when it needs a test, the test of the scenario it touches changes; it
+never gets a test of its own. Its fix is verified in a round of its own (step
 5 of **Opening a PR**). One that scores under 8 is dropped: you bring it to
 no one, not your foreman and not the person, and you file nothing. An
 architecture finding the adjudicator lists as an extra is scored as "Decide
@@ -127,7 +128,14 @@ request way, its step 10 in the batch way).
 ## 5. Build it
 
 Started by the person, tell them in a few lines what you will build and
-wait for their go; dispatched, build. Write and test the code yourself. To
+wait for their go; dispatched, build. Write and test the code yourself.
+
+Each scenario gets one test, named for it (`KOR-12 S2` in its name), and
+nothing else gets a test: not the test bench, not the words a screen or a
+tool prints, not a state the scenario does not name, not a rule the code
+you call already tests, not another test.
+Before you write a test, find the one that already covers that behavior and
+change it. A scenario about a document or instructions gets no test. To
 show a flaky test is fixed, run it two or three times, not dozens.
 
 A screen starts from the template its mockup page became, never from a

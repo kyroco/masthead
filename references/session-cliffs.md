@@ -100,8 +100,11 @@ replaces it. The steps live here and nowhere else; a repo supplies only its
 own facts (its pre-push check, its changelog format) in its `CLAUDE.md` and
 `docs/conventions/`.
 
-1. Build on a branch and commit. A bug gets its test first: the failing
-   test in a commit of its own, then the fix. Keep one list: what you did
+1. Build on a branch and commit. Each scenario gets one test, named for it
+   (`KOR-12 S2`), and nothing else gets a test. Before you write a test,
+   look for the one that already covers that behavior and change it. A bug
+   gets its test first: the scenario's test, changed to fail, in a commit of
+   its own, then the fix. Keep one list: what you did
    not prove. Every verifier gets it.
 2. Send the first verification of the finished diff in one message, so they
    run blind and at the same time: one `verifier` per scenario, given the
@@ -109,13 +112,10 @@ own facts (its pre-push check, its changelog format) in its `CLAUDE.md` and
    paragraph, the mockup page the scenario rests on where there is one, the
    diff, the test that proves each Then, the two commits of a bug fix where
    there is one, and your did-not-prove list. A verifier answers two
-   questions: is each Then true in every state production can reach, with a
-   test that really proves it and passes; and, for a bug fix, was the test
+   questions: is each Then true in the states its Given names, with the
+   scenario's one test proving it and passing; and, for a bug fix, was the test
    written first and did it fail before the fix. It is not a general review
-   of the code. Its claims are the scenario's Then lines and nothing you add;
-   where the diff adds or edits text a customer reads (screen text, a refusal
-   sentence, the site's docs, the changelog), every sentence of it is a claim
-   of the scenario it belongs to. In the same message send one
+   of the code. Its claims are the scenario's Then lines and nothing you add. In the same message send one
    `architecture-reviewer` for the whole change, never one per scenario,
    whether or not the project records an architecture doc, and in a foreman
    run as in one the user started. It checks the lines the change touched
@@ -124,7 +124,11 @@ own facts (its pre-push check, its changelog format) in its `CLAUDE.md` and
    Its brief, as `references/dispatch-brief.md` shows, carries the issue, the
    diff, the ADR and its alignment lines, the doc's path from
    `project_fact.py --architecture-doc` (or `none recorded`), the principles
-   file and the mockup pages, and nothing of your account. Add the `security-reviewer` when
+   file and the mockup pages, and nothing of your account. When the diff adds
+   or changes a migration, also send the `database-designer` in the same
+   message, its brief opening `Review:`, with the diff, the ADR and the table
+   model it holds. Its findings come back in its reply, and every one is
+   fixed as step 4 says, as an architecture finding is. Add the `security-reviewer` when
    the change touches authorization, secrets, untrusted input or privilege,
    or the repo's security conventions call for it, with those conventions as
    its claims. Brief each as `references/dispatch-brief.md` says. You do not
@@ -136,8 +140,7 @@ own facts (its pre-push check, its changelog format) in its `CLAUDE.md` and
    opening paragraph, each scenario with the decision-record lines it
    rests on, and what it needs to judge the architecture reviewer's
    findings (the ADR's path, the architecture doc's path, the principles
-   file, the mockup pages, and the trial line from
-   `project_fact.py --architecture-trial`), and nothing else: not your
+   file and the mockup pages), and nothing else: not your
    claims, not your did-not-prove list, not your view of any finding. It reads the code along
    each verifier's path, decides whether the finding holds, and places it:
    fix in this change, or an extra, as "Decide where it goes" in
@@ -149,20 +152,15 @@ own facts (its pre-push check, its changelog format) in its `CLAUDE.md` and
    settle, or an ADR line and a mockup that disagree) goes to the foreman
    unedited (to the user when there is none), who brings it to the user; the
    PR waits for that answer, and in the batch way your commits wait for that
-   answer before they land. So does its Architecture trial section, while
-   the trial period is on: whenever that section lists a finding, whatever
-   your brief's `Architecture trial:` line said, since the adjudicator reads
-   a missing or misspelled line as on (`references/dispatch-brief.md` has
-   the switch). While the trial is on, you fix only the architecture
-   findings the person sends back, and none of the others, each as step 4
-   says; once it is off, the section reads "None, the trial is off" and the
-   adjudicator's Fix list holds them like any other finding, fixed as step
-   4 says.
+   answer before they land. Every architecture finding that holds is on the
+   Fix list and is fixed; nobody is asked first.
 4. Fix each finding on the adjudicator's fix list in this change, test first,
-   in two commits of its own: a test that reproduces it and fails, then the
-   fix. When no test can reproduce it (instruction text, a fault only a
-   deployed system shows), fix it in one commit and say why in the
-   did-not-prove list.
+   in two commits of its own: the scenario's test, changed so it catches the
+   finding and fails, then the fix. A finding means a scenario's test missed
+   something, so it is fixed by changing that test, never by adding a second
+   one. When no test can show it (instruction text, a fault only a deployed
+   system shows), fix it in one commit and say why in the did-not-prove
+   list.
    First name in one sentence why
    the code goes wrong, and fix that cause, so the other wrong results it
    causes go too. When only a new approach would fix it, stop and ask before

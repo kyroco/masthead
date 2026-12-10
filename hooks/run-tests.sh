@@ -169,7 +169,6 @@ run "work graph"              "skills/work-on/graph.py" python3 "$here/tests/wor
 run "landing turns"           "$PUSH" python3 "$here/tests/landing-turns-test.py"
 run "agent settings"          "agents/*.md" python3 "$here/tests/agent-settings-test.py"
 run "state folder"            "hooks/*" python3 "$here/tests/state-folder-test.py"
-run "architecture trial"      "" python3 "$here/tests/architecture-trial-test.py"
 run "architecture alignment"  "$ADR" python3 "$here/tests/architecture-alignment-test.py"
 run "architecture review"     "skills/setup/architecture-sweep.py skills/setup/architecture-doc.py" \
   python3 "$here/tests/architecture-sweep-test.py"

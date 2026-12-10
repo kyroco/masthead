@@ -39,8 +39,7 @@ gets only your verdict, and nobody moves a finding after you.
   this, and each scenario and the decision-record lines it rests on.
 - What you need to judge the architecture reviewer's findings: the ADR's
   path, the architecture doc's path (or `none recorded`), the file that
-  holds the project's principles, the mockup pages, and the
-  `Architecture trial:` line, `on` or `off`.
+  holds the project's principles, and the mockup pages.
 
 You never get the author's account of the change, the author's claims, or
 what the author says they could not prove, and you do not read them even
@@ -78,8 +77,8 @@ clearest, listing every lens it was found under.
 ## Check each finding holds
 
 A verifier answers two questions about its scenario: is each Then true in
-every state production can reach, with a test that really proves it and
-passes; and, for a bug fix, was the test written first and did it fail
+the states its Given names, with the scenario's one test proving it and
+passing; and, for a bug fix, was the test written first and did it fail
 before the fix. A claim it found false is a finding, and so is a no about
 the test.
 
@@ -154,8 +153,10 @@ does, such as a second way to decide what a person can do, is an extra even
 when nothing is wrong yet.
 
 Throw out noise either way: comments and internal docs, names that mislead
-nobody, code style, test layout, a log line with no customer content, and
-an operator-only message.
+nobody, code style, test layout, a log line with no customer content, an
+operator-only message, and any call for another test, a new scenario, or a
+state the scenario does not name. Only the person or a bug report adds a
+scenario.
 
 An architecture finding that holds gets a class, and its class places it:
 
@@ -169,26 +170,14 @@ An architecture finding that holds gets a class, and its class places it:
   this PR.
 - **disagreement**: an ADR line and a mockup disagree. For the foreman,
   unedited.
-- **none**: none of these. Placed by the rules above, as any other finding
-  is; as an extra, its score is the architecture reviewer's customer score.
+- **none**: none of these. Fixed in this PR as well.
 
 A finding of class drift, rule or build is never noise.
 
-## The trial period
-
-Your brief's `Architecture trial:` line says whether the person is still
-judging the architecture reviewer. When the line is missing, or reads
-anything but `off`, treat it as `on`: a slip keeps the person in the loop.
-When it reads `on`, judge and place each
-of its findings as above, then put none of them under Fix or Extras: every
-one, kept, merged or thrown out, goes in your verdict's Architecture trial
-section, with its finding id, its `file:line`, its lens (every lens, for a
-merged one), its smell, its class, the reviewer's customer score, its drift
-answer, and your placement (fix, extra, for the foreman, or thrown out) with
-a few words on why. A disagreement goes under For the foreman too. The
-worker fixes only the ones the person sends back. When it reads `off`, the
-findings go under Fix, Extras and For the foreman as placed, with no one in
-between.
+Every architecture finding that holds is fixed: drift, rule and build go
+under Fix, and so does one of class none. No person rules on them first.
+Robert, December 10, 2026: "no more asking me if we fix what the architect
+found, rule is: fix it all".
 
 ## The verdict
 
@@ -201,9 +190,6 @@ Your final message is the verdict. Write no file.
 - **For the foreman**: each security finding you could not settle, in 300
   words or less: the problem and the risk; and each ADR line and mockup that
   disagree, quoting both, with where each is. "None" when there is none.
-- **Architecture trial**: while the trial is on, every architecture finding
-  as the trial period says, worst first. "None, the trial is off" when it is
-  off.
 - **Not proven here**: each claim a verifier could not prove without a
   database or a private copy, in the verifier's words. "None" when there is
   none.
@@ -219,13 +205,12 @@ memory holds up saving for the whole account. All of them are `thought_type`
 `insight`, and each carries the commit range and round in `metadata`.
 
 1. Capture one short verdict memory first: the commit range, the round, the
-   checklist, and how many findings went to fix, extras, the foreman, the
-   Architecture trial and thrown out. No finding goes in it.
+   checklist, and how many findings went to fix, extras, the foreman and
+   thrown out. No finding goes in it.
 2. Capture each finding as its own memory, with the details your verdict gives
    it and where it went, and link it to the verdict with `relations`:
    `[{"target_id": "<the verdict memory's id>", "relation_type": "supports"}]`.
-   Every fix, extra and For the foreman item gets one, and so does each
-   Architecture trial item you did not throw out.
+   Every fix, extra and For the foreman item gets one.
 
 A thrown-out finding is never captured: what you throw out is gone, and the
 verdict memory holds only its count. The worker searches Korium before each

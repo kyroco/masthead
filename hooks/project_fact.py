@@ -427,21 +427,6 @@ def architecture_doc(root=None):
     return path
 
 
-ARCHITECTURE_TRIAL_FACT = "ARCHITECTURE_TRIAL"
-TRIAL_OFF_WORDS = ("off", "false", "no", "0")
-
-
-def architecture_trial(root=None):
-    """"on" or "off": whether every architecture finding goes to the person (MAST-35).
-
-    On until the person turns it off, so a new install is on the trial. Read
-    like the tracker (the personal file wins). Only an off word turns it off:
-    a typo keeps the person in the loop.
-    """
-    value = (personal_first_fact(ARCHITECTURE_TRIAL_FACT, root) or "").strip().lower()
-    return "off" if value in TRIAL_OFF_WORDS else "on"
-
-
 GATE_FILE = os.path.join(".claude", "gate.json")
 GATE_STARTS = ("workflow_call", "workflow_dispatch")
 GATE_PATH = re.compile(r"\.github/workflows/[A-Za-z0-9._-]+\.ya?ml")
@@ -759,11 +744,10 @@ def main(argv):
         except RepoUnclear:
             pass
     # --tracker prints github or linear; --linear-team prints the team key or nothing;
-    # --architecture-doc prints the architecture doc's full path or nothing;
-    # --architecture-trial prints on or off.
+    # --architecture-doc prints the architecture doc's full path or nothing.
     # Skills run these from the shell, so with no --root the repository is repo_root()'s. When that is
     # unclear the skill stops with its one line, never reading the defaults of no repository.
-    if argv in (["--tracker"], ["--linear-team"], ["--architecture-doc"], ["--architecture-trial"], ["--state-path"],
+    if argv in (["--tracker"], ["--linear-team"], ["--architecture-doc"], ["--state-path"],
                 ["--gate"], ["--ships"], ["--landfall"]) and root is None:
         try:
             root = repo_root(None, os.getcwd())
@@ -803,9 +787,6 @@ def main(argv):
         return 0
     if argv == ["--architecture-doc"]:
         print(architecture_doc(root) or "")
-        return 0
-    if argv == ["--architecture-trial"]:
-        print(architecture_trial(root))
         return 0
     # --gate prints the stored Gate as one line of JSON, or nothing and exit 1
     # when none is stored: the repository then ships the old way.

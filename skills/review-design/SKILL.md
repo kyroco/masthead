@@ -77,6 +77,14 @@ Then each alignment line:
   and the code they change, that the alignment does not mention is a finding
   that names the part.
 
+## The table model
+
+When the decisions add or change tables, send the `database-designer`, its
+brief opening `Design:`, with the decision record, today's schema and the
+code that reads and writes those tables. Put the table model it returns in
+the decision record, and its findings in your report. The user approves the
+model with the record, and issues are written from it.
+
 ## Questions
 
 Settle each finding from the sources first: the user's words in the record

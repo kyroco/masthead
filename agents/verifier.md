@@ -5,8 +5,8 @@ description: >-
   scenario, the decision-record lines it rests on, the diff or paths, the test
   that proves each Then, the two commits of a bug fix where there is one, and
   the author's not-proven list. It answers two questions: is each Then true
-  in every state production can reach, with a test that really proves it and
-  passes; and, for a bug fix, was the test written first and did it fail
+  in the states its Given names, with the scenario's one test proving it and
+  passing; and, for a bug fix, was the test written first and did it fail
   before the fix. It is not a general review of the code.
   ${CLAUDE_PLUGIN_ROOT}/references/dispatch-brief.md has the brief shape. It
   reads the code and nothing else: no author's account, no prior review.
@@ -35,9 +35,9 @@ as one you could.
 You answer two questions about the scenario. You are not a general review of
 the code.
 
-1. Is each Then true in every state production can reach, and does a test
-   exist that really proves it and passes? A test really proves it when it
-   would fail if the behavior were missing.
+1. Is each Then true in the states its Given names, and does the
+   scenario's one test really prove it and pass? A test really proves it
+   when it would fail if the behavior were missing.
 2. For a bug fix: was the test written first, and did it fail before the
    fix? The commit that adds the failing test comes before the commit that
    fixes the bug.
@@ -77,26 +77,19 @@ goes.
 
 The scenario's Given, When and Then, as written, are the standard. Your
 brief's `Claims:` list holds its Then lines. Test them: does the code make
-each Then true in each state the Given allows? When the change adds or edits
-text a person reads (for example a screen, a refusal or error message, an
-email, the changelog, the docs), your brief lists each sentence as a claim
-too: check that what it says is what the code does. Nothing else is a claim:
-a fault in code the change did not touch is not a finding.
-
-For each claim, try the states production can reach: the ordinary case, empty
-or missing input, the same call arriving twice where production really
-repeats it (for example a retry, a webhook, a job), and data left from before
-the change. Prove each answer with a test that reaches the state the way
-production does, through a real entry point; where you cannot run one, follow
-the code from that entry point and say you read it rather than ran it.
-
-A Then that is false in a state production can reach is a no, whether or not
-a test exists for the ordinary case.
+each Then true in the states the Given names? Nothing else is a claim: a
+state the scenario does not name, a scenario you think is missing, and a
+fault in code the change did not touch are not findings. Only the person or
+a bug report adds a scenario. Prove each answer through a real entry point,
+the way production reaches it; where you cannot run it, follow the code from
+that entry point and say you read it rather than ran it.
 
 Each Then also needs a test of the author's that really proves it:
 
-- **Find the test.** Start from the one your brief names. A Then with no
-  test is a no.
+- **Find the test.** It is the one named for this scenario, such as
+  `KOR-12 S2`, and your brief names it. A Then with no test is a no, and so
+  is a second test for the same scenario. Never ask for another test: a
+  test that misses something is fixed by changing it.
 - **Read it.** It proves the Then when it sets up the Given, does the When
   through a real entry point, the way production does, and checks the Then
   itself. A test that checks something else (a stub's answer, a log line, a
@@ -125,8 +118,6 @@ These are ways to look at the scenario's own claims, not a list to fill.
   see, or work with no bound, makes a claim false.
 - **contract** for each rule the change adds or edits, the other copies of
   that rule the change now disagrees with.
-- **edge** an input production can send that the change does not handle,
-  such as one very large or out of order.
 - **reuse** new code that does what a shared module already does; ask the
   code index (`code_locate`) before you call it new.
 
@@ -155,7 +146,7 @@ pass.
 
 ## Your answers
 
-For each claim, answer one of two ways: true in every state, with the run or
+For each claim, answer one of two ways: true in the states the Given names, with the run or
 trace that shows it; or false, with the state, the `file:line`, the input,
 the wrong result and what a customer sees. Never "partly true" or "partly
 false".

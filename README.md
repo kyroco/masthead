@@ -12,7 +12,7 @@ It is for anyone who already uses Claude Code on a real codebase and wants to ha
 it a list of work without watching over its shoulder: a solo developer or a team,
 with issues in GitHub or in Linear.
 
-Version 0.7.1. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
+Version 0.8.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## Contents
 
@@ -353,9 +353,9 @@ can edit files with Claude's editing tools. The judge's placement is final; no i
 review. Fixes are checked again, at most twice. Every detail is in
 [docs/a-day-with-masthead.md](docs/a-day-with-masthead.md#blind-review).
 
-The architecture reviewer starts on trial: every one of its findings comes to you
-until you set `"ARCHITECTURE_TRIAL": "off"` in the `env` block of
-`.claude/settings.json`.
+Every architecture finding that holds is fixed, with no question to you. A
+change that adds or changes a migration also gets the database designer, which
+judges the tables against the decision record's table model.
 
 ### The batch run (optional)
 
@@ -417,7 +417,6 @@ edit them by hand.
 | `LINEAR_TEAM_KEY` | Your Linear team's key, such as `APP` |
 | `ADR_DIR` | The folder of decision records, such as `docs/adr` |
 | `ARCHITECTURE_DOC` | Your architecture doc, such as `docs/architecture.md` |
-| `ARCHITECTURE_TRIAL` | `off` ends the architecture reviewer's trial |
 | `PROJECT_WARM_BUILD` | A command that builds the repository once, so local workers copy the build instead of each building from nothing |
 | `PROJECT_WARM_PATHS` | Which built paths a worker copies (by default, every path git ignores) |
 | `PROJECT_GRAPH_DIR` | The work map's folder, if not `graph` |

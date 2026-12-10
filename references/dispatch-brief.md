@@ -30,8 +30,8 @@ it, never for a gate.
 A brief to `verifier` passes the check the first time when it carries these,
 in this order. One verifier per scenario; it gets the scenario and nothing
 of your account of the change. It answers two questions: is each Then true
-in every state production can reach, and is there a test that really proves
-it and passes (it would fail if the behavior were missing); and, for a bug
+in the states its Given names, and does the scenario's one test really prove
+it and pass (it would fail if the behavior were missing); and, for a bug
 fix, was the test written first and did it fail before the fix (the commit
 that adds the failing test comes before the commit that fixes the bug). It
 is not a general review of the code.
@@ -59,7 +59,6 @@ the bug>, or "not a bug fix".
 
 Claims:
 - <each Then line of the scenario>
-- <each sentence a customer reads that the diff adds or edits>
 Not proven: <list>.
 
 Use code_locate with repo "<repo value>" and branch "<branch>" before
@@ -67,10 +66,8 @@ reading code. Capture your verification with agent_capture and return its
 thought_id with your findings.
 ```
 
-The claims are the scenario's Then lines, and each sentence a customer
-reads that the diff adds or edits; leave that second bullet out when the
-diff has no such text. The verifier tries to make each one false in the
-states production can reach. Add no claim of your own: nothing you think
+The claims are the scenario's Then lines, and only those. The verifier
+tries to make each one false in the states the Given names. Add no claim of your own: nothing you think
 works beyond the scenario, no list of the cases you handled. A claim the
 scenario does not make sends the verifier looking past the scenario, and
 that is not its job. What it notices outside the scenario it does not
@@ -217,13 +214,7 @@ Architecture doc: <the path project_fact.py --architecture-doc prints>, or
 "none recorded".
 Principles: <the file that holds the project's principles>.
 Mockup: <the mockup pages the ADR or the issue names>, or "none".
-Architecture trial: <on or off, as project_fact.py --architecture-trial prints>
 ```
-
-The `Architecture trial:` line comes from the fact as it is when you send
-the brief. The person turns the trial off by setting `ARCHITECTURE_TRIAL` to
-`off` in the env block of `.claude/settings.json`; until then it is on, on a
-new install too.
 
 The reviewed files are the first verification's on every round, re-verify
 rounds included, so a fix that reached a new file cannot widen what counts as

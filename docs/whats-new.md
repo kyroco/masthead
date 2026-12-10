@@ -3,6 +3,15 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 0.8.0
+
+| Change | What it means for you |
+|---|---|
+| One test per scenario | A worker writes one test for each scenario, named for it (`KOR-12 S2`), and nothing else: no tests of the test bench, of words or word counts, or of states the scenario does not name. A review finding changes that scenario's test instead of adding one. Only you or a bug report adds a scenario. |
+| Reviewers only judge | The verifier asks whether each scenario's one test proves its Then and passes. It no longer tries every claim with empty input, repeats and old data, and sentences a customer reads are no longer claims to test. |
+| Every architecture finding is fixed | The architecture trial is over: no finding comes to you first, and the `ARCHITECTURE_TRIAL` setting is gone. |
+| A database designer | Before issues are written, review-design sends it to put a table model in the decision record. A change that adds or changes a migration gets it as a reviewer, and every finding it returns is fixed. It judges by SQL Antipatterns, Refactoring Databases, and two habits: reads checked at real account size, and row security on every login. |
+
 ## 0.7.1
 
 | Change | What it means for you |

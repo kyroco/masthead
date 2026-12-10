@@ -240,12 +240,9 @@ before you queue its PR, or before you accept its landing in the batch way.
 
 Some things are not yours to settle and go to the person as they stand, one at
 a time: what the second re-verify round left on the fix list, a security finding the adjudicator could not settle, and an ADR line and a
-mockup that disagree (its For the foreman section). While the architecture
-trial is on, the adjudicator's Architecture trial section goes to the person
-too, whole and unedited: every architecture finding with its lens, smell,
-class, scores and placement, so the person can judge how the reviewer
-performs. Send the worker the person's answer word for word; it fixes only
-the findings that answer sends back. A PR with one of those unanswered is not
+mockup that disagree (its For the foreman section). Every architecture
+finding that holds is fixed, and none goes to the person. Send the worker the
+person's answer word for word. A PR with one of those unanswered is not
 queued; in the batch way, a worker with one of those unanswered
 does not land its commits until it has the answer. Everything else the adjudicator placed is final for the worker and for
 you, whichever round placed it, and you rule on none of it.

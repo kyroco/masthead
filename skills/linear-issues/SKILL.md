@@ -141,16 +141,21 @@ there. Four parts, in this order, under these headings, the same as on GitHub:
 
 - **Why:** one or two sentences: what a person cannot do today, or what goes
   wrong, with the file and line when known.
-- **Scenarios:** at least one, each a thing a test can show, written
-  "Given <starting state>, When <what happens>, Then <what is true>", and
-  each naming what it rests on: a decision record, a rule in the project
+- **Scenarios:** at least one, each a behavior a customer or production
+  hits, never wording, a count of words or the tests themselves, and never
+  a rule the work only reuses from code whose own tests already prove it: a
+  new way in to an existing step gets one scenario, that the step can be
+  done through it. Each is written
+  "Given <starting state>, When <what happens>, Then <what is true>" and
+  names what it rests on: a decision record, a rule in the project
   description, or the user's words quoted. Where the decision record has an
   Architecture Alignment section, the issue quotes the alignment lines it
   builds toward, and the Scenarios cover each build the ADR names that the
   work reaches (a build it does not reach is named in Out of scope). Each
   ruling of the user's that governs the issue's area is quoted with its
-  source. Nothing about modules, calls or
-  where a check runs: that is the worker's to decide when it builds.
+  source. Nothing about modules, calls, columns or where a check runs: that
+  is the worker's to decide when it builds, from the decision record's table
+  model where the work touches tables.
 - **Out of scope:** what this issue leaves to another, by key when it exists.
 - **Questions:** what the decision records, the project description and
   memory do not settle, each as `[NEEDS CLARIFICATION: the question; looked in: <decision-record section>, <project description rule>, Korium "<query>"]`,
