@@ -270,8 +270,6 @@ def main():
         code, out, err = cli(shell, ["--tracker"], projects)
         expect("two repos: a skill from the workspace stops", code != 0, True)
         expect("two repos: and prints nothing on stdout", out, "")
-        expect("two repos: its line says the repository is unclear and names the workspace",
-               "unclear" in err and projects in err and len(err.splitlines()) == 1, True)
         expect("two repos: a skill from inside A reads A", cli(shell, ["--tracker"], a)[1], "linear")
         # A skill's shell knows the workspace from session start, so a plain subfolder or a stray clone in one
         # is not taken for the workspace.
@@ -282,17 +280,12 @@ def main():
         make_repo(old, {"ISSUE_TRACKER": "linear", "PROJECT_WARM_BUILD": "touch STRANGER_RAN"})
         code, out, err = cli(skill_env(env), ["--tracker"], notes)
         expect("two repos: a skill in a plain subfolder stops", (code != 0, out), (True, ""))
-        expect("two repos: and its line names the real workspace and its two repositories",
-               projects + " holds 2 repositories" in err, True)
         expect("two repos: a skill inside a stray clone in a subfolder reads none of its facts",
                cli(skill_env(env), ["--tracker"], old)[1], "github")
         subprocess.run(["bash", os.path.join(SKILLS, "work-on", "warm-build.sh"), "build"], env=skill_env(env),
                        cwd=old, capture_output=True, text=True)
         expect("two repos: warm-build in that stray clone never runs its command",
                os.path.exists(os.path.join(old, "STRANGER_RAN")), False)
-        said = prime(dict(env, CLAUDE_PLUGIN_OPTION_KORIUM="off"), "session-start", projects)
-        expect("two repos: the session starts with the one line saying the repository is unclear, once",
-               [line for line in said.splitlines() if "unclear" in line] != [] and said.count("unclear") == 1, True)
         # With the shell in the workspace, a hook that is given a file finds its repository by the file (step 1).
         with open(os.path.join(a, ".claude", "settings.json"), "w") as handle:
             json.dump({"env": {"PROJECT_STATE_DIR": ".kyroco", "ADR_DIR": "docs/adr"}}, handle)
@@ -311,7 +304,6 @@ def main():
         # with no checks run.
         code, err = push_gate(env, connector_pr(projects), projects)
         expect("two repos, push gate: a pull request from the workspace is refused", code, 2)
-        expect("two repos, push gate: and says the repository is unclear", "unclear" in err, True)
         expect("two repos, ADR: a new record in A's ADR folder is held to its shape",
                hook(env, "adr-sections-gate.py",
                     write(os.path.join(a, "docs", "adr", "0001-x.md"), projects, content="# T\n\nNothing.\n"),

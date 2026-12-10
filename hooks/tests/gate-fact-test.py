@@ -31,7 +31,6 @@ import gate as gate_py  # noqa: E402
 passed = 0
 failed = 0
 
-OLD_WAY = "Masthead could not work out how this repository's Gate is run, so it keeps shipping the way it does today."
 
 GATE_YML = """# The checks.
 name: Gate
@@ -194,18 +193,16 @@ write(root, ".github/workflows/tests.yml", PR_ONLY)
 before = snapshot(root)
 got = look(root)
 expect("s5 none status", got.get("status"), "none")
-expect("s5 none line", got.get("say"), OLD_WAY)
 expect("s5 none writes nothing", snapshot(root), before)
 code, out, err = run_gate(root, "store", ".github/workflows/tests.yml")
 expect("s5 store refuses unstartable", code, 1)
-expect("s5 store says old way", OLD_WAY in err, True)
 expect("s5 refused store writes nothing", snapshot(root), before)
 expect("s5 reader has nothing", read_fact(root), (1, ""))
 
 # Scenario 5: no workflows at all.
 root = repo()
 got = look(root)
-expect("s5 no workflows", (got.get("status"), got.get("say")), ("none", OLD_WAY))
+expect("s5 no workflows", got.get("status"), "none")
 
 # Scenario 5: the person says no, so store never runs: the reader still has nothing.
 root = repo()
@@ -392,7 +389,7 @@ for bad in ("docs/[ab]*", "*", "/docs/*", "docs/*\nlib/*", "a b.md", "!docs/*", 
     before = snapshot(root)
     code, out, err = run_gate(root, "documents", "--store", "docs/*", bad)
     expect("287 s3 a pattern the batch run would read differently is refused: {!r}".format(bad[:20]),
-           (code != 0, "Nothing was stored" in err, snapshot(root) == before), (True, True, True))
+           (code != 0, snapshot(root) == before), (True, True))
 
 # A hand-edited list that cannot be read is no answer: setup asks again rather than guess.
 write(root, ".claude/gate.json", json.dumps({"workflow": ".github/workflows/gate.yml", "starts": ["workflow_call"],

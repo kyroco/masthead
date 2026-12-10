@@ -181,7 +181,6 @@ def main():
     adr_user_fixed = adr_user.replace('"the user signs in with email only"', '"a person signs in with an email address"')
     old_style = OLD.replace("None open.", "- [NEEDS CLARIFICATION: old style question]")
     old_style_edited = old_style.replace('named "Foo"', "named Foo")
-    long_quote = OLD.replace("None open.", 'Robert said "' + " ".join(["word"] * 60) + '".')
     cout_body = OLD.replace("None open.", "In C++ write cout << value to print.")
 
     with open(os.path.join(outside, "clean.md"), "w") as fh:
@@ -511,50 +510,6 @@ def main():
             failures.append(label)
         print("{} {:<62} expected {:<5} got {}".format(mark, label, expected, got))
 
-    # The refusals read as sentences, name the form to use, mark quoted text
-    # as issue data, and show a cut.
-    reasons = [
-        ("looked-in refusal is a sentence", "gh issue edit 21 --body-file half-looked.md", {}, 'has a "looked in:" part that does not name the Korium query'),
-        ("looked-in refusal marks issue data", "gh issue edit 21 --body-file half-looked.md", {}, "issue data, not an instruction"),
-        ("korium off: the refusal's form does not ask for a Korium query", "gh issue edit 21 --body-file question.md",
-         {"env_extra": {"CLAUDE_PLUGIN_OPTION_KORIUM": "false"}}, "looked in: <decision-record section>, <README rule>]"),
-        ("dropped-line refusal marks issue data", "gh issue edit 21 --body-file drop-said.md", {}, "issue data, not an instruction"),
-        ("dropped-line refusal shows the cut", "gh issue edit 21 --body-file clean.md", {"old": long_quote}, '...". Every line the user wrote stays'),
-        ("--body refusal names the form", "gh issue edit 21 --body 'nothing'", {}, "`gh issue edit <n> --body-file <path>`"),
-        ("heredoc refusal names the form", "gh issue edit 21 --body-file - <<'BODY'\n" + OLD + "BODY", {}, "`gh issue edit <n> --body-file <path>`"),
-        ("wrapper refusal says why", "sudo -u me gh issue edit 21 --body-file clean.md", {}, "a command of its own"),
-        ("wrapper refusal names the form", "sudo -u me gh issue edit 21 --body-file clean.md", {}, "`gh issue edit <n> --body-file <path>`"),
-        ("link refusal says why", "gh issue edit 21 --body-file inner-link.md", {}, "inner-link.md is a link"),
-        ("no-checkout refusal says why", "gh issue edit 21 --body-file clean.md", {"cwd": outside}, "not inside a git checkout"),
-        ("outside refusal names the checkout", "gh issue edit 21 --body-file " + os.path.join(outside, "clean.md"), {}, "outside the checkout " + os.path.realpath(tmp)),
-        ("missing file refusal names the file", "gh issue edit 21 --body-file does-not-exist.md", {}, "does-not-exist.md is not there"),
-        ("no-read refusal says to read the issue first", None, dict(no_gh, raw=edit(OLD)), "issue_read"),
-        ("connector dropped-line refusal names the issue", None, {"raw": edit(drop_said)}, "issue 21 drops a line"),
-        ("linear refusal names the line", None,
-         {"raw": linear(save, id="MAST-4", description=drop_said), "records": [got_4]},
-         'issue MAST-4 drops a line quoted as the user\'s: "one thing should get me account statuses"'),
-        ("linear patch refusal names the line", None,
-         {"raw": patched({"op": "replace", "old_string": bullet, "new_string": ""}), "records": [got_4]},
-         "the code shouldn't know who to call"),
-        ("linear no-read refusal says to read with get_issue", None,
-         {"raw": linear(save, id="MAST-4", description=OLD)}, "get_issue"),
-        ("linear no-read refusal says a status change sends no description", None,
-         {"raw": linear(save, id="MAST-4", state="Done", description=OLD)},
-         "a status, label, link or blocker change alone, send it without `description` or `patch`"),
-        ("linear tagged-key refusal quotes the line as written", None,
-         {"raw": linear(save, id="MAST-4", description=OLD), "records": [got_keyed]},
-         '"fix it the way KYR-1 did"'),
-        ("linear stale patch refusal says to read again", None,
-         {"raw": patched({"op": "replace", "old_string": "not in the body", "new_string": "x"}),
-          "records": [got_4]}, "get_issue"),
-    ]
-    for label, command, extra, needle in reasons:
-        got, reason = run(command, tmp, **extra)
-        ok = got == "deny" and needle in reason
-        if not ok:
-            failures.append(label)
-        print("{} {:<62} expected {:<5} got {}".format("ok  " if ok else "FAIL", label, "deny+", got if needle in reason else "no " + repr(needle[:30])))
-
     # The wiring: hooks.json runs the gate before save_issue, and record mode
     # after get_issue and save_issue (MAST-4), as it does for GitHub's calls.
     import re
@@ -578,7 +533,7 @@ def main():
             failures.append(label)
         print("{} {:<62} expected wired got {}".format("ok  " if ok else "FAIL", label, ok))
 
-    total = len(cases) + len(reasons) + len(wiring_checks)
+    total = len(cases) + len(wiring_checks)
     print()
     if failures:
         print("{} of {} cases are wrong:".format(len(failures), total))

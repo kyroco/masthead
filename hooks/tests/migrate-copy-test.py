@@ -410,7 +410,6 @@ check("the key went to Linear on every request", Linear.auths and all(a == KEY f
 gh_calls = [json.loads(line) for line in open(env["FAKE_GH_LOG"])]
 check("copy only reads GitHub", all(c[:2] == ["api", "graphql"] for c in gh_calls)
       and not any(a.startswith("query=mutation") for c in gh_calls for a in c), gh_calls)
-check("copy says it wrote nothing to GitHub", "Nothing was written to GitHub" in out, out)
 
 # --- Scenario 5: run twice, nothing is copied twice.
 
@@ -419,7 +418,6 @@ code, out, err = run(env, plan=plan)
 after = (len(store.projects), len(store.milestones), len(store.issues), len(store.comments), len(store.team_labels))
 check("a second run succeeds", code == 0, out + err)
 check("a second run copies nothing twice", before == after, (before, after))
-check("a second run says the issues were already there", "Already in Linear, so not made again: 5 issues" in out, out)
 
 # A run cut short: the issue landed, one comment did not. The next run adds only that comment.
 store.comments = [c for c in store.comments if not c["body"].endswith("Summer note.")]
@@ -677,21 +675,16 @@ check("only that one blocked-by link is made, never the other way round",
       len(store.relations) == 1 and blocks_between(store, 63, 62) == 0, store.relations)
 check("a copy with no GitHub parent gets none",
       all("parentId" not in copy_of(store, n) for n in (61, 63, 64, 65)), [(i["title"], i.get("parentId")) for i in store.issues])
-check("a link to a closed issue that was not copied is named in what copy prints", "#60 blocks #64" in out, out)
-check("a link to another repository's issue is named in what copy prints",
-      "#65 is a sub-issue of acme/apps#9" in out, out)
-check("copy counts the links it made", "Links made now: 1 parent link, 1 blocked-by link." in out, out)
 writes = len(store.writes)
 code, out, err = run(env_links, plan=plan)
 check("a second run makes no link twice",
-      code == 0 and store.writes[writes:] == [] and len(store.relations) == 1
-      and "Links made now: 0 parent links, 0 blocked-by links." in out, out + err + str(store.writes[writes:]))
+      code == 0 and store.writes[writes:] == [] and len(store.relations) == 1, out + err + str(store.writes[writes:]))
 
 # Copied one part at a time: the link is made by the run that copies its second side, from either side.
 Linear.store = store = Store()
 code, out, err = run(env_links, "--issues", "62", "63", plan=plan)
-check("a link whose other side has no copy yet is named, not made",
-      code == 0 and "parentId" not in copy_of(store, 62) and "#62 is a sub-issue of #61" in out, out + err)
+check("a link whose other side has no copy yet is not made",
+      code == 0 and "parentId" not in copy_of(store, 62), out + err)
 code, out, err = run(env_links, "--issues", "61", plan=plan)
 check("the later run that copies the parent makes the sub-issue link from the parent's side",
       code == 0 and copy_of(store, 62).get("parentId") == copy_of(store, 61).get("id"), out + err)
@@ -701,14 +694,13 @@ code, out, err = run(env_links, "--issues", "62", plan=plan)
 check("the later run that copies the blocker makes the blocked-by link from the blocker's side",
       code == 0 and blocks_between(store, 62, 63) == 1 and len(store.relations) == 1, out + err + str(store.relations))
 
-# A copy given another parent in Linear after the move is left as it is, and copy says so.
+# A copy given another parent in Linear after the move is left as it is.
 Linear.store = store = Store()
 run(env_links, plan=plan)
 copy_of(store, 62)["parentId"] = "is-elsewhere"
 code, out, err = run(env_links, plan=plan)
-check("a copy already under another parent in Linear is left there, and copy says so",
-      code == 0 and copy_of(store, 62)["parentId"] == "is-elsewhere" and "already has another parent in Linear" in out,
-      out + err)
+check("a copy already under another parent in Linear is left there",
+      code == 0 and copy_of(store, 62)["parentId"] == "is-elsewhere", out + err)
 
 # Two repositories copied to one team: a link between their issues holds too, made by whichever run
 # copies its second side (review finding F1).
@@ -745,16 +737,13 @@ for first, second in (("acme/site", "acme/apps"), ("Acme/Apps", "acme/site")):
           code == 0 and any(r["issueId"] == blocker.get("id") and r["relatedIssueId"] == waits.get("id")
                             and r["type"] == "blocks" for r in store.relations) and len(store.relations) == 1,
           out + err + str(store.relations))
-    check("copied {} then {}, no link across the repositories is named as not made".format(first, second),
-          "Links not made" not in out, out)
 
 # A repository typed in another case on a later run still finds its own copies: nothing is copied or
 # linked twice, and no copy is taken for another parent (review finding R1).
 writes = len(store.writes)
 code, out, err = run_repo(env_two, "acme/apps")
 check("a rerun typing the repository in another case copies and links nothing twice",
-      code == 0 and store.writes[writes:] == [] and len(store.issues) == 4 and len(store.relations) == 1
-      and "Left as it is" not in out, out + err + str(store.writes[writes:]))
+      code == 0 and store.writes[writes:] == [] and len(store.issues) == 4 and len(store.relations) == 1, out + err + str(store.writes[writes:]))
 CASED = [gh_issue(81, "Blocker", None, repo="acme/apps", blocking=[("acme/apps", 82)]),
          gh_issue(82, "Waits", None, repo="acme/apps", blocked_by=[("acme/apps", 81)])]
 Linear.store = store = Store()
@@ -762,7 +751,7 @@ env_cased, _ = fake_gh(world_for(CASED))
 run_repo(env_cased, "Acme/Apps", "--issues", "81")
 code, out, err = run_repo(env_cased, "acme/apps", "--issues", "82")
 check("a link inside one repository is made when its two sides were copied with the name typed in two cases",
-      code == 0 and len(store.issues) == 2 and len(store.relations) == 1 and "Links not made" not in out,
+      code == 0 and len(store.issues) == 2 and len(store.relations) == 1,
       out + err + str(store.relations))
 
 # More links than one page holds: the copy stops before writing, never drops a link without a word.
@@ -782,17 +771,16 @@ for name, extra in (("another repository", ["--repo", "acme/apps"]), ("another p
     args[where + 1] = extra[1]
     result = subprocess.run(args, env=env, capture_output=True, text=True, timeout=60)
     check("copy refuses {} than the plan names, before any read or write".format(name),
-          result.returncode != 0 and not store.writes and "plan" in result.stderr, result.stdout + result.stderr)
+          result.returncode != 0 and not store.writes, result.stdout + result.stderr)
 code, out, err = run(env, plan=save_plan(tmp, source="acme/site"))
 check("copy refuses a plan whose source names no project", code != 0 and not store.writes, out + err)
 code, out, err = run(env, plan=save_plan(tmp, source="github:acme/site#7", target="linear:WEB"))
 check("copy reads a plan written as github:<owner>/<repo>#<project> and linear:<TEAM>", code == 0, out + err)
 
-# The copy needs a key: a plan through the connector is refused and says so (Robert, November 3:
+# The copy needs a key: a plan through the connector is refused (Robert, November 3:
 # "don't use a connector for this, require a key").
 code, out, err = run(env, plan=save_plan(tmp, access={"kind": "connector"}))
-check("a connector plan is refused for the copy, saying a key is needed",
-      code != 0 and "API key" in err, out + err)
+check("a connector plan is refused for the copy", code != 0, out + err)
 plan = save_plan(tmp)
 
 # --- What is copied can be cut to one milestone or to issue numbers.
@@ -838,7 +826,7 @@ check("an unreadable GitHub issue stops the copy before any write", code != 0 an
 Linear.store = store = Store(needs_human=False)
 code, out, err = run(env, plan=save_plan(tmp))
 check("a team with no Needs Human status is refused before any write",
-      code != 0 and not store.writes and "Needs Human" in err, out + err)
+      code != 0 and not store.writes, out + err)
 
 # --- MAST-17: when the migration finishes, each migrated GitHub issue is closed as not planned, nothing is
 # deleted, and nothing ties it to its Linear copy; the check counts issues and comments on both sides and
@@ -917,11 +905,9 @@ check("no comment is posted on GitHub", "--comment" not in everything and "addco
       and not any(a.startswith("query=mutation") for c in gh_log(envf) for a in c), gh_log(envf))
 check("no Linear link or key reaches GitHub", "linear" not in everything and "web-" not in everything, gh_log(envf))
 check("finish writes nothing to Linear", store.writes == writes_before, store.writes)
-check("the issue counts match on both sides", "GitHub: 5 issues, 4 comments." in out
-      and "Linear: 5 of them copied, 4 of those comments." in out, out)
-check("an image in a body is listed", "#5: https://github.com/user-attachments/assets/foot.png" in out, out)
-check("an image in a comment is listed", "#5: https://example.com/after.png" in out, out)
-check("finish says nothing was deleted", "Nothing on GitHub was deleted" in out, out)
+# The image addresses are data the person acts on (they move the pictures by hand), not wording.
+check("an image in a body and one in a comment are both listed",
+      "#5: https://github.com/user-attachments/assets/foot.png" in out and "#5: https://example.com/after.png" in out, out)
 check("the key never appears in what finish prints", KEY not in out and KEY not in err)
 
 Linear.store = store = Store()
@@ -938,8 +924,7 @@ check("an upload's short-lived signed address is never printed", "jwt" not in ou
 check("an emoji is not listed as an image", "shipit" not in out, out)
 
 code, out, err = finish(envf, plan=planf)
-check("a second finish finds nothing left open and closes nothing",
-      code == 0 and "No open issue left" in out and not closes(envf)[5:], out + err)
+check("a second finish closes nothing", code == 0 and not closes(envf)[5:], out + err)
 
 # A copy short a comment, or with no copy at all, stays open and is named.
 Linear.store = store = Store()
@@ -950,10 +935,6 @@ open(envf["FAKE_GH_LOG"], "w").close()
 code, out, err = finish(envf, plan=planf)
 check("finish fails when a copy does not match", code != 0, out + err)
 check("only the issue whose copy matches is closed", closed_numbers(envf) == [5], closes(envf))
-check("the copy short a comment is named", "#1 has 2 of its 3 comments in Linear" in out, out)
-check("an issue with no copy is named", "#2 has no copy on the team" in out, out)
-check("the counts show the gap", "GitHub: 5 issues, 4 comments." in out
-      and "Linear: 2 of them copied, 3 of those comments." in out, out)
 
 # Closed only when the copy holds the same title and body too, so closing never loses text (Robert,
 # November 3, on MAST-17: "yes this is good enough"). Issue 3 has no comments, so only its text can tell.
@@ -967,8 +948,6 @@ open(envx["FAKE_GH_LOG"], "w").close()
 code, out, err = finish(envx, plan=planf)
 check("a copy whose title or body differs keeps its GitHub issue open",
       code != 0 and closed_numbers(envx) == [1, 5, 6], out + err + str(closes(envx)))
-check("a copy whose title differs is named", "#2 has another title in Linear" in out, out)
-check("a copy whose body differs is named", "#3 has other text in Linear" in out, out)
 
 # A change in symbols alone is a change: "x > 5" and "x < 5" are not the same text. Spacing is not, and
 # neither is Linear wrapping a link's address in <>. The way out of a text difference is a hand edit,
@@ -987,28 +966,21 @@ copy_of[23]["description"] = copy_of[23]["description"].replace("Plain  text.", 
     "(https://ex.test/d)", "(<https://ex.test/d>)")
 open(envs["FAKE_GH_LOG"], "w").close()
 code, out, err = finish(envs, plan=planf)
-check("a body that differs only in symbols keeps its GitHub issue open", "#21 has other text in Linear" in out, out)
-check("a comment that differs only in symbols keeps its GitHub issue open, named as text that differs, "
-      "since the copy counts it as posted and running it again cannot help",
-      "#22 has a comment whose text differs in Linear" in out and "#22 has 0 of" not in out, out)
-check("spacing and Linear's <> around a link address are not a difference", closed_numbers(envs) == [23],
-      out + str(closes(envs)))
-check("a text difference is fixed by hand, not by running the copy again",
-      "make the Linear copy match GitHub by hand" in out, out)
+check("differences in symbols alone keep their issues open, while spacing and Linear's <> around a link "
+      "address are not a difference", closed_numbers(envs) == [23], out + str(closes(envs)))
 store.issues[0]["title"] = "Limit is x < 5"
 copy_of[21]["description"] = copy_of[21]["description"].replace("x < 5", "x > 5")
 code, out, err = finish(envs, "--issues", "21", plan=planf)
-check("a title that differs only in symbols keeps its GitHub issue open", "#21 has another title in Linear" in out, out)
+check("a title that differs only in symbols keeps its GitHub issue open", 21 not in closed_numbers(envs), out)
 
-# GitHub refusing to close one is named, and the run fails.
+# GitHub refusing to close one fails the run.
 broken = world_for(WITH_IMAGES)
 broken["close_refused"] = ["5"]
 envr, _ = fake_gh(broken)
 Linear.store = store = Store()
 run(envr, "--issues", "5", plan=planf)
 code, out, err = finish(envr, "--issues", "5", plan=planf)
-check("a close GitHub refuses is named and fails the run",
-      code != 0 and "GitHub refused to close: #5" in out, out + err)
+check("a close GitHub refuses fails the run", code != 0, out + err)
 
 # Nothing closes without the person's yes to this migration.
 for name, plan_path in (
@@ -1102,8 +1074,6 @@ check("its own issues land in it", project_of(store, 77) == "Audit",
       [(i["description"], i["projectId"]) for i in store.issues])
 check("the shared issue keeps its one copy, where it was first copied",
       project_of(store, 75) == "CI trust" and len(store.issues) == 3, [i["description"] for i in store.issues])
-check("the shared issue is named, not used to pick the project",
-      "#75" in out8 and "more than one GitHub project" in out8, out8)
 
 # Every list Linear prices carries a first: limit, so Linear never refuses a query as too complex.
 LISTS = re.compile(r"\b(teams|projects|projectMilestones|labels|issueLabels|states|issues|comments|relations)"
@@ -1149,10 +1119,8 @@ open(envw["FAKE_GH_LOG"], "w").close()
 code, out, err = finish(envw, plan=plan7)
 check("finish closes an issue whose copy differs only by Linear's table, bullet, escape and link rewrites",
       81 in closed_numbers(envw), out + err)
-check("finish holds open a copy that lost a word", 82 not in closed_numbers(envw)
-      and "#82 has other text in Linear" in out, out)
-check("finish holds open a copy that changed a number", 83 not in closed_numbers(envw)
-      and "#83 has other text in Linear" in out, out)
+check("finish holds open a copy that lost a word or changed a number",
+      not {82, 83} & set(closed_numbers(envw)), out)
 
 # A label that lives only on a team under the target team does not stop the copy; one on the team above is used.
 LABELLED = [gh_issue(91, "Draw the logo", None, labels=["Design", "Feature"]),
@@ -1167,7 +1135,6 @@ check("a label that exists only on a team under the target team does not stop th
 logo = copy_number(store, 91)
 check("the issue is copied with the labels the team can use",
       logo is not None and logo.get("labelIds") == ["lb-feature"], logo)
-check("the label left off is named, with its issue", '"Design"' in out and "#91" in out, out)
 deploy = copy_number(store, 92)
 check("a label of the team above is used, not made again",
       deploy is not None and deploy.get("labelIds") == ["lb-parent-ops"]

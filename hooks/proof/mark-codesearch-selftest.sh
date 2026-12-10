@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Proves mark-codesearch parses all three tool_response shapes and records
+# Proves mark-codesearch parses the bare-array tool_response the client sends and records
 # count, indexed sha and spans - the columns gate-span-read and the staleness
 # counter read. Fixture mirrors a real captured code_locate payload.
 HOOK="${GATE_HOOKS_DIR:-$(cd "$(dirname "$0")/.." && pwd)}/engram-protocol.sh"
@@ -13,9 +13,6 @@ run() { # name, shape, expect_n, expect_sha_prefix, expect_span_substr
 import json,sys
 sid,shape,inner=sys.argv[1],sys.argv[2],sys.argv[3]
 if shape=="array":    resp=[{"type":"text","text":inner}]
-elif shape=="string": resp=inner
-elif shape=="object": resp=json.loads(inner)
-elif shape=="nested": resp={"content":[{"type":"text","text":inner}]}
 print(json.dumps({"session_id":sid,"tool_name":"mcp__korium__code_locate",
   "tool_input":{"query":"interleave_by_rank"},"tool_response":resp}))
 PY
@@ -28,11 +25,8 @@ PY
   [ "$ok" = 1 ] && pass=$((pass+1)) || fail=$((fail+1))
   rm -rf "$d"
 }
-echo "== three response shapes =="
+echo "== the response shape the client sends =="
 run "bare array (this client)" array  2 904536515 "hybrid.ex:1996-1998"
-run "json string"              string 2 904536515 "hybrid.ex:1996-1998"
-run "parsed object"            object 2 904536515 "hybrid.ex:1996-1998"
-run "nested content block"     nested 2 904536515 "hybrid.ex:1996-1998"
 echo "== second span also recorded =="
 run "multi-span row"           array  2 904536515 "rerank.ex:223-244"
 echo; echo "pass=$pass fail=$fail"

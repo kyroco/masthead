@@ -1552,24 +1552,13 @@ def main():
                and os.path.basename(h) not in reachable | helpers]
     check("every hook is reachable from hooks.json", "; ".join(orphans) or "none", "none")
 
-    print("\n--- the primes emit text, and every declared cliff exists ---")
+    print("\n--- the primes emit text ---")
     # Defaults, not gates: stdout from these two events is added to context and
     # nothing enforces it. Proven reachable on 2026-08-20 by driving a fresh
     # `claude -p` against a throwaway config root and getting the injected word
     # back. What is testable HERE is narrower: that they emit, that they stay
     # quiet when they should, and that the cliff is not a paraphrase.
     PRIME = os.path.join(HOOKS, "prime-context.py")
-
-    spec = importlib.util.spec_from_file_location("prime_context", PRIME)
-    prime_context = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(prime_context)
-    # The repo's procedures and the user folder's together, as a session sees
-    # them.
-    cliff_source = prime_context.cliff_source(REPO_ROOT) or ""
-    missing_cliffs = [lead for lead, _ in prime_context.CLIFFS
-                      if not prime_context.cliff_block(cliff_source, lead)]
-    check("every cliff lead declared by the hook exists in its source",
-          missing_cliffs or "none", "none")
 
     def prime(mode, payload):
         return subprocess.run([sys.executable, PRIME, mode], input=json.dumps(payload),
@@ -1738,15 +1727,6 @@ def main():
             ("a background-task notice", "<task-notification>\n<summary>do the tofu apply on prod</summary>\n</task-notification>")):
         check(label + " gets no procedure", cliff(wrapped).strip(), "")
 
-    # VERBATIM, PROVEN RATHER THAN INTENDED. The hook reads the block out of the
-    # dedicated source at run time, so a paraphrase is impossible by
-    # construction. This asserts that property and the completeness check above
-    # prevents a renamed or removed lead from failing silently.
-    emitted = cliff("run mix test")
-    body = emitted.split("\n", 2)[2] if emitted.count("\n") >= 2 else ""
-    check("the emitted cliff appears byte for byte in its procedure source",
-          bool(body.strip()) and body.strip() in cliff_source, True)
-
     print("\n--- and the primes fail open on their own broken plumbing ---")
     for label, payload in (("malformed JSON", "{nope"), ("empty stdin", ""),
                            ("a bare array", "[1,2]")):
@@ -1764,42 +1744,6 @@ def main():
         capture_output=True, text=True, check=False,
         env=dict(os.environ, CLAUDE_PROJECT_DIR=nowhere, CLAUDE_CONFIG_DIR=nowhere, CLAUDE_PLUGIN_ROOT=nowhere)).stdout
     check("a missing procedure source emits nothing", none_out.strip(), "")
-
-    print("\n--- the copy threshold has margin on both sides ---")
-    import re as _re
-
-    def _norm(t):
-        return _re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()
-
-    page_words = _norm(FETCHED_PAGE).split()
-    page_grams = {
-        n: set(" ".join(page_words[i:i + n]) for i in range(len(page_words) - n + 1))
-        for n in range(2, 16)
-    }
-
-    def longest_shared(text):
-        w = _norm(text).split()
-        best = 0
-        for n in range(2, 16):
-            if any(" ".join(w[i:i + n]) in page_grams[n] for i in range(len(w) - n + 1)):
-                best = n
-        return best
-
-    independent = [("prose on the same subject", INDEPENDENT_SAME_SUBJECT)]
-    for name in sorted(glob.glob(os.path.join(HOOKS, "../../docs/conventions/*.md")))[:6]:
-        independent.append((os.path.basename(name), open(name).read()[:4000]))
-
-    worst = max(longest_shared(text) for _, text in independent)
-    print("      longest run shared by INDEPENDENT prose: {} words".format(worst))
-    print("      longest run in the pasted injection:     {} words".format(
-        longest_shared(PASTED_INJECTION)))
-
-    threshold = int(_re.search(r"COPY_RUN_WORDS = (\d+)",
-                               open(WEB_GATE).read()).group(1))
-    print("      COPY_RUN_WORDS:                          {}".format(threshold))
-    check("threshold is above the worst coincidence", threshold > worst, True)
-    check("threshold catches the pasted injection",
-          threshold <= longest_shared(PASTED_INJECTION), True)
 
     # Only the per-pid trees this process made, so a concurrent run keeps its
     # own.

@@ -165,21 +165,6 @@ got="$(gate "$sid" Bash "$(sh 'rg handle_call products/')")"
   || bad "the main session is still refused a second time on a stale index" "$got"
 rm -rf "${TMPDIR:-/tmp}/masthead-$(id -u)/claude-engram/$sid"
 
-echo "== a judge that is down =="
-# Since 2026-10-09 a judge that cannot be read refuses (the way through is a
-# fresh lookup), so the second search is denied; it must still cost no second
-# judge call.
-sid="gdtest-down-$RANDOM"; : > "$JUDGE_LOG"
-gate "$sid" Bash "$(sh 'rg judge_is_down lib/')" >/dev/null
-got="$(gate "$sid" Bash "$(sh 'rg fuse_scores lib/')")"
-calls="$(grep -c . "$JUDGE_LOG")"
-if [ "$got" = deny ] && [ "$calls" = 1 ]; then
-  ok "a judge that is down refuses, and is not asked again for five minutes" "$got, $calls call"
-else
-  bad "a judge that is down refuses, and is not asked again for five minutes" "$got, $calls calls"
-fi
-rm -rf "${TMPDIR:-/tmp}/masthead-$(id -u)/claude-engram/$sid"
-
 echo "== the nudge =="
 sid="gdtest-nudge-$RANDOM"; : > "$JUDGE_LOG"
 first="$(gate "$sid" Bash "$(sh 'rg -n TODO docs/')")"

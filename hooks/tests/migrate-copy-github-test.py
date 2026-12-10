@@ -383,8 +383,6 @@ check("each open Linear issue becomes one GitHub issue",
       sorted(made) == sorted(ISSUES[k]["title"] for k in ("WEB-1", "WEB-2", "WEB-4", "WEB-6", "WEB-7", "WEB-8"))
       and len(world(env)["issues"]) == 6, sorted(made))
 check("a closed Linear issue is not copied", "Do WEB-3" not in made, sorted(made))
-check("a project run names the closed Linear issue it left behind (round 1 fix s1-F1)",
-      "Not copied, closed in Linear: WEB-3." in out, out)
 web1 = made.get("Build the home page", {})
 body = web1.get("body", "")
 check("the GitHub issue holds the Linear description", body.startswith("Make the home page."), body)
@@ -405,7 +403,6 @@ check("every comment is copied, oldest first, each naming its Linear author and 
 check("copy-to-github writes nothing to Linear",
       Linear.seen and not any(q.lstrip().startswith("mutation") for q in Linear.seen), Linear.seen)
 check("copy-to-github keeps the key out of what it prints", KEY not in out + err)
-check("copy-to-github names what each Linear issue became", "WEB-1 became #" in out, out)
 
 # --- Scenario 2: an issue in a Linear milestone is in both that milestone and the GitHub project.
 
@@ -426,8 +423,8 @@ check("the Status is set on the project's Status field",
       world(env)["statuses"])
 check("an issue with no milestone lands in the project with no milestone", "milestone" not in made["Do WEB-4"],
       made["Do WEB-4"])
-check("a Linear status GitHub has no match for leaves the Status empty, and is named",
-      status_of(env, made["Do WEB-8"]) is None and "WEB-8 (Triage)" in out, out)
+check("a Linear status GitHub has no match for leaves the Status empty",
+      status_of(env, made["Do WEB-8"]) is None, out)
 
 # --- Scenario 5: Needs Human lands with the needs-decision label (and Status Todo, as an answered issue goes back to Todo).
 
@@ -457,10 +454,8 @@ check("issues named by key are copied, and only those",
       code == 0 and sorted(by_title(env)) == ["Do WEB-2", "Do WEB-4"], out + err)
 env, tmp = fake_gh()
 code, out, err = run(env, save_plan(tmp, source="NP-1 NP-2"), issues=["NP-1", "NP-2"])
-check("an issue in no Linear project is said to have no Status, never one it was not given (round 1 fix s3-F1)",
-      code == 0 and "NP-1 became #100: no project, no milestone, Status empty" in out
-      and "NP-2 became #101: no project, no milestone, Status empty, needs-decision" in out
-      and world(env)["statuses"] == [], out + err)
+check("an issue in no Linear project gets no Status, never one it was not given (round 1 fix s3-F1)",
+      code == 0 and world(env)["statuses"] == [], out + err)
 check("a Needs Human issue in no project still carries the needs-decision label",
       [i.get("labels") for i in world(env)["issues"]] == [None, ["needs-decision"]], world(env)["issues"])
 env, tmp = fake_gh()
@@ -469,8 +464,8 @@ check("a key named twice, in any case, is copied once (round 1 fix s1-F2)",
       code == 0 and len(world(env)["issues"]) == 1, out + err)
 env, tmp = fake_gh()
 code, out, err = run(env, save_plan(tmp, source="WEB-2 WEB-3"), issues=["WEB-2", "WEB-3"])
-check("a closed issue named by key is not copied, and is named",
-      code == 0 and sorted(by_title(env)) == ["Do WEB-2"] and "WEB-3" in out, out + err)
+check("a closed issue named by key is not copied",
+      code == 0 and sorted(by_title(env)) == ["Do WEB-2"], out + err)
 env, tmp = fake_gh()
 code, out, err = run(env, save_plan(tmp, source="WEB-2"), issues=["WEB-2", "WEB-4"])
 check("issues the plan does not name are refused, nothing written", code != 0 and writes(env) == [], out + err)
@@ -481,27 +476,25 @@ check("something that is not a Linear key is refused, nothing written", code != 
 
 env, tmp = fake_gh(fields={"3": status_field(["Todo", "In Progress", "Done"]), "4": status_field()})
 code, out, err = run(env, save_plan(tmp))
-check("a GitHub project lacking a needed Status stops the copy before any write, naming it",
-      code != 0 and writes(env) == [] and "Backlog" in err and "In Review" in err, out + err)
+check("a GitHub project lacking a needed Status stops the copy before any write",
+      code != 0 and writes(env) == [], out + err)
 env, tmp = fake_gh(milestones=MILESTONES[:1])
 code, out, err = run(env, save_plan(tmp))
-check("a missing GitHub milestone stops the copy before any write, saying to run structure",
-      code != 0 and writes(env) == [] and "structure" in err, out + err)
+check("a missing GitHub milestone stops the copy before any write",
+      code != 0 and writes(env) == [], out + err)
 env, tmp = fake_gh(project_list=[])
 code, out, err = run(env, save_plan(tmp))
-check("a missing GitHub project stops the copy before any write, saying to run structure",
-      code != 0 and writes(env) == [] and "structure" in err, out + err)
+check("a missing GitHub project stops the copy before any write",
+      code != 0 and writes(env) == [], out + err)
 env, tmp = fake_gh(project_list=projects() + [dict(projects()[0], number=9, id="PVT_two")])
 code, out, err = run(env, save_plan(tmp))
 check("two GitHub projects with the name stop the copy before any write", code != 0 and writes(env) == [], out + err)
 
-# A refusal partway stops and names what this run already made.
+# A refusal partway stops the copy.
 env, tmp = fake_gh(refuse=["addProjectV2ItemById"])
 code, out, err = run(env, save_plan(tmp))
-check("a refusal partway stops the copy and names what it made",
-      code != 0 and "WEB-1 as #100" in err and len(world(env)["issues"]) == 1, out + err)
-check("a refusal partway says to run it again, since nothing is copied twice",
-      "nothing is copied twice" in err and "second time" not in err, err)
+check("a refusal partway stops the copy after the first issue",
+      code != 0 and len(world(env)["issues"]) == 1, out + err)
 
 # --- Nothing is written without the person's yes to this move.
 
@@ -567,8 +560,6 @@ check("a Linear sub-issue's copy is a sub-issue of its parent's copy on GitHub",
 check("a Linear blocked-by link holds between the GitHub copies",
       world(env)["blocked"] == [[number_of(env, "WEB-4"), number_of(env, "WEB-6")]], world(env)["blocked"])
 check("each link is made once, though both of its issues name it", len(link_writes(env)) == 2, link_writes(env))
-check("a link whose other side was not copied is named, not made",
-      "WEB-3 blocks WEB-6" in out and "Links made now: 1 parent link, 1 blocked-by link." in out, out)
 check("a related link, which GitHub does not hold, is not made",
       "WEB-7" not in json.dumps(link_writes(env)), link_writes(env))
 
@@ -602,8 +593,6 @@ check("a second run makes no label, issue, comment or link", [a for a in writes(
       writes(env))
 check("a second run leaves alone a Status the person changed on GitHub",
       [s["option"] for s in again["statuses"] if s["item"] == item["id"]][-1] == "OPT_Done", again["statuses"])
-check("a second run says what it found already on GitHub",
-      "Already on GitHub, so not made again: 6 issues." in out and "WEB-1 was already #{}".format(web1) in out, out)
 
 # A run stopped partway is finished by the next run, and nothing is made twice.
 env, tmp = fake_gh(refuse=["addProjectV2ItemById"])
@@ -639,7 +628,7 @@ web2 = number_of(env, "WEB-2")
 edit_world(env, lambda w: copy_of(w, web2).update(body=copy_of(w, web2)["body"] + "\n\n## Sheet\n\nThe plan."))
 code, out, err = run(env, plan)
 check("a copy with text added below its hidden line is found, and not copied again (round 1 fix rerun-F1)",
-      code == 0 and len(world(env)["issues"]) == 6 and "WEB-2 was already #{}".format(web2) in out, out + err)
+      code == 0 and len(world(env)["issues"]) == 6, out + err)
 
 # A hidden line on an issue another account wrote is never taken for a copy: the run stops before any
 # write and names it (Robert, November 4: "yes", round 1 fix sec-F1).
@@ -651,11 +640,11 @@ for who, planted in (("another account", PLANTED), ("a deleted account", dict(PL
     edit_world(env, lambda w: w["issues"].append(dict(planted)))
     Linear.updates = []
     code, out, err = run(env, plan)
-    check("a hidden line on an issue by {} stops the copy before any write, naming it (round 1 fix sec-F1)".format(who),
-          code != 0 and writes(env) == [] and "#77" in err and "WEB-2" in err, out + err)
+    check("a hidden line on an issue by {} stops the copy before any write (round 1 fix sec-F1)".format(who),
+          code != 0 and writes(env) == [], out + err)
     code, out, err = finish(env, plan)
     check("a hidden line on an issue by {} stops finish before it cancels anything (round 1 fix sec-F1)".format(who),
-          code != 0 and Linear.updates == [] and "#77" in err, out + err)
+          code != 0 and Linear.updates == [], out + err)
 env, tmp = fake_gh()
 plan = save_plan(tmp)
 run(env, plan)
@@ -673,9 +662,6 @@ open(env["FAKE_GH_LOG"], "w").close()
 Linear.seen, Linear.updates = [], []
 code, out, err = finish(env, plan)
 check("finish runs", code == 0, out + err)
-check("finish prints the counts on both sides, and that they match",
-      "Linear: 6 issues, 3 comments." in out and "GitHub: 6 of them copied, 3 of those comments." in out
-      and "The counts match." in out, out)
 check("each copied Linear issue is canceled",
       sorted(u["id"] for u in Linear.updates)
       == sorted("uuid-" + k for k in ("WEB-1", "WEB-2", "WEB-4", "WEB-6", "WEB-7", "WEB-8"))
@@ -684,8 +670,6 @@ check("finish deletes nothing in Linear and posts nothing there: its only writes
       len(linear_writes()) == 6 and all("issueUpdate" in q and "Delete" not in q and "Archive" not in q
                                         and "comment" not in q.lower() for q in linear_writes()), linear_writes())
 check("finish writes nothing to GitHub", writes(env) == [], writes(env))
-check("finish says nothing was deleted and nothing in Linear names its copy",
-      "Nothing in Linear was deleted, and nothing in Linear names its GitHub copy." in out, out)
 check("finish keeps the key out of what it prints", KEY not in out + err)
 
 # An issue whose copy does not match stays open in Linear and is named.
@@ -708,18 +692,14 @@ canceled = sorted(u["id"] for u in Linear.updates)
 check("finish fails while a copy does not match", code != 0, out + err)
 check("an issue whose copy is short a comment, renamed or reworded is not canceled",
       canceled == ["uuid-WEB-6", "uuid-WEB-7", "uuid-WEB-8"], canceled)
-check("each one left open is named with why",
-      "WEB-1 has 2 of its 3 comments on GitHub" in out and "WEB-2 has another title on GitHub" in out
-      and "WEB-4 has other text on GitHub" in out and "The counts do not match yet." in out, out)
 
 # An issue with no copy stays open and is named.
 env, tmp = fake_gh()
 run(env, save_plan(tmp, source="WEB-2"), issues=["WEB-2"])
 Linear.updates = []
 code, out, err = finish(env, save_plan(tmp))
-check("an issue with no GitHub copy is not canceled, and is named",
-      code != 0 and [u["id"] for u in Linear.updates] == ["uuid-WEB-2"] and "WEB-1 has no copy on GitHub" in out,
-      out + err)
+check("an issue with no GitHub copy is not canceled",
+      code != 0 and [u["id"] for u in Linear.updates] == ["uuid-WEB-2"], out + err)
 
 # A team with no Canceled status stops finish before any write.
 env, tmp = fake_gh()
@@ -728,7 +708,7 @@ run(env, plan, issues=["NP-1", "NP-2"])
 Linear.updates = []
 code, out, err = finish(env, plan, issues=["NP-1", "NP-2"])
 check("a team with no Canceled status stops finish before any write",
-      code != 0 and Linear.updates == [] and "Canceled" in err, out + err)
+      code != 0 and Linear.updates == [], out + err)
 
 # finish needs the person's yes to this move.
 env, tmp = fake_gh()

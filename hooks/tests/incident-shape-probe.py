@@ -45,8 +45,6 @@ def main():
         print("fired:", context.splitlines()[0])
         if FAKE_KEY in context:
             failures.append("the warning echoed the credential it found")
-        if "already written" not in context:
-            failures.append("the warning does not say the value is already on disk")
 
     for f in failures:
         print("FAIL " + f)

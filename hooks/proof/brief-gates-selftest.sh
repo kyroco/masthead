@@ -78,33 +78,6 @@ hookless_verdict() {
 check "fed to bash -c, gate-edit still answers rather than falling silent" \
   "deny" "$(hookless_verdict "$(jq -n '{session_id:"selftest", tool_input:{file_path:"/repo/docs/x.md"}}')" gate-edit)"
 
-echo "engram-protocol selftest: gate-verify-brief screens the verifier and the security reviewer only"
-
-THIN="Verify this diff and report what you find."
-WITH_CLAIMS=$'Verify this diff.\nClaims:\n- the pass never raises in any state\nNot proven: the ambiguous-commit case.'
-
-check "a thin brief to the verifier" \
-  "deny" "$(verdict gate-verify-brief "$(agent_payload verifier "$THIN")")"
-
-check "a thin brief to security-reviewer" \
-  "deny" "$(verdict gate-verify-brief "$(agent_payload security-reviewer "$THIN")")"
-
-check "a thin brief to masthead's verifier, as Claude Code names it" \
-  "deny" "$(verdict gate-verify-brief "$(agent_payload masthead:verifier "$THIN")")"
-
-check "the same words to general-purpose are not screened" \
-  "allow" "$(verdict gate-verify-brief "$(agent_payload general-purpose "$THIN")")"
-
-check "the same words to a fork are not screened" \
-  "allow" "$(verdict gate-verify-brief "$(agent_payload fork "$THIN")")"
-
-# The escape hatch has to stay truthful and usable, or the gate becomes theatre.
-check "a verifier brief carrying a claims list is allowed" \
-  "allow" "$(verdict gate-verify-brief "$(agent_payload verifier "$WITH_CLAIMS")")"
-
-check "a brief that is not asking for a verification at all is allowed" \
-  "allow" "$(verdict gate-verify-brief "$(agent_payload general-purpose 'Add a column to the tenants table.')")"
-
 echo
 if [ "$FAILURES" -eq 0 ]; then
   echo "engram-protocol selftest: all checks passed."

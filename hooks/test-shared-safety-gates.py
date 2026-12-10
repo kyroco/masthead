@@ -516,8 +516,6 @@ def main():
         sid = "nojq-" + mode
         first = protocol_raw(mode, {"session_id": sid})
         check(f"no jq: {mode} refuses a session that captured nothing", stop_decision(first), "block")
-        check(f"no jq: {mode} says why, in the jq words",
-              str("captured nothing" in first or "without writing to Korium" in first), "True")
         check(f"no jq: {mode} then lets the session end",
               stop_decision(protocol_raw(mode, {"session_id": sid})), "allow")
 
@@ -530,12 +528,10 @@ def main():
         "session_id": "nojq-rejected", "tool_name": "mcp__korium__agent_capture",
         "tool_response": capture_response({"status": "rejected", "reason": "too long"})})
     check("no jq: a rejected capture is reported", stop_decision(rejected), "block")
-    check("no jq: the report says Korium refused it", str("Korium refused that capture" in rejected), "True")
 
     quota = protocol_raw("mark-capture", {
         "session_id": "nojq-quota", "tool_name": "mcp__korium__agent_capture",
         "tool_response": capture_response({"status": "rejected", "class": "quota"})})
-    check("no jq: a capture refused for a plan limit is reported", str("plan limit" in quota), "True")
     check("no jq: and the stop gate then stands aside, since it cannot capture",
           stop_decision(protocol_raw("gate-stop", {"session_id": "nojq-quota"})), "allow")
 

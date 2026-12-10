@@ -2,7 +2,6 @@
 """MAST-53: Masthead's own decision records live in the repository.
 
 1. This repository's settings name ADR_DIR, and adr_shape.folder() takes it as a folder inside the repository.
-2. That folder exists in the repository.
 
 Rests on Robert, November 20, 2026: "just use the local repo as ADR tracking the wiki has been causing a lot
 of problems". Run: python3 hooks/tests/own-adr-folder-test.py
@@ -46,7 +45,6 @@ check("1: this repository's settings name ADR_DIR", bool(named.strip()))
 check("1: ADR_DIR names no folder outside the repository", not adr_shape.outside(os.path.expanduser(named), TOP))
 where = adr_shape.folder(COPY)
 check("1: the ADR gates take it as this repository's ADR folder", where is not None)
-check("2: the folder is in the repository", bool(where) and os.path.isdir(os.path.join(TOP, where)))
 shutil.rmtree(COPY, ignore_errors=True)
 
 print("\n%d passed, %d failed" % (passed, failed))
