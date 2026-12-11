@@ -147,8 +147,10 @@ def shell(data):
     if job not in RUNS:
         deny("In a review the database designer runs no database program (MAST-84): it reads the design from "
              "the issue and the worker's measurements from the brief. Only a brief that opens Design: or "
-             "Evaluate: lets it run psql, pg_restore, createdb or dropdb. Judge from what the brief gives, and "
-             "put what it does not give under Not checked.")
+             "Evaluate: lets it run psql, pg_restore, createdb or dropdb: a Model-choice line first if there is "
+             "one, then the job opener. A designer resumed with another message keeps the job of the brief it "
+             "was first sent, so send a new designer for a design or an evaluation. Judge from what the brief "
+             "gives, and put what it does not give under Not checked.")
     if runs_more(command):
         deny("The database designer runs one database program at a time, with nothing chained, piped or "
              "redirected (MAST-84). Run each database command on its own.")

@@ -62,5 +62,5 @@ if [ "$MODEL" = "inherited" ]; then
 else
   runs="runs on ${MODEL}"
 fi
-deny_json "Haiku is the default for helper work. This dispatch ${runs} and the brief does not say why. Either set model to \"haiku\" (or \"sonnet\") on the Agent call, or make the brief's first line \"Model-choice: opus, <why>\", for work that decides something no later step checks, such as writing code or judging a design."
+deny_json "Haiku is the default for helper work. This dispatch ${runs} and the brief does not say why. Either set model to \"haiku\" (or \"sonnet\") on the Agent call, or make the brief's first line \"Model-choice: opus, <why>\" (any job opener, such as the database designer's Review:, goes on the line after it), for work that decides something no later step checks, such as writing code or judging a design."
 exit 0

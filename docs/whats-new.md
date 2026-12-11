@@ -3,6 +3,14 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 0.9.2
+
+| Change | What it means for you |
+|---|---|
+| A table change gets every query that reads it reviewed | When a change alters a table or an index, the worker measures every query that reads that table, touched or not, and the database designer reviews them all. A change to where data lives can slow a query whose text never changed. |
+| Measured with JIT off | The designer and the worker turn JIT off on the copy before measuring, as production runs. A plan that shows JIT is a finding. |
+| Clearer designer briefs | The designer's description says to open its brief with Design:, Review: or Evaluate:, after any Model-choice line, and that a resumed designer keeps its first job. |
+
 ## 0.9.1
 
 | Change | What it means for you |

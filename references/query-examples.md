@@ -103,17 +103,18 @@ their pieces.
 Wrong: each step of the search called a shared helper that added the
 reader's access check to its own part of the statement. Nobody wrote the
 whole statement by hand; put together, it pasted the check 37 times into one
-94 KB statement. It took 12.1 s on 320,000 records, 10.8 s of it compiling
-the statement (JIT, 7,245 functions), and it read every record the reader
-can see three separate times.
+94 KB statement. On 320,000 records it read every record the reader can
+see three separate times. Measured with JIT on, it took 12.1 s, 10.8 s of it
+compiling: a cost production, which runs with JIT off, never pays, so every
+measurement is taken with JIT off. Without the compiling it was about 1.3 s.
 
 Right: the access check is the WHERE clause, once, where the matches are
 first picked; every later step works only with those ids. 266 ms for the
 whole search, about 34,000 pages read.
 
 Look at the SQL a query actually sends, not only the code that builds it.
-A check repeated inside one statement costs time to plan and compile even
-when it reads few pages.
+A check repeated inside one statement costs time to plan even when it reads
+few pages.
 
 ## 4. The loop in the code
 

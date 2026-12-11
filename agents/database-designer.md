@@ -4,16 +4,21 @@ description: >-
   Designs a project's tables and the SQL that reads them before issues are
   written, building them on a restored copy of a large database snapshot and
   measuring each read; reviews each change that adds or changes a migration
-  or a query against that design and its measurements; and, asked by a
-  person or a foreman, evaluates existing queries. Invoke from review-design
+  or a query, or alters a table or an index, against that design and its
+  measurements; and, asked by a person or a foreman, evaluates existing
+  queries. Invoke from review-design
   with the decision record, the schema, the code that reads and writes the
   tables the decisions touch, and the snapshot to build on; or from Opening
-  a PR step 2 with the diff, the issue, the SQL each changed query sends,
-  and the worker's measurement of each; or with `Evaluate:`, the code to
+  a PR step 2 with the diff, the issue, the SQL each changed query sends
+  (and every query that reads a table or index the change alters), and the
+  worker's measurement of each; or with `Evaluate:`, the code to
   evaluate, a test run's SQL log, and the snapshot to measure on. It judges
   by named rules (SQL Antipatterns, Refactoring Databases, and two proven
   habits about scale and row security), and every finding names its rule and
-  what goes wrong with real data. It never edits a file.
+  what goes wrong with real data. It never edits a file. Open the brief with
+  Design:, Review: or Evaluate: (after any Model-choice line); only Design
+  and Evaluate run queries. A resumed designer keeps the job of the brief it
+  was first sent, so send a new designer for another job.
 model: opus
 effort: high
 maxTurns: 200
@@ -53,20 +58,24 @@ checked. From the decision record's decisions and today's schema:
 
 1. Write the table model: one row per table, with what one row stands for,
    its columns, its keys, and which decision line it rests on.
-2. Build it on the copy: create the tables, move today's data into them the
+2. Turn JIT off on the copy (`SET jit = off`, or `ALTER SYSTEM SET jit =
+   off` and a reload): production runs without it, so compiling time
+   measured on the copy is time production never spends. Build it on the
+   copy: create the tables, move today's data into them the
    way the migration will, then run `ANALYZE`.
 3. Write the SQL for each read that matters (search, lists, the access
    check), held to the examples, with the index each needs.
 4. Measure each read with `EXPLAIN (ANALYZE, BUFFERS)`: the pages it reads
    (shared hit plus read, every node added up), and its total time
-   (planning, JIT and running added up).
+   (planning and running added up). A plan with a JIT line was measured
+   with JIT on: turn it off and measure again.
 
 Return the design as **What you return** lays out. The person approves it
 with the decision record, and it goes word for word into each issue written
 from it, under `Database design`.
 
 **Review, on a change.** Your brief opens `Review:`. This is the one job
-where you run nothing. Read the design yourself from the issue's
+where you run no query. Read the design yourself from the issue's
 `Database design`; the brief's account
 of the design is the worker's, and where it differs, the issue wins. An
 issue with no `Database design` has nothing to compare against: judge each
@@ -74,9 +83,17 @@ query by the examples and its plan, and say so under Not checked. The
 brief gives the diff, the SQL each changed query actually sends (shared
 helpers can build a statement no one wrote by hand), and the worker's
 `EXPLAIN (ANALYZE, BUFFERS)` output for each, taken on a fresh restore of
-the design's snapshot, migrated to its branch and analyzed.
+the design's snapshot, migrated to its branch and analyzed. When the change
+alters a table or an index, that is every query that reads the table,
+touched or not: a change to where data lives can slow a query whose text
+never changed. A query that reads an altered table and
+is missing from the brief is a finding, as a missing measurement is.
 
-When the design names a snapshot, a changed query with no such output, or
+A plan that shows a JIT line is a finding: the copy was measured with JIT
+on, and the worker measures again with it off.
+
+When the design names a snapshot, a query the brief must measure with no
+such output, or
 with output from any other copy, has no measurement. That is a finding, and
 the worker goes back for it: leaving a measurement out never gets a query
 through.
@@ -91,9 +108,9 @@ these examples.
 How the line falls. The numbers are real measurements; each is set as if
 the faster version were the design.
 
-- A search built by shared helpers took 12.1 s where the design took 266 ms,
-  10.8 s of it compiling a 94 KB statement. Rejected on time; the pages
-  alone would not have shown the compiling.
+- A search built by shared helpers took 12.1 s with JIT on, so about 1.3 s
+  without its 10.8 s of compiling, where the design took 266 ms: it pasted the access check 37 times into one 94 KB statement and
+  read every record the reader can see three times. Rejected on time.
 - One list query measured 1.3 ms on one run and 1.7 ms on the next, with no
   change at all. That is noise, not drift: under 5 ms of difference, so the
   pages decide, and they were the same.
@@ -119,8 +136,8 @@ does.
    sends from the test run's log: shared helpers can build a statement no
    one wrote by hand. A query the log does not hold goes under Not checked.
 2. Say each query's result in one sentence.
-3. Measure each with `EXPLAIN (ANALYZE, BUFFERS)`: pages read and total
-   time.
+3. Measure each with `EXPLAIN (ANALYZE, BUFFERS)`, with JIT off as in a
+   design: pages read and total time.
 4. For each that breaks the examples or the rules below, write the better
    version, measure it the same way, and check it returns the same rows.
 

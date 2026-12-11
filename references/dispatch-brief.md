@@ -197,7 +197,7 @@ is in each helper's instructions.
 
 ## The database designer's briefs
 
-The first line names its job, and `designer-gate.py` reads it: only a brief
+The first line names its job (after any `Model-choice:` line, which comes first), and `designer-gate.py` reads it: only a brief
 that opens `Design:` or `Evaluate:` lets the designer run a database
 program (psql, pg_restore, createdb or dropdb, by its path or inside docker
 exec); in a review it only reads, and an `Evaluate:` brief from a worker's issue worktree is refused.
@@ -213,7 +213,7 @@ Schema: <path>; code that reads and writes the tables: <paths>
 ```
 Review: <issue key>
 Diff: <base>..<head>
-SQL sent: <each changed query's SQL as the code sends it>
+SQL sent: <each changed query's SQL as the code sends it, and every query that reads a table or index the change alters, touched or not>
 Measurements: <each one's EXPLAIN (ANALYZE, BUFFERS) output, from a fresh restore of the design's snapshot migrated to the branch>
 Drift:
 - <each difference from the issue's Database design, and why>
@@ -228,7 +228,7 @@ SQL log: <path of a test run's SQL log over that code>
 Snapshot: <the large database snapshot, restored as a copy, and how to reach it>
 ```
 
-Only a person or a foreman sends `Evaluate:`. A whole repository is
+A designer resumed with another message keeps the job of the brief it was first sent, so send a new designer for a new job. Only a person or a foreman sends `Evaluate:`. A whole repository is
 evaluated one folder per brief, so each fits in one run.
 
 ## The adjudicator's brief
