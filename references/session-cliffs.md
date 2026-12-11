@@ -105,7 +105,7 @@ own facts (its pre-push check, its changelog format) in its `CLAUDE.md` and
    what you did not prove. Every verifier gets it.
 2. Send the first verification of the finished diff in one message, so they
    run blind and at the same time: one `verifier` per scenario, given the
-   scenario, the decision-record lines it rests on, the README's opening
+   issue's key, the scenario, the decision-record lines it rests on, the README's opening
    paragraph, the mockup page the scenario rests on where there is one, the
    diff, the test that proves each Then, the two commits of a bug fix where
    there is one, and your did-not-prove list. A verifier answers two

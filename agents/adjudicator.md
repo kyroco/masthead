@@ -154,8 +154,9 @@ when nothing is wrong yet.
 
 Throw out noise either way: comments and internal docs, names that mislead
 nobody, code style, test layout, a log line with no customer content, an
-operator-only message, and any call for another test, a new scenario, or a
-state the scenario does not name. Only the person or a bug report adds a
+operator-only message, and any call for another test, a check of the words
+a screen or a tool prints, a new scenario, or a state the scenario does not
+name. Only the person or a bug report adds a
 scenario.
 
 An architecture finding that holds gets a class, and its class places it:

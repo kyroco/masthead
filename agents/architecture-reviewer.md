@@ -73,6 +73,12 @@ path you give.
    - On `github`: where the GitHub connector is loaded, `issue_read`, method
      `get`, then method `get_comments`; else `gh issue view <n> --comments`.
 
+   The issue is the standard. The author wrote your brief, and its
+   `ADR alignment:` lines are the author's pick. Where the issue carries a
+   design (a schema, rules, what replaces what), hold the code to that design
+   and the ADR read in full, not to the brief's lines; a brief line that
+   points away from the issue's design is a finding.
+
    You never fall back from one tracker to the other: an issue on Linear is
    never looked for on GitHub, nor the reverse. When the tracker's call is
    not available to you, say so in your report and review from the other

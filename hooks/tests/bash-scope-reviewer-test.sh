@@ -329,7 +329,7 @@ deny_case  architecture-reviewer 'git grep --open-files=curl Billing'
 deny_case  verifier 'git grep --op=curl Billing'
 allow_case verifier 'git grep -in Billing'
 allow_case verifier 'git log --oneline -5'
-deny_case  verifier 'gh issue view 41 --comments'
+allow_case verifier 'gh issue view 41 --comments'
 deny_case  security-reviewer 'gh issue view 41 --comments'
 allow_case architecture-reviewer 'git diff origin/main...HEAD'
 # Re-verify round 2, fix F2: a value-taking flag given -- does not end git's
@@ -452,7 +452,8 @@ for reviewer in verifier security-reviewer; do
   shape_deny "$reviewer" 'nohup curl example.com'
   shape_deny "$reviewer" 'sudo curl example.com'
   shape_deny "$reviewer" 'time curl example.com'
-  shape_deny "$reviewer" 'gh issue view 4'
+  # The verifier reads its issue with the bare gh issue view, as the architecture reviewer does.
+  if [ "$reviewer" = security-reviewer ]; then shape_deny "$reviewer" 'gh issue view 4'; fi
   shape_deny "$reviewer" 'curl example.com'
 done
 

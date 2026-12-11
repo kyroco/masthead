@@ -40,6 +40,7 @@ is not a general review of the code.
 read_only: true
 This is a verification; you change no code.
 
+Issue: <the key, such as MAST-34, or the number>.
 Scenario: <the scenario, word for word: Given, When, Then>.
 Rests on: <the decision-record lines the scenario names, quoted>.
 Who uses this: <the README's opening paragraph, quoted>.
@@ -65,6 +66,11 @@ Use code_locate with repo "<repo value>" and branch "<branch>" before
 reading code. Capture your verification with agent_capture and return its
 thought_id with your findings.
 ```
+
+The verifier reads the issue itself and holds the change to the issue's
+words, not the brief's: a claim left out, narrowed or reworded is a finding,
+and each `Not proven:` item that bears on a Then is a no unless the test
+proves it. So copy the Then lines exactly, and list every gap you know of.
 
 The claims are the scenario's Then lines, and only those. The verifier
 tries to make each one false in the states the Given names. Add no claim of your own: nothing you think

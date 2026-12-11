@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# bash-scope-reviewer.sh - PreToolUse on Bash: hold the verifier's and security reviewer's shell to the exact command shapes in reviewer_shapes.py (MAST-43), and refuse a review agent's command that uses a network program, a URL or /dev/tcp; other agents pass. The architecture reviewer may also run `gh issue view`, to read the issue on a GitHub repository with no connector.
+# bash-scope-reviewer.sh - PreToolUse on Bash: hold the verifier's and security reviewer's shell to the exact command shapes in reviewer_shapes.py (MAST-43), and refuse a review agent's command that uses a network program, a URL or /dev/tcp; other agents pass. The architecture reviewer and the verifier may also run `gh issue view`, to read the issue on a GitHub repository with no connector.
 
 set -uo pipefail
 
@@ -56,11 +56,12 @@ done
 CMD="$(printf '%s' "$INPUT" | jq -r '.tool_input.command // empty')"
 [ -n "$CMD" ] || exit 0
 
-# The architecture reviewer reads its issue with gh where no GitHub connector is loaded (MAST-34 scenario 5).
+# The architecture reviewer and the verifier read the issue with gh where no GitHub connector is loaded (MAST-34
+# scenario 5): the issue, not the author's brief, is what they hold the change to.
 # Only the whole command `gh issue view <n>`, bare or with --comments (Robert, November 15), passes: gh reads
 # GH_REPO, GH_HOST and the proxy settings from its environment as -R does from its flags, so nothing may be set
 # before it, wrapped around it or chained to it. Every other gh call is refused below.
-if [ "$agent" = "architecture-reviewer" ]; then
+if [ "$agent" = "architecture-reviewer" ] || [ "$agent" = "verifier" ]; then
   GH_VIEW_RE='^[[:space:]]*gh issue view [0-9]+( --comments)?[[:space:]]*$'
   [[ "$CMD" =~ $GH_VIEW_RE ]] && exit 0
 fi
