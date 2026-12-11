@@ -5,9 +5,10 @@ dispatch (PreToolUse Agent, from agent-brief-gates.sh): reads the job a database
 (Design:, Review: or Evaluate:) and records it for the session. An Evaluate: brief sent from a worker's
 issue worktree is refused: only a person or a foreman asks for an evaluation.
 
-shell (PreToolUse Bash): the designer's command runs only when the session's last designer brief opened
-Design: or Evaluate:, and only as one database program (psql, pg_restore, createdb, dropdb) with nothing
-chained, piped or redirected. Every other agent passes.
+shell (PreToolUse Bash): the designer's database program (psql, pg_restore, createdb, dropdb, by any path or
+inside docker exec) runs only when the session's last designer brief opened Design: or Evaluate:, and only on
+its own, with nothing chained, piped or redirected. Its reads are judged by shell-read-only.py, as every
+reviewer's are. Every other agent passes.
 """
 import json
 import os
@@ -15,12 +16,12 @@ import re
 import subprocess
 import sys
 
+from db_program import PROGRAMS, program
 from project_fact import private_dir, private_open, safe_session
 
 AGENT = "database-designer"
 JOBS = {"design:": "design", "review:": "review", "evaluate:": "evaluate"}
 RUNS = ("design", "evaluate")
-PROGRAMS = ("psql", "pg_restore", "createdb", "dropdb")
 # Outside quotes, these chain, pipe, redirect or group a second command.
 UNQUOTED_STOPS = set(";&|<>()`\n\r")
 # A worker works in a worktree named after its issue: 1418-issue, or KOR-12-issue on Linear.
@@ -131,6 +132,11 @@ def shell(data):
         return
     if not any(is_designer(data.get(k)) for k in ("agent_type", "subagent_type", "agent_name")):
         return
+    command = str((data.get("tool_input") or {}).get("command") or "").strip()
+    words = command.split()
+    if program(words) not in PROGRAMS and not any(os.path.basename(w.strip("'\";&|()`")) in PROGRAMS
+                                                  for w in words):
+        return  # a read: shell-read-only.py judges it
     job = "none"
     path = mode_file(data)
     try:
@@ -139,16 +145,13 @@ def shell(data):
     except Exception:
         pass
     if job not in RUNS:
-        deny("In a review the database designer runs nothing (MAST-84): it reads the design from the issue and "
-             "the worker's measurements from the brief. Only a brief that opens Design: or Evaluate: lets it "
-             "run a database program. Judge from what the brief gives, and put what it does not give under "
-             "Not checked.")
-    command = str((data.get("tool_input") or {}).get("command") or "").strip()
-    first = command.split()[0] if command.split() else ""
-    if runs_more(command) or first not in PROGRAMS:
-        deny("The database designer's shell runs one database program at a time: psql, pg_restore, createdb "
-             "or dropdb, on the restored copy its brief names, with nothing chained, piped or redirected "
-             "(MAST-84). Read files with Read, and run each database command on its own.")
+        deny("In a review the database designer runs no database program (MAST-84): it reads the design from "
+             "the issue and the worker's measurements from the brief. Only a brief that opens Design: or "
+             "Evaluate: lets it run psql, pg_restore, createdb or dropdb. Judge from what the brief gives, and "
+             "put what it does not give under Not checked.")
+    if runs_more(command):
+        deny("The database designer runs one database program at a time, with nothing chained, piped or "
+             "redirected (MAST-84). Run each database command on its own.")
 
 
 def main():

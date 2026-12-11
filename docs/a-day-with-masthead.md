@@ -164,17 +164,11 @@ carries, leftovers, and tests that prove nothing), checks that what the decision
 record asks is built and matches the mockups, and scores each finding for the
 customer and for drift from the doc's seven rules.
 
-None of them can edit files with Claude's editing tools. The architecture
-reviewer's shell runs only `git diff`, `git show` and `git log` with plain
-revisions and paths, the plugin's `project_fact.py` to ask for the tracker or
-the architecture doc, and `gh issue view` to read its issue, and refuses every
-other command. The verifier's and security reviewer's shells run only the
-command shapes in `hooks/reviewer_shapes.py`: read-only git, the repository's
-own tests with their offline switches, semgrep and opengrep with their calls
-home turned off, a few reading tools such as cat, grep and jq, and rm of the
-agent's own scratch files, one command at a time or several joined by |, &&, ||
-or ;. They refuse every other command, a wrapper such as `timeout 5 curl`
-included, and every redirect into a file. The fence covers the commands the
+None of them can edit files with Claude's editing tools. Their shells run any
+command that only reads, however it is written, and the repository's tests;
+`hooks/shell-read-only.py` refuses one that deletes or writes a file outside
+/tmp and their scratch folder, changes git, reaches beyond this machine, reads
+a credential, or starts or stops something. The fence covers the commands the
 agent types, not code it runs: a test, a test runner, semgrep, or a probe script
 it wrote itself in its scratch folder can still do anything (MAST-43).
 

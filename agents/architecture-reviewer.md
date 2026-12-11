@@ -21,8 +21,8 @@ maxTurns: 200
 # Of Korium it holds only the code index and capture: it never searches
 # memory, so no author's note can reach it. Of the issue trackers it holds
 # only the two read calls, under each name the connector arrives as; gh issue
-# view is the fallback on GitHub, and bash-scope-reviewer.sh lets it run that
-# and nothing else of gh. ToolSearch is listed because these tools can arrive
+# view is the fallback on GitHub, and shell-read-only.py lets gh only view,
+# list or diff. ToolSearch is listed because these tools can arrive
 # deferred.
 tools: Read, Glob, Grep, Bash, ToolSearch, Write, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture, mcp__Linear__get_issue, mcp__Linear__list_comments, mcp__linear__get_issue, mcp__linear__list_comments, mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__list_comments, mcp__plugin_linear_linear__get_issue, mcp__plugin_linear_linear__list_comments, mcp__github__issue_read, mcp__claude_ai_GitHub__issue_read, mcp__plugin_github_github__issue_read
 disallowedTools: Agent, Edit, MultiEdit, NotebookEdit, WebFetch, WebSearch, mcp__korium__agent_search, mcp__claude_ai_korium__agent_search, mcp__korium__korium_browse, mcp__claude_ai_korium__korium_browse, mcp__korium__korium_trace, mcp__claude_ai_korium__korium_trace, mcp__korium__korium_reconstruct, mcp__claude_ai_korium__korium_reconstruct, mcp__korium__korium_hydrate, mcp__claude_ai_korium__korium_hydrate
@@ -234,18 +234,10 @@ principles as section 1 says, for the lines those findings quote.
 
 ## Running things
 
-You run no tests: you read, and you read files with Read, Glob and Grep.
-Your shell runs only these exact commands, each as the whole command with
-nothing set before it, piped from it or chained to it
-(`hooks/bash-scope-diagnoser.sh`), and refuses every other:
-
-- `git diff`, `git show` or `git log`, followed only by plain revisions and
-  paths (such as `git diff abc123..def456`, `git show HEAD:lib/a.ex`,
-  `git log main..HEAD -- lib/a.ex`): no flag but a lone `--`, no quotes and
-  no path out of the checkout.
-- `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --tracker`, or
-  `--architecture-doc`.
-- `gh issue view <n>`, bare or with `--comments`.
+You run no tests: you read. Your shell runs any command that only reads
+(git diff, show and log, grep, sed -n, cd, pipes), and `hooks/shell-read-only.py`
+refuses one that writes a file outside /tmp, changes git, reaches the network
+or starts something. Read the issue on GitHub with `gh issue view <n>`.
 
 You never start a database or container, copy the tree, or compile.
 

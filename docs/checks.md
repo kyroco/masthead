@@ -78,9 +78,67 @@ name.
 | `agent-brief-gates.sh` | Before a helper is sent | A verifier or security reviewer brief that leaves out the claims to check; a third re-verify round; an architecture reviewer brief without the decision record's path, its alignment lines or the architecture doc's path |
 | `dispatch-record-gate.sh` | Before a helper is sent | Nothing. It records which model each helper ran on, and whether it was a re-verify round. |
 | `review-write-fence.py` | Before a file write | A verifier or the architecture reviewer writing anything but its own findings file, or a scratch file under the review folder |
-| `bash-scope-reviewer.sh` | Before a shell command | A verifier or security reviewer running any command but the shapes in `reviewer_shapes.py`; an architecture reviewer running a common network program or any command with a URL |
-| `designer-gate.py` | Before a helper is sent; before a shell command | A database designer brief that opens `Evaluate:` from a worker's issue worktree; any shell command from the database designer in a review; in a design or an evaluation, anything but one `psql`, `pg_restore`, `createdb` or `dropdb` with nothing chained |
-| `bash-scope-diagnoser.sh` | Before a shell command | The diagnoser or reader doing anything but running tests, reading git history and inspecting files; the architecture reviewer running anything but a short list |
+| `shell-read-only.py` | Before a shell command | A verifier, security reviewer, architecture reviewer, diagnoser, reader or database designer running a command that deletes or writes a file outside /tmp and the review scratch folder, changes git, reaches beyond this machine, reads a credential, or starts or stops something |
+| `designer-gate.py` | Before a helper is sent; before a shell command | A database designer brief that opens `Evaluate:` from a worker's issue worktree; a database program from the designer in a review; in a design or an evaluation, a database program chained to anything |
+| `verdict-gate.sh` | When a session or helper stops | A diagnosis case file whose verdict names no file and line, or has fewer than two numbered observations |
+
+What the helpers' shells may run: any command that only reads, however it is written (cd, git -C, sed -n, pipes, globs, quotes), and the repository's tests. The database designer also runs `psql`, `pg_restore`, `createdb` or `dropdb`, by its path or inside `docker exec`, in a design or an evaluation.
+
+Where they fall short:
+
+- Both block checks match file names and command text, so a secret in an oddly
+  named file is not recognized.
+- A 1Password reference passes inside `op run`, which hands the value only to the
+  command and masks it in output. It is refused if the same command also runs
+  `op read`, `op inject`, `op item get` or `op document get`.
+- The output scan is a backstop after the fact.
+
+### Issues and commits
+
+| Check | Runs | Refuses |
+|---|---|---|
+| `issue-edit-gate.py` | Before a shell command, a GitHub connector issue edit or a Linear `save_issue` | An issue edit that drops a line quoted as yours, or adds a `[NEEDS CLARIFICATION]` question with no `looked in:` part |
+| `connector-commit-gate.py` | Before a GitHub connector call | `push_files`, `create_or_update_file` and `delete_file`. These write a commit on GitHub that never passes the push gate's test check. Work goes up with `git push`. |
+
+How `issue-edit-gate.py` reads an edit:
+
+- **A line quoted as yours** is three or more words in quotes, with your name on
+  the line or on a heading above it. It knows you by the first name in git config,
+  or "the user" when you are the one speaking. A document quote on the same line
+  as your words is kept too.
+- **A `looked in:` part** names the decision record, the README rule and the
+  Korium query searched. A question already on the issue is left alone.
+- **On the shell**, it reads the new body only from `--body-file <path>`: a real
+  file (not a link) inside the git checkout, with the edit alone in its own
+  command. It refuses `--body`, standard input, a heredoc, a here-string, a session
+  folder that is no checkout, and anything around the edit, such as `sudo`, `env`,
+  `$(...)`, a shell keyword, a `cd` or another command.
+- **A connector edit with no `gh`, and every Linear edit** of an issue's text, is
+  checked against the issue as the session last read it. It is refused when the
+  session has not read it. A Linear `patch` is applied to that copy first.
+
+Where they fall short: `issue-edit-gate.py` guards against a line dropped by
+accident, like the other checks. It does not stop a session set on getting past
+it. `connector-commit-gate.py` also refuses another server's tool with the same
+name.
+
+### Risky actions and the web
+
+| Check | Runs | Refuses | Falls short |
+|---|---|---|---|
+| `irreversible-action-gate.sh` | Before a shell command | Force pushes, hard resets, `git clean`, deleting a remote branch, `--no-verify`, and destructive data and infrastructure commands | It refuses; it does not ask |
+| `untrusted-domain-deny.py` | Before a web fetch or search | Requests to paste sites and other hosts code should not reach | The host list is in the script |
+| `web-to-memory-gate.py` | After a web fetch, and before a write | Copying web text into files every session loads, or into memory, without a marker saying the web was read | Files inside a git repository are left alone, since a pull request shows them |
+
+### Helpers and reviewers
+
+| Check | Runs | Refuses |
+|---|---|---|
+| `agent-brief-gates.sh` | Before a helper is sent | A verifier or security reviewer brief that leaves out the claims to check; a third re-verify round; an architecture reviewer brief without the decision record's path, its alignment lines or the architecture doc's path |
+| `dispatch-record-gate.sh` | Before a helper is sent | Nothing. It records which model each helper ran on, and whether it was a re-verify round. |
+| `review-write-fence.py` | Before a file write | A verifier or the architecture reviewer writing anything but its own findings file, or a scratch file under the review folder |
+| `shell-read-only.py` | Before a shell command | A verifier, security reviewer, architecture reviewer, diagnoser, reader or database designer running a command that deletes or writes a file outside /tmp and the review scratch folder, changes git, reaches beyond this machine, reads a credential, or starts or stops something |
+| `designer-gate.py` | Before a helper is sent; before a shell command | A database designer brief that opens `Evaluate:` from a worker's issue worktree; a database program from the designer in a review; in a design or an evaluation, a database program chained to anything |
 | `verdict-gate.sh` | When a session or helper stops | A diagnosis case file whose verdict names no file and line, or has fewer than two numbered observations |
 
 What the reviewers' shells may run:
@@ -96,10 +154,9 @@ Where they fall short:
 
 - `agent-brief-gates.sh` checks the shape of a brief, not whether it is true.
 - `review-write-fence.py` does not see a shell write.
-- `bash-scope-reviewer.sh` reads the command typed, not what a test or script it
-  runs then does. With no jq, every command of the verifier and security reviewer
-  is refused.
-- `bash-scope-diagnoser.sh` is scoped by the agent's type.
+- `shell-read-only.py` reads the command typed, not what a test or script it
+  runs then does, and it refuses by what a command does, so a program it does
+  not know passes.
 
 ### Session
 

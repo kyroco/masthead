@@ -1545,6 +1545,8 @@ def main():
         if os.path.isfile(path):
             body = code_only(open(path, encoding="utf-8", errors="ignore").read(), name.endswith(".py"))
             reachable.update(re.findall(r"([A-Za-z0-9_.-]+\.(?:sh|py))", body))
+            if name.endswith(".py"):  # a module a wired hook imports is reached too
+                reachable.update(m + ".py" for m in re.findall(r"^\s*(?:from|import) ([A-Za-z0-9_]+)", body, re.M))
     helpers = {"run.sh", "run-tests.sh", "project_fact.py"}
     orphans = [os.path.basename(h)
                for h in sorted(glob.glob(os.path.join(HOOKS, "*.sh")) + glob.glob(os.path.join(HOOKS, "*.py")))

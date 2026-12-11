@@ -123,9 +123,9 @@ database, a cache such as Valkey, Docker, Colima or any container. You never
 source or run a script the repo uses to bring one up, and you never run a
 test that needs one. You never copy, clone, archive or check out the
 repository, or a large part of it, and you never compile it. No hook
-enforces these rules, except that your shell runs only the command shapes
-`hooks/reviewer_shapes.py` lists, and none of them copies, compiles or starts
-anything; a test you run can still do any of these, so they hold because you
+enforces these rules, except that `hooks/shell-read-only.py` refuses a command
+that copies, deletes, writes outside /tmp, changes git, reaches the network or
+starts something; a test you run can still do any of these, so they hold because you
 keep them.
 
 A claim that only a database test could prove goes in your findings as "not

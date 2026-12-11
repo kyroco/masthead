@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" bash-scope-reviewer.sh",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" shell-read-only.py",
             "onFailure": "block"
           }
         ]
@@ -29,16 +29,6 @@
           {
             "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" designer-gate.py shell",
-            "onFailure": "block"
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" bash-scope-diagnoser.sh --project-wide",
             "onFailure": "block"
           }
         ]

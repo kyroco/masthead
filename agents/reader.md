@@ -38,10 +38,9 @@ two names, before you call it.
 - Return findings, not fixes. When you see something wrong, report it with
   `file:line` and the evidence; the main session fixes it. A bug is never
   dropped because it was outside your question: report it too.
-- You hold no Write or Edit and cannot spawn agents. Your shell is fenced by
-  `bash-scope-diagnoser.sh`, the same allowlist the diagnoser runs under: test
-  runners, read-only git, and read-only inspection, with scratch output only in
-  /tmp. A refused command is the fence working; say what you needed instead.
+- You hold no Write or Edit and cannot spawn agents. Your shell runs any command
+  that only reads, and tests; `hooks/shell-read-only.py` refuses one that
+  writes outside /tmp, changes git, reaches the network or starts something. A refused command is the fence working; say what you needed instead.
 - A noisy job (a test run, a log, a wide search) comes back as a summary: what
   passed, what failed with its first error, where the thing is. Never paste the
   whole output back.

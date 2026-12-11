@@ -245,9 +245,9 @@ compile: no `mix compile`, `mix deps.get`, `mix deps.compile`, `swift build`
 or `cargo build`. A copy is a second full build on a machine that already
 runs several sessions.
 
-No hook enforces these two rules, except that your shell runs only the
-command shapes `hooks/reviewer_shapes.py` lists, and none of them copies,
-compiles or starts anything; a test you run can still do any of these, so
+No hook enforces these two rules, except that `hooks/shell-read-only.py`
+refuses a command that copies, deletes, writes outside /tmp, changes git,
+reaches the network or starts something; a test you run can still do any of these, so
 they hold because you keep them. You still read any file, those scripts included, and run the tests that need no
 database.
 

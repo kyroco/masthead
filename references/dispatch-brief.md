@@ -177,7 +177,7 @@ adjudicator's verdict placed it, one bullet each. It keeps the `ADR:`,
 `ADR alignment:` and `Architecture doc:` lines.
 
 Like the verifier's, its brief names no Korium memory search. Its shell is
-read-only (`bash-scope-diagnoser.sh`), so never ask it to run a test.
+read-only (`hooks/shell-read-only.py`), and it runs no test, so never ask it to.
 
 **A review helper starts no database and copies no code tree.** The
 verifier, the security reviewer and the adjudicator are each told never to
@@ -190,16 +190,17 @@ the code in a copy. A claim only a database test could prove comes back
 as "not proven here, needs the database run", and your one pre-push run, or
 CI, settles it. A claim only a broken copy could prove comes back as "not
 proven here"; no run settles that one, so it goes on your did-not-prove
-list. Nothing enforces this, except that a verifier's or a security reviewer's
-shell runs only the command shapes `hooks/reviewer_shapes.py` lists, none of
-which copies, compiles or starts anything; a test it runs can, so the rest is
-in each helper's instructions.
+list. Nothing enforces this, except that every review helper's shell
+(`hooks/shell-read-only.py`) refuses a command that copies, deletes, changes
+git, reaches the network or starts something; a test it runs can, so the rest
+is in each helper's instructions.
 
 ## The database designer's briefs
 
 The first line names its job, and `designer-gate.py` reads it: only a brief
 that opens `Design:` or `Evaluate:` lets the designer run a database
-program, and an `Evaluate:` brief from a worker's issue worktree is refused.
+program (psql, pg_restore, createdb or dropdb, by its path or inside docker
+exec); in a review it only reads, and an `Evaluate:` brief from a worker's issue worktree is refused.
 Its examples are in `references/query-examples.md`.
 
 ```

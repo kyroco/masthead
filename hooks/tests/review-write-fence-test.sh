@@ -114,13 +114,6 @@ case_ allow "a later verifier writes the same file"    "$(p Write agent_type ver
 [ ! -e "$R/.writers.json" ] && pass=$((pass + 1)) \
   || { fail=$((fail + 1)); echo "FAIL  the fence wrote a claims ledger" >&2; }
 
-# The agent list is read from bash-scope-verifier.sh. Without it, a call that
-# names any agent is refused, and the main session still passes.
-mkdir -p "$W/lonely"
-cp "$HOOK" "$W/lonely/review-write-fence.py"
-case_ deny  "no agent list: a named agent is refused"  "$(p Write agent_type verifier "$R/findings-verifier-lone.json")" "$W/lonely/review-write-fence.py"
-case_ allow "no agent list: the main session passes"   "$(p Write "" "" "$W/repo/lib/a.ex")" "$W/lonely/review-write-fence.py"
-
 case_ allow "the main session writes source"           "$(p Write "" "" "$W/repo/lib/a.ex")"
 
 case_ allow "another agent writes source"              "$(p Write agent_type diagnoser "$W/repo/lib/a.ex")"

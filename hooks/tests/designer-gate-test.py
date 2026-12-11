@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MAST-84 scenarios 7 and 9: the database designer runs nothing in a review, and a worker cannot send it an evaluation.
+"""MAST-84 scenarios 7 and 9: the database designer runs no database program in a review, and a worker cannot send it an evaluation.
 
 Drives designer-gate.py the way Claude Code does: the Agent call goes through agent-brief-gates.sh, the
 designer's Bash call through run.sh. Run from anywhere: python3 hooks/tests/designer-gate-test.py
@@ -51,15 +51,18 @@ with tempfile.TemporaryDirectory() as tmp:
 
     explain = "psql -d copy -c 'BEGIN; EXPLAIN (ANALYZE, BUFFERS) SELECT 1 WHERE 2 > 1; ROLLBACK;'"
 
-    # Scenario 7: in a review the designer's shell is refused.
+    # Scenario 7: in a review the designer's database program is refused; its reads go to shell-read-only.py.
     check("review dispatch", dispatch("s-review", repo, "Review: MAST-84\nThe diff ..."), "allow")
     check("review shell", shell("s-review", explain), "deny")
 
-    # A design runs one database program at a time, and nothing chained to it.
+    # A design runs one database program at a time, by any path or in docker, and nothing chained to it.
     check("design dispatch", dispatch("s-design", repo, "Design: the sharing tables\n..."), "allow")
     check("design psql", shell("s-design", explain), "allow")
+    check("design psql by path", shell("s-design", "/opt/homebrew/opt/libpq/bin/psql --version"), "allow")
+    check("design psql in docker", shell("s-design", "docker exec -i -u postgres db1 psql -d copy -c 'SELECT 1'"), "allow")
+    check("design psql in compose", shell("s-design", "docker compose exec db psql -c 'SELECT 1'"), "allow")
     check("design chained", shell("s-design", explain + " && rm -rf /tmp/x"), "deny")
-    check("design other program", shell("s-design", "cat /etc/hosts"), "deny")
+    check("review read", shell("s-review", "grep -n Repo lib/a.ex"), "allow")
     check("other agent", shell("s-design", "rm -rf /tmp/x", agent="masthead:reader"), "allow")
 
     # Scenario 9: an evaluation from a worker's issue worktree is refused; from the main checkout it runs.

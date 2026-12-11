@@ -17,7 +17,6 @@ WANT = {
     "architecture-reviewer": "findings-architecture-reviewer-<name>.json",
 }
 SCRATCH = "scratch"
-AGENT_LIST_SOURCE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bash-scope-reviewer.sh")
 IDENTITY_FIELDS = ("agent_type", "subagent_type", "agent_name")
 # Only this plugin's agents are fenced; another plugin's agent of the same name is not ours to police.
 PLUGIN_PREFIX = "masthead:"
@@ -37,13 +36,8 @@ def deny(reason):
 
 
 def identity_pattern():
-    """The identity rule, built from REVIEWER_AGENTS in bash-scope-reviewer.sh."""
-    with open(AGENT_LIST_SOURCE) as handle:
-        match = re.search(r'^REVIEWER_AGENTS="([a-z0-9|-]+)"$', handle.read(), re.M)
-    if not match:
-        raise ValueError(f"no REVIEWER_AGENTS line in {AGENT_LIST_SOURCE}")
-    names = [n for n in match.group(1).split("|") if n]
-    return re.compile(r"^(" + "|".join(re.escape(n) for n in names) + r")([-_.:]|$)")
+    """The identity rule for the review agents FILES names."""
+    return re.compile(r"^(" + "|".join(re.escape(n) for n in FILES) + r")([-_.:]|$)")
 
 
 def governing_agent(payload, pattern):
@@ -121,7 +115,7 @@ def scratch_file(path, cwd, review):
 
 def check(payload, agent):
     if agent not in FILES:
-        deny(f"{agent} is a review agent in bash-scope-reviewer.sh, but no review file is defined for it here, "
+        deny(f"{agent} is a review agent, but no review file is defined for it here, "
              "so its writes are refused until review-write-fence.py names one.")
     tool_input = payload.get("tool_input")
     if not isinstance(tool_input, dict):

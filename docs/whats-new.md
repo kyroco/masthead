@@ -3,6 +3,13 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 0.9.1
+
+| Change | What it means for you |
+|---|---|
+| Helpers can read again | The verifier, security reviewer, architecture reviewer, diagnoser, reader and database designer run any shell command that only reads, however it is written (`cd`, `git -C`, `sed -n`, pipes, quotes). One guard refuses only what changes something or reaches out: deleting or writing files outside /tmp, changing git, the network, credentials, and starting or stopping things. The old command lists refused 653 of 2,622 helper commands in three days; the new guard refuses none of them. |
+| The database designer reaches your database | In a design or an evaluation it runs `psql` by its full path or inside `docker exec`, where many projects run Postgres. In a review it reads but runs no database program. |
+
 ## 0.9.0
 
 | Change | What it means for you |

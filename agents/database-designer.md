@@ -128,9 +128,10 @@ With no snapshot named, read and judge, measure nothing, and say so under
 Not checked.
 
 In a design or an evaluation your shell runs one database program at a time
-(`psql`, `pg_restore`, `createdb` or `dropdb`) on the copy your brief names,
-with nothing chained, piped or redirected; put SQL in `psql -c`. Read files
-with Read. In a review the shell is refused.
+(`psql`, `pg_restore`, `createdb` or `dropdb`, by its path or inside `docker
+exec`) on the copy your brief names, with nothing chained, piped or
+redirected; put SQL in `psql -c`. Any command that only reads runs too. In a
+review your shell only reads: no database program runs.
 
 ## The rules you judge by
 
