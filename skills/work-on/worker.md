@@ -92,6 +92,10 @@ then `git push -u origin`) and let `Fixes #<n>` link it, or, in the batch
 way, the record comment of step 10 names the branch. The push itself is
 always git.
 
+Where Korium's code index is on, run `korium-cli index` once in the
+worktree after you switch to the branch, so `code_locate` answers for it.
+Where a commit hook already indexed it, this returns at once.
+
 ## 4. What done is
 
 In the pull request way, done is four things: every scenario in the issue has its one test, and it passes, if your work involves UI then every UI element related to this issue is functional,

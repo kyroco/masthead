@@ -3,10 +3,8 @@
 # Runs in every repo through shared-run.sh; nothing here names one repository.
 #
 # Modes, each wired on one hook event:
-#   mark-search, mark-capture, mark-codesearch, mark-grep, mark-edit  (PostToolUse) record a search, a capture, a code_locate answer, a Grep/Glob/shell search, an edit
+#   mark-search, mark-capture, mark-edit  (PostToolUse) record a search, a capture, an edit
 #   gate-edit         refuses the first edit until a Korium search ran
-#   gate-discovery    refuses a Grep, Glob or shell search for a name the code index holds until a fresh code_locate lookup
-#   gate-redundant-grep, gate-span-read  refuse repeating what code_locate just answered
 #   gate-verify-brief  refuses a verifier or security-reviewer brief with no claims list, a third re-verify round, and an architecture-reviewer brief without the ADR alignment lines or the architecture doc the project records
 #   gate-capture      refuses a capture over 2,000 characters, a decision with no decider or no word on what it replaces, and a subagent capture filed under another agent's name
 #   gate-stop, gate-substop  refuse one finish with no capture
@@ -24,15 +22,6 @@ if ! command -v jq >/dev/null 2>&1; then
   _json_field="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd -P)/json_field.py"
   field() { printf '%s' "$payload" | python3 -I "$_json_field" "$1" 2>/dev/null || echo ""; }
 fi
-
-# A plain path read from JSON other than the payload, such as shell-search-pattern.py's answer, with or without jq.
-json_read() {
-  if command -v jq >/dev/null 2>&1; then
-    printf '%s' "$1" | jq -r "$2" 2>/dev/null
-  else
-    printf '%s' "$1" | python3 -I "$_json_field" "$2" 2>/dev/null
-  fi
-}
 
 # The tool response as one line of text, as jq's tostring gives it; json_field.py prints the same value with no jq.
 response_text() {
@@ -149,70 +138,6 @@ case "$mode" in
     [ -n "$n" ] || n="-"
     printf '%s\t%s\n' "$n" "$q" >> "$dir/searches.tsv" 2>/dev/null || true
     ;;
-  # mark-codesearch: record a code_locate answer (hits, spans, query, freshness).
-  mark-codesearch)
-    case "$(field '.tool_name // ""')" in
-      *code_locate)
-        q="$(field '.tool_input.query // ""' | tr '\t\n' '  ')"
-        # The response arrives as a string, an object or a list of content blocks.
-        resp="$(printf '%s' "$payload" | jq -c '
-          (.tool_response // {})
-          | if type == "array" then (.[0].text? // "{}" | fromjson? // {})
-            elif type == "string" then (fromjson? // {})
-            else . end
-          | if (.content? | type) == "array"
-            then ((.content[0].text? // "{}") | fromjson? // {})
-            else . end' 2>/dev/null)"
-        # path:start-end for every hit, which gate-span-read matches on.
-        spans="$(printf '%s' "$resp" | jq -r '
-          [(.results // [])[]
-           | select(.rel_path != null)
-           | "\(.rel_path):\(.start_line // 0)-\(.end_line // 0)"]
-          | unique | join(" ")' 2>/dev/null)"
-        sha="$(printf '%s' "$resp" | jq -r '.indexed_git_sha // ""' 2>/dev/null)"
-        n="$(printf '%s' "$resp" | jq -r '(.results // []) | length' 2>/dev/null)"
-        # The tool reports its own freshness in .staleness.stale.
-        stale="$(printf '%s' "$resp" \
-          | jq -r 'if (.staleness.stale // false) then "stale" else "fresh" end' 2>/dev/null)"
-        ;;
-      *)
-        # For a Bash search, record only the rg or grep pattern.
-        cmd="$(field '.tool_input.command // ""' | tr '\t\n' '  ')"
-        case "$cmd" in
-          *korium-cli*search*) : ;;
-          *) exit 0 ;;
-        esac
-        q="$cmd"
-        spans=""
-        sha=""
-        n="-"
-        ;;
-    esac
-    # Columns: hits, sha, spans, query, freshness.
-    printf '%s\t%s\t%s\t%s\t%s\n' "${n:--}" "${sha:--}" "${spans:--}" "$q" "${stale:--}" \
-      >> "$dir/codesearches.tsv" 2>/dev/null || true
-    ;;
-
-  # mark-grep: record every Grep, Glob and shell search, allowed or not.
-  mark-grep)
-    tool="$(field '.tool_name // "?"')"
-    case "$tool" in
-      Bash)
-        cmd="$(field '.tool_input.command // ""' | tr '\t\n' '  ')"
-        # A search verb at a command boundary.
-        printf '%s' "$cmd" \
-          | grep -qE '(^|[|;&]|\$\()[[:space:]]*(grep|egrep|fgrep|rg|ag|ack|find)[[:space:]]' \
-          || exit 0
-        pat="$cmd"
-        ;;
-      *)
-        pat="$(field '.tool_input.pattern // .tool_input.path // ""' | tr '\t\n' '  ')"
-        ;;
-    esac
-    printf '%s\t%s\n' "$tool" "$pat" \
-      >> "$dir/greps.tsv" 2>/dev/null || true
-    ;;
-
   mark-edit)    : > "$dir/edited"   ;;
 
   mark-capture)
@@ -232,195 +157,6 @@ case "$mode" in
         :
         ;;
     esac
-    ;;
-
-  # gate-discovery: refuse a Grep, Glob or shell search for a name the code index holds until a fresh code_locate lookup of it.
-  gate-discovery)
-    # Operator off switch.
-    case "${MASTHEAD_CODE_GATE:-}" in off|0|false|no) exit 0 ;; esac
-    # No korium-cli on this machine means no index this person can build: stand aside.
-    command -v korium-cli >/dev/null 2>&1 || exit 0
-
-    judge="$hook_dir/korium-index-judge.py"
-    [ -x "$judge" ] || exit 0
-
-    tool="$(field '.tool_name // ""')"
-    case "$tool" in
-      Bash)
-        # A shell search carries its pattern inside the command line.
-        cmd="$(field '.tool_input.command // ""')"
-        printf '%s' "$cmd" | grep -qE '(^|[^[:alnum:]_-])(grep|egrep|fgrep|rg)([[:space:]]|$)' || exit 0
-        found="$(printf '%s' "$cmd" | python3 "$hook_dir/shell-search-pattern.py" 2>/dev/null)"
-        pat="$(json_read "$found" '.pattern // ""')"
-        path="$(json_read "$found" '.path // ""')"
-        # The judge reads a shell search as the Grep it is.
-        tool="Grep"
-        ;;
-      *)
-        pat="$(field '.tool_input.pattern // .tool_input.glob // ""')"
-        path="$(field '.tool_input.path // ""')"
-        ;;
-    esac
-    [ -n "${pat:-}" ] || exit 0
-
-    # One index lookup per distinct search; a repeat reuses the verdict.
-    cache="$dir/judged-$(printf '%s\t%s' "$pat" "${path:-}" | cksum | tr -d ' ')"
-    if [ -s "$cache" ]; then
-      verdict="$(cat "$cache")"
-    elif [ -n "$(find "$dir/judge-down" -mmin -5 2>/dev/null)" ]; then
-      # The judge failed within the last five minutes; do not ask again.
-      verdict="UNKNOWN"
-    else
-      # Ask the index judge, with the cwd for a relative path.
-      if command -v jq >/dev/null 2>&1; then
-        question="$(jq -n --arg t "$tool" --arg p "$pat" --arg d "${path:-}" \
-          --arg c "$(field '.cwd // ""')" \
-          '{tool:$t,pattern:$p,path:$d,cwd:$c}' 2>/dev/null)"
-      else
-        question="$(python3 -I "$_json_field" --build tool "$tool" pattern "$pat" path "${path:-}" \
-          cwd "$(field '.cwd // ""')" 2>/dev/null)"
-      fi
-      verdict="$(printf '%s' "$question" | python3 "$judge" 2>/dev/null | tr -d '[:space:]')"
-      case "$verdict" in
-        SEARCHABLE|NOT_SEARCHABLE) printf '%s' "$verdict" > "$cache" ;;
-        *) : > "$dir/judge-down" ;;
-      esac
-    fi
-
-    # Anything but a clear verdict is a judge that cannot be read: refuse.
-    judge_down=""
-    case "$verdict" in
-      SEARCHABLE|NOT_SEARCHABLE) ;;
-      *) judge_down="The code index could not be asked whether it holds this name (korium-cli is signed out, or Korium did not answer), so the search is treated as one it can answer. "; verdict="SEARCHABLE" ;;
-    esac
-
-    if [ "$verdict" != "SEARCHABLE" ]; then
-      # Allowed; for a plain-word search, korium-index-hint.py says where the index holds its words.
-      context=""
-      case "${MASTHEAD_INDEX_HINT:-}" in off|0|false|no) ;; *)
-        if [ "$tool" = Grep ] && [ -x "$hook_dir/korium-index-hint.py" ]; then
-          context="$(jq -n --arg p "$pat" --arg d "${path:-}" --arg c "$(field '.cwd // ""')" \
-            --arg s "$dir" '{pattern:$p,path:$d,cwd:$c,state:$s}' 2>/dev/null \
-            | python3 "$hook_dir/korium-index-hint.py" 2>/dev/null)"
-        fi ;;
-      esac
-      if [ ! -f "$dir/discovery-nudged" ]; then
-        : > "$dir/discovery-nudged"
-        context="Korium code index reminder: code_locate answers where a function, module, YAML key, SQL object or Terraform resource lives, faster than a search. If it reports itself stale, run korium-cli index in your checkout and ask again with branch set to the branch you are on.${context:+ $context}"
-      fi
-      [ -n "$context" ] || exit 0
-      jq -n --arg c "$context" '{hookSpecificOutput: {hookEventName: "PreToolUse", additionalContext: $c}}'
-      exit 0
-    fi
-
-    # A fresh lookup of the same name counts.
-    if [ -s "$dir/codesearches.tsv" ]; then
-      words() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | tr -c '[:alnum:]_' '\n' | awk 'length >= 4'; }
-      pat_words="$(words "$pat")"
-      while IFS="$(printf '\t')" read -r _ _ _ q stale; do
-        [ "$stale" = fresh ] || [ "$stale" = "-" ] || continue
-        for word in $(words "$q"); do
-          printf '%s\n' "$pat_words" | grep -qxF -- "$word" && exit 0
-        done
-      done < "$dir/codesearches.tsv"
-    fi
-
-    # A review agent cannot run korium-cli index, so a lagging index would refuse it on every search: it is
-    # refused once a session, then its searches go through (MAST-37). The main session can re-index, so it stays refused.
-    # Only Masthead's own agents, by the rule review-write-fence.py uses: a masthead: name, whose last part that
-    # names one of them is the agent. A bare name such as reader can be a repo's own agent, which can re-index.
-    acting="$(field '.agent_type // .agent_name // ""')"
-    case "$acting" in
-      masthead:*) acting="$(printf '%s' "${acting#masthead:}" | awk -F: '{ for (i = NF; i >= 1; i--) if ($i ~ /^(verifier|security-reviewer|adjudicator|diagnoser|reader)$/) { printf "%s", $i; exit } }')" ;;
-      *) acting="" ;;
-    esac
-    case "$acting" in
-      verifier|security-reviewer|adjudicator|diagnoser|reader)
-        [ -f "$dir/discovery-refused-agent" ] && exit 0
-        : > "$dir/discovery-refused-agent"
-        judge_down="${judge_down}This agent cannot re-index, so this is the only search it is refused this session: ask code_locate once, and if the answer is stale, search again and it goes through. " ;;
-    esac
-    printf 'refused\n' >> "$dir/discovery-refused"
-    deny_tool "${judge_down}Korium code index first: the index can answer this. Call code_locate (mcp__korium__code_locate, or mcp__claude_ai_korium__code_locate through the claude.ai connector) with the repo value for the checkout you are in, head_sha set to the current HEAD, and a query phrased toward the name you expect. The repo's CLAUDE.md names that value when it has one; if it does not, ask code_locate without repo and, when the answer lists known_repositories, use the one for this repository. It holds code symbols and also YAML keys, SQL and Terraform resources. Read the span it returns instead of the whole file. If it reports itself stale, or holds no index for this branch, run korium-cli index in your checkout (it takes seconds) and ask again with branch set to your checkout's branch; without branch it reads the trunk, which is still stale. If korium-cli says this Mac is not signed in, stop and tell the person rather than wait on a browser sign-in. Without the MCP tool, korium-cli search \"<name>\" asks the same index. Once a fresh lookup of this name has been made, whatever it found, this search goes through, so a search for its callers is not blocked."
-    ;;
-
-  # gate-redundant-grep: refuse, once, a search that repeats a name code_locate just answered.
-  gate-redundant-grep)
-    case "${MASTHEAD_CODE_GATE:-}" in off|0|false|no) exit 0 ;; esac
-    # No korium-cli on this machine means no index this person can build: stand aside.
-    command -v korium-cli >/dev/null 2>&1 || exit 0
-    [ -s "$dir/codesearches.tsv" ] || exit 0
-
-    # For a shell command, only the pattern of an rg or grep.
-    if [ "$(field '.tool_name // ""')" = Bash ]; then
-      cmd="$(field '.tool_input.command // ""')"
-      printf '%s' "$cmd" | grep -qE '(^|[^[:alnum:]_-])(grep|egrep|fgrep|rg)([[:space:]]|$)' || exit 0
-      pat="$(printf '%s' "$cmd" | python3 "$hook_dir/shell-search-pattern.py" 2>/dev/null \
-        | jq -r '.pattern // ""' 2>/dev/null)"
-    else
-      pat="$(field '.tool_input.pattern // ""')"
-    fi
-    [ -n "$pat" ] || exit 0
-
-    # Columns: hits, sha, spans, query, freshness; only fresh hits count.
-    hit_query="$(awk -F'\t' '$1 ~ /^[0-9]+$/ && $1 > 0 && $5 == "fresh" {print $4}' \
-      "$dir/codesearches.tsv" 2>/dev/null | tail -5)"
-    [ -n "$hit_query" ] || exit 0
-
-    # Containment either way, case-insensitive.
-    lower_pat="$(printf '%s' "$pat" | tr '[:upper:]' '[:lower:]')"
-    match=""
-    while IFS= read -r q; do
-      [ -n "$q" ] || continue
-      lower_q="$(printf '%s' "$q" | tr '[:upper:]' '[:lower:]')"
-      case "$lower_pat" in *"$lower_q"*) match="$q"; break ;; esac
-      case "$lower_q" in *"$lower_pat"*) match="$q"; break ;; esac
-      for word in $lower_q; do
-        [ "${#word}" -ge 6 ] || continue
-        case "$lower_pat" in *"$word"*) match="$q"; break 2 ;; esac
-      done
-    done <<EOF
-$hit_query
-EOF
-    [ -n "$match" ] || exit 0
-
-    # Once per pattern.
-    stamp="$dir/redundant-$(printf '%s' "$lower_pat" | cksum | tr -d ' ')"
-    [ -f "$stamp" ] && exit 0
-    : > "$stamp"
-
-    deny_tool "The code index already answered this: \"$match\" returned results this session, and their spans are in the search response. Read those spans instead of searching for \"$pat\" again. Ripgrep is the right tool when a fresh index came back EMPTY, for what the index does not hold (callers and other uses of a name, values, markdown, HTML), or for the file types it does not read. A STALE answer means run korium-cli index and ask again, not ripgrep. If this search is genuinely for something else, run it again and it will go through."
-    ;;
-
-  # gate-span-read: refuse, once, a whole-file read after code_locate returned a span in that file.
-  gate-span-read)
-    [ -s "$dir/codesearches.tsv" ] || exit 0
-    case "${MASTHEAD_CODE_GATE:-}" in off|0|false|no) exit 0 ;; esac
-    # No korium-cli on this machine means no index this person can build: stand aside.
-    command -v korium-cli >/dev/null 2>&1 || exit 0
-    [ -f "$dir/span-refused" ] && exit 0
-
-    # An offset means the read is already scoped. Nothing to say.
-    [ "$(field '.tool_input.offset // ""')" = "" ] || exit 0
-
-    path="$(field '.tool_input.file_path // ""')"
-    [ -n "$path" ] || exit 0
-
-    # Column 3 holds the path:start-end list; match on the path.
-    hit="$(cut -f3 "$dir/codesearches.tsv" 2>/dev/null | tr ' ' '\n' \
-      | awk -v target="$path" '
-          $0 == "" || $0 == "-" { next }
-          {
-            p = $0
-            sub(/:[0-9]+-[0-9]+$/, "", p)
-            if (p == "") next
-            if (length(target) >= length(p) &&
-                substr(target, length(target) - length(p) + 1) == p) print $0
-          }' | head -3 | tr '\n' ' ')"
-    [ -n "$hit" ] || exit 0
-
-    : > "$dir/span-refused"
-    deny_tool "The code index already told you where this is: $hit. Read that span with offset and limit rather than the whole file, widening if the surrounding function needs it. That is the saving the lookup exists for. If you genuinely need the whole file, run this same Read again and it will go through."
     ;;
 
   gate-edit)

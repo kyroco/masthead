@@ -26,10 +26,10 @@ set -f # the file patterns below are matched with case, never expanded against a
 SHARED="hooks/project_fact.py hooks/run.sh hooks/json_field.py hooks/hooks.json hooks/run-tests.sh"
 # Files no suite reads: a change to these alone runs nothing.
 DOCUMENTS="*.md *.html *.svg LICENSE NOTICE .gitignore scripts/build-explainer.py .claude/settings.json
-  .claude-plugin/marketplace.json hooks/proof/gate-redundant-grep-selftest.sh"
+  .claude-plugin/marketplace.json"
 # The memory protocol and the gates it calls.
 ENGRAM="hooks/engram-protocol.sh hooks/agent-brief-gates.sh hooks/dispatch-record-gate.sh hooks/model-choice-gate.sh
-  hooks/korium-index-hint.py hooks/korium-index-judge.py hooks/shell-search-pattern.py hooks/review-write-fence.py
+  hooks/review-write-fence.py
   .claude-plugin/plugin.json"
 SHELL_SCOPE="hooks/bash-scope-reviewer.sh hooks/bash-scope-diagnoser.sh hooks/reviewer_shapes.py hooks/review-write-fence.py"
 SECRETS="hooks/block-secret-reads.py hooks/block-secret-fetches.py hooks/read-redacted.py hooks/tests/block-secret-fetches-cases.txt"
@@ -125,15 +125,11 @@ run() {
 }
 
 suites_in_order() {
-run "install options"         "hooks/commit-attribution-gate.py hooks/korium-index-on-stop.sh hooks/untrusted-domain-deny.py $ENGRAM" \
+run "install options"         "hooks/commit-attribution-gate.py hooks/untrusted-domain-deny.py $ENGRAM" \
   bash "$here/tests/run-sh-test.sh"
 run "brief gates"             "$ENGRAM" python3 "$here/test-brief-gates.py"
 run "shared safety gates"     "hooks/untrusted-domain-deny.py $ENGRAM" python3 "$here/test-shared-safety-gates.py"
 run "commit attribution"      "hooks/commit-attribution-gate.py" python3 "$here/test-commit-attribution-gate.py"
-run "redundant grep"          "$ENGRAM" bash "$here/test-redundant-grep-gate.sh"
-run "code search judge down"  "$ENGRAM" bash "$here/tests/gate-discovery-judge-down-test.sh"
-run "code search index judge" "$ENGRAM" bash "$here/tests/korium-index-judge-test.sh"
-run "code search index hint"  "$ENGRAM" bash "$here/tests/korium-index-hint-test.sh"
 run "model choice"            "hooks/model-choice-gate.sh" bash "$here/tests/model-choice-gate-test.sh"
 run "jq stand-in"             "" bash "$here/tests/json-field-test.sh"
 run "reviewer shell scope"    "$SHELL_SCOPE" bash "$here/tests/bash-scope-reviewer-test.sh"
@@ -153,7 +149,6 @@ run "push check script"       "$PUSH" bash "$here/tests/push-check-test.sh"
 run "warm build"              "skills/work-on/warm-build.sh" bash "$here/tests/warm-build-test.sh"
 run "scope gate"              "hooks/scope-gate.py" bash "$here/tests/scope-gate-test.sh"
 run "verdict gate"            "hooks/verdict-gate.sh" bash "$here/tests/verdict-gate-test.sh"
-run "index on stop"           "hooks/korium-index-on-stop.sh" bash "$here/tests/korium-index-on-stop-test.sh"
 run "tool output scan"        "hooks/scan-tool-output-for-secrets.py" python3 "$here/tests/run-scan-tool-output-cases.py"
 run "tool output incident"    "hooks/scan-tool-output-for-secrets.py" python3 "$here/tests/incident-shape-probe.py"
 run "issue tracker fact"      "skills/setup/push-check.sh .claude/push-check.sh" python3 "$here/tests/tracker-fact-test.py"
@@ -182,9 +177,6 @@ run "issue edit gate"         "hooks/issue-edit-gate.py" python3 "$here/tests/is
 run "connector commit gate"   "hooks/connector-commit-gate.py hooks/hard-gate.sh" python3 "$here/tests/connector-commit-gate-test.py"
 run "repo root"               "hooks/* skills/setup/gate.py skills/work-on/*" python3 "$here/tests/repo-root-test.py"
 run "proof: brief gates"      "$ENGRAM" bash "$here/proof/brief-gates-selftest.sh"
-run "proof: discovery"        "$ENGRAM" bash "$here/proof/gate-discovery-bash-selftest.sh"
-run "proof: mark codesearch"  "$ENGRAM" bash "$here/proof/mark-codesearch-selftest.sh"
-run "proof: mark grep"        "$ENGRAM" bash "$here/proof/mark-grep-selftest.sh"
 }
 
 # A changed file that is shared, or that no suite and no document pattern names, runs everything.

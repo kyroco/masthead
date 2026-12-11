@@ -90,8 +90,9 @@ the reason, then the query and file coverage. The index holds code symbols in
 Elixir, Rust, Swift, Python, shell, JavaScript, TypeScript, Go, Java and Ruby,
 plus YAML, TOML and JSON keys, Terraform and HCL blocks, SQL CREATE statements,
 justfile recipes, Dockerfile stages, Cedar policies and XML keys. Markdown,
-HTML and `.heex` are not indexed, nor are values, comments or callers of a
-name; those need local text search, not a differently worded symbol query.
+HTML and `.heex` are not indexed, nor are values or comments; those need local
+text search, not a differently worded symbol query. Callers are indexed: a
+result gives its `callers` count, and `code_links` on its id lists every one.
 
 Retry once with a plainer `query` and no `rel_path`. A search narrowed to a file
 with no indexed symbols comes back empty for a reason that has nothing to do with

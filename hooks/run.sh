@@ -28,18 +28,12 @@ if [ -n "$proj" ]; then
 fi
 off() { case "$(printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]')" in false|0|no|off) return 0 ;; *) return 1 ;; esac; }
 korium_off() { off "${CLAUDE_PLUGIN_OPTION_KORIUM:-${MASTHEAD_KORIUM:-on}}"; }
-index_off() { off "${CLAUDE_PLUGIN_OPTION_CODE_INDEX:-${MASTHEAD_CODE_INDEX:-on}}"; }
 case "$name" in
   engram-protocol.sh)
     # The Korium memory gates: only with a connected Korium. The plugin's default is off.
-    korium_off && exit 0
-    # The code index gates send search names to korium-cli, so they need the code index option too.
-    case "${1:-}" in gate-discovery|gate-redundant-grep|gate-span-read) index_off && exit 0 ;; esac ;;
+    korium_off && exit 0 ;;
   capture-finding-reminder.py)
     korium_off && exit 0 ;;
-  korium-index-on-stop.sh)
-    korium_off && exit 0
-    index_off && exit 0 ;;
   commit-attribution-gate.py)
     off "${CLAUDE_PLUGIN_OPTION_STRICT_COMMITS:-on}" && exit 0 ;;
 esac

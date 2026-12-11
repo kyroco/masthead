@@ -51,6 +51,10 @@ name), source_phase (research, build or review) and importance (0 to 1). If you
 read the web during the task, start content with the web-access marker the
 capture gate names. If nothing durable happened, capture that and say why."""
 
+# Printed after it when the code index option is on too.
+CODE_INDEX_LINE = """Look code up with code_locate before you search for it: it returns where a
+name is defined and every place that calls it (code_links lists them)."""
+
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
@@ -173,6 +177,8 @@ def session_start(data):
     # The memory protocol is an install option; unset means on, so a copy outside a plugin keeps it.
     if os.environ.get("CLAUDE_PLUGIN_OPTION_KORIUM", "on").lower() not in ("false", "0", "no", "off"):
         print(SESSION_START)
+        if os.environ.get("CLAUDE_PLUGIN_OPTION_CODE_INDEX", "on").lower() not in ("false", "0", "no", "off"):
+            print(CODE_INDEX_LINE)
 
 
 def user_prompt(data):
