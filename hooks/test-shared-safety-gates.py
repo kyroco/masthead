@@ -667,10 +667,10 @@ def main():
     check("and the one decision parses", reason.startswith("unparseable"), False)
     for name in ("model-choice-gate", "gate-verify-brief"):
         check("it names {}".format(name), "] " + name + "\n" in reason, True)
-    check("and counts them", "refused by 2 of the 3 brief checks" in reason, True)
+    check("and counts them", "refused by 2 of the 4 brief checks" in reason, True)
     one = reason_of(fan_out(TWO_PROBLEMS, subagent="verifier"))
     check("the same brief on haiku is one refusal",
-          "] gate-verify-brief\n" in one and "refused by 1 of the 3 brief checks" in one, True)
+          "] gate-verify-brief\n" in one and "refused by 1 of the 4 brief checks" in one, True)
     check("the record-only check never appears as a refusal",
           "dispatch-record-gate" in reason, False)
     record = os.path.join(FAN_CWD, ".claude", "state", "dispatches.tsv")
@@ -710,7 +710,7 @@ def main():
     check("no jq: the refusal names the brief check and says what it wants",
           "] gate-verify-brief\n" in nojq_reason and "Claims:" in nojq_reason, True)
     check("no jq: and counts the checks the same way",
-          "refused by 1 of the 3 brief checks" in nojq_reason, True)
+          "refused by 1 of the 4 brief checks" in nojq_reason, True)
     check("no jq: a namespaced verifier with no claims is refused too",
           '"deny"' in fan_out(TWO_PROBLEMS, subagent="masthead:verifier", path=FAN_NO_JQ), True)
     nojq_claims = ("Verify git diff abc123..def456.\n\nClaims:\n"
@@ -753,7 +753,7 @@ def main():
     check("a missing check file is refused, not skipped",
           "could not be run at all" in lonely_reason, True)
     check("and every missing check is named",
-          "refused by 3 of the 3 brief checks" in lonely_reason, True)
+          "refused by 4 of the 4 brief checks" in lonely_reason, True)
     for tree in (lonely, FAN_TMP, FAN_CWD, FAN_USER, KTMP, KCWD, stop_tmp, stop_cwd):
         shutil.rmtree(tree, ignore_errors=True)
 

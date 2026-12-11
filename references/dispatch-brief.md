@@ -195,6 +195,41 @@ shell runs only the command shapes `hooks/reviewer_shapes.py` lists, none of
 which copies, compiles or starts anything; a test it runs can, so the rest is
 in each helper's instructions.
 
+## The database designer's briefs
+
+The first line names its job, and `designer-gate.py` reads it: only a brief
+that opens `Design:` or `Evaluate:` lets the designer run a database
+program, and an `Evaluate:` brief from a worker's issue worktree is refused.
+Its examples are in `references/query-examples.md`.
+
+```
+Design: <what the decisions add or change>
+Decision record: <path>
+Snapshot: <the large database snapshot, restored as a copy, and how to reach it>
+Schema: <path>; code that reads and writes the tables: <paths>
+```
+
+```
+Review: <issue key>
+Diff: <base>..<head>
+SQL sent: <each changed query's SQL as the code sends it>
+Measurements: <each one's EXPLAIN (ANALYZE, BUFFERS) output, from a fresh restore of the design's snapshot migrated to the branch>
+Drift:
+- <each difference from the issue's Database design, and why>
+```
+
+It reads the design from the issue's `Database design` itself. A difference
+the `Drift:` list does not give a reason for is sent back.
+
+```
+Evaluate: <files or folder>
+SQL log: <path of a test run's SQL log over that code>
+Snapshot: <the large database snapshot, restored as a copy, and how to reach it>
+```
+
+Only a person or a foreman sends `Evaluate:`. A whole repository is
+evaluated one folder per brief, so each fits in one run.
+
 ## The adjudicator's brief
 
 It gets the round and what it needs to judge it, and nothing of yours: no

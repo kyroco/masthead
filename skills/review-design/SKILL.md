@@ -79,11 +79,17 @@ Then each alignment line:
 
 ## The table model
 
-When the decisions add or change tables, send the `database-designer`, its
-brief opening `Design:`, with the decision record, today's schema and the
-code that reads and writes those tables. Put the table model it returns in
-the decision record, and its findings in your report. The user approves the
-model with the record, and issues are written from it.
+When the decisions add or change tables or the queries that read them, send
+the `database-designer`, its brief opening `Design:` as
+`references/dispatch-brief.md` shows, with the decision record, today's
+schema, the code that reads and writes those tables, and the project's large
+database snapshot. It builds the tables on a restored copy, writes the SQL
+for each read that matters, and measures each. Put the design it returns
+(tables, SQL, measurements and the snapshot) in the decision record, and its
+findings in your report. The user approves it with the record, and each
+issue written from it carries it word for word under `Database design`, so
+the worker builds that SQL and the designer's review compares against those
+numbers.
 
 ## Questions
 

@@ -79,6 +79,7 @@ name.
 | `dispatch-record-gate.sh` | Before a helper is sent | Nothing. It records which model each helper ran on, and whether it was a re-verify round. |
 | `review-write-fence.py` | Before a file write | A verifier or the architecture reviewer writing anything but its own findings file, or a scratch file under the review folder |
 | `bash-scope-reviewer.sh` | Before a shell command | A verifier or security reviewer running any command but the shapes in `reviewer_shapes.py`; an architecture reviewer running a common network program or any command with a URL |
+| `designer-gate.py` | Before a helper is sent; before a shell command | A database designer brief that opens `Evaluate:` from a worker's issue worktree; any shell command from the database designer in a review; in a design or an evaluation, anything but one `psql`, `pg_restore`, `createdb` or `dropdb` with nothing chained |
 | `bash-scope-diagnoser.sh` | Before a shell command | The diagnoser or reader doing anything but running tests, reading git history and inspecting files; the architecture reviewer running anything but a short list |
 | `verdict-gate.sh` | When a session or helper stops | A diagnosis case file whose verdict names no file and line, or has fewer than two numbered observations |
 
@@ -88,6 +89,7 @@ What the reviewers' shells may run:
 |---|---|
 | Verifier, security reviewer | Read-only git, the repository's tests, semgrep and opengrep with their calls home off, a few reading tools, and `rm` of its own scratch files |
 | Architecture reviewer | `git diff`, `git show` or `git log` with plain revisions and paths, `project_fact.py --tracker` or `--architecture-doc`, and `gh issue view <n>`, bare or with `--comments` |
+| Database designer | In a design or an evaluation, one `psql`, `pg_restore`, `createdb` or `dropdb` at a time; in a review, nothing |
 | Diagnoser, reader | Running tests, reading git history, and inspecting files |
 
 Where they fall short:

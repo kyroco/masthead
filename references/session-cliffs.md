@@ -102,7 +102,11 @@ own facts (its pre-push check, its changelog format) in its `CLAUDE.md` and
 
 1. Build on a branch and commit, testing by the five test rules in **Build
    it** of the worker's steps (`skills/work-on/worker.md`). Keep one list:
-   what you did not prove. Every verifier gets it.
+   what you did not prove. Every verifier gets it. When the change adds or
+   edits a query and the issue's `Database design` names a snapshot, measure
+   each changed query before step 2: restore that snapshot fresh, migrate it
+   to your branch, run `ANALYZE`, and run the query's SQL as your code sends
+   it (`Repo.to_sql` in Ecto) under `EXPLAIN (ANALYZE, BUFFERS)`.
 2. Send the first verification of the finished diff in one message, so they
    run blind and at the same time: one `verifier` per scenario, given the
    issue's key, the scenario, the decision-record lines it rests on, the README's opening
@@ -122,9 +126,11 @@ own facts (its pre-push check, its changelog format) in its `CLAUDE.md` and
    diff, the ADR and its alignment lines, the doc's path from
    `project_fact.py --architecture-doc` (or `none recorded`), the principles
    file and the mockup pages, and nothing of your account. When the diff adds
-   or changes a migration, also send the `database-designer` in the same
-   message, its brief opening `Review:`, with the diff, the ADR and the table
-   model it holds. Its findings come back in its reply, and every one is
+   or changes a migration or a query, also send the `database-designer` in
+   the same message, its brief opening `Review:`, with the issue's key, the
+   diff, the SQL each changed query sends, its `EXPLAIN (ANALYZE, BUFFERS)`
+   output from step 1, and under `Drift:` your reason for each difference
+   from the issue's `Database design`. Its findings come back in its reply, and every one is
    fixed as step 4 says, as an architecture finding is. Add the `security-reviewer` when
    the change touches authorization, secrets, untrusted input or privilege,
    or the repo's security conventions call for it, with those conventions as
