@@ -108,8 +108,7 @@ would: who, using what this code builds, really runs into this, and would
 they care? 1 is nope, and 10 is if we don't do this, we will cause a
 catastrophic failure. Judge it on its own merit, even if it might contradict
 something written. An extra that scores 8 or more is fixed in this change,
-and when it needs a test, the test of the scenario it touches changes; it
-never gets a test of its own. Its fix is verified in a round of its own (step
+with its test as rule 4 of **Build it** says. Its fix is verified in a round of its own (step
 5 of **Opening a PR**). One that scores under 8 is dropped: you bring it to
 no one, not your foreman and not the person, and you file nothing. An
 architecture finding the adjudicator lists as an extra is scored as "Decide
@@ -130,13 +129,29 @@ request way, its step 10 in the batch way).
 Started by the person, tell them in a few lines what you will build and
 wait for their go; dispatched, build. Write and test the code yourself.
 
-Each scenario gets one test, named for it (`KOR-12 S2` in its name), and
-nothing else gets a test: not the test bench, not the words a screen or a
-tool prints, not a state the scenario does not name, not a rule the code
-you call already tests, not another test.
-Before you write a test, find the one that already covers that behavior and
-change it. A scenario about a document or instructions gets no test. To
-show a flaky test is fixed, run it two or three times, not dozens.
+These are the test rules, and they are the only ones:
+
+1. **One test per scenario.** Each scenario gets one test, named for it
+   (`KOR-12 S2` in its name). It sets up the Given, does the When the way
+   production does, and checks the Then. A scenario about a document or
+   instructions gets no test. Nothing else gets a test.
+2. **A new way in gets one test.** A new way in to a step the code already
+   has (a tool that calls a shared function, say) gets one test: the step
+   works through it. The rules of that step are already tested where they
+   live; do not test them again.
+3. **Never test** the test bench, words (in output, documents or tests), word
+   counts, tests themselves, or a state the scenario does not name.
+4. **Change, don't add.** Before you write a test, find the one that already
+   covers that behavior and change it, or write nothing. A bug, a review
+   finding or an extra changes the test of the scenario it touches, when that
+   scenario has a test, and never adds a second one. For a bug, commit the
+   changed test, failing, first, then the fix.
+5. **Run each test once** for each version of the code. Never rerun a test to
+   show it is stable, and never rerun a red run on GitHub. A test that needs
+   repeats depends on time or order (a timer, a sleep, a clock, rows ordered
+   by a time): take that out and prove it with one run. A test that fails
+   for a reason you cannot explain means stop and ask; never weaken the test
+   or a gate to make it pass.
 
 A screen starts from the template its mockup page became, never from a
 drawing of the mockup: add its data and events, and change none of its words

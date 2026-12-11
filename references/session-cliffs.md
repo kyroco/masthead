@@ -100,12 +100,9 @@ replaces it. The steps live here and nowhere else; a repo supplies only its
 own facts (its pre-push check, its changelog format) in its `CLAUDE.md` and
 `docs/conventions/`.
 
-1. Build on a branch and commit. Each scenario gets one test, named for it
-   (`KOR-12 S2`), and nothing else gets a test. Before you write a test,
-   look for the one that already covers that behavior and change it. A bug
-   gets its test first: the scenario's test, changed to fail, in a commit of
-   its own, then the fix. Keep one list: what you did
-   not prove. Every verifier gets it.
+1. Build on a branch and commit, testing by the five test rules in **Build
+   it** of the worker's steps (`skills/work-on/worker.md`). Keep one list:
+   what you did not prove. Every verifier gets it.
 2. Send the first verification of the finished diff in one message, so they
    run blind and at the same time: one `verifier` per scenario, given the
    scenario, the decision-record lines it rests on, the README's opening

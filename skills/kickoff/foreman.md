@@ -424,7 +424,8 @@ is run twice to see whether it changes ("agents end up running something
 2. Point at the issue whose commits touched the failing test or the files it
    reads.
 3. Run that one test once, on the Mac or a cloud machine, on the pile as it
-   stands; then once more with the suspect issue's commits taken out. With
+   stands; then once more with the suspect issue's commits taken out. That
+   is two versions of the code, each run once, so it keeps the run-once rule. With
    several suspects, take one issue out at a time.
 4. When the test fails, find out why ("if the test fails on the mac, we look
    at why"). The issue whose commits, taken out, turn it green is the bad
