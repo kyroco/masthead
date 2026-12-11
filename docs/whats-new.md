@@ -3,6 +3,16 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 0.9.0
+
+| Change | What it means for you |
+|---|---|
+| The database designer designs and measures the SQL | Given a large database snapshot, it builds the tables on a copy, writes the SQL for each read that matters, and measures pages read and time. That design goes into each issue under `Database design`. |
+| The worker's queries are held to the design | The worker measures each changed query on the same snapshot and gives a reason for each difference. The designer reviews without running anything: more than 40% and 5 ms slower than the design is rejected, and a faster change is judged. Any query change now gets the designer, not only a migration. |
+| Evaluate existing queries | Send the designer a brief that opens `Evaluate:` with a folder, a test run's SQL log and a snapshot. It returns the folder's queries worst first, each with a measured better version where one is needed. A worker cannot send one. |
+| Reviewers read the issue | The verifier reads the issue itself and holds the change to it, not to the worker's brief. A gap the worker marks as not proven is a no when it bears on a scenario. |
+| Code search is yours again | Masthead no longer refuses a grep until Korium's code index is asked, and no longer re-indexes after every reply. Session start says to try `code_locate` first. |
+
 ## 0.8.0
 
 | Change | What it means for you |
