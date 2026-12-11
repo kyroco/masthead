@@ -28,7 +28,7 @@
     "code_index": {
       "type": "boolean",
       "title": "Keep a code index in Korium",
-      "description": "Only with Korium memory on and korium-cli installed. Masthead re-indexes the repository you are working in at the end of each session, and asks the index before a text search whether it already knows the name. What leaves this machine: the names and structure of the code in every repository you open with this on, and the names you search for. Leave it off for a repository you may not send to Korium.",
+      "description": "Only with Korium memory on and korium-cli installed. Each session is told to look code up with code_locate before searching for it, and a worker indexes its branch once, when it makes it. What leaves this machine: the names and structure of the code in each repository indexed, and the names you look up. Leave it off for a repository you may not send to Korium.",
       "default": false
     },
     "strict_commits": {
