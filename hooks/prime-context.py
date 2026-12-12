@@ -137,9 +137,9 @@ def held_worktree_notice(cwd):
     except PermissionError:
         pass
     return (
-        "THIS WORKTREE IS CURRENTLY THE MERGE BASE, NOT THE BRANCH.\n"
+        "This worktree is currently the merge base, not the branch.\n"
         "check-tests-bite is running (pid %s, since %s). It has reverted the\n"
-        "files this branch changed for the length of its run, and DELETED the\n"
+        "files this branch changed for the length of its run, and deleted the\n"
         "ones this branch added.\n\n"
         "So: do not commit, do not stage, do not git checkout anything, and treat\n"
         "any test number you take now as measuring the merge base rather than this\n"
