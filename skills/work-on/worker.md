@@ -395,11 +395,15 @@ github." Every step above holds, with these changes:
   repository's own remote, with the git sign-in you already have. With no
   `landfall` command, install it with the command in Landfall's readme. Your
   work branch is your name to Landfall: in a cloud session it is the branch
-  the session may push to, and elsewhere make one named for the issue. When
-  `landfall state` does not answer, start the helper in your clone, on that
-  branch: `cd <your clone> && git switch <your work branch> && (nohup landfall helper > /tmp/landfall-helper.log 2>&1 &)`.
-  Then, with your shell outside the folder, `landfall start`: it names your
-  folder, `~/landfall/<your work branch, with each / made ->`, which holds
+  the session may push to, and elsewhere make one named for the issue. Your
+  folder is `~/landfall/<folder>`, where `<folder>` is your work branch with
+  each / made -. Start your own helper in your clone, on that branch, with a
+  socket of its own, since other workers may share this machine:
+  `cd <your clone> && git switch <your work branch> && (nohup landfall helper --socket ~/.landfall/<folder>.sock > /tmp/landfall-<folder>.log 2>&1 &)`.
+  Run every `landfall` command with that socket in front of it,
+  `LANDFALL_HELPER=~/.landfall/<folder>.sock landfall <command>`, so it
+  reaches your helper and never another worker's. Then, with your shell
+  outside the folder, `landfall start`: it gives your folder, which holds
   the newest shared branch. Work and commit there with git; Masthead reads
   the repository's settings there as it does in a worktree. The folder is
   outside the session's own folders, so the shell goes back to its start
@@ -420,6 +424,8 @@ github." Every step above holds, with these changes:
   again on top of it and hands in again by itself; you wait for landed, a
   clash or a failed check. A clash or a failed check together with another
   agent's work comes back to you there, with what to do.
+- **Step 7.** Your report names your work branch, so your foreman can find
+  you when another worker's work meets yours.
 - **No work graph.** A repository that lands through Landfall runs no work
   graph, since a claim is a push to GitHub: you are started for an issue.
 - **After the landing.** Your foreman may give you your next issue in the
