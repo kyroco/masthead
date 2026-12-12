@@ -3,6 +3,12 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 1.0.1
+
+| Change | What it means for you |
+|---|---|
+| Workers land through Landfall with no address or key | In a repository that lands through Landfall, set `PROJECT_LANDFALL` to `on`. A worker needs only the installed `landfall` program: it starts the helper in its clone on its own work branch, and hands its work in on that branch, where Landfall answers. There is no `landfall connect`, no token and no Landfall name in a worker's prompt. When the shared branch moved under the work, the helper runs the checks again and hands in again by itself. |
+
 ## 1.0.0
 
 | Change | What it means for you |

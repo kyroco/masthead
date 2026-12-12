@@ -81,21 +81,21 @@ it) unless the repository opted in to the batch run, when it prints `batch`
 moves main). **Opening a PR** in `references/session-cliffs.md` says which
 committed files decide it. Say the way in the plan you give the person.
 
-It prints `landfall` when the repository's settings name a Landfall server
-(`PROJECT_LANDFALL`): the Landfall way, where each worker builds in a folder
+It prints `landfall` when the repository's settings say it lands through
+Landfall (`PROJECT_LANDFALL`): the Landfall way, where each worker builds in a folder
 Landfall gives it and hands its work in to Landfall, which lands it on the
 shared branch with no line and copies it to GitHub. Robert, December 7, 2026:
 "Landfall holds the repo, agents don't push to github." The batch run to main
 stays as it is: a worker's report names its landing commit, and you start
 the batch, accept landings and close issues as **The batch way** below says,
-reading "commits on `landing`" as that landing. Give each worker a Landfall
-name of its own (`hosts.md`, **Start a worker**) and keep which worker holds
-which name. A repository that lands through Landfall runs no work graph: a
-claim is a push to GitHub.
+reading "commits on `landing`" as that landing. A worker needs no address,
+name or key for Landfall: its work branch is its name there. A repository
+that lands through Landfall runs no work graph: a claim is a push to GitHub.
 
 When a Landfall worker tells you its work met another agent's (a clash, or a
-check that failed on the two together) and names that agent, find the worker
-holding that name. When it is still in its session, send it the message, and
+check that failed on the two together) and names that agent's work branch,
+find the worker on that branch: each worker names its own when it tells you
+of a clash. When it is still in its session, send it the message, and
 pass each answer back, until the two agree whose side changes and how; the
 worker who changes it then hands in again. When that worker has ended, tell
 the first worker so: it fixes its own side alone. Neither case is a question
@@ -181,9 +181,8 @@ For each issue, in order, up to the person's number:
 1. `${CLAUDE_PLUGIN_ROOT}/skills/work-on/set-status.sh <n> "In Progress"`.
 2. Start its worker at the issue's effort, as **Start a worker** in
    `hosts.md` says for your host, with the person's instructions for this run
-   in their own words. The prompt is that and no more: the issue, its
-   Landfall name where there is one, and only what is particular to this
-   issue that the issue itself does not say. `/work-on` gives the worker its
+   in their own words. The prompt is that and no more: the issue, and only
+   what is particular to this issue that the issue itself does not say. `/work-on` gives the worker its
    rules, so never copy them, or any of `worker.md`, into the prompt.
 
 An issue whose blocker is still open waits until that blocker merges. In the
