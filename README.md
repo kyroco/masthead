@@ -32,6 +32,14 @@ Version 1.0.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## What's new
 
+- **Masthead 1.0: a code search answered from the index** (1.0.0). With the code
+  index on, a search across your code for a name the index holds does not run:
+  Claude gets the index's answer instead, each hit's file, line and caller count,
+  and the call that lists every caller. Sending the same search again runs it.
+  Elsewhere this moved the index's share of code searches from 27% to 79%.
+- **Workers can ask the database designer for faster queries** (1.0.0). When a
+  query is too slow, or a review flags one, the worker sends the designer an
+  `Evaluate:` brief and gets back a measured faster version.
 - **A roadmap before anything starts** (0.6.6). Before you are asked to approve a
   milestone, its work map is written and drawn as a roadmap in the milestone's
   description in Linear: who works on what, wave by wave, and what waits on what.
@@ -354,8 +362,10 @@ review. Fixes are checked again, at most twice. Every detail is in
 [docs/a-day-with-masthead.md](docs/a-day-with-masthead.md#blind-review).
 
 Every architecture finding that holds is fixed, with no question to you. A
-change that adds or changes a migration also gets the database designer, which
-judges the tables against the decision record's table model.
+change that adds or changes a migration or a query also gets the database
+designer, which holds the tables and the SQL to the measured design. When a query
+is too slow, the worker can send the designer an `Evaluate:` brief for a faster
+one.
 
 ### The batch run (optional)
 
@@ -397,7 +407,7 @@ and any changes your Gate needs: [docs/batch-run-setup.md](docs/batch-run-setup.
 | Option | Default | What it does |
 |---|---|---|
 | Connect Korium memory | off | Each session searches what earlier sessions learned before its first change, and saves what it learned at the end. Needs a Korium account; there is a free plan. |
-| Keep a code index in Korium | off | Lets Claude ask a code index before it searches the files. Needs Korium memory on and `korium-cli`. The names and structure of your code go to your Korium account. |
+| Keep a code index in Korium | off | Lets Claude ask a code index before it searches the files, and answers a search across the code for a name the index holds from the index instead of running it; the same search sent again runs. Needs Korium memory on and `korium-cli`. The names and structure of your code go to your Korium account. |
 | Keep AI attribution out of commits | on | Refuses a commit message or pull request body with an AI co-author line, a session link or a generated-with footer. |
 | Ask for a reason before a helper runs on the biggest model | off | A helper agent runs on the biggest model only when its brief says why. Keeps parallel work cheap. |
 

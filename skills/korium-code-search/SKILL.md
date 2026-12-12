@@ -42,6 +42,21 @@ and never removes the trunk's that way. The tool whose name ends in
 the [release checks](https://kyroco.ai/docs/korium/release-status.html#code)
 before upgrading hooks, and use the installed release's help for available flags.
 
+## When a grep is answered for you
+
+With the code index option on, a search across the repository's code (`grep -r`,
+`rg`, `git grep` and the like) for a name the index holds does not run. The
+refusal carries the index's answer: each hit's file and line span, its name, how
+many places call it, and its id. Read those spans. To list every caller and
+everything it calls, send `code_links` with the id, and the `repo` and `head_sha`
+the refusal names.
+
+When you need the search itself, for a string, a comment or a file type the index
+does not read, send the same command again and it runs. After a `code_locate` or
+`code_links` call, your next three searches run without this. A search of one
+named file, of non-code files, a filter after a pipe, a path outside the
+repository and `git grep` on an older revision always run.
+
 ## Your first query
 
 Three arguments are required.

@@ -24,7 +24,7 @@ To change one later, run `/plugin configure masthead@masthead`.
 | Option | Default | What it does |
 |---|---|---|
 | Connect Korium memory | off | Each session looks up what earlier sessions learned before its first change, and saves what it learned at the end. Needs a [Korium](https://kyroco.ai) account; there is a free plan. Everything else works without it. |
-| Keep a code index in Korium | off | Claude asks the index before it greps. Needs Korium memory on and korium-cli installed. The names and structure of the code in each repository you open, and the names you search for, go to your Korium account. Leave it off for a repository you may not send to Korium. |
+| Keep a code index in Korium | off | Claude asks the index before it greps, and a search across the code for a name the index holds is answered from the index instead of running; the same search sent again runs. Needs Korium memory on and korium-cli installed. The names and structure of the code in each repository you open, and the names you search for, go to your Korium account. Leave it off for a repository you may not send to Korium. |
 | Keep AI attribution out of commits | on | Refuses a commit message or pull request body with an AI co-author line, a session link or a generated-with footer. |
 | Ask for a reason before a helper runs on the biggest model | off | A helper sent to the big model, by the call or by inheriting this session's, runs there only when its brief says why. A call that names no model is not asked when the helper's file in the project's or the plugin's agents folder names one, or for another plugin's helper. |
 
