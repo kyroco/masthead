@@ -79,10 +79,10 @@ Gate (`.claude/gate.json`) and the batch starter file
 `origin/landing`. That is the batch way: commits land on the landing branch
 with no pull request. When a shallow checkout never fetched `landing`,
 as a single-branch cloud clone has not, `--ships` fetches it by name first
-and, when origin has it, adds it to the branches `git fetch origin` brings
-(MAST-54). Anything else, a repository part way through setting it
+and, when origin has it, adds it to the branches `git fetch origin` brings.
+Anything else, a repository part way through setting it
 up included, prints `pull-request`: that is the pull request way, one
-reviewed PR per issue, as it always was. Robert, November 19, 2026: "yes
+reviewed PR per issue. Robert, November 19, 2026: "yes
 that's the right recommendation, keep the old way, new way is an option".
 The one other way in is by hand: when the person has told the foreman to land
 by hand on `landing` before the repository has the batch run, the foreman's
@@ -90,7 +90,7 @@ prompt to you says so, and you follow the batch way's steps whatever
 `--ships` prints; the foreman starts the Gate run on the batch by hand. By
 hand is the person's choice, never inferred from a `landing` branch alone.
 A third way comes first: `--ships` prints `landfall` when the repository's
-settings name a Landfall server (`PROJECT_LANDFALL`, MAST-78). Landfall holds
+settings name a Landfall server (`PROJECT_LANDFALL`). Landfall holds
 the repository and lands the work, so there is no branch to push, no push
 check of your own and no line: steps 1 to 7 hold, and **In the Landfall
 way** below takes the place of steps 8 to 11. Otherwise steps 1 to 8 are the
