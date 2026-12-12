@@ -8,6 +8,7 @@ What changed in each release of Masthead, newest first. The version you have is 
 | Change | What it means for you |
 |---|---|
 | Workers land through Landfall with no address or key | In a repository that lands through Landfall, set `PROJECT_LANDFALL` to `on`. A worker needs only the installed `landfall` program: it starts the helper in its clone on its own work branch, and hands its work in on that branch, where Landfall answers. There is no `landfall connect`, no token and no Landfall name in a worker's prompt. When the shared branch moved under the work, the helper runs the checks again and hands in again by itself. |
+| The database designer writes every query | A worker never writes or changes SQL itself. When its change needs a new query, or a query must change (a slow-query bug, a review finding, an instruction to rewrite one), it sends the designer an `Evaluate:` brief with a `Write:` line, and puts the designer's measured SQL in word for word. In review, a query no designer wrote is a finding. |
 
 ## 1.0.0
 

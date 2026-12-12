@@ -109,10 +109,18 @@ own facts (its pre-push check, its changelog format) in its `CLAUDE.md` and
    an index, every query that reads that table, touched or not: restore that
    snapshot fresh, migrate it
    to your branch, turn JIT off (`SET jit = off`), run `ANALYZE`, and run the query's SQL as your code sends
-   it (`Repo.to_sql` in Ecto) under `EXPLAIN (ANALYZE, BUFFERS)`. When a
-   query is too slow, or a review flags one, send a new `database-designer`
-   a brief opening `Evaluate:` that names those queries, their SQL log and
-   the snapshot; it finds and measures a faster version.
+   it (`Repo.to_sql` in Ecto) under `EXPLAIN (ANALYZE, BUFFERS)`. You never
+   write or change a query yourself, not even a first draft for the designer
+   to check. Robert, December 12, 2026: "The worker should NEVER write the
+   query, it doesn't know how". When the change needs a query that neither
+   the code nor the issue's `Database design` has, or a query must change (a
+   slow-query bug, a query too slow, a review finding, or a foreman or person
+   telling you to rewrite one), send a new `database-designer` a brief
+   opening `Evaluate:` that says what each query must return and who calls
+   it, with the SQL log and the snapshot. It writes the query, measures it
+   with JIT off, gives the time for each caller and checks the rows, and you
+   put its SQL in word for word; where a library builds the query, the SQL
+   your code sends matches the designer's.
 2. Send the first verification of the finished diff in one message, so they
    run blind and at the same time: one `verifier` per scenario, given the
    issue's key, the scenario, the decision-record lines it rests on, the README's opening

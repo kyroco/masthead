@@ -131,7 +131,9 @@ request way, its step 10 in the batch way).
 ## 5. Build it
 
 Started by the person, tell them in a few lines what you will build and
-wait for their go; dispatched, build. Write and test the code yourself.
+wait for their go; dispatched, build. Write and test the code yourself,
+except SQL: a database designer writes every query your change needs or
+changes, and you put its SQL in word for word (**Opening a PR**, step 1).
 
 These are the test rules, and they are the only ones:
 

@@ -36,6 +36,9 @@ Version 1.0.1. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
   `PROJECT_LANDFALL` to `on`, and a worker needs only the installed `landfall`
   program: it hands its work in on its own work branch and reads Landfall's
   answer there.
+- **The database designer writes every query** (1.0.1). A worker never writes
+  SQL: it asks the designer for each new or changed query and puts the
+  designer's measured SQL in word for word.
 - **Masthead 1.0: a code search answered from the index** (1.0.0). With the code
   index on, a search across your code for a name the index holds does not run:
   Claude gets the index's answer instead, each hit's file, line and caller count,

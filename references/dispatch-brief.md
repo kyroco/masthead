@@ -216,7 +216,7 @@ Diff: <base>..<head>
 SQL sent: <each changed query's SQL as the code sends it, and every query that reads a table or index the change alters, touched or not>
 Measurements: <each one's EXPLAIN (ANALYZE, BUFFERS) output, from a fresh restore of the design's snapshot migrated to the branch>
 Drift:
-- <each difference from the issue's Database design, and why>
+- <each difference from the issue's Database design, and why; a query the design lacks names the evaluation that wrote it>
 ```
 
 It reads the design from the issue's `Database design` itself. A difference
@@ -226,9 +226,10 @@ the `Drift:` list does not give a reason for is sent back.
 Evaluate: <files or folder>
 SQL log: <path of a test run's SQL log over that code>
 Snapshot: <the large database snapshot, restored as a copy, and how to reach it>
+Write: <from a worker: each query to write or change, what it must return, and who calls it>
 ```
 
-A designer resumed with another message keeps the job of the brief it was first sent, so send a new designer for a new job. A worker sends `Evaluate:` for the queries its change touches or its review flagged, naming them, when it needs a faster version measured on the snapshot. A person or a foreman sends it to sweep existing code: a whole repository is
+A designer resumed with another message keeps the job of the brief it was first sent, so send a new designer for a new job. A worker never writes a query: it sends `Evaluate:` with a `Write:` line for every query its change needs that the code and the issue's `Database design` lack, and for every query that must change (a slow query, a review finding, an instruction to rewrite one), then puts the designer's SQL in word for word. A person or a foreman sends it to sweep existing code: a whole repository is
 evaluated one folder per brief, so each fits in one run.
 
 ## The adjudicator's brief
