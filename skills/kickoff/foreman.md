@@ -94,8 +94,9 @@ that lands through Landfall runs no work graph: a claim is a push to GitHub.
 
 When a Landfall worker tells you its work met another agent's (a clash, or a
 check that failed on the two together) and names that agent's work branch,
-find the worker on that branch: each worker names its own when it tells you
-of a clash. When it is still in its session, send it the message, and
+find the worker on that branch: each Landfall worker's report names its own.
+A clash that names no agent, only the shared branch, is the worker's to fix
+alone. When it is still in its session, send it the message, and
 pass each answer back, until the two agree whose side changes and how; the
 worker who changes it then hands in again. When that worker has ended, tell
 the first worker so: it fixes its own side alone. Neither case is a question

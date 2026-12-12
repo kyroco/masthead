@@ -341,7 +341,8 @@ Landfall**), and commit there with git as usual. Robert, December 7, 2026:
    - `Landed`: your work is on the shared branch as the commit it names.
    - Not landed because your work and another agent's changed the same lines,
      or a check failed on the two together: it names the files or the check
-     and the other agent, by its work branch. Fix your side: save your commits
+     and, when another agent's work is in it, that agent's work branch. Fix
+     your side: save your commits
      (`git format-patch -o <a folder outside it> <commit>`, with the commit
      `landfall state` says your work started from), drop them with the `git reset --keep` line `landfall
      start` prints, then leave the folder (`cd` out of it, since Landfall
