@@ -1594,7 +1594,7 @@ def main():
           fh.write("%d\n2026-01-01 00:00:00\n" % os.getpid())
         out = cliff("what does this file do")
         check("a held worktree is announced on ANY prompt",
-              "MERGE BASE, NOT THE BRANCH" in out, True)
+              "merge base, not the branch" in out, True)
         check("and it names the pid holding it", "pid %d" % os.getpid() in out, True)
         check("and it says a deleted file is that run, not a colleague",
               "colleague" in out, True)
@@ -1603,11 +1603,11 @@ def main():
         with open(lock_path, "w") as fh:
           fh.write("999999\n2026-01-01 00:00:00\n")
         check("a stale lock from a dead pid says nothing",
-              "MERGE BASE" in cliff("what does this file do"), False)
+              "merge base, not the branch" in cliff("what does this file do"), False)
       finally:
         os.remove(lock_path)
       check("and with no lock at all it says nothing",
-            "MERGE BASE" in cliff("what does this file do"), False)
+            "merge base, not the branch" in cliff("what does this file do"), False)
       # THE STATE FOLDER IS THE REPO'S CHOICE: a repo whose settings state
       # PROJECT_STATE_DIR keeps the lock there, read when the repo is the
       # session's own.
@@ -1631,7 +1631,7 @@ def main():
               capture_output=True, text=True, check=False,
               env=dict(os.environ, CLAUDE_PROJECT_DIR=REPO_ROOT)).stdout
           check("a repo's own state folder holds the lock",
-                "MERGE BASE, NOT THE BRANCH" in own_out, True)
+                "merge base, not the branch" in own_out, True)
       finally:
           os.remove(own_lock)
           if saved is None:

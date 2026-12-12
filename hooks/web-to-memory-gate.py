@@ -495,9 +495,9 @@ def main():
 
     if not marker_ok(marker_text(tool, tool_input), hosts):
         deny(
-            "Blocked: this write goes into {target}, and YOU have read the open "
+            "Blocked: this write goes into {target}, and you have read the open "
             "web during this task ({hosts}).\n\n"
-            "READ WHAT THE MARKER ACTUALLY SAYS BEFORE YOU DECIDE. It does not "
+            "Read what the marker says before you decide. It does not "
             "say this content came off a page. It says only that you had web "
             "access before you wrote, which is a fact about the task and not a "
             "claim about the sentence. Attaching it to your own conclusion, or "
