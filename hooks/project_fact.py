@@ -162,7 +162,7 @@ def repo_key(path):
     return os.path.realpath(main_checkout(top) or landfall_home(top) or top)
 
 
-# The setting that names the Landfall server a repository lands through (MAST-78).
+# The setting that says a repository lands through Landfall, "on" (MAST-89).
 LANDFALL_FACT = "PROJECT_LANDFALL"
 
 
@@ -170,7 +170,7 @@ def landfall_home(top):
     """The workspace repository whose Landfall folder `top` is, or None (MAST-78).
 
     Landfall's helper gives each agent its folder at ~/landfall/<agent>, outside the session's workspace,
-    so that folder counts as the one workspace repository that names a Landfall server, as a worktree
+    so that folder counts as the one workspace repository that lands through Landfall, as a worktree
     counts as its main checkout. Facts are then read from that repository, never from the folder."""
     root = os.path.realpath(os.path.expanduser(os.path.join("~", "landfall")))
     if os.path.dirname(os.path.realpath(top)) != root or not os.path.exists(os.path.join(top, ".git")):
@@ -607,9 +607,8 @@ SHIPS_LANDFALL = "landfall"
 
 
 def landfall(root=None):
-    """The address of the Landfall server this repository lands through, or None (MAST-78)."""
-    value = (fact(LANDFALL_FACT, None, root) or "").strip()
-    return value or None
+    """Whether this repository lands through Landfall: PROJECT_LANDFALL is set to anything but empty (MAST-89)."""
+    return bool((fact(LANDFALL_FACT, None, root) or "").strip())
 
 
 def committed_blob(top, ref, relative):
@@ -684,7 +683,7 @@ def fetch_landing_once(top):
 def ships(root=None):
     """Which way a change reaches main here (INFRA-276): "landfall", "batch" or "pull-request".
 
-    "landfall" when the repository's settings name a Landfall server (PROJECT_LANDFALL, MAST-78): the
+    "landfall" when the repository's settings say it lands through Landfall (PROJECT_LANDFALL, MAST-89): the
     worker hands its work to Landfall. Otherwise "batch" when the repository opted in to the batch run
     (batch_run()), and "pull-request" for anything else, the way Masthead 0.3.1 ships. Robert, November
     19, 2026: "yes that's the right recommendation, keep the old way, new way is an option".
@@ -748,7 +747,7 @@ def main(argv):
     # Skills run these from the shell, so with no --root the repository is repo_root()'s. When that is
     # unclear the skill stops with its one line, never reading the defaults of no repository.
     if argv in (["--tracker"], ["--linear-team"], ["--architecture-doc"], ["--state-path"],
-                ["--gate"], ["--ships"], ["--landfall"]) and root is None:
+                ["--gate"], ["--ships"]) and root is None:
         try:
             root = repo_root(None, os.getcwd())
         except RepoUnclear as unclear:
@@ -795,10 +794,6 @@ def main(argv):
         if not stored:
             return 1
         print(json.dumps(stored))
-        return 0
-    # --landfall prints the Landfall server's address, or nothing when the repository does not land through one.
-    if argv == ["--landfall"]:
-        print(landfall(root) or "")
         return 0
     # --ships prints landfall, batch or pull-request: which way a change reaches main here
     # (references/session-cliffs.md, Opening a PR). Read after git fetch origin.

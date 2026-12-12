@@ -12,7 +12,7 @@ It is for anyone who already uses Claude Code on a real codebase and wants to ha
 it a list of work without watching over its shoulder: a solo developer or a team,
 with issues in GitHub or in Linear.
 
-Version 1.0.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
+Version 1.0.1. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## Contents
 
@@ -32,6 +32,10 @@ Version 1.0.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## What's new
 
+- **Workers land through Landfall with no address or key** (1.0.1). Set
+  `PROJECT_LANDFALL` to `on`, and a worker needs only the installed `landfall`
+  program: it hands its work in on its own work branch and reads Landfall's
+  answer there.
 - **Masthead 1.0: a code search answered from the index** (1.0.0). With the code
   index on, a search across your code for a name the index holds does not run:
   Claude gets the index's answer instead, each hit's file, line and caller count,
@@ -422,7 +426,7 @@ edit them by hand.
 | Setting | What it is |
 |---|---|
 | `PROJECT_PUSH_CHECK` | The script that runs your tests before a push, such as `.claude/push-check.sh` |
-| `PROJECT_LANDFALL` | The address of the Landfall server this repository lands through. With it set, workers build in the folder Landfall gives them, run checks through it and hand their work in to it, with no push and no line |
+| `PROJECT_LANDFALL` | `on` when this repository lands through Landfall. With it set, workers build in the folder Landfall gives them, run checks through it and hand their work in on their own work branch, with no push of their own, no line, and no server address, name or key |
 | `ISSUE_TRACKER` | `github` or `linear` |
 | `LINEAR_TEAM_KEY` | Your Linear team's key, such as `APP` |
 | `ADR_DIR` | The folder of decision records, such as `docs/adr` |

@@ -272,26 +272,25 @@ expect("mast-54 s3 full single-branch clone fetched nothing",
                       capture_output=True).returncode, 1)
 expect("mast-54 s3 full single-branch clone stays full", is_shallow(single), "false")
 
-# MAST-78: a repository whose settings name a Landfall server lands through it, and the folder Landfall's
-# helper gives an agent (~/landfall/<agent>, outside the workspace) reads that repository's facts.
+# MAST-78, MAST-89: a repository whose settings say it lands through Landfall ("on", with no server address)
+# lands through it, and the folder Landfall's helper gives an agent (~/landfall/<its work branch, with each /
+# made ->, outside the workspace) reads that repository's facts.
 def fact_in(cwd, project, home, *args):
     env = dict(os.environ, CLAUDE_PROJECT_DIR=project, HOME=home)
     r = subprocess.run([sys.executable, FACT] + list(args), capture_output=True, text=True, cwd=cwd, env=env)
     return r.returncode, r.stdout.strip()
 
 
-LANDFALL_SETTINGS = json.dumps({"env": {"PROJECT_LANDFALL": "https://landfall.example.com",
+LANDFALL_SETTINGS = json.dumps({"env": {"PROJECT_LANDFALL": "on",
                                         "ISSUE_TRACKER": "linear", "LINEAR_TEAM_KEY": "MAST"}})
-# Scenario 1: the settings name the server, even with the batch run set up: the Landfall way.
+# MAST-89 S1: the settings say on, even with the batch run set up: the Landfall way, with no address to give.
 base, work = repo(landing=OPTED_IN)
 made.append(base)
 write(work, ".claude/settings.json", LANDFALL_SETTINGS)
 home = os.path.join(base, "home")
-expect("mast-78 s1 ships", fact_in(work, work, home, "--ships"), (0, "landfall"))
-expect("mast-78 s1 the server's address", fact_in(work, work, home, "--landfall"),
-       (0, "https://landfall.example.com"))
-# Scenario 1: the agent's folder is a checkout of the shared branch at ~/landfall/<agent>.
-folder = os.path.join(home, "landfall", "ada")
+expect("MAST-89 S1 ships", fact_in(work, work, home, "--ships"), (0, "landfall"))
+# The agent's folder is a checkout of the shared branch at ~/landfall/<work branch>.
+folder = os.path.join(home, "landfall", "claude-project-thread-ada")
 git(base, "clone", "-q", os.path.join(base, "origin"), folder)
 expect("mast-78 s1 the folder ships the Landfall way", fact_in(folder, work, home, "--ships"), (0, "landfall"))
 expect("mast-78 s1 the folder reads the repository's tracker", fact_in(folder, work, home, "--tracker"), (0, "linear"))
@@ -308,13 +307,12 @@ git(work, "worktree", "add", "-q", "-b", "side", tree)
 expect("mast-78 f1 the folder of a worker in a worktree ships the Landfall way",
        fact_in(folder, tree, home, "--ships"), (0, "landfall"))
 expect("mast-78 f1 and reads the repository's tracker", fact_in(folder, tree, home, "--tracker"), (0, "linear"))
-# Scenario 5: a repository that names no Landfall server works as it does today.
+# MAST-89 S3: a repository that does not land through Landfall works as it does today.
 base, work = repo(landing=OPTED_IN)
 made.append(base)
 write(work, ".claude/settings.json", json.dumps({"env": {"ISSUE_TRACKER": "linear"}}))
 home = os.path.join(base, "home")
-expect("mast-78 s5 ships as before", fact_in(work, work, home, "--ships"), (0, "batch"))
-expect("mast-78 s5 no address", fact_in(work, work, home, "--landfall"), (0, ""))
+expect("MAST-89 S3 ships as before", fact_in(work, work, home, "--ships"), (0, "batch"))
 folder = os.path.join(home, "landfall", "ada")
 git(base, "clone", "-q", os.path.join(base, "origin"), folder)
 expect("mast-78 s5 a clone at ~/landfall reads no facts", fact_in(folder, work, home, "--tracker"), (0, "github"))

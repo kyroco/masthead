@@ -90,7 +90,7 @@ prompt to you says so, and you follow the batch way's steps whatever
 `--ships` prints; the foreman starts the Gate run on the batch by hand. By
 hand is the person's choice, never inferred from a `landing` branch alone.
 A third way comes first: `--ships` prints `landfall` when the repository's
-settings name a Landfall server (`PROJECT_LANDFALL`). Landfall holds
+settings say it lands through Landfall (`PROJECT_LANDFALL`). Landfall holds
 the repository and lands the work, so there is no branch to push, no push
 check of your own and no line: steps 1 to 7 hold, and **In the Landfall
 way** below takes the place of steps 8 to 11. Otherwise steps 1 to 8 are the
@@ -332,13 +332,16 @@ Landfall**), and commit there with git as usual. Robert, December 7, 2026:
    what failed and check again. Do not run the repository's push check as
    well: Landfall's checks take its place, and nothing is pushed for the push
    gate to see.
-9. Hand the work in: `landfall done`. There is no rebase, no turn and no push;
-   Landfall merges your commits with the newest shared branch and copies the
-   landing out to GitHub. It answers one of three ways.
+9. Hand the work in: `landfall done`. There is no rebase, no turn and no push
+   of your own: it puts your work and its check results on your work branch,
+   Landfall merges your commits with the newest shared branch and lands them
+   there, and the answer comes back the same way. When the shared branch
+   moved in files your checks read, the helper merges it in, runs those
+   checks and hands in again by itself. It answers one of three ways.
    - `Landed`: your work is on the shared branch as the commit it names.
    - Not landed because your work and another agent's changed the same lines,
      or a check failed on the two together: it names the files or the check
-     and the other agent. Fix your side: save your commits
+     and the other agent, by its work branch. Fix your side: save your commits
      (`git format-patch -o <a folder outside it> <commit>`, with the commit
      `landfall state` says your work started from), drop them with the `git reset --keep` line `landfall
      start` prints, then leave the folder (`cd` out of it, since Landfall
@@ -347,14 +350,14 @@ Landfall**), and commit there with git as usual. Robert, December 7, 2026:
      Put your commits back with `git am -3`, settle what clashes keeping both
      sides' intent, and put each thing you settled on your did-not-prove
      list. When the fix would change what the other agent's work does, do not
-     change it alone: tell your foreman which agent and which check or files,
-     and agree the fix through the foreman before you make it. Then step 8
-     again and `landfall done` again.
+     change it alone: tell your foreman your work branch, the other agent's,
+     and which check or files, and agree the fix through the foreman before
+     you make it. Then step 8 again and `landfall done` again.
    - Any other refusal says in one sentence what to do: do it. When it asks
      you to tell the person who runs Landfall, tell your foreman.
-   `landfall state` says where the shared branch is and where your work
-   stands, and `landfall wait` waits for news: a landing, a clash, or another
-   agent changing files a check you both run reads.
+   `landfall state` says where the shared branch is and what landed since
+   your work started, and `landfall wait` waits for news: a landing that
+   changed files one of your checks read.
 10. Post the change's record on the issue as in the batch way's step 10, with
     the landing commit `landfall done` named in place of the commits you
     pushed. Never set Done and never close the issue yourself: the batch run

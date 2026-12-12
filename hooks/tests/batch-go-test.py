@@ -131,7 +131,7 @@ class Repo:
         git(self.work, "switch", "-q", "-c", "main")
         env = {"ISSUE_TRACKER": "linear", "LINEAR_TEAM_KEY": "INFRA"} if linear else {}
         if landfall:
-            env["PROJECT_LANDFALL"] = "https://landfall.example.com"
+            env["PROJECT_LANDFALL"] = "on"
         self.write(".claude/settings.json", json.dumps({"env": env}))
         self.write(GATE, "name: Gate\non: [workflow_call, workflow_dispatch]\njobs:\n  gate:\n    runs-on: ubuntu-latest\n")
         stored = {"workflow": GATE, "starts": ["workflow_call", "workflow_dispatch"]}
