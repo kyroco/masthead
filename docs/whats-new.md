@@ -3,6 +3,15 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 1.0.0
+
+| Change | What it means for you |
+|---|---|
+| A code search is answered from the code index | With the code index option on, a search across the repository's code (`grep -r`, `rg`, `git grep` and the like) for a name Korium's index holds does not run: the agent gets the index's answer instead, each hit's file and line and how many places call it. Sending the same search again runs it, and so do the next three searches after a `code_locate` or `code_links` call. Searches of single files or non-code files, filters after a pipe, older revisions, and anything the index cannot answer in 4 seconds run as before. Elsewhere this moved the index's share of code searches from 27% to 79%. |
+| A worker can ask the database designer for faster queries | When a query is too slow, or a review flags one, the worker sends the designer an `Evaluate:` brief naming those queries. The designer measures them on the snapshot and returns a faster version. Before, only a person or a foreman could ask. |
+| A designer brief must name its job | A brief to the database designer that does not open with Design:, Review: or Evaluate: is turned back when it is sent, saying which to use, instead of the designer later being refused its database program. |
+| Helpers can list a name's callers | The verifier, adjudicator, security reviewer, architecture reviewer and database designer can call `code_links`, which lists every place that calls a name. |
+
 ## 0.9.2
 
 | Change | What it means for you |

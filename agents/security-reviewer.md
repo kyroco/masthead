@@ -17,7 +17,7 @@ maxTurns: 200
 # Of Korium it holds only the code index and capture, as the reviewer does.
 # ToolSearch is listed because Korium's tools can arrive deferred: an agent
 # cannot call them until ToolSearch loads them.
-tools: Read, Glob, Grep, Bash, ToolSearch, Write, mcp__semgrep, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture
+tools: Read, Glob, Grep, Bash, ToolSearch, Write, mcp__semgrep, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__korium__code_links, mcp__claude_ai_korium__code_links, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture
 disallowedTools: Agent, Edit, MultiEdit, NotebookEdit, WebFetch, WebSearch, mcp__korium__agent_search, mcp__claude_ai_korium__agent_search, mcp__korium__korium_browse, mcp__claude_ai_korium__korium_browse, mcp__korium__korium_trace, mcp__claude_ai_korium__korium_trace, mcp__korium__korium_reconstruct, mcp__claude_ai_korium__korium_reconstruct, mcp__korium__korium_hydrate, mcp__claude_ai_korium__korium_hydrate
 ---
 

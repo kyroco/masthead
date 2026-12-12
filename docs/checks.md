@@ -238,6 +238,7 @@ is a checkout of its own, with its own files and its own line.
 | `engram-protocol.sh` | Connect Korium memory | The first edit before a memory search; a finish with nothing saved; a capture over 2,000 characters; a capture filed under another agent's name; a decision saved with no `decided_by` field, or with no word on what it replaces |
 | `capture-finding-reminder.py` | Connect Korium memory | Nothing. Reminders only. |
 | `prime-context.py`, the line at session start | Keep a code index in Korium | Nothing. It tells each session to look code up with `code_locate` before searching. |
+| `code-search-answer.py` | Keep a code index in Korium | A search across the repository's code (`grep -r`, `rg`, `ag`, `ack`, `ug`, `git grep`) for a name the index holds: the refusal carries the index's answer, each hit's file:line and caller count. The same search sent again runs, and so do the next three after a `code_locate` or `code_links` call. Searches of named files or non-code files, filters after a pipe, paths outside the repository, git grep on an older revision, and any search korium-cli cannot answer in 4 seconds run. |
 | `commit-attribution-gate.py` | Keep AI attribution out of commits | A commit message or pull request body with an AI co-author line, a session link or a generated-with footer |
 | `model-choice-gate.sh` | Ask for a reason before a helper runs on the biggest model | A helper sent to the big model, by the call or by inheriting this session's, with no reason on the first line of its brief |
 

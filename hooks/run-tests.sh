@@ -134,6 +134,7 @@ run "model choice"            "hooks/model-choice-gate.sh" bash "$here/tests/mod
 run "jq stand-in"             "" bash "$here/tests/json-field-test.sh"
 run "read-only shell"         "$SHELL_SCOPE" python3 "$here/tests/shell-read-only-test.py"
 run "database designer gate"  "$ENGRAM" python3 "$here/tests/designer-gate-test.py"
+run "code search answer"      "hooks/code-search-answer.py" python3 "$here/tests/code-search-answer-test.py"
 run "review write fence"      "$SHELL_SCOPE" bash "$here/tests/review-write-fence-test.sh"
 run "secret fetch cases"      "$SECRETS" python3 "$here/tests/run-block-secret-fetches-cases.py"
 run "secret read gate"        "$SECRETS" python3 "$here/test-secret-gate.py"

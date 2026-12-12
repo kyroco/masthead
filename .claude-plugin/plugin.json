@@ -1,7 +1,7 @@
 {
   "name": "masthead",
   "displayName": "Masthead",
-  "version": "0.9.2",
+  "version": "1.0.0",
   "description": "Working rules that hold: memory-first work, blind review, one issue per session, and the safety gates that make them real.",
   "author": {
     "name": "Kyroco, LLC",
@@ -28,7 +28,7 @@
     "code_index": {
       "type": "boolean",
       "title": "Keep a code index in Korium",
-      "description": "Only with Korium memory on and korium-cli installed. Each session is told to look code up with code_locate before searching for it, and a worker indexes its branch once, when it makes it. What leaves this machine: the names and structure of the code in each repository indexed, and the names you look up. Leave it off for a repository you may not send to Korium.",
+      "description": "Only with Korium memory on and korium-cli installed. Each session is told to look code up with code_locate before searching for it, a search across the code for a name the index holds is answered from the index instead of running, and a worker indexes its branch once, when it makes it. What leaves this machine: the names and structure of the code in each repository indexed, and the names you look up. Leave it off for a repository you may not send to Korium.",
       "default": false
     },
     "strict_commits": {

@@ -23,7 +23,7 @@ description: >-
 model: opus
 effort: high
 maxTurns: 200
-tools: Read, Glob, Grep, Bash, ToolSearch, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture, mcp__Linear__get_issue, mcp__Linear__list_comments, mcp__linear__get_issue, mcp__linear__list_comments, mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__list_comments, mcp__plugin_linear_linear__get_issue, mcp__plugin_linear_linear__list_comments, mcp__github__issue_read, mcp__claude_ai_GitHub__issue_read, mcp__plugin_github_github__issue_read
+tools: Read, Glob, Grep, Bash, ToolSearch, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__korium__code_links, mcp__claude_ai_korium__code_links, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture, mcp__Linear__get_issue, mcp__Linear__list_comments, mcp__linear__get_issue, mcp__linear__list_comments, mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__list_comments, mcp__plugin_linear_linear__get_issue, mcp__plugin_linear_linear__list_comments, mcp__github__issue_read, mcp__claude_ai_GitHub__issue_read, mcp__plugin_github_github__issue_read
 disallowedTools: Agent, Edit, MultiEdit, Write, NotebookEdit, WebFetch, WebSearch
 ---
 

@@ -34,6 +34,9 @@ case "$name" in
     korium_off && exit 0 ;;
   capture-finding-reminder.py)
     korium_off && exit 0 ;;
+  code-search-answer.py)
+    # Answers a code search from the code index: only with the code index option on.
+    off "${CLAUDE_PLUGIN_OPTION_CODE_INDEX:-on}" && exit 0 ;;
   commit-attribution-gate.py)
     off "${CLAUDE_PLUGIN_OPTION_STRICT_COMMITS:-on}" && exit 0 ;;
 esac
