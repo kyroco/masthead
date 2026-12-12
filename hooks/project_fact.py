@@ -166,6 +166,12 @@ def repo_key(path):
 LANDFALL_FACT = "PROJECT_LANDFALL"
 
 
+def landfall_on(value):
+    """Whether a PROJECT_LANDFALL value turns Landfall on: off, 0, false and no read as off, as Masthead's other switches do."""
+    value = (value or "").strip().lower()
+    return bool(value) and value not in ("off", "0", "false", "no")
+
+
 def landfall_home(top):
     """The workspace repository whose Landfall folder `top` is, or None (MAST-78).
 
@@ -181,7 +187,7 @@ def landfall_home(top):
         return None
     # A worker started in a worktree has that worktree as its workspace: its main checkout is the repository.
     homes = [main_checkout(repo) or repo for repo in workspace_repos()]
-    homes = [home for home in homes if settings_fact(home, LANDFALL_FACT)]
+    homes = [home for home in homes if landfall_on(settings_fact(home, LANDFALL_FACT))]
     return homes[0] if len(homes) == 1 else None
 
 
@@ -607,8 +613,8 @@ SHIPS_LANDFALL = "landfall"
 
 
 def landfall(root=None):
-    """Whether this repository lands through Landfall: PROJECT_LANDFALL is set to anything but empty (MAST-89)."""
-    return bool((fact(LANDFALL_FACT, None, root) or "").strip())
+    """Whether this repository lands through Landfall: PROJECT_LANDFALL is on (MAST-89)."""
+    return landfall_on(fact(LANDFALL_FACT, None, root))
 
 
 def committed_blob(top, ref, relative):
