@@ -90,9 +90,10 @@ prompt to you says so, and you follow the batch way's steps whatever
 `--ships` prints; the foreman starts the Gate run on the batch by hand. By
 hand is the person's choice, never inferred from a `landing` branch alone.
 A third way comes first: `--ships` prints `landfall` when the repository's
-settings say it lands through Landfall (`PROJECT_LANDFALL`). Landfall holds
-the repository and lands the work, so there is no branch to push, no push
-check of your own and no line: steps 1 to 7 hold, and **In the Landfall
+settings say it lands through Landfall (`PROJECT_LANDFALL`). The worker
+hands in by pushing its own work branch, and Landfall lands the work on the
+shared branch, so there is no shared branch to push, no push check of your
+own and no line: steps 1 to 7 hold, and **In the Landfall
 way** below takes the place of steps 8 to 11. Otherwise steps 1 to 8 are the
 same for both; from step 9 on, follow only your way's
 steps. The lead keeps its old name so a repository's own version still
@@ -317,8 +318,7 @@ In the batch way (`--ships` printed `batch`):
 In the Landfall way (`--ships` printed `landfall`):
 
 You work in the folder Landfall gave you (`skills/work-on/worker.md`, **On
-Landfall**), and commit there with git as usual. Robert, December 7, 2026:
-"Landfall holds the repo, agents don't push to github."
+Landfall**), and commit there with git as usual. Robert, December 12, 2026: "Ohhhh yeah I made a bad decision before this is much better."
 
 8. Commit. Each commit message is a short summary that names the issue
    (`#<issue>`, or its key, such as `KOR-12`): Landfall keeps every commit

@@ -384,10 +384,10 @@ On a repository whose issues live on GitHub, none of this section applies.
 ## On Landfall
 
 When `project_fact.py --ships` prints `landfall`, the repository's settings
-say it lands through Landfall (`PROJECT_LANDFALL`), and Landfall holds the
-repository: you build in the folder it gives you and hand the work in to it.
-Robert, December 7, 2026: "Landfall holds the repo, agents don't push to
-github." Every step above holds, with these changes:
+say it lands through Landfall (`PROJECT_LANDFALL`): you build in the folder
+Landfall gives you and hand the work in by pushing your own work branch to
+GitHub, and Landfall, on the owner's machine, lands it on the shared branch
+on GitHub. Robert, December 12, 2026: "Ohhhh yeah I made a bad decision before this is much better." Every step above holds, with these changes:
 
 - **Step 1, a folder from Landfall, not a worktree.** Make no worktree. You
   need only the installed `landfall` program: no server address, no name and
