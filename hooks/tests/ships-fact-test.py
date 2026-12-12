@@ -307,10 +307,10 @@ git(work, "worktree", "add", "-q", "-b", "side", tree)
 expect("mast-78 f1 the folder of a worker in a worktree ships the Landfall way",
        fact_in(folder, tree, home, "--ships"), (0, "landfall"))
 expect("mast-78 f1 and reads the repository's tracker", fact_in(folder, tree, home, "--tracker"), (0, "linear"))
-# MAST-89 S3: a repository that does not land through Landfall works as it does today.
+# MAST-89 S3: a repository that does not land through Landfall, with the switch written off, works as it does today.
 base, work = repo(landing=OPTED_IN)
 made.append(base)
-write(work, ".claude/settings.json", json.dumps({"env": {"ISSUE_TRACKER": "linear"}}))
+write(work, ".claude/settings.json", json.dumps({"env": {"ISSUE_TRACKER": "linear", "PROJECT_LANDFALL": "off"}}))
 home = os.path.join(base, "home")
 expect("MAST-89 S3 ships as before", fact_in(work, work, home, "--ships"), (0, "batch"))
 folder = os.path.join(home, "landfall", "ada")
