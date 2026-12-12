@@ -108,7 +108,10 @@ own facts (its pre-push check, its changelog format) in its `CLAUDE.md` and
    an index, every query that reads that table, touched or not: restore that
    snapshot fresh, migrate it
    to your branch, turn JIT off (`SET jit = off`), run `ANALYZE`, and run the query's SQL as your code sends
-   it (`Repo.to_sql` in Ecto) under `EXPLAIN (ANALYZE, BUFFERS)`.
+   it (`Repo.to_sql` in Ecto) under `EXPLAIN (ANALYZE, BUFFERS)`. When a
+   query is too slow, or a review flags one, send a new `database-designer`
+   a brief opening `Evaluate:` that names those queries, their SQL log and
+   the snapshot; it finds and measures a faster version.
 2. Send the first verification of the finished diff in one message, so they
    run blind and at the same time: one `verifier` per scenario, given the
    issue's key, the scenario, the decision-record lines it rests on, the README's opening

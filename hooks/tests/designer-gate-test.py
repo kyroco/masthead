@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MAST-84 scenarios 7 and 9: the database designer runs no database program in a review, and a worker cannot send it an evaluation.
+"""MAST-84 scenarios 7 and 9: the database designer runs no database program in a review, and a worker may ask it for an evaluation.
 
 Drives designer-gate.py the way Claude Code does: the Agent call goes through agent-brief-gates.sh, the
 designer's Bash call through run.sh. Run from anywhere: python3 hooks/tests/designer-gate-test.py
@@ -52,6 +52,8 @@ with tempfile.TemporaryDirectory() as tmp:
     explain = "psql -d copy -c 'BEGIN; EXPLAIN (ANALYZE, BUFFERS) SELECT 1 WHERE 2 > 1; ROLLBACK;'"
 
     # Scenario 7: in a review the designer's database program is refused; its reads go to shell-read-only.py.
+    check("brief with no job", dispatch("s-none", repo, "Please look at the sharing queries"), "deny")
+    check("model-choice then job", dispatch("s-mc", repo, "Model-choice: opus, design work\nDesign: sharing"), "allow")
     check("review dispatch", dispatch("s-review", repo, "Review: MAST-84\nThe diff ..."), "allow")
     check("review shell", shell("s-review", explain), "deny")
 
@@ -65,8 +67,9 @@ with tempfile.TemporaryDirectory() as tmp:
     check("review read", shell("s-review", "grep -n Repo lib/a.ex"), "allow")
     check("other agent", shell("s-design", "rm -rf /tmp/x", agent="masthead:reader"), "allow")
 
-    # Scenario 9: an evaluation from a worker's issue worktree is refused; from the main checkout it runs.
-    check("worker evaluate", dispatch("s-worker", worker, "Evaluate: lib/search\n..."), "deny")
+    # A worker asks for an evaluation of its own slow query, from its issue worktree, and it runs.
+    check("worker evaluate", dispatch("s-worker", worker, "Evaluate: lib/search\n..."), "allow")
+    check("worker evaluate shell", shell("s-worker", explain), "allow")
     check("person evaluate", dispatch("s-person", repo, "Evaluate: lib/search\n..."), "allow")
     check("person evaluate shell", shell("s-person", explain), "allow")
 

@@ -2,8 +2,8 @@
 """Database designer gate (MAST-84): the designer runs its shell only in a design or an evaluation, never in a review.
 
 dispatch (PreToolUse Agent, from agent-brief-gates.sh): reads the job a database-designer brief opens with
-(Design:, Review: or Evaluate:) and records it for the session. An Evaluate: brief sent from a worker's
-issue worktree is refused: only a person or a foreman asks for an evaluation.
+(Design:, Review: or Evaluate:) and records it for the session, and refuses a brief that opens with none. Anyone may send any of them: a worker asks
+for an evaluation of the queries its change touches or its review flagged.
 
 shell (PreToolUse Bash): the designer's database program (psql, pg_restore, createdb, dropdb, by any path or
 inside docker exec) runs only when the session's last designer brief opened Design: or Evaluate:, and only on
@@ -13,7 +13,6 @@ reviewer's are. Every other agent passes.
 import json
 import os
 import re
-import subprocess
 import sys
 
 from db_program import PROGRAMS, program
@@ -24,8 +23,6 @@ JOBS = {"design:": "design", "review:": "review", "evaluate:": "evaluate"}
 RUNS = ("design", "evaluate")
 # Outside quotes, these chain, pipe, redirect or group a second command.
 UNQUOTED_STOPS = set(";&|<>()`\n\r")
-# A worker works in a worktree named after its issue: 1418-issue, or KOR-12-issue on Linear.
-WORKER_TOP = re.compile(r"^(?:[A-Za-z][A-Za-z0-9]*-)?[0-9]+-issue$")
 
 
 def deny(reason):
@@ -87,37 +84,17 @@ def brief_job(prompt):
     return "none"
 
 
-def git(cwd, *args):
-    try:
-        out = subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True, timeout=5)
-        return out.stdout.strip() if out.returncode == 0 else ""
-    except Exception:
-        return ""
-
-
-def in_worker_worktree(cwd):
-    """True when cwd is inside a linked git worktree named after an issue."""
-    if not cwd or not os.path.isdir(cwd):
-        return False
-    top = git(cwd, "rev-parse", "--show-toplevel")
-    own, common = git(cwd, "rev-parse", "--absolute-git-dir"), git(cwd, "rev-parse", "--git-common-dir")
-    if not top or not own or not common:
-        return False
-    common = os.path.realpath(os.path.join(cwd, common))
-    linked = os.path.realpath(own) != common
-    return linked and bool(WORKER_TOP.match(os.path.basename(top)))
-
-
 def dispatch(data):
     tool_input = data.get("tool_input") or {}
     if data.get("tool_name") != "Agent" or not is_designer(tool_input.get("subagent_type")):
         return
     job = brief_job(tool_input.get("prompt"))
-    if job == "evaluate" and in_worker_worktree(data.get("cwd") or ""):
-        deny("A worker does not ask the database designer for an evaluation: only a person or a foreman does "
-             "(MAST-84). In the middle of an issue, send the designer a brief that opens Review:, with the SQL "
-             "each changed query sends, its EXPLAIN (ANALYZE, BUFFERS) output from a fresh restore of the "
-             "design's snapshot, and a Drift: reason for each difference from the design.")
+    if job == "none":
+        deny("A database designer brief opens with its job, so the designer knows what to do and whether it may "
+             "run a database program: Design: to design the tables and SQL on a snapshot, Review: to judge a "
+             "change against the design without running anything, or Evaluate: to measure existing queries and "
+             "find faster ones. Put it on the first line, after a Model-choice line if there is one, and send "
+             "the brief again.")
     path = mode_file(data)
     if path:
         try:

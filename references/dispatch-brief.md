@@ -200,7 +200,7 @@ is in each helper's instructions.
 The first line names its job (after any `Model-choice:` line, which comes first), and `designer-gate.py` reads it: only a brief
 that opens `Design:` or `Evaluate:` lets the designer run a database
 program (psql, pg_restore, createdb or dropdb, by its path or inside docker
-exec); in a review it only reads, and an `Evaluate:` brief from a worker's issue worktree is refused.
+exec); in a review it only reads.
 Its examples are in `references/query-examples.md`.
 
 ```
@@ -228,7 +228,7 @@ SQL log: <path of a test run's SQL log over that code>
 Snapshot: <the large database snapshot, restored as a copy, and how to reach it>
 ```
 
-A designer resumed with another message keeps the job of the brief it was first sent, so send a new designer for a new job. Only a person or a foreman sends `Evaluate:`. A whole repository is
+A designer resumed with another message keeps the job of the brief it was first sent, so send a new designer for a new job. A worker sends `Evaluate:` for the queries its change touches or its review flagged, naming them, when it needs a faster version measured on the snapshot. A person or a foreman sends it to sweep existing code: a whole repository is
 evaluated one folder per brief, so each fits in one run.
 
 ## The adjudicator's brief

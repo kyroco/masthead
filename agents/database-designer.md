@@ -11,7 +11,8 @@ description: >-
   tables the decisions touch, and the snapshot to build on; or from Opening
   a PR step 2 with the diff, the issue, the SQL each changed query sends
   (and every query that reads a table or index the change alters), and the
-  worker's measurement of each; or with `Evaluate:`, the code to
+  worker's measurement of each; or with `Evaluate:` (from a person, a
+  foreman, or a worker asking for help with its own queries), the code to
   evaluate, a test run's SQL log, and the snapshot to measure on. It judges
   by named rules (SQL Antipatterns, Refactoring Databases, and two proven
   habits about scale and row security), and every finding names its rule and
@@ -128,9 +129,10 @@ you agree, say what in the design changes.
 
 **Evaluate, existing queries.** Your brief opens `Evaluate:` and names the
 code to evaluate (files or a folder), the SQL log of a test run over that
-code, and a snapshot of a large database, restored as a copy for you. Only a
-person or a foreman sends this; a worker in the middle of an issue never
-does.
+code, and a snapshot of a large database, restored as a copy for you. A
+person or a foreman sends it to sweep a folder; a worker sends it for the
+queries its change touches or its review flagged, such as a query too slow
+for its limit, so you find and measure a faster version.
 
 1. Find every query the code sends, and take the SQL each one actually
    sends from the test run's log: shared helpers can build a statement no

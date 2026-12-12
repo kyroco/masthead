@@ -79,7 +79,7 @@ name.
 | `dispatch-record-gate.sh` | Before a helper is sent | Nothing. It records which model each helper ran on, and whether it was a re-verify round. |
 | `review-write-fence.py` | Before a file write | A verifier or the architecture reviewer writing anything but its own findings file, or a scratch file under the review folder |
 | `shell-read-only.py` | Before a shell command | A verifier, security reviewer, architecture reviewer, diagnoser, reader or database designer running a command that deletes or writes a file outside /tmp and the review scratch folder, changes git, reaches beyond this machine, reads a credential, or starts or stops something |
-| `designer-gate.py` | Before a helper is sent; before a shell command | A database designer brief that opens `Evaluate:` from a worker's issue worktree; a database program from the designer in a review; in a design or an evaluation, a database program chained to anything |
+| `designer-gate.py` | Before a helper is sent; before a shell command | A designer brief that does not open with its job (Design:, Review: or Evaluate:); a database program from the designer in a review; in a design or an evaluation, a database program chained to anything |
 | `verdict-gate.sh` | When a session or helper stops | A diagnosis case file whose verdict names no file and line, or has fewer than two numbered observations |
 
 What the helpers' shells may run: any command that only reads, however it is written (cd, git -C, sed -n, pipes, globs, quotes), and the repository's tests. The database designer also runs `psql`, `pg_restore`, `createdb` or `dropdb`, by its path or inside `docker exec`, in a design or an evaluation.
@@ -138,7 +138,7 @@ name.
 | `dispatch-record-gate.sh` | Before a helper is sent | Nothing. It records which model each helper ran on, and whether it was a re-verify round. |
 | `review-write-fence.py` | Before a file write | A verifier or the architecture reviewer writing anything but its own findings file, or a scratch file under the review folder |
 | `shell-read-only.py` | Before a shell command | A verifier, security reviewer, architecture reviewer, diagnoser, reader or database designer running a command that deletes or writes a file outside /tmp and the review scratch folder, changes git, reaches beyond this machine, reads a credential, or starts or stops something |
-| `designer-gate.py` | Before a helper is sent; before a shell command | A database designer brief that opens `Evaluate:` from a worker's issue worktree; a database program from the designer in a review; in a design or an evaluation, a database program chained to anything |
+| `designer-gate.py` | Before a helper is sent; before a shell command | A designer brief that does not open with its job (Design:, Review: or Evaluate:); a database program from the designer in a review; in a design or an evaluation, a database program chained to anything |
 | `verdict-gate.sh` | When a session or helper stops | A diagnosis case file whose verdict names no file and line, or has fewer than two numbered observations |
 
 What the reviewers' shells may run:
