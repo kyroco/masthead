@@ -82,15 +82,19 @@ moves main). **Opening a PR** in `references/session-cliffs.md` says which
 committed files decide it. Say the way in the plan you give the person.
 
 It prints `landfall` when the repository's settings say it lands through
-Landfall (`PROJECT_LANDFALL`): the Landfall way, where each worker builds in a folder
-Landfall gives it and hands its work in to Landfall, which lands it on the
-shared branch with no line and copies it to GitHub. Robert, December 7, 2026:
-"Landfall holds the repo, agents don't push to github." The batch run to main
+Landfall (`PROJECT_LANDFALL`): the Landfall way, where each worker builds in
+a folder Landfall gives it and hands its work in by pushing its own work
+branch to GitHub, and Landfall, on the owner's machine, lands it on the
+shared branch on GitHub with no line. Robert, December 12, 2026: "Ohhhh yeah I made a bad decision before this is much better." The batch run to main
 stays as it is: a worker's report names its landing commit, and you start
 the batch, accept landings and close issues as **The batch way** below says,
 reading "commits on `landing`" as that landing. A worker needs no address,
 name or key for Landfall: its work branch is its name there. A repository
 that lands through Landfall runs no work graph: a claim is a push to GitHub.
+In the Landfall way, every issue with no open blocker starts at once, since
+there is no line, and an issue whose blocker is open waits only until that
+blocker has landed through Landfall: its worker's report names the landing
+commit. It never waits for a batch run or for main.
 
 When a Landfall worker tells you its work met another agent's (a clash, or a
 check that failed on the two together) and names that agent's work branch,
@@ -116,7 +120,7 @@ When you understand the work, say in one sentence what you are about to do and
 ask how many workers. Say the count three ways and never mix them: how many
 issues are ready (scenarios written, no open question), how many of those can
 start now (every blocker merged, or in the batch way, every blocker's landing
-accepted), and how many wait on a merge or a landing. "Six are ready"
+accepted, or in the Landfall way, every blocker landed through Landfall), and how many wait on a merge or a landing. "Six are ready"
 when seventy are ready and six can start is false, and the person reads it as
 a problem with the issues. That number is sessions alive, the ones waiting for the
 merge queue included: a worker counts from its start until its session is
