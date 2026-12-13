@@ -1,32 +1,45 @@
 #!/usr/bin/env python3
 """Lead gate (MAST-94): an issue lead hands the code and the tests to builders and writes only a small change itself.
 
-lead (UserPromptSubmit, and PreToolUse Skill): a prompt that opens with /work-on (or /masthead:work-on), or a
-Skill call for work-on, makes the session, or the agent that made the call, an issue lead.
+lead (UserPromptSubmit, and PreToolUse Skill): a prompt that opens with /work-on (or /masthead:work-on) and names
+an issue (#1418, KOR-12, or item), or a Skill call for work-on whose arguments do, makes the session, or the
+agent that made the call, an issue lead. A /work-on that names no issue (a run, a typo) makes no lead.
 
-sent (PostToolUse Agent): a builder the lead sent is recorded with the files its brief's Files: lines name.
+sent (PreToolUse Agent): a builder the lead sends is recorded with the files its brief's Files: lines name, and
+what each file holds at that moment, before the builder runs.
 
 write (PreToolUse Write|Edit|MultiEdit|NotebookEdit): the lead's own write to a code or test file in its
 checkout passes only when
-- a builder was sent for that file, so the lead is fixing a builder's piece (scenario 4); or
+- a builder was sent for that file and has changed it since, so the lead is fixing a builder's piece
+  (scenario 4), never writing the file before the builder does (scenario 2); or
 - the lead's own changes, with no builder, stay one file and at most SMALL_LINES lines in all (scenario 7).
-Documents, the checkout's state folder and files outside the checkout pass. Masthead's helpers are judged by
-their own fences, the builder's in helper-gate.py. A write made through the shell is out of this gate's sight.
+done (PostToolUse on the same tools): a write that went through is added to the lead's own count, so a write
+another check refused costs nothing.
+
+A document is a path the repository's committed .claude/gate.json lists under "documents", or, with no such
+list, a file whose name ends in a document suffix. Documents, the checkout's state folder and files outside the
+checkout pass. Masthead's helpers are judged by their own fences, the builder's in helper-gate.py. A write made
+through the shell is out of this gate's sight.
 """
 import difflib
+import hashlib
 import importlib.util
 import json
 import os
 import re
 import sys
 
-from project_fact import checkout_top, private_dir, private_open, safe_session, state_dir
+from project_fact import (GATE_FILE, checkout_top, committed_file, document_patterns, is_document,
+                          private_dir, private_open, safe_session, state_dir, state_root)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SMALL_LINES = 10
-DOCUMENTS = (".md", ".markdown", ".mdx", ".rst", ".txt", ".adoc")
+DOCUMENT_SUFFIXES = (".md", ".markdown", ".mdx", ".rst", ".adoc")
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
-WORK_ON = re.compile(r"^\s*/(?:masthead:)?work-on(?:\s|$)")
+# What names an issue after /work-on: #1418, a Linear key such as KOR-12 or K8S-12, or item (the work graph).
+ISSUE = r"(?:#\d+|[A-Za-z][A-Za-z0-9]*-\d+|item)(?:\s|$)"
+WORK_ON = re.compile(r"^\s*/(?:masthead:)?work-on\s+" + ISSUE)
+SKILL_ARGS = re.compile(r"^\s*" + ISSUE)
 
 _spec = importlib.util.spec_from_file_location("helper_gate", os.path.join(HERE, "helper-gate.py"))
 helper_gate = importlib.util.module_from_spec(_spec)
@@ -42,12 +55,12 @@ def deny(reason):
 def folder(data, make=True):
     """This lead's own record folder: one per session, and one per agent that ran /work-on inside it."""
     who = safe_session(data.get("agent_id") or "main")
-    if not make:
-        from project_fact import state_root
-        root = state_root()
-        path = os.path.join(root, "claude-lead", safe_session(data.get("session_id")), who) if root else None
-        return path if path and os.path.isdir(path) else None
-    return private_dir("claude-lead", safe_session(data.get("session_id")), who)
+    session = safe_session(data.get("session_id"))
+    if make:
+        return private_dir("claude-lead", session, who)
+    root = state_root()
+    path = os.path.join(root, "claude-lead", session, who) if root else None
+    return path if path and os.path.isdir(path) else None
 
 
 def is_lead(data):
@@ -57,13 +70,25 @@ def is_lead(data):
 
 def lead(data):
     prompt = data.get("prompt")
-    skill = str((data.get("tool_input") or {}).get("skill") or "") if data.get("tool_name") == "Skill" else ""
-    if not (isinstance(prompt, str) and WORK_ON.match(prompt)) and skill.split(":")[-1] != "work-on":
+    tool_input = data.get("tool_input") or {}
+    by_prompt = isinstance(prompt, str) and WORK_ON.match(prompt)
+    by_skill = (data.get("tool_name") == "Skill" and str(tool_input.get("skill") or "").split(":")[-1] == "work-on"
+                and SKILL_ARGS.match(str(tool_input.get("args") or "")))
+    if not (by_prompt or by_skill):
         return
     path = folder(data)
     if path:
         with private_open(os.path.join(path, "lead")) as f:
             f.write("lead\n")
+
+
+def fingerprint(path):
+    """What a file holds now, as a hash, or "missing"."""
+    try:
+        with open(path, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()
+    except OSError:
+        return "missing"
 
 
 def sent(data):
@@ -77,7 +102,22 @@ def sent(data):
     if path and names:
         with private_open(os.path.join(path, "sent"), append=True) as f:
             for name in names:
-                f.write(helper_gate.real(name, data.get("cwd")) + "\n")
+                real = helper_gate.real(name, data.get("cwd"))
+                f.write(real + "\t" + fingerprint(real) + "\n")
+
+
+def builders_file(record, path):
+    """Whether a builder was sent for `path` and the file has changed since it was sent."""
+    sent_path = os.path.join(record, "sent")
+    if not os.path.isfile(sent_path):
+        return False
+    before = None
+    with open(sent_path, encoding="utf-8") as f:
+        for line in f:
+            name, _, mark = line.rstrip("\n").partition("\t")
+            if name == path:
+                before = mark
+    return before is not None and fingerprint(path) != before
 
 
 def changed_lines(tool, tool_input, path):
@@ -96,13 +136,22 @@ def changed_lines(tool, tool_input, path):
         except OSError:
             old = ""
         return diff(old, tool_input.get("content"))
-    return SMALL_LINES + 1  # a notebook cell: a builder's job
+    # A notebook cell: the lines of its new source, or one for a deleted cell.
+    if tool_input.get("edit_mode") == "delete":
+        return 1
+    return diff("", tool_input.get("new_source"))
+
+
+def is_doc(path, top):
+    rel = os.path.relpath(path, top).replace(os.sep, "/")
+    patterns = document_patterns(committed_file(top, "HEAD", GATE_FILE))
+    if patterns is not None:
+        return is_document(rel, patterns)
+    return path.lower().endswith(DOCUMENT_SUFFIXES)
 
 
 def in_scope(path):
     """The checkout a code or test file is in, or None for a document, a state file or a file outside one."""
-    if path.lower().endswith(DOCUMENTS):
-        return None
     start = os.path.dirname(path)
     while start and not os.path.isdir(start):
         start = os.path.dirname(start)
@@ -114,49 +163,85 @@ def in_scope(path):
         return None
     if (rel + os.sep).startswith(state_dir(top).rstrip("/") + os.sep):
         return None
+    if is_doc(path, top):
+        return None
     return top
 
 
-def write(data):
-    tool = data.get("tool_name")
-    if tool not in WRITE_TOOLS or helper_gate.caller(data):
-        return
+def judged(data):
+    """(path, record folder) for a lead's own write this gate counts, or None."""
+    if data.get("tool_name") not in WRITE_TOOLS or helper_gate.caller(data):
+        return None
     if os.environ.get("MASTHEAD_LEAD_GATE", "").lower() in ("off", "0", "false", "no"):
-        return
+        return None
     if not is_lead(data):
-        return
+        return None
     tool_input = data.get("tool_input") or {}
     raw = str(tool_input.get("file_path") or tool_input.get("notebook_path") or "")
     if not raw:
-        return
+        return None
     path = helper_gate.real(raw, data.get("cwd"))
     if not in_scope(path):
-        return
+        return None
     record = folder(data)
-    sent_path = os.path.join(record, "sent")
-    if os.path.isfile(sent_path):
-        with open(sent_path, encoding="utf-8") as f:
-            if path in {line.strip() for line in f}:
-                return
+    if builders_file(record, path):
+        return None
+    return path, record
+
+
+def own_count(record):
     own_path = os.path.join(record, "own.json")
-    own = {}
     if os.path.isfile(own_path):
         with open(own_path, encoding="utf-8") as f:
-            own = json.load(f)
-    lines = changed_lines(tool, tool_input, path)
+            return json.load(f)
+    return {}
+
+
+def write(data):
+    found = judged(data)
+    if not found:
+        return
+    path, record = found
+    own = own_count(record)
+    tool_input = data.get("tool_input") or {}
+    lines = changed_lines(data.get("tool_name"), tool_input, path)
     others = [p for p in own if p != path]
     total = sum(own.values()) + lines
     if others or total > SMALL_LINES:
+        raw = str(tool_input.get("file_path") or tool_input.get("notebook_path") or "")
         where = f"a second file ({os.path.basename(others[0])} already)" if others else \
             f"{total} lines in all, over the {SMALL_LINES} a lead writes itself"
         deny(f"you are the issue lead, and this write to {raw} would make your own change {where}. Hand the "
              "code and its tests to builders: cut the work into pieces and send each to masthead:builder with "
              "a brief whose lines open Files: (the files it may change), Done: (the test that passes when it "
              "is done), Rules: (the repository's rules for those files) and Leave alone: (what it must not "
-             "touch). Send pieces that share no file at the same time. Once a builder has been sent for a "
-             "file, you may fix what it wrote there.")
+             "touch). Send pieces that share no file and do not need each other's result at the same time; a "
+             "piece that needs another's result waits for it. Once a builder has written a file, you may fix "
+             "what it wrote there.")
+    # Held until PostToolUse says the write went through: a Write's old text is gone by then.
+    with private_open(os.path.join(record, pending_name(data))) as f:
+        f.write(str(lines))
+
+
+def pending_name(data):
+    return "pending-" + safe_session(data.get("tool_use_id") or "call")
+
+
+def done(data):
+    found = judged(data)
+    if not found:
+        return
+    path, record = found
+    pending = os.path.join(record, pending_name(data))
+    try:
+        with open(pending, encoding="utf-8") as f:
+            lines = int(f.read().strip() or 0)
+        os.unlink(pending)
+    except (OSError, ValueError):
+        lines = changed_lines(data.get("tool_name"), data.get("tool_input") or {}, path)
+    own = own_count(record)
     own[path] = own.get(path, 0) + lines
-    with private_open(own_path) as f:
+    with private_open(os.path.join(record, "own.json")) as f:
         json.dump(own, f)
 
 
@@ -169,7 +254,7 @@ def main():
         return
     mode = sys.argv[1] if len(sys.argv) > 1 else ""
     try:
-        {"lead": lead, "sent": sent, "write": write}.get(mode, lambda d: None)(data)
+        {"lead": lead, "sent": sent, "write": write, "done": done}.get(mode, lambda d: None)(data)
     except SystemExit:
         raise
     except Exception as err:

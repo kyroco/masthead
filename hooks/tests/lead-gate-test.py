@@ -42,8 +42,12 @@ with tempfile.TemporaryDirectory() as tmp:
                              capture_output=True, text=True, env=env, timeout=60)
         return "deny" if '"permissionDecision": "deny"' in out.stdout else "allow"
 
+    calls = []
+
     def call(session, tool, tool_input, agent=None, agent_id=None):
-        payload = {"session_id": session, "cwd": repo, "tool_name": tool, "tool_input": tool_input}
+        calls.append(1)
+        payload = {"session_id": session, "cwd": repo, "tool_name": tool, "tool_input": tool_input,
+                   "tool_use_id": f"toolu_{len(calls)}"}
         if agent_id:
             payload.update(agent_id=agent_id, agent_type=agent)
         return payload
