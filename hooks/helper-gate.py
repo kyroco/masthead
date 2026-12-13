@@ -5,7 +5,7 @@ dispatch (PreToolUse Agent, from agent-brief-gates.sh):
 - From inside one of Masthead's helpers, only the reader may be started, on Haiku at high effort, in the same
   checkout. Any other agent is refused, so a helper cannot get around its own limits through another agent.
 - A builder is started on Haiku at high effort, in the worker's own checkout, by a brief with a Files: line
-  naming the files it may change.
+  naming the files it may change, and Done:, Rules: and Leave alone: lines (MAST-94).
 
 reader (PreToolUse on the web and Korium tools): a reader a helper started uses no tool that helper may not
 use, so a blind reviewer's reader never searches memory or the web. A reader the session itself started passes.
@@ -29,6 +29,8 @@ READER, BUILDER = "reader", "builder"
 AGENTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "agents")
 FILES_LINE = re.compile(r"^\s*(?:[-*]\s*)?files:\s*(.*)$", re.IGNORECASE)
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
+# The parts of a builder brief after its Files: line (MAST-94 S1): what done is, the rules, what to leave alone.
+BRIEF_PARTS = ("Done", "Rules", "Leave alone")
 
 
 def deny(reason):
@@ -103,6 +105,12 @@ def brief(data):
                 content = "\n".join(p.get("text", "") for p in content if isinstance(p, dict))
             return str(content or ""), entry.get("cwd")
     return None, None
+
+
+def brief_line(text, opener):
+    """True when the brief has a line that opens with `opener` (a list mark before it is fine) and says more."""
+    pattern = re.compile(r"^\s*(?:[-*]\s*)?" + re.escape(opener) + r"\s*:\s*\S", re.IGNORECASE)
+    return any(pattern.match(line) for line in str(text or "").splitlines())
 
 
 def named_files(text):
@@ -187,6 +195,12 @@ def dispatch(data):
         if not named_files(tool_input.get("prompt")):
             deny("a builder brief names the files the builder may change, on a line that opens Files:, such as "
                  "\"Files: lib/a.ex, test/a_test.exs\". It changes no other file. Add the line and send it again.")
+        missing = [part + ":" for part in BRIEF_PARTS if not brief_line(tool_input.get("prompt"), part)]
+        if missing:
+            deny("a builder brief has four parts, each on a line of its own: Files: (the files it may change), "
+                 "Done: (the test that passes when the piece is done), Rules: (the repository's rules each of "
+                 "those files must follow) and Leave alone: (what it must not touch). This one has no "
+                 + " and no ".join(missing) + " line. Add it and send it again.")
 
 
 def reader(data):

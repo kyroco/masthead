@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MAST-92 scenarios 1 to 4: every helper starts readers of its own on Haiku at high effort and nothing else,
+"""MAST-92 scenarios 1 to 4 and MAST-94 scenario 1: every helper starts readers of its own on Haiku at high effort and nothing else,
 and the builder changes only the files its brief names, never commits or pushes, and starts only readers.
 
 Drives the hooks the way Claude Code does: each Agent call through agent-brief-gates.sh, each write and each
@@ -88,7 +88,7 @@ with tempfile.TemporaryDirectory() as tmp:
                   shell("claude -p 'review it' --agent general-purpose", agent), "deny")
         for other in ("masthead:verifier", "masthead:builder", "general-purpose", "Explore", "fork", "reader"):
             if other == "masthead:builder":
-                brief = "Fix it\nFiles: lib/a.py"
+                brief = "Fix it\nFiles: lib/a.py\nDone: x passes\nRules: none\nLeave alone: the rest"
             else:
                 brief = "Model-choice: opus, test\nRead it" if other.startswith("masthead:") else "Read it"
             check(f"S2 {agent} starts {other}", start(other, brief, agent=agent), "deny")
@@ -102,11 +102,24 @@ with tempfile.TemporaryDirectory() as tmp:
     check("S2 the session's own reader searches memory", use("mcp__korium__agent_search", "reader", "rs"), "allow")
 
     # Scenario 3: a worker hands the builder a piece of work in a brief naming its files; the builder runs on
-    # Haiku at high effort in the worker's checkout and may change those files.
-    brief = "Write the test for MAST-1 S2.\nFiles: test/a_test.py, lib/a.py"
+    # Haiku at high effort in the worker's checkout and may change those files. The brief's four parts (Files,
+    # Done, Rules and Leave alone, each on its own line) are MAST-94 scenario 1.
+    brief = ("Write the test for MAST-1 S2.\nFiles: test/a_test.py, lib/a.py\nDone: python3 test/a_test.py passes\n"
+             "Rules: test/a_test.py follows references/test-examples.md\nLeave alone: every other file")
     check("S3 worker starts a builder", start("masthead:builder", brief), "allow")
     check("S3 builder on Opus", start("masthead:builder", "Model-choice: opus, x\n" + brief, model="opus"), "deny")
     check("S3 builder in another checkout", start("masthead:builder", brief, isolation="worktree"), "deny")
+    check("MAST-94 S1 builder brief with no Done: line is refused",
+          start("masthead:builder", "Write it\nFiles: lib/a.py\nRules: none\nLeave alone: the rest"), "deny")
+    check("MAST-94 S1 builder brief with no Rules: line is refused",
+          start("masthead:builder", "Write it\nFiles: lib/a.py\nDone: x passes\nLeave alone: the rest"), "deny")
+    check("MAST-94 S1 builder brief with no Leave alone: line is refused",
+          start("masthead:builder", "Write it\nFiles: lib/a.py\nDone: x passes\nRules: none"), "deny")
+    check("MAST-94 S1 builder brief with an empty Done: line is refused",
+          start("masthead:builder", "Write it\nFiles: lib/a.py\nDone:\nRules: none\nLeave alone: the rest"), "deny")
+    check("MAST-94 S1 builder brief with list marks before each part is allowed",
+          start("masthead:builder",
+                "Write it\n- Files: lib/a.py\n- Done: x passes\n- Rules: none\n- Leave alone: the rest"), "allow")
     started("b1", None, brief, "builder")
     check("S3 builder writes a named file",
           use("Write", "builder", "b1", {"file_path": os.path.join(repo, "test", "a_test.py"), "content": "x"}),
