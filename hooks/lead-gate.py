@@ -5,16 +5,17 @@ lead (UserPromptSubmit, and PreToolUse Skill): a prompt that opens with /work-on
 an issue (#1418, KOR-12, or item), or a Skill call for work-on whose arguments do, makes the session, or the
 agent that made the call, an issue lead. A /work-on that names no issue (a run, a typo) makes no lead.
 
-sent (PreToolUse Agent): a builder the lead sends is recorded with the files its brief's Files: lines name, and
-what each file holds at that moment, before the builder runs.
+done (PostToolUse Write|Edit|MultiEdit|NotebookEdit), for a builder: a write that went through is recorded for
+the lead that started it (its run's parentAgentId, or the session), so only a builder's own write opens a file to
+the lead.
 
 write (PreToolUse Write|Edit|MultiEdit|NotebookEdit): the lead's own write to a code or test file in its
 checkout passes only when
-- a builder was sent for that file and has changed it since, so the lead is fixing a builder's piece
-  (scenario 4), never writing the file before the builder does (scenario 2); or
+- a builder this lead started has written that file, so the lead is fixing a builder's piece (scenario 4),
+  never writing the file before the builder does (scenario 2); or
 - the lead's own changes, with no builder, stay one file and at most SMALL_LINES lines in all (scenario 7).
-done (PostToolUse on the same tools): a write that went through is added to the lead's own count, so a write
-another check refused costs nothing.
+done, for the lead: a write that went through is added to the lead's own count, so a write another check
+refused costs nothing.
 
 A document is a path the repository's committed .claude/gate.json lists under "documents", or, with no such
 list, a file whose name ends in a document suffix. Documents, the checkout's state folder and files outside the
@@ -22,7 +23,6 @@ checkout pass. Masthead's helpers are judged by their own fences, the builder's 
 through the shell is out of this gate's sight.
 """
 import difflib
-import hashlib
 import importlib.util
 import json
 import os
@@ -36,10 +36,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SMALL_LINES = 10
 DOCUMENT_SUFFIXES = (".md", ".markdown", ".mdx", ".rst", ".adoc")
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
-# What names an issue after /work-on: #1418, a Linear key such as KOR-12 or K8S-12, or item (the work graph).
-ISSUE = r"(?:#\d+|[A-Za-z][A-Za-z0-9]*-\d+|item)(?:\s|$)"
-WORK_ON = re.compile(r"^\s*/(?:masthead:)?work-on\s+" + ISSUE)
-SKILL_ARGS = re.compile(r"^\s*" + ISSUE)
+# What names an issue after /work-on: #1418, 1418 (a typo is worked as meant), a Linear key such as KOR-12, or
+# item (the work graph, then its chapter). A second issue makes it a run, which the skill stops.
+ISSUE = re.compile(r"#?\d+|[A-Za-z][A-Za-z0-9]*-\d+")
+WORK_ON = re.compile(r"^\s*/(?:masthead:)?work-on(?:\s+(.*))?$", re.S)
 
 _spec = importlib.util.spec_from_file_location("helper_gate", os.path.join(HERE, "helper-gate.py"))
 helper_gate = importlib.util.module_from_spec(_spec)
@@ -71,10 +71,12 @@ def is_lead(data):
 def lead(data):
     prompt = data.get("prompt")
     tool_input = data.get("tool_input") or {}
-    by_prompt = isinstance(prompt, str) and WORK_ON.match(prompt)
-    by_skill = (data.get("tool_name") == "Skill" and str(tool_input.get("skill") or "").split(":")[-1] == "work-on"
-                and SKILL_ARGS.match(str(tool_input.get("args") or "")))
-    if not (by_prompt or by_skill):
+    args = None
+    if isinstance(prompt, str) and WORK_ON.match(prompt):
+        args = WORK_ON.match(prompt).group(1) or ""
+    elif data.get("tool_name") == "Skill" and str(tool_input.get("skill") or "").split(":")[-1] == "work-on":
+        args = str(tool_input.get("args") or "")
+    if args is None or not one_issue(args):
         return
     path = folder(data)
     if path:
@@ -82,42 +84,37 @@ def lead(data):
             f.write("lead\n")
 
 
-def fingerprint(path):
-    """What a file holds now, as a hash, or "missing"."""
-    try:
-        with open(path, "rb") as f:
-            return hashlib.sha256(f.read()).hexdigest()
-    except OSError:
-        return "missing"
+def one_issue(args):
+    """Whether what was typed after /work-on names one issue: the first word an issue or item, no other issue."""
+    words = args.split()
+    if not words:
+        return False
+    if words[0] == "item":
+        return True
+    return bool(ISSUE.fullmatch(words[0])) and not any(ISSUE.fullmatch(w) for w in words[1:])
 
 
-def sent(data):
+def built(data):
+    """A builder's write went through: record the file for the lead that started the builder."""
+    run = helper_gate.meta(data)
+    if not run or helper_gate.helper(run.get("agentType")) != "builder":
+        return
     tool_input = data.get("tool_input") or {}
-    if data.get("tool_name") != "Agent" or helper_gate.helper(tool_input.get("subagent_type")) != "builder":
+    raw = str(tool_input.get("file_path") or tool_input.get("notebook_path") or "")
+    lead_data = {"session_id": data.get("session_id"), "agent_id": run.get("parentAgentId")}
+    if not raw or not is_lead(lead_data):
         return
-    if not is_lead(data):
-        return
-    names = helper_gate.named_files(tool_input.get("prompt"))
-    path = folder(data)
-    if path and names:
-        with private_open(os.path.join(path, "sent"), append=True) as f:
-            for name in names:
-                real = helper_gate.real(name, data.get("cwd"))
-                f.write(real + "\t" + fingerprint(real) + "\n")
+    with private_open(os.path.join(folder(lead_data), "built"), append=True) as f:
+        f.write(helper_gate.real(raw, data.get("cwd")) + "\n")
 
 
 def builders_file(record, path):
-    """Whether a builder was sent for `path` and the file has changed since it was sent."""
-    sent_path = os.path.join(record, "sent")
-    if not os.path.isfile(sent_path):
+    """Whether a builder this lead started has written `path`."""
+    built_path = os.path.join(record, "built")
+    if not os.path.isfile(built_path):
         return False
-    before = None
-    with open(sent_path, encoding="utf-8") as f:
-        for line in f:
-            name, _, mark = line.rstrip("\n").partition("\t")
-            if name == path:
-                before = mark
-    return before is not None and fingerprint(path) != before
+    with open(built_path, encoding="utf-8") as f:
+        return path in (line.rstrip("\n") for line in f)
 
 
 def changed_lines(tool, tool_input, path):
@@ -126,7 +123,14 @@ def changed_lines(tool, tool_input, path):
         return sum(1 for line in difflib.ndiff(str(old or "").splitlines(), str(new or "").splitlines())
                    if line[:1] in "+-")
     if tool == "Edit":
-        return diff(tool_input.get("old_string"), tool_input.get("new_string"))
+        times = 1
+        if tool_input.get("replace_all") and tool_input.get("old_string"):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    times = max(1, f.read().count(str(tool_input["old_string"])))
+            except OSError:
+                pass
+        return diff(tool_input.get("old_string"), tool_input.get("new_string")) * times
     if tool == "MultiEdit":
         return sum(diff(e.get("old_string"), e.get("new_string")) for e in tool_input.get("edits") or [])
     if tool == "Write":
@@ -228,6 +232,9 @@ def pending_name(data):
 
 
 def done(data):
+    if helper_gate.caller(data) == "builder":
+        built(data)
+        return
     found = judged(data)
     if not found:
         return
@@ -254,7 +261,7 @@ def main():
         return
     mode = sys.argv[1] if len(sys.argv) > 1 else ""
     try:
-        {"lead": lead, "sent": sent, "write": write, "done": done}.get(mode, lambda d: None)(data)
+        {"lead": lead, "write": write, "done": done}.get(mode, lambda d: None)(data)
     except SystemExit:
         raise
     except Exception as err:

@@ -61,10 +61,8 @@ with tempfile.TemporaryDirectory() as tmp:
         send("lead", {"session_id": session, "cwd": repo, "prompt": "/work-on MAST-1 dispatched"})
 
     def builder_started(session, agent_id, brief):
-        """The lead starts a builder: the Agent call's hooks run, and Claude Code keeps the builder's run (its
-        brief, its type, no parent, since the session itself started it)."""
-        send("sent", call(session, "Agent", {"subagent_type": "masthead:builder", "description": "build",
-                                             "prompt": brief}))
+        """The lead starts a builder: Claude Code keeps the builder's run (its brief, its type, no parent, since
+        the session itself started it)."""
         line = {"type": "user", "agentId": agent_id, "cwd": repo, "message": {"role": "user", "content": brief}}
         pathlib.Path(runs, f"agent-{agent_id}.jsonl").write_text(json.dumps(line) + "\n")
         pathlib.Path(runs, f"agent-{agent_id}.meta.json").write_text(json.dumps({"agentType": "masthead:builder"}))
