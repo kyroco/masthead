@@ -9,7 +9,8 @@ A fresh helper starts blank. Spawn one only for one of these four reasons.
 
 **A piece to build.** An issue lead hands each piece of code and its test to
 `builder`, on Haiku, with a brief whose lines open `Files:`, `Done:`, `Rules:`
-and `Leave alone:`. Pieces that share no file go out together. A
+and `Leave alone:`. Pieces that share no file and need
+nothing from each other go out together; one that needs another's result waits. A
 fork, the only other kind, is covered below.
 
 **A blind context.** A verifier must not see the author's reasoning, and a

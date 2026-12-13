@@ -35,8 +35,8 @@ Version 1.3.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 - **The worker leads the issue, and Haiku builders write the code** (1.3.0).
   A worker plans its issue and cuts it into pieces. Each piece goes to a
   builder with a brief that names its files, the test that proves it, the rules
-  it follows and what to leave alone; pieces that share no file are built at
-  the same time. Readers run the tests. The worker checks each piece before it
+  it follows and what to leave alone; pieces that share no file and need
+  nothing from each other are built at the same time. Readers run the tests. The worker checks each piece before it
   is committed, and writes code itself only for a fix or a change of a few
   lines. Verifiers now run on Haiku at high effort, and the judge and the
   architecture reviewer on Opus at medium effort.
@@ -150,7 +150,7 @@ In words:
    work map, it draws the roadmap and waits for your yes.
 4. **Build.** Each worker gets its own copy of the repository and a branch. It
    plans the work and hands each piece to a builder, several at once when they
-   share no file, and checks each piece before it is committed. A bug is fixed
+   share no file and need nothing from each other, and checks each piece before it is committed. A bug is fixed
    test first: the failing test in its own commit, then the fix.
 5. **Review.** Reviewers who never saw the work check it. A judge decides which
    findings must be fixed now. The worker fixes them and the fixes are checked

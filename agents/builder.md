@@ -3,7 +3,8 @@ name: builder
 description: >-
   Haiku helper that writes a piece of work a worker hands it: a piece of code,
   a test or a fix. Use proactively: an issue lead sends every piece of code and
-  its test to a builder, and several at once when they share no file. Invoke
+  its test to a builder, several at once when they share no file and need
+  nothing from each other. Invoke
   from a worker's checkout with a brief whose lines open Files: (every file it
   may change), Done: (the test that passes), Rules: and Leave alone:. It
   changes only those files, in the worker's own checkout, and leaves the work

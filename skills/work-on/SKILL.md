@@ -112,7 +112,7 @@ where each falls short:
   `Rules:` and `Leave alone:` lines, and a builder's write to a file its
   brief did not name.
 - `lead-gate.py` refuses the lead's own write to a code or test file that no
-  builder was sent for, once its own change would reach a second file or more
+  builder has written, once its own change would reach a second file or more
   than 10 lines.
 
 The rest, sending the architecture reviewer included, rests on the text.

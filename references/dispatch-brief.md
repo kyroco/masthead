@@ -213,8 +213,9 @@ Leave alone: the migrations and every other test; if the piece needs another fil
 ```
 
 Name the files by full path, so they resolve in your checkout whatever folder
-the builder's run starts in. Send pieces that share no file in one message, so
-they run at the same time.
+the builder's run starts in. Send pieces that share no file, where neither needs
+the other's result, in one message, so they run at the same time; a piece that
+needs another's result waits for it.
 
 ## The database designer's briefs
 

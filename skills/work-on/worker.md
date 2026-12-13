@@ -179,12 +179,12 @@ and a test that needs a container, which a reader may not start, stay yours.
 read its uncommitted work (`git diff`) against your plan and its brief: the
 right files, the scenario's Then checked, the rules kept. A piece that misses
 goes back to a builder with what is wrong. A small miss you fix yourself; once
-a builder was sent for a file, `hooks/lead-gate.py` lets you change it. Then
+a builder has written a file, `hooks/lead-gate.py` lets you change it. Then
 commit it.
 
 **A change of a few lines in one file** you may make yourself, with no
 builder. `hooks/lead-gate.py` refuses your own write to a second code or test
-file, or past 10 lines, that no builder was sent for: that is the sign the
+file, or past 10 lines, that no builder has written: that is the sign the
 work needed a builder.
 
 Your look does not replace the review: each scenario is still checked by a
@@ -257,8 +257,7 @@ its result, a file:line, or a PR check), with the PR number, or, in the
 batch way, the commits you landed. Then each extra
 you fixed, in plain words, with its score and its test; how many you dropped
 under 8, as a count; and how many agents you ran since the count you noted in
-step 4: how many builders and readers among them, how many pieces you sent
-back, and how many you fixed yourself. Dispatched, send it to your foreman.
+step 4. Dispatched, send it to your foreman.
 
 ## A question
 
