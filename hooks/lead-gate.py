@@ -37,7 +37,8 @@ SMALL_LINES = 10
 DOCUMENT_SUFFIXES = (".md", ".markdown", ".mdx", ".rst", ".adoc")
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 # What names an issue after /work-on: #1418, 1418 (a typo is worked as meant), a Linear key such as KOR-12, or
-# item (the work graph, then its chapter). A second issue makes it a run, which the skill stops.
+# item (the work graph, then its chapter). A second issue right after the first makes it a run, which the skill
+# stops; a note after the issue is not a second issue.
 ISSUE = re.compile(r"#?\d+|[A-Za-z][A-Za-z0-9]*-\d+")
 WORK_ON = re.compile(r"^\s*/(?:masthead:)?work-on(?:\s+(.*))?$", re.S)
 
@@ -85,13 +86,14 @@ def lead(data):
 
 
 def one_issue(args):
-    """Whether what was typed after /work-on names one issue: the first word an issue or item, no other issue."""
-    words = args.split()
+    """Whether what was typed after /work-on names one issue: the first word an issue or item, and the next word
+    not another issue (a list of issues is a run). Words after that are a note, whatever they hold."""
+    words = [w.rstrip(",.;:") for w in args.split()]
     if not words:
         return False
     if words[0] == "item":
         return True
-    return bool(ISSUE.fullmatch(words[0])) and not any(ISSUE.fullmatch(w) for w in words[1:])
+    return bool(ISSUE.fullmatch(words[0])) and not (len(words) > 1 and ISSUE.fullmatch(words[1]))
 
 
 def built(data):
@@ -122,17 +124,20 @@ def changed_lines(tool, tool_input, path):
     def diff(old, new):
         return sum(1 for line in difflib.ndiff(str(old or "").splitlines(), str(new or "").splitlines())
                    if line[:1] in "+-")
-    if tool == "Edit":
+    def edit(e):
+        """One edit's lines, once for each place a replace_all changes."""
         times = 1
-        if tool_input.get("replace_all") and tool_input.get("old_string"):
+        if e.get("replace_all") and e.get("old_string"):
             try:
                 with open(path, encoding="utf-8") as f:
-                    times = max(1, f.read().count(str(tool_input["old_string"])))
+                    times = max(1, f.read().count(str(e["old_string"])))
             except OSError:
                 pass
-        return diff(tool_input.get("old_string"), tool_input.get("new_string")) * times
+        return diff(e.get("old_string"), e.get("new_string")) * times
+    if tool == "Edit":
+        return edit(tool_input)
     if tool == "MultiEdit":
-        return sum(diff(e.get("old_string"), e.get("new_string")) for e in tool_input.get("edits") or [])
+        return sum(edit(e) for e in tool_input.get("edits") or [] if isinstance(e, dict))
     if tool == "Write":
         try:
             with open(path, encoding="utf-8") as f:
