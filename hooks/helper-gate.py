@@ -173,7 +173,7 @@ def dispatch(data):
     on_haiku_high = (not model or "haiku" in model) and effort in ("", "high")
     who = caller(data)
     if who:
-        if wanted != READER:
+        if wanted != READER or not str(tool_input.get("subagent_type")).startswith("masthead:"):
             deny(f"the {who} may start only the reader (masthead:reader), and this call starts "
                  f"{tool_input.get('subagent_type') or 'an agent with no type'}. Give the reader the reading, "
                  "search, test run or log you need, or do it yourself.")

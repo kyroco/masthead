@@ -24,7 +24,8 @@ import sys
 
 from db_program import PROGRAMS as DESIGNER_PROGRAMS, program
 
-AGENTS = ("verifier", "security-reviewer", "architecture-reviewer", "diagnoser", "reader", "database-designer", "builder")
+AGENTS = ("verifier", "security-reviewer", "architecture-reviewer", "adjudicator", "diagnoser", "reader",
+          "database-designer", "builder")
 
 NETWORK = {"nc", "ncat", "netcat", "telnet", "ssh", "scp", "sftp", "rsync", "ftp", "dig",
            "nslookup", "host", "aws", "gcloud", "az", "kubectl", "fly", "flyctl", "heroku", "vercel"}
@@ -33,7 +34,7 @@ WRITES = {"rm", "rmdir", "mv", "cp", "dd", "truncate", "shred", "chmod", "chown"
 STARTS = {"docker", "podman", "docker-compose", "pg_ctl", "postgres", "pg_ctlcluster", "redis-server",
           "mysqld", "mongod", "systemctl", "service", "launchctl", "brew", "apt", "apt-get", "yum", "pip",
           "pip3", "pipx", "gem", "kill", "pkill", "killall", "sudo", "su", "shutdown", "reboot", "crontab",
-          "open", "osascript", "psql", "pg_restore", "createdb", "dropdb", "pg_dump", "mysql", "redis-cli"}
+          "open", "osascript", "claude", "psql", "pg_restore", "createdb", "dropdb", "pg_dump", "mysql", "redis-cli"}
 GIT_READS = {"status", "diff", "log", "show", "blame", "rev-parse", "ls-files", "ls-tree", "describe", "grep",
              "shortlog", "cat-file", "merge-base", "rev-list", "name-rev", "reflog", "whatchanged",
              "for-each-ref", "show-ref", "range-diff", "annotate", "count-objects", "var", "version", "help",
