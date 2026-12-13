@@ -119,9 +119,21 @@ with tempfile.TemporaryDirectory() as tmp:
     check("S4 builder writes with no brief it can read",
           use("Write", "builder", "nobrief", {"file_path": os.path.join(repo, "lib", "a.py"), "content": "x"}),
           "deny")
-    check("S4 builder writes from its shell", shell("echo x > lib/b.py"), "deny")
-    check("S4 builder commits", shell("git add -A && git commit -m wip"), "deny")
-    check("S4 builder pushes", shell("git push origin HEAD"), "deny")
+    # Its shell runs only reads and tests, so a write, a commit or a push is refused however it is spelled.
+    for command in ("echo x > lib/b.py", "python3 -c \"open('lib/b.py','r+').write('x')\"",
+                    "ruby -e \"File.write('lib/b.py','x')\"", "awk 'BEGIN{print \"x\" > \"lib/b.py\"}'",
+                    "go fmt ./...", "npx prettier --write ."):
+        check(f"S4 builder writes from its shell: {command}", shell(command), "deny")
+    for command in ("git add -A && git commit -m wip", "git push origin HEAD",
+                    "python3 -c \"import os; os.popen('git commit -qam wip').read()\"",
+                    "git -c diff.external='sh -c \"git commit -qam wip\"' diff",
+                    "awk 'BEGIN{system(\"git push origin HEAD\")}'",
+                    "node -e \"require('child'+'_process').execSync('git push')\"",
+                    "claude -p 'commit and push'"):
+        check(f"S4 builder commits or pushes: {command}", shell(command), "deny")
+    for command in ("python3 -m pytest -q test/a_test.py", "mix test test/a_test.exs", "npm test",
+                    "bash hooks/run-tests.sh", "git diff --stat && git status --short"):
+        check(f"S4 builder runs tests and reads: {command}", shell(command), "allow")
     check("S4 builder starts a verifier", start("masthead:verifier", "Model-choice: opus, x\nCheck it",
                                                 agent="builder"), "deny")
     check("S4 builder starts a reader", start("masthead:reader", agent="builder"), "allow")
