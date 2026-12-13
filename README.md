@@ -38,8 +38,8 @@ Version 1.3.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
   it follows and what to leave alone; pieces that share no file and need
   nothing from each other are built at the same time. Readers run the tests. The worker checks each piece before it
   is committed, and writes code itself only for a fix or a change of a few
-  lines. Verifiers now run on Haiku at high effort, and the judge and the
-  architecture reviewer on Opus at medium effort.
+  lines. Verifiers now run on Haiku at high effort. The judge and the
+  architecture reviewer stay on Opus at high effort.
 - **Helpers start Haiku readers, and a builder takes handed-off work** (1.2.0).
   Every helper can start readers of its own on Haiku, the cheapest model, and
   no other agent. A worker can hand a piece of code, a test or a fix to the

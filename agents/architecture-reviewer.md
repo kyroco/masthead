@@ -15,9 +15,10 @@ description: >-
   shape. It reads the code and nothing else: no author's account, no prior
   review. Diagnose-only, and it never edits the target or publishes anything.
 model: opus
-# Opus at medium effort. Robert, December 13, 2026: "Haiku high for review and
-# opus medium for arbiter, architect and security." (MAST-93)
-effort: medium
+# Opus at high effort. MAST-93 tried medium; in a replay of one change it
+# found 2 of 9 known findings where the run at high found 3 of 3, and Robert,
+# December 13, 2026, ruled: "Put them both back to high".
+effort: high
 # Runaway guard, not a budget, as for the verifier.
 maxTurns: 200
 # Of Korium it holds only the code index and capture: it never searches

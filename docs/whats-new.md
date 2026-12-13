@@ -11,7 +11,7 @@ What changed in each release of Masthead, newest first. The version you have is 
 | Readers run the tests | A test run, a log or a wide search goes to a Haiku reader, which returns pass or fail with the failing lines, not the whole output. The push check and tests that need a container stay with the worker. |
 | The worker checks each piece before it is committed | It reads each builder's uncommitted work against its plan, sends a miss back with what is wrong, or fixes a small one. Blind verifiers and the judge still decide, as before. |
 | A worker's own code stays small | A new check refuses the worker's own write to a code or test file that no builder has written, once its own change would reach a second file or more than 10 lines. A change of a few lines in one file it may still make itself. Documents are not checked. |
-| Cheaper review models | Verifiers run on Haiku at high effort. The judge (adjudicator) and the architecture reviewer run on Opus at medium effort. |
+| Cheaper review models | Verifiers run on Haiku at high effort. The judge (adjudicator) and the architecture reviewer stay on Opus at high effort: a test at medium lost findings. |
 
 ## 1.2.0
 
