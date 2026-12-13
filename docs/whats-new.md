@@ -8,7 +8,7 @@ What changed in each release of Masthead, newest first. The version you have is 
 | Change | What it means for you |
 |---|---|
 | Helpers start readers of their own | Every Masthead helper may hand reading (several files, a wide search, a test run, a log) to readers of its own, each on Haiku at high effort. A helper is refused any other agent, and a reader it starts uses only the tools that helper may use, so a blind reviewer's reader still never searches memory or the web. |
-| A builder writes what a worker hands it | The new `builder` helper, on Haiku at high effort, writes a piece of code, a test or a fix in the worker's own checkout. The brief names the files it may change on a line that opens `Files:`. It is refused any other file and any agent but a reader. It holds no shell, so it cannot commit or push, and a reader it starts runs its tests. It reports what changed and what was run, so the worker checks the work before it lands. |
+| A builder writes what a worker hands it | The new `builder` helper, on Haiku at high effort, writes a piece of code, a test or a fix in the worker's own checkout. The brief names the files it may change on a line that opens `Files:`. It is refused any other file and any agent but a reader. It holds no shell, so it types no commit or push, and a reader it starts runs its tests. It reports what changed and what was run, so the worker checks the work before it lands. |
 
 ## 1.1.1
 

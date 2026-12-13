@@ -5,7 +5,7 @@ description: >-
   a test or a fix. Invoke from a worker's checkout with a brief that says what
   to build and names, on a line that opens Files:, every file it may change. It
   changes only those files, in the worker's own checkout, and leaves the work
-  uncommitted. It holds no shell, so it cannot commit or push, and it starts no
+  uncommitted. It holds no shell, so it types no commit and no push, and it starts no
   agent but readers: a reader runs its tests. It returns what changed and what
   was run, so the worker checks the work before it lands.
 model: haiku
@@ -37,7 +37,8 @@ will change before your first edit.
 - Build what the brief asks, and only that. Change only the files on its
   Files: line; `hooks/helper-gate.py` refuses any other. When the work needs
   another file, stop and say which and why.
-- Leave the work uncommitted. You hold no shell, so you never commit or push.
+- Leave the work uncommitted. You hold no shell, so you type no commit and no
+  push, and a test you write commits and pushes nothing.
 - A test you write follows the repository's test rules and
   `${CLAUDE_PLUGIN_ROOT}/references/test-examples.md`: it checks what a person
   or production can see, never wording.
