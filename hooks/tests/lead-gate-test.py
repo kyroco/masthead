@@ -164,6 +164,13 @@ with tempfile.TemporaryDirectory() as tmp:
           attempt(call("s7all", "Edit", {"file_path": os.path.join(repo, "lib", "all.py"), "old_string": "x = 1",
                                          "new_string": "x = 2", "replace_all": True})), "deny")
 
+    start_lead("s7multi")
+    on_disk("lib/multi.py", "x = 1\n" * 8)
+    check("MAST-94 S7: a MultiEdit whose one edit replaces a line in 8 places of lib/multi.py is refused",
+          attempt(call("s7multi", "MultiEdit", {"file_path": os.path.join(repo, "lib", "multi.py"),
+                                                "edits": [{"old_string": "x = 1", "new_string": "x = 2",
+                                                           "replace_all": True}]})), "deny")
+
     start_lead("s7b")
     check("MAST-94 S7: one small edit to lib/c.py is allowed",
           edit_file("s7b", "lib/c.py", "top\n", "top\nc1\n"), "allow")
@@ -179,9 +186,11 @@ with tempfile.TemporaryDirectory() as tmp:
         send("lead", {"session_id": f"s8run{i}", "cwd": repo, "prompt": prompt})
         check(f"MAST-94 S8: a session whose /work-on named no issue ({prompt!r}) may write a 30-line lib/eight.py",
               write_file(f"s8run{i}", f"lib/eight_run{i}.py", lines(30)), "allow")
-    send("lead", {"session_id": "s8typo", "cwd": repo, "prompt": "/work-on 1418 dispatched"})
-    check("MAST-94 S8: a /work-on whose issue is typed with no # still makes a lead, refused a 30-line file",
-          write_file("s8typo", "lib/eight_s8typo.py", lines(30)), "deny")
+    for i, prompt in enumerate(("/work-on 1418 dispatched", "/work-on KOR-12 output must stay UTF-8",
+                                "/work-on #12 keep it under 2 files", "/work-on #1418, dispatched")):
+        send("lead", {"session_id": f"s8one{i}", "cwd": repo, "prompt": prompt})
+        check(f"MAST-94 S8: a /work-on naming one issue ({prompt!r}) makes a lead, refused a 30-line file",
+              write_file(f"s8one{i}", f"lib/eight_one{i}.py", lines(30)), "deny")
     send("lead", call("s8skillrun", "Skill", {"skill": "masthead:work-on", "args": "my-milestone"}))
     check("MAST-94 S8: a Skill call for work-on that names no issue leaves the session free to write",
           write_file("s8skillrun", "lib/eight_s8skillrun.py", lines(30)), "allow")
