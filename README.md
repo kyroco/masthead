@@ -12,7 +12,7 @@ It is for anyone who already uses Claude Code on a real codebase and wants to ha
 it a list of work without watching over its shoulder: a solo developer or a team,
 with issues in GitHub or in Linear.
 
-Version 1.0.1. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
+Version 1.2.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## Contents
 
@@ -32,6 +32,11 @@ Version 1.0.1. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## What's new
 
+- **Helpers start Haiku readers, and a builder takes handed-off work** (1.2.0).
+  Every helper can start readers of its own on Haiku, the cheapest model, and
+  no other agent. A worker can hand a piece of code, a test or a fix to the
+  new builder, which changes only the files the worker names, commits nothing,
+  and reports what it changed and ran so the worker checks it before it lands.
 - **A testing guide for workers** (1.1.0). Workers write tests by
   `references/test-examples.md`: check what someone can see, fold or delete a
   test something else covers, and prove a delete by a run. The verifier
