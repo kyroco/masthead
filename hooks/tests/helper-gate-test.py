@@ -83,7 +83,9 @@ with tempfile.TemporaryDirectory() as tmp:
     # Scenario 2: a helper that can start readers is refused any other agent, and a reader it starts cannot
     # carry it past its own limits: a blind verifier's reader searches no memory and no web.
     for agent in HELPERS:
-        for other in ("masthead:verifier", "masthead:builder", "general-purpose", "Explore", "fork"):
+        check(f"S2 {agent} starts a whole Claude Code session from its shell",
+              shell("claude -p 'review it' --agent general-purpose", agent), "deny")
+        for other in ("masthead:verifier", "masthead:builder", "general-purpose", "Explore", "fork", "reader"):
             if other == "masthead:builder":
                 brief = "Fix it\nFiles: lib/a.py"
             else:
