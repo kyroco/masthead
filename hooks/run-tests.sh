@@ -128,7 +128,7 @@ suites_in_order() {
 run "install options"         "hooks/commit-attribution-gate.py hooks/untrusted-domain-deny.py $ENGRAM" \
   bash "$here/tests/run-sh-test.sh"
 run "brief gates"             "$ENGRAM" python3 "$here/test-brief-gates.py"
-run "shared safety gates"     "hooks/untrusted-domain-deny.py hooks/helper-gate.py $ENGRAM" python3 "$here/test-shared-safety-gates.py"
+run "shared safety gates"     "hooks/untrusted-domain-deny.py hooks/helper-gate.py agents/verifier.md $ENGRAM" python3 "$here/test-shared-safety-gates.py"
 run "commit attribution"      "hooks/commit-attribution-gate.py" python3 "$here/test-commit-attribution-gate.py"
 run "model choice"            "hooks/model-choice-gate.sh" bash "$here/tests/model-choice-gate-test.sh"
 run "jq stand-in"             "" bash "$here/tests/json-field-test.sh"
