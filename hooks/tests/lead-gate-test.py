@@ -57,13 +57,26 @@ with tempfile.TemporaryDirectory() as tmp:
         send("sent", call(session, "Agent", {"subagent_type": "masthead:builder", "description": "build",
                                              "prompt": brief}))
 
-    def write_file(session, name, text, agent=None, agent_id=None):
-        return send("write", call(session, "Write", {"file_path": os.path.join(repo, name), "content": text},
-                                  agent, agent_id))
+    def attempt(payload, goes_through=True):
+        """PreToolUse, then, when the call is allowed and the write goes through, PostToolUse."""
+        answer = send("write", payload)
+        if answer == "allow" and goes_through:
+            send("done", payload)
+        return answer
 
-    def edit_file(session, name, old, new):
-        return send("write", call(session, "Edit", {"file_path": os.path.join(repo, name), "old_string": old,
-                                                    "new_string": new}))
+    def write_file(session, name, text, agent=None, agent_id=None):
+        return attempt(call(session, "Write", {"file_path": os.path.join(repo, name), "content": text},
+                            agent, agent_id))
+
+    def edit_file(session, name, old, new, goes_through=True):
+        return attempt(call(session, "Edit", {"file_path": os.path.join(repo, name), "old_string": old,
+                                              "new_string": new}), goes_through)
+
+    def builder_writes(name, text):
+        """The builder's own write lands in the checkout."""
+        path = os.path.join(repo, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        pathlib.Path(path).write_text(text)
 
     # Scenario 2: the lead writes no new code or test itself; once a builder was sent for a file, the lead may
     # fix that file; a document passes; a builder's own write passes this gate.
@@ -73,13 +86,18 @@ with tempfile.TemporaryDirectory() as tmp:
           write_file("s2", "test/a_test.py", lines(30)), "deny")
     builder_sent("s2", "Write the code and its test for MAST-1.\nFiles: lib/a.py, test/a_test.py\n"
                        "Done: the test passes.")
-    check("MAST-94 S2: after a builder is sent for lib/a.py, the lead's 30-line write to it is allowed",
+    check("MAST-94 S2: a builder was sent for lib/a.py but has not written it, so the lead's write is refused",
+          write_file("s2", "lib/a.py", lines(30)), "deny")
+    builder_writes("lib/a.py", lines(25))
+    check("MAST-94 S2: after the builder wrote lib/a.py, the lead's 30-line write to it is allowed",
           write_file("s2", "lib/a.py", lines(30)), "allow")
     check("MAST-94 S2: after a builder is sent for lib/a.py, the lead's edit to it is allowed",
           edit_file("s2", "lib/a.py", "line 0\n", "line 0 fixed\n"), "allow")
     check("MAST-94 S2: a 30-line write to lib/other.py, no builder sent for it, is refused",
           write_file("s2", "lib/other.py", lines(30)), "deny")
     check("MAST-94 S2: the lead's write to README.md is allowed", write_file("s2", "README.md", lines(30)), "allow")
+    check("MAST-94 S2: the lead's 30-line write of test cases in tests/cases.txt is refused",
+          write_file("s2", "tests/cases.txt", lines(30)), "deny")
     check("MAST-94 S2: a builder's own write to lib/zz.py passes this gate",
           write_file("s2", "lib/zz.py", lines(30), agent="masthead:builder", agent_id="b1"), "allow")
 
@@ -92,6 +110,18 @@ with tempfile.TemporaryDirectory() as tmp:
     check("MAST-94 S7: a third edit to lib/b.py taking the total past 10 lines is refused",
           edit_file("s7a", "lib/b.py", "close\n", "close\nd1\nd2\nd3\nd4\nd5\n"), "deny")
 
+    start_lead("s7r")
+    check("MAST-94 S7: a 6-line edit to lib/r.py that another check then refuses is allowed by this gate",
+          edit_file("s7r", "lib/r.py", "top\n", "top\n" + lines(6), goes_through=False), "allow")
+    check("MAST-94 S7: the same 6-line edit sent again is allowed",
+          edit_file("s7r", "lib/r.py", "top\n", "top\n" + lines(6)), "allow")
+
+    start_lead("s7n")
+    check("MAST-94 S7: a two-line change to one notebook cell is allowed",
+          attempt(call("s7n", "NotebookEdit", {"notebook_path": os.path.join(repo, "nb", "a.ipynb"),
+                                               "cell_id": "c1", "new_source": "x = 1\ny = 2",
+                                               "edit_mode": "replace"})), "allow")
+
     start_lead("s7b")
     check("MAST-94 S7: one small edit to lib/c.py is allowed",
           edit_file("s7b", "lib/c.py", "top\n", "top\nc1\n"), "allow")
@@ -100,19 +130,26 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # Scenario 8: only a session that became a lead is judged; a Skill call makes the session, or the agent
     # that made it, a lead, and the main session of the same session is not one.
-    check("MAST-94 S8: a session never started with /work-on may write a 30-line lib/a.py",
-          write_file("s8plain", "lib/a.py", lines(30)), "allow")
+    check("MAST-94 S8: a session never started with /work-on may write a 30-line lib/eight.py",
+          write_file("s8plain", "lib/eight.py", lines(30)), "allow")
+    for i, prompt in enumerate(("/work-on my-milestone", "/work-on foreman", "/work-on")):
+        send("lead", {"session_id": f"s8run{i}", "cwd": repo, "prompt": prompt})
+        check(f"MAST-94 S8: a session whose /work-on named no issue ({prompt!r}) may write a 30-line lib/eight.py",
+              write_file(f"s8run{i}", "lib/eight.py", lines(30)), "allow")
+    send("lead", call("s8skillrun", "Skill", {"skill": "masthead:work-on", "args": "my-milestone"}))
+    check("MAST-94 S8: a Skill call for work-on that names no issue leaves the session free to write",
+          write_file("s8skillrun", "lib/eight.py", lines(30)), "allow")
 
     send("lead", call("s8skill", "Skill", {"skill": "masthead:work-on", "args": "MAST-1"}))
-    check("MAST-94 S8: a session made lead by a Skill call is refused a 30-line lib/a.py",
-          write_file("s8skill", "lib/a.py", lines(30)), "deny")
+    check("MAST-94 S8: a session made lead by a Skill call is refused a 30-line lib/eight.py",
+          write_file("s8skill", "lib/eight.py", lines(30)), "deny")
 
     send("lead", call("s8agent", "Skill", {"skill": "masthead:work-on", "args": "MAST-1"},
                       agent="general-purpose", agent_id="w1"))
-    check("MAST-94 S8: the agent that made the Skill call is refused a 30-line lib/a.py",
-          write_file("s8agent", "lib/a.py", lines(30), agent="general-purpose", agent_id="w1"), "deny")
-    check("MAST-94 S8: the main session of that same session is allowed the 30-line lib/a.py",
-          write_file("s8agent", "lib/a.py", lines(30)), "allow")
+    check("MAST-94 S8: the agent that made the Skill call is refused a 30-line lib/eight.py",
+          write_file("s8agent", "lib/eight.py", lines(30), agent="general-purpose", agent_id="w1"), "deny")
+    check("MAST-94 S8: the main session of that same session is allowed the 30-line lib/eight.py",
+          write_file("s8agent", "lib/eight.py", lines(30)), "allow")
 
 if failed:
     print("\n".join(failed))
