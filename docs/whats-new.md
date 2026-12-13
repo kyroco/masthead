@@ -3,6 +3,13 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 1.2.0
+
+| Change | What it means for you |
+|---|---|
+| Helpers start readers of their own | Every Masthead helper may hand reading (several files, a wide search, a test run, a log) to readers of its own, each on Haiku at high effort. A helper is refused any other agent, and a reader it starts uses only the tools that helper may use, so a blind reviewer's reader still never searches memory or the web. |
+| A builder writes what a worker hands it | The new `builder` helper, on Haiku at high effort, writes a piece of code, a test or a fix in the worker's own checkout. The brief names the files it may change on a line that opens `Files:`. It is refused any other file, a commit, a push and any agent but a reader, and it reports what changed and what it ran, so the worker checks the work before it lands. |
+
 ## 1.1.1
 
 | Change | What it means for you |

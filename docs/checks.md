@@ -78,7 +78,8 @@ name.
 | `agent-brief-gates.sh` | Before a helper is sent | A verifier or security reviewer brief that leaves out the claims to check; a third re-verify round; an architecture reviewer brief without the decision record's path, its alignment lines or the architecture doc's path |
 | `dispatch-record-gate.sh` | Before a helper is sent | Nothing. It records which model each helper ran on, and whether it was a re-verify round. |
 | `review-write-fence.py` | Before a file write | A verifier or the architecture reviewer writing anything but its own findings file, or a scratch file under the review folder |
-| `shell-read-only.py` | Before a shell command | A verifier, security reviewer, architecture reviewer, diagnoser, reader or database designer running a command that deletes or writes a file outside /tmp and the review scratch folder, changes git, reaches beyond this machine, reads a credential, or starts or stops something |
+| `shell-read-only.py` | Before a shell command | A verifier, security reviewer, architecture reviewer, diagnoser, reader, database designer or builder running a command that deletes or writes a file outside /tmp and the review scratch folder, changes git, reaches beyond this machine, reads a credential, or starts or stops something |
+| `helper-gate.py` | Before a helper is sent; before a file write; before a reader's web or Korium call | A helper starting any agent but the reader, or a reader on another model, effort or checkout; a reader using a tool the helper that started it may not use; a builder brief with no Files: line, or a builder on another model, effort or checkout; a builder writing a file its brief did not name |
 | `designer-gate.py` | Before a helper is sent; before a shell command | A designer brief that does not open with its job (Design:, Review: or Evaluate:); a database program from the designer in a review; in a design or an evaluation, a database program chained to anything |
 | `verdict-gate.sh` | When a session or helper stops | A diagnosis case file whose verdict names no file and line, or has fewer than two numbered observations |
 
@@ -137,7 +138,8 @@ name.
 | `agent-brief-gates.sh` | Before a helper is sent | A verifier or security reviewer brief that leaves out the claims to check; a third re-verify round; an architecture reviewer brief without the decision record's path, its alignment lines or the architecture doc's path |
 | `dispatch-record-gate.sh` | Before a helper is sent | Nothing. It records which model each helper ran on, and whether it was a re-verify round. |
 | `review-write-fence.py` | Before a file write | A verifier or the architecture reviewer writing anything but its own findings file, or a scratch file under the review folder |
-| `shell-read-only.py` | Before a shell command | A verifier, security reviewer, architecture reviewer, diagnoser, reader or database designer running a command that deletes or writes a file outside /tmp and the review scratch folder, changes git, reaches beyond this machine, reads a credential, or starts or stops something |
+| `shell-read-only.py` | Before a shell command | A verifier, security reviewer, architecture reviewer, diagnoser, reader, database designer or builder running a command that deletes or writes a file outside /tmp and the review scratch folder, changes git, reaches beyond this machine, reads a credential, or starts or stops something |
+| `helper-gate.py` | Before a helper is sent; before a file write; before a reader's web or Korium call | A helper starting any agent but the reader, or a reader on another model, effort or checkout; a reader using a tool the helper that started it may not use; a builder brief with no Files: line, or a builder on another model, effort or checkout; a builder writing a file its brief did not name |
 | `designer-gate.py` | Before a helper is sent; before a shell command | A designer brief that does not open with its job (Design:, Review: or Evaluate:); a database program from the designer in a review; in a design or an evaluation, a database program chained to anything |
 | `verdict-gate.sh` | When a session or helper stops | A diagnosis case file whose verdict names no file and line, or has fewer than two numbered observations |
 
@@ -157,6 +159,9 @@ Where they fall short:
 - `shell-read-only.py` reads the command typed, not what a test or script it
   runs then does, and it refuses by what a command does, so a program it does
   not know passes.
+- `helper-gate.py` reads a helper's brief and starter from the run files Claude
+  Code keeps beside the session transcript; where Claude Code keeps them
+  elsewhere, a builder's writes and a started reader's calls are refused.
 
 ### Session
 

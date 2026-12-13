@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only shell for the helpers that judge or look (PreToolUse Bash).
 
-The verifier, security reviewer, architecture reviewer, diagnoser, reader and database designer read code,
+The verifier, security reviewer, architecture reviewer, diagnoser, reader, database designer and builder read code,
 run its tests and look at git history. Any command that only reads passes, however it is spelled: cd, git -C,
 sed -n, globs, pipes, quotes and backslashes. Refused are the commands that change something or reach out:
 
@@ -22,7 +22,7 @@ import sys
 
 from db_program import PROGRAMS as DESIGNER_PROGRAMS, program
 
-AGENTS = ("verifier", "security-reviewer", "architecture-reviewer", "diagnoser", "reader", "database-designer")
+AGENTS = ("verifier", "security-reviewer", "architecture-reviewer", "diagnoser", "reader", "database-designer", "builder")
 
 NETWORK = {"nc", "ncat", "netcat", "telnet", "ssh", "scp", "sftp", "rsync", "ftp", "dig",
            "nslookup", "host", "aws", "gcloud", "az", "kubectl", "fly", "flyctl", "heroku", "vercel"}

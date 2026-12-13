@@ -14,15 +14,17 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 WRITERS = ["Write", "Edit", "MultiEdit", "NotebookEdit"]
 EDITORS = ["Edit", "MultiEdit", "NotebookEdit"]
 
-# agent: (model, tools it must not hold and must deny)
+# agent: (model, tools it must not hold and must deny). Every agent holds Agent, to start readers of its own;
+# hooks/helper-gate.py refuses any other (MAST-92).
 RULES = {
-    "adjudicator": ("opus", ["Agent"] + WRITERS),
-    "architecture-reviewer": ("opus", ["Agent"] + EDITORS),
-    "database-designer": ("opus", ["Agent"] + WRITERS),
-    "diagnoser": ("opus", ["Agent"] + WRITERS),
-    "reader": ("haiku", ["Agent"] + WRITERS),
-    "security-reviewer": ("opus", ["Agent"] + EDITORS),
-    "verifier": ("opus", ["Agent"] + EDITORS),
+    "adjudicator": ("opus", WRITERS),
+    "architecture-reviewer": ("opus", EDITORS),
+    "builder": ("haiku", ["NotebookEdit"]),
+    "database-designer": ("opus", WRITERS),
+    "diagnoser": ("opus", WRITERS),
+    "reader": ("haiku", WRITERS),
+    "security-reviewer": ("opus", EDITORS),
+    "verifier": ("opus", EDITORS),
 }
 # The only issue tracker calls an agent may hold: reads.
 TRACKER_READS = {"get_issue", "list_comments", "issue_read"}
@@ -55,6 +57,10 @@ for name in sorted(set(files) & set(RULES)):
     tools, denied = items(s.get("tools", "")), items(s.get("disallowedTools", ""))
     if s.get("model") != model:
         problems.append(f"{name}: model is {s.get('model')!r}, must be {model!r}")
+    if model == "haiku" and s.get("effort") != "high":
+        problems.append(f"{name}: effort is {s.get('effort')!r}, must be 'high'")
+    if "Agent" not in tools or "Agent" in denied:
+        problems.append(f"{name}: cannot start readers of its own (Agent)")
     for t in never:
         if t in tools:
             problems.append(f"{name}: holds {t}")

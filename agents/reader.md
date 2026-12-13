@@ -4,8 +4,9 @@ description: >-
   Read-only helper for parallel reading and for noisy jobs whose answer is short:
   reading several files or docs at once, a wide search, a test run, a log dig.
   Invoke with one question and what the answer is for; it returns the answer and
-  the evidence, nothing else. It holds no Write or Edit and dispatches no agents;
-  what it finds wrong goes back to the main session, which fixes it.
+  the evidence, nothing else. It holds no Write or Edit and starts no agent but
+  readers of its own; what it finds wrong goes back to the main session, which
+  fixes it.
 model: haiku
 effort: high
 # Runaway guard, not a budget. Over the 30 days to 2026-10-09 the longest run of
@@ -13,8 +14,8 @@ effort: high
 maxTurns: 200
 # ToolSearch is listed because Korium's tools can arrive deferred: an agent
 # cannot call them until ToolSearch loads them.
-tools: Read, Glob, Grep, Bash, ToolSearch, WebFetch, WebSearch, SendMessage, mcp__korium, mcp__claude_ai_korium
-disallowedTools: Agent, Write, Edit, MultiEdit, NotebookEdit, mcp__korium__code_delete, mcp__claude_ai_korium__code_delete, mcp__korium__code_submit, mcp__claude_ai_korium__code_submit, mcp__korium__korium_hydrate, mcp__claude_ai_korium__korium_hydrate, mcp__korium__korium_relation, mcp__claude_ai_korium__korium_relation, mcp__korium__korium_relation_correct, mcp__claude_ai_korium__korium_relation_correct, mcp__korium__korium_set_provenance_alias, mcp__claude_ai_korium__korium_set_provenance_alias, mcp__korium__korium_register_vocabulary, mcp__claude_ai_korium__korium_register_vocabulary
+tools: Read, Glob, Grep, Bash, ToolSearch, Agent, WebFetch, WebSearch, SendMessage, mcp__korium, mcp__claude_ai_korium
+disallowedTools: Write, Edit, MultiEdit, NotebookEdit, mcp__korium__code_delete, mcp__claude_ai_korium__code_delete, mcp__korium__code_submit, mcp__claude_ai_korium__code_submit, mcp__korium__korium_hydrate, mcp__claude_ai_korium__korium_hydrate, mcp__korium__korium_relation, mcp__claude_ai_korium__korium_relation, mcp__korium__korium_relation_correct, mcp__claude_ai_korium__korium_relation_correct, mcp__korium__korium_set_provenance_alias, mcp__claude_ai_korium__korium_set_provenance_alias, mcp__korium__korium_register_vocabulary, mcp__claude_ai_korium__korium_register_vocabulary
 ---
 
 Follow shared actions in `${CLAUDE_PLUGIN_ROOT}/references/agent-preamble.md`.
@@ -38,7 +39,7 @@ two names, before you call it.
 - Return findings, not fixes. When you see something wrong, report it with
   `file:line` and the evidence; the main session fixes it. A bug is never
   dropped because it was outside your question: report it too.
-- You hold no Write or Edit and cannot spawn agents. Your shell runs any command
+- You hold no Write or Edit. Your shell runs any command
   that only reads, and tests; `hooks/shell-read-only.py` refuses one that
   writes outside /tmp, changes git, reaches the network or starts something. A refused command is the fence working; say what you needed instead.
 - A noisy job (a test run, a log, a wide search) comes back as a summary: what

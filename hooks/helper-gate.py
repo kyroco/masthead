@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+"""Helper gate (MAST-92): what Masthead's helpers may start, and what the builder may change.
+
+dispatch (PreToolUse Agent, from agent-brief-gates.sh):
+- From inside one of Masthead's helpers, only the reader may be started, on Haiku at high effort, in the same
+  checkout. Any other agent is refused, so a helper cannot get around its own limits through another agent.
+- A builder is started on Haiku at high effort, in the worker's own checkout, by a brief with a Files: line
+  naming the files it may change.
+
+reader (PreToolUse on the web and Korium tools): a reader a helper started uses no tool that helper may not
+use, so a blind reviewer's reader never searches memory or the web. A reader the session itself started passes.
+
+write (PreToolUse Write|Edit|MultiEdit|NotebookEdit): the builder changes only the files its brief's Files:
+lines name, read from its own first message. Its shell is fenced by shell-read-only.py, so it commits,
+pushes and writes nothing there.
+
+Claude Code keeps each helper's run beside the session's transcript, in subagents/agent-<id>.jsonl, with
+agent-<id>.meta.json holding its type and the id of the helper that started it (parentAgentId). A helper
+finds its brief and its starter there. Fails closed for a helper whose run cannot be read.
+"""
+import json
+import os
+import re
+import sys
+
+HELPERS = ("verifier", "security-reviewer", "architecture-reviewer", "adjudicator", "diagnoser", "reader",
+           "database-designer", "builder")
+READER, BUILDER = "reader", "builder"
+AGENTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "agents")
+FILES_LINE = re.compile(r"^\s*(?:[-*]\s*)?files:\s*(.*)$", re.IGNORECASE)
+WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
+
+
+def deny(reason):
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                             "permissionDecisionReason": "helper-gate: " + reason}}))
+    sys.exit(0)
+
+
+def helper(name):
+    """The Masthead helper an agent name is (plain, or masthead:...:<name>), or None."""
+    name = str(name or "")
+    if not name:
+        return None
+    parts = name[len("masthead:"):].split(":") if name.startswith("masthead:") else [name]
+    for part in reversed(parts):
+        if part in HELPERS:
+            return part
+    return None
+
+
+def caller(data):
+    for field in ("agent_type", "agent_name"):
+        found = helper(data.get(field))
+        if found:
+            return found
+    return None
+
+
+def run_folder(data):
+    """The folder where Claude Code keeps this session's helper runs."""
+    transcript = os.path.expanduser(str(data.get("transcript_path") or ""))
+    if not transcript:
+        return None
+    folder = os.path.dirname(transcript)
+    if os.path.basename(folder) != "subagents":
+        folder = os.path.join(os.path.splitext(transcript)[0], "subagents")
+    return folder
+
+
+def run_file(data, suffix, agent_id=None):
+    """A helper's run file (agent-<id><suffix>), this helper's own by default, or None."""
+    agent_id = str(agent_id or data.get("agent_id") or "")
+    agent_id = agent_id[len("agent-"):] if agent_id.startswith("agent-") else agent_id
+    folder = run_folder(data)
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", agent_id) or not folder:
+        return None
+    path = os.path.join(folder, "agent-" + agent_id + suffix)
+    return path if os.path.isfile(path) else None
+
+
+def meta(data, agent_id=None):
+    """A helper's meta file: its type and the helper that started it (parentAgentId), or None."""
+    path = run_file(data, ".meta.json", agent_id)
+    if not path:
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def brief(data):
+    """This helper's first message, the brief it was started with, and the folder it was started in."""
+    path = run_file(data, ".jsonl")
+    if not path:
+        return None, None
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            entry = json.loads(line)
+            if entry.get("type") != "user":
+                continue
+            content = (entry.get("message") or {}).get("content")
+            if isinstance(content, list):
+                content = "\n".join(p.get("text", "") for p in content if isinstance(p, dict))
+            return str(content or ""), entry.get("cwd")
+    return None, None
+
+
+def named_files(text):
+    names = []
+    for line in str(text or "").splitlines():
+        match = FILES_LINE.match(line)
+        if match:
+            names += [n.strip("`'\"") for n in re.split(r"[,\s]+", match.group(1)) if n.strip("`'\"")]
+    return names
+
+
+def real(path, cwd):
+    path = os.path.expanduser(path)
+    if not os.path.isabs(path):
+        path = os.path.join(cwd or os.getcwd(), path)
+    return os.path.join(os.path.realpath(os.path.dirname(path)), os.path.basename(path))
+
+
+def starter(data):
+    """The Masthead helper that started this reader, through any readers between, or None when the session
+    or an agent that is not a Masthead helper started it."""
+    info = meta(data)
+    if info is None:
+        deny("this reader's run could not be read, so which agent started it is unknown, and its call is "
+             "refused rather than let past a helper's limits.")
+    seen = set()
+    while info.get("parentAgentId") and info["parentAgentId"] not in seen:
+        seen.add(info["parentAgentId"])
+        parent = meta(data, info["parentAgentId"])
+        if parent is None:
+            deny("the run of the agent that started this reader could not be read, so its limits are unknown, "
+                 "and this call is refused.")
+        found = helper(parent.get("agentType"))
+        if found != READER:
+            return found
+        info = parent
+    return None
+
+
+def agent_tools(name):
+    """The tools and the denied tools of a Masthead agent, from its settings block."""
+    with open(os.path.join(AGENTS_DIR, name + ".md"), encoding="utf-8") as f:
+        lines = f.read().split("\n")
+    block = lines[1:lines.index("---", 1)]
+    out = {}
+    for line in block:
+        key, _, value = line.partition(":")
+        if key in ("tools", "disallowedTools"):
+            out[key] = [t.strip() for t in value.split(",") if t.strip()]
+    return out.get("tools", []), out.get("disallowedTools", [])
+
+
+def holds(entries, tool):
+    return any(tool == e or tool.startswith(e + "__") for e in entries)
+
+
+def dispatch(data):
+    tool_input = data.get("tool_input") or {}
+    if data.get("tool_name") != "Agent":
+        return
+    wanted = helper(tool_input.get("subagent_type"))
+    model = str(tool_input.get("model") or "").lower()
+    effort = str(tool_input.get("effort") or "").lower()
+    on_haiku_high = (not model or "haiku" in model) and effort in ("", "high")
+    who = caller(data)
+    if who:
+        if wanted != READER:
+            deny(f"the {who} may start only the reader (masthead:reader), and this call starts "
+                 f"{tool_input.get('subagent_type') or 'an agent with no type'}. Give the reader the reading, "
+                 "search, test run or log you need, or do it yourself.")
+        if not on_haiku_high or tool_input.get("isolation"):
+            deny(f"a reader the {who} starts runs on Haiku at high effort in the same checkout: send it with no "
+                 "model, effort or isolation, so the reader's own settings hold.")
+    if wanted == BUILDER:
+        if not on_haiku_high or tool_input.get("isolation"):
+            deny("the builder runs on Haiku at high effort in your own checkout: send it with no model, effort "
+                 "or isolation, so its own settings hold and you can check its work before it lands.")
+        if not named_files(tool_input.get("prompt")):
+            deny("a builder brief names the files the builder may change, on a line that opens Files:, such as "
+                 "\"Files: lib/a.ex, test/a_test.exs\". It changes no other file. Add the line and send it again.")
+
+
+def reader(data):
+    if caller(data) != READER:
+        return
+    started = starter(data)
+    if not started:
+        return
+    tools, denied = agent_tools(started)
+    tool = str(data.get("tool_name") or "")
+    if holds(denied, tool) or not holds(tools, tool):
+        deny(f"this reader was started by the {started}, which may not use {tool}, so neither may its reader. "
+             "Answer from the code, the tests and the files the brief names, and say what you could not check.")
+
+
+def write(data):
+    if caller(data) != BUILDER or data.get("tool_name") not in WRITE_TOOLS:
+        return
+    tool_input = data.get("tool_input") or {}
+    path = str(tool_input.get("file_path") or tool_input.get("notebook_path") or "")
+    try:
+        text, cwd = brief(data)
+    except Exception:
+        text, cwd = None, None
+    if text is None:
+        deny("the builder's brief could not be read, so the files it may change are unknown, and this write "
+             "is refused. Say so in your report.")
+    allowed = {real(n, cwd) for n in named_files(text)}
+    if not path or real(path, data.get("cwd") or cwd) not in allowed:
+        named = ", ".join(sorted(allowed)) or "none"
+        deny(f"the builder changes only the files its brief names on its Files: line ({named}), "
+             f"and this call writes {path or '(no path)'}. Leave it, and say in your report what it would need.")
+
+
+def main():
+    try:
+        data = json.load(sys.stdin)
+    except Exception:
+        return
+    if not isinstance(data, dict):
+        return
+    mode = sys.argv[1] if len(sys.argv) > 1 else ""
+    try:
+        {"dispatch": dispatch, "reader": reader, "write": write}.get(mode, lambda d: None)(data)
+    except SystemExit:
+        raise
+    except Exception as err:
+        if caller(data) or helper((data.get("tool_input") or {}).get("subagent_type")) == BUILDER:
+            deny(f"the check failed ({type(err).__name__}: {err}), so the call is refused.")
+
+
+if __name__ == "__main__":
+    main()

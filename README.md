@@ -520,7 +520,8 @@ The skills under `skills/` are the written procedures Claude follows: `kickoff`
 (how the tracker is used), `linear-issues` (the same for Linear),
 `migrate-issues`, `setup`, and the two Korium skills. `agents/` holds the
 verifier, the security reviewer, the architecture reviewer, the judge (the
-`adjudicator` agent), the diagnoser and the reader. `hooks/` holds the checks.
+`adjudicator` agent), the diagnoser, the database designer, the reader and the
+builder. `hooks/` holds the checks.
 `references/` holds the steps agents follow, such as the pull request steps and
 the brief format.
 

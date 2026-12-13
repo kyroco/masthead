@@ -29,9 +29,9 @@ DOCUMENTS="*.md *.html *.svg LICENSE NOTICE .gitignore scripts/build-explainer.p
   .claude-plugin/marketplace.json"
 # The memory protocol and the gates it calls.
 ENGRAM="hooks/engram-protocol.sh hooks/agent-brief-gates.sh hooks/dispatch-record-gate.sh hooks/model-choice-gate.sh hooks/designer-gate.py hooks/db_program.py
-  hooks/review-write-fence.py
+  hooks/review-write-fence.py hooks/helper-gate.py
   .claude-plugin/plugin.json"
-SHELL_SCOPE="hooks/shell-read-only.py hooks/db_program.py hooks/review-write-fence.py"
+SHELL_SCOPE="hooks/shell-read-only.py hooks/db_program.py hooks/review-write-fence.py hooks/helper-gate.py"
 SECRETS="hooks/block-secret-reads.py hooks/block-secret-fetches.py hooks/read-redacted.py hooks/tests/block-secret-fetches-cases.txt"
 ADR="hooks/adr-sections-gate.py hooks/adr-structure-gate.sh hooks/adr_shape.py hooks/prime-context.py"
 BATCH="skills/setup/gate.py skills/setup/batch.py skills/setup/batch-starter.yml skills/work-on/batch-go.py
@@ -164,6 +164,7 @@ run "batch issues"            "$BATCH" python3 "$here/tests/batch-issues-test.py
 run "work graph"              "skills/work-on/graph.py" python3 "$here/tests/work-graph-test.py"
 run "landing turns"           "$PUSH" python3 "$here/tests/landing-turns-test.py"
 run "agent settings"          "agents/*.md" python3 "$here/tests/agent-settings-test.py"
+run "helper gate"             "agents/*.md $ENGRAM $SHELL_SCOPE" python3 "$here/tests/helper-gate-test.py"
 run "state folder"            "hooks/*" python3 "$here/tests/state-folder-test.py"
 run "architecture alignment"  "$ADR" python3 "$here/tests/architecture-alignment-test.py"
 run "architecture review"     "skills/setup/architecture-sweep.py skills/setup/architecture-doc.py" \

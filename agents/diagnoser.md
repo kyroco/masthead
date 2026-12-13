@@ -12,8 +12,8 @@ effort: medium
 maxTurns: 200
 # ToolSearch is listed because Korium's tools can arrive deferred: an agent
 # cannot call them until ToolSearch loads them.
-tools: Read, Glob, Grep, Bash, ToolSearch, mcp__korium, mcp__claude_ai_korium
-disallowedTools: Write, Edit, MultiEdit, NotebookEdit, Agent, WebFetch, WebSearch
+tools: Read, Glob, Grep, Bash, ToolSearch, Agent, mcp__korium, mcp__claude_ai_korium
+disallowedTools: Write, Edit, MultiEdit, NotebookEdit, WebFetch, WebSearch
 ---
 
 Follow shared actions in `${CLAUDE_PLUGIN_ROOT}/references/agent-preamble.md`.

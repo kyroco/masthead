@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# agent-brief-gates.sh: PreToolUse Agent hook that runs the brief check, the model option, the database designer's job check and the dispatch record on the same input and joins all their refusals (or any check that cannot run) into one deny decision; always exits 0.
+# agent-brief-gates.sh: PreToolUse Agent hook that runs the brief check, the model option, the database designer's job check, the helper gate and the dispatch record on the same input and joins all their refusals (or any check that cannot run) into one deny decision; always exits 0.
 
 set -uo pipefail
 
@@ -99,6 +99,8 @@ esac
 collect "gate-verify-brief"     bash "$PROTOCOL" gate-verify-brief
 # The database designer's job (Design:, Review: or Evaluate:) is recorded for its shell gate, and a worker's Evaluate: is refused (MAST-84).
 collect "designer-gate"         python3 "$HERE/designer-gate.py" dispatch
+# A helper starts only readers, on Haiku at high effort, and a builder brief names the files it may change (MAST-92).
+collect "helper-gate"           python3 "$HERE/helper-gate.py" dispatch
 # The record runs last so it can say whether the dispatch went through: a refused dispatch is recorded as refused and never counts as a re-verify round or an agent run.
 if [ -n "$HAVE_JQ" ]; then
   REFUSED_COUNT="$(printf '%s' "$REFUSALS" | jq -r 'length' 2>/dev/null || echo 0)"
