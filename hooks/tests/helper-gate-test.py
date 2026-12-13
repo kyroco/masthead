@@ -62,7 +62,7 @@ with tempfile.TemporaryDirectory() as tmp:
         return hook(["bash", str(HOOKS / "agent-brief-gates.sh")], call("Agent", tool_input, agent))
 
     def use(tool, agent, agent_id, tool_input=None):
-        return hook(["bash", str(HOOKS / "run.sh"), "helper-gate.py", "reader" if tool != "Write" else "write"],
+        return hook(["bash", str(HOOKS / "run.sh"), "helper-gate.py", "write" if tool in ("Write", "Edit", "MultiEdit") else "reader"],
                     call(tool, tool_input or {}, agent, agent_id))
 
     def shell(command, agent):
@@ -112,7 +112,7 @@ with tempfile.TemporaryDirectory() as tmp:
           use("Write", "builder", "b1", {"file_path": os.path.join(repo, "test", "a_test.py"), "content": "x"}),
           "allow")
     check("S3 builder edits a named file by its relative name",
-          use("Write", "builder", "b1", {"file_path": "lib/a.py", "content": "x"}), "allow")
+          use("Edit", "builder", "b1", {"file_path": "lib/a.py", "old_string": "x", "new_string": "y"}), "allow")
     started("b2", None, "Fix the bug in (lib/c.py).\nFiles: `lib/c.py`, (lib/d.py).", "builder")
     check("S3 builder writes a file its brief names in brackets at the end of a sentence",
           use("Write", "builder", "b2", {"file_path": os.path.join(repo, "lib", "d.py"), "content": "x"}), "allow")
@@ -121,8 +121,9 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # Scenario 4: the builder is refused a file the worker did not name, a commit, a push, and any agent but
     # a reader.
-    check("S4 builder writes another file",
-          use("Write", "builder", "b1", {"file_path": os.path.join(repo, "lib", "b.py"), "content": "x"}), "deny")
+    for tool in ("Write", "Edit", "MultiEdit"):
+        check(f"S4 builder changes another file with {tool}",
+              use(tool, "builder", "b1", {"file_path": os.path.join(repo, "lib", "b.py"), "content": "x"}), "deny")
     check("S4 builder writes with no brief it can read",
           use("Write", "builder", "nobrief", {"file_path": os.path.join(repo, "lib", "a.py"), "content": "x"}),
           "deny")
