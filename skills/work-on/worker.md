@@ -135,6 +135,12 @@ wait for their go; dispatched, build. Write and test the code yourself,
 except SQL: a database designer writes every query your change needs or
 changes, and you put its SQL in word for word (**Opening a PR**, step 1).
 
+Before you write or change a test, read
+`${CLAUDE_PLUGIN_ROOT}/references/test-examples.md`, and judge every test you
+write or touch by it: first what already covers the behavior, then keep,
+rewrite, fold or delete. A test checks what someone can see, never how the
+code gets there, how fast it runs or what words it shows.
+
 These are the test rules, and they are the only ones:
 
 1. **One test per scenario.** Each scenario gets one test, named for it
@@ -151,7 +157,14 @@ These are the test rules, and they are the only ones:
    covers that behavior and change it, or write nothing. A bug, a review
    finding or an extra changes the test of the scenario it touches, when that
    scenario has a test, and never adds a second one. For a bug, commit the
-   changed test, failing, first, then the fix.
+   changed test, failing, first, then the fix. Before you delete a test
+   because something else covers it, break the code it guards once, run the
+   tests in that area (its folder or app, never the whole suite), and put the
+   code back: delete it only if other tests went red too. Do this before the
+   review, and put the proof with the change (the break you made and each
+   test that went red), so the verifier can see why it went. This is the only
+   time you break code on purpose. A test of a one-time job that has finished,
+   such as a migration that has shipped, needs no run.
 5. **Run each test once** for each version of the code. Never rerun a test to
    show it is stable, and never rerun a red run on GitHub. A test that needs
    repeats depends on time or order (a timer, a sleep, a clock, rows ordered

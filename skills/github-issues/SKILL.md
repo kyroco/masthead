@@ -56,7 +56,8 @@ Everything written into the tracker is read by a person later, usually cold.
 ## What an issue holds
 
 An issue says what is true when the work is done, never how the code gets
-there. Four parts, in this order, under these headings:
+there. A Then names what someone can see, never how the code works, how fast
+it runs or the words it shows: its test can check only what the Then says. Four parts, in this order, under these headings:
 
 - **Why:** one or two sentences: what a person cannot do today, or what goes
   wrong, with the file and line when known.

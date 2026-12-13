@@ -144,6 +144,23 @@ These are ways to look at the scenario's own claims, not a list to fill.
   that rule the change now disagrees with.
 - **reuse** new code that does what a shared module already does; ask the
   code index (`code_locate`) before you call it new.
+- **tests** the scenario's test, judged by these principles. A test that
+  breaks one does not prove the Then, so it is a no:
+  1. It checks what someone can see: a result, the rows, who can do what,
+     the error they get. Never how the code gets there.
+  2. Rewriting the code without changing what it does keeps it green.
+  3. It fails only when something a customer would notice is broken.
+  4. It starts from the state production starts in, and acts the way a user
+     or caller does.
+  5. It gives the same answer every run: no clocks, sleeps or row order.
+  6. Its name and its failure say what broke, without reading the code.
+  7. It checks no speed, load or query shape: no query plan, statement
+     count or timing. The database designer measures those.
+  8. It checks no wording: the words on a page, in a message or in an error.
+
+  A change that deletes a test carries the worker's proof: the break it made
+  and the other tests that went red. A delete with no proof, or where only
+  the deleted test went red, is a no, and goes back to the worker to prove.
 
 A breach of the repository's written rules (CLAUDE.md, `docs/conventions/`)
 is a finding only when it makes one of the claims false.

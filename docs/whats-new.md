@@ -3,6 +3,14 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 1.1.0
+
+| Change | What it means for you |
+|---|---|
+| A testing guide for workers | `references/test-examples.md` holds the principles a test is judged by, then bad and good tests, tests to fold into an older one, and tests to delete. A worker reads it before writing or changing a test. A test checks what someone can see, never how the code works, how fast it runs or what words it shows. Before deleting a test, the worker breaks the code it guards once, runs that area's tests, and deletes it only if other tests go red, and sends that proof with the change. |
+| The verifier judges tests by the principles | A scenario's test that checks a query plan, a statement count, timing or wording does not prove the Then. A deleted test with no proof that other tests cover it goes back to the worker. |
+| Scenarios say what someone can see | An issue's Then never says how the code works, how fast it runs or what words it shows. |
+
 ## 1.0.1
 
 | Change | What it means for you |

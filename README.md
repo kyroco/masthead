@@ -32,6 +32,10 @@ Version 1.0.1. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## What's new
 
+- **A testing guide for workers** (1.1.0). Workers write tests by
+  `references/test-examples.md`: check what someone can see, fold or delete a
+  test something else covers, and prove a delete by a run. The verifier
+  judges tests by the same principles.
 - **Workers land through Landfall with no address or key** (1.0.1). Set
   `PROJECT_LANDFALL` to `on`, and a worker needs only the installed `landfall`
   program: it hands its work in on its own work branch and reads Landfall's
