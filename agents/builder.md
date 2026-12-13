@@ -37,9 +37,11 @@ will change before your first edit.
 - Build what the brief asks, and only that. Change only the files on its
   Files: line; `hooks/helper-gate.py` refuses any other. When the work needs
   another file, stop and say which and why.
-- Leave the work uncommitted. Your shell runs reads and tests;
-  `hooks/shell-read-only.py` refuses a commit, a push, any other change to git,
-  and a write from the shell.
+- Leave the work uncommitted. Your shell runs reads, and tests by their
+  runner (`pytest`, `mix test`, `npm test` and the like) or a script by its
+  path; `hooks/shell-read-only.py` refuses anything else, so a commit, a push,
+  any other change to git, inline code and a write from the shell are all
+  refused.
 - A test you write follows the repository's test rules and
   `${CLAUDE_PLUGIN_ROOT}/references/test-examples.md`: it checks what a person
   or production can see, never wording.
