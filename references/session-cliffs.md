@@ -16,7 +16,9 @@ ran. A red run naming tests proves they did. Read the output, not the exit code,
 and check removals as well as presence; a green run on a dirty tree
 proves nothing about the intended tree. The proof a test works is that it
 failed before the change and passes after. Nothing breaks code on purpose to
-prove a test, not once and not on every run. More ways a run lies about itself:
+prove a test, not once and not on every run, except to prove a delete: break
+the code the test guards once, run that area's tests, put the code back, and
+never commit the break. More ways a run lies about itself:
 
 - An edit that changes line count moves the test, so a line-numbered selection
   matches nothing and prints "All tests have been excluded. Result: 0 tests" with

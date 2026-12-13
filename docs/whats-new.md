@@ -3,6 +3,12 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 1.1.1
+
+| Change | What it means for you |
+|---|---|
+| The test-work reminder allows the delete proof | It said never to break code on purpose, which stopped a worker from proving a delete. It now allows that one break, put back and never committed. |
+
 ## 1.1.0
 
 | Change | What it means for you |
