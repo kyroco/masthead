@@ -112,7 +112,7 @@ def named_files(text):
         match = FILES_LINE.match(line)
         if match:
             for word in re.split(r"[,;\s]+", match.group(1)):
-                name = word.strip("`'\"()[]").rstrip(".:")
+                name = word.rstrip(".:;").strip("`'\"()[]").rstrip(".:;")
                 if name:
                     names.append(name)
     return names
