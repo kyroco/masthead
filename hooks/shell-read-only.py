@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only shell for the helpers that judge or look (PreToolUse Bash).
 
-The verifier, security reviewer, architecture reviewer, diagnoser, reader, database designer and builder read code,
+The verifier, security reviewer, architecture reviewer, adjudicator, diagnoser, reader and database designer read code,
 run its tests and look at git history. Any command that only reads passes, however it is spelled: cd, git -C,
 sed -n, globs, pipes, quotes and backslashes. Refused are the commands that change something or reach out:
 
@@ -11,8 +11,6 @@ sed -n, globs, pipes, quotes and backslashes. Refused are the commands that chan
 - starting or stopping things: containers, databases, servers, installs, kill;
 - reading credentials (.env, ssh keys, cloud and package-manager tokens).
 
-The builder writes code, so its shell is held to an allow-list as well: reads, and a test run by its runner or a
-script by its path, with no inline code, no git -c and no GIT_ or PAGER variable (MAST-92).
 The database designer's database programs are judged by designer-gate.py, not here.
 Robert, December 11, 2026, on the hundreds of refused reads: "fix this shit". Every other agent passes.
 """
@@ -25,7 +23,7 @@ import sys
 from db_program import PROGRAMS as DESIGNER_PROGRAMS, program
 
 AGENTS = ("verifier", "security-reviewer", "architecture-reviewer", "adjudicator", "diagnoser", "reader",
-          "database-designer", "builder")
+          "database-designer")
 
 NETWORK = {"nc", "ncat", "netcat", "telnet", "ssh", "scp", "sftp", "rsync", "ftp", "dig",
            "nslookup", "host", "aws", "gcloud", "az", "kubectl", "fly", "flyctl", "heroku", "vercel"}
@@ -64,16 +62,6 @@ INLINE_RISK = re.compile(r"urllib|requests|http\.client|socket|fetch\(|subproces
 WRAPPERS = {"env", "command", "nice", "nohup", "time", "xargs", "builtin", "timeout", "stdbuf", "caffeinate"}
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "eval"}
 INTERPRETERS = re.compile(r"^(python[0-9.]*|node|ruby|perl|php|deno|bun)$")
-# The builder writes code, so its shell is held to what it may run, not to what it may not (MAST-92): reads,
-# and a test run by its runner or a script by its path. Its files change only through its edit tools.
-BUILDER_READS = {"cat", "ls", "head", "tail", "wc", "grep", "egrep", "fgrep", "rg", "find", "diff", "cmp", "file",
-                 "stat", "pwd", "echo", "printf", "true", "false", "test", "[", "sort", "uniq", "cut", "tr",
-                 "basename", "dirname", "realpath", "which", "date", "jq", "tree", "du", "git", "cd"}
-BUILDER_TESTS = {"pytest": None, "rspec": None, "jest": None, "vitest": None, "phpunit": None,
-                 "mix": {"test"}, "npm": {"test", "t"}, "pnpm": {"test"}, "yarn": {"test"}, "bun": {"test"},
-                 "go": {"test", "vet"}, "cargo": {"test", "check"}, "make": {"test", "check"},
-                 "npx": {"jest", "vitest", "pytest"}, "bundle": {"exec"}, "deno": {"test"}}
-BUILDER_MODULES = {"pytest", "unittest", "doctest"}
 
 
 class Refused(Exception):
@@ -193,10 +181,6 @@ def judge(words, agent, depth=0):
             raise Refused("/dev/tcp and /dev/udp open a network socket")
     if agent == "database-designer" and program(words) in DESIGNER_PROGRAMS:
         return  # judged by designer-gate.py
-    if agent == "builder":
-        if any(re.match(r"^(GIT_\w*|\w*PAGER|\w*EDITOR)=", w) for w in words[:i]):
-            raise Refused("a GIT_, PAGER or EDITOR variable can make a read run a program")
-        builder_runs(prog, args)
     if prog in ("curl", "wget"):
         hosts = [h for a in args for h in URL.findall(a)]
         if not hosts or any(not LOCAL_HOSTS.match(h) for h in hosts):
@@ -285,40 +269,6 @@ def judge(words, agent, depth=0):
         inline = flag_value(args, "-c", "-e", "--eval", "-p")
         if inline is not None and INLINE_RISK.search(inline):
             raise Refused(f"the inline {prog} script writes files, runs programs or reaches the network")
-
-
-def builder_runs(prog, args):
-    """Refuse a builder command that is neither a read nor a test run by its runner or by its script's path."""
-    plain = [a for a in args if not a.startswith("-")]
-    if prog in BUILDER_READS:
-        k = 0
-        while prog == "git" and k < len(args) and args[k].startswith("-"):
-            if args[k].split("=")[0] in ("-c", "--config-env", "--exec-path"):
-                raise Refused("git -c, --config-env and --exec-path can make a read run a program")
-            k += 2 if args[k] in ("-C", "--git-dir", "--work-tree", "--namespace") else 1
-        return
-    if prog in BUILDER_TESTS:
-        allowed = BUILDER_TESTS[prog]
-        if allowed is None or (plain and plain[0] in allowed and (prog != "bundle" or
-                                                                    plain[1:2] in (["rspec"], ["rake"]))):
-            return
-        raise Refused(f"{prog} {plain[0] if plain else ''} is not a test run")
-    if prog in SHELLS and prog != "eval" and "-c" not in args and plain:
-        return  # a script by its path, such as the repository's test script
-    if INTERPRETERS.match(prog) and prog not in ("perl", "php"):
-        if any(a in ("-c", "-e", "--eval", "-p", "--print", "-E", "-r") or re.match(r"^-[a-zA-Z]*[ce]$", a)
-               for a in args):
-            raise Refused(f"the builder runs no inline {prog} code; put it in a file its brief names")
-        module = flag_value(args, "-m")
-        if module is not None:
-            if module in BUILDER_MODULES:
-                return
-            raise Refused(f"{prog} -m {module} is not a test run")
-        if plain:
-            return  # a script or a test file by its path
-    if prog in SHELLS and ("-c" in args or prog == "eval"):
-        return  # its payload is judged as a command of its own
-    raise Refused(f"the builder's shell runs reads and tests, and {prog} is neither")
 
 
 def check(command, agent, depth=0):

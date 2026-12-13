@@ -65,7 +65,7 @@ with tempfile.TemporaryDirectory() as tmp:
         return hook(["bash", str(HOOKS / "run.sh"), "helper-gate.py", "reader" if tool != "Write" else "write"],
                     call(tool, tool_input or {}, agent, agent_id))
 
-    def shell(command, agent="builder"):
+    def shell(command, agent):
         return hook(["python3", str(HOOKS / "shell-read-only.py")], call("Bash", {"command": command}, agent))
 
     for agent in HELPERS:  # each helper as the session started it
@@ -83,8 +83,9 @@ with tempfile.TemporaryDirectory() as tmp:
     # Scenario 2: a helper that can start readers is refused any other agent, and a reader it starts cannot
     # carry it past its own limits: a blind verifier's reader searches no memory and no web.
     for agent in HELPERS:
-        check(f"S2 {agent} starts a whole Claude Code session from its shell",
-              shell("claude -p 'review it' --agent general-purpose", agent), "deny")
+        if agent != "builder":  # the builder holds no shell
+            check(f"S2 {agent} starts a whole Claude Code session from its shell",
+                  shell("claude -p 'review it' --agent general-purpose", agent), "deny")
         for other in ("masthead:verifier", "masthead:builder", "general-purpose", "Explore", "fork", "reader"):
             if other == "masthead:builder":
                 brief = "Fix it\nFiles: lib/a.py"
@@ -112,7 +113,6 @@ with tempfile.TemporaryDirectory() as tmp:
           "allow")
     check("S3 builder edits a named file by its relative name",
           use("Write", "builder", "b1", {"file_path": "lib/a.py", "content": "x"}), "allow")
-    check("S3 builder reads the diff", shell("git diff --stat"), "allow")
     started("b2", None, "Fix the bug in (lib/c.py).\nFiles: `lib/c.py`, (lib/d.py).", "builder")
     check("S3 builder writes a file its brief names in brackets at the end of a sentence",
           use("Write", "builder", "b2", {"file_path": os.path.join(repo, "lib", "d.py"), "content": "x"}), "allow")
@@ -126,21 +126,6 @@ with tempfile.TemporaryDirectory() as tmp:
     check("S4 builder writes with no brief it can read",
           use("Write", "builder", "nobrief", {"file_path": os.path.join(repo, "lib", "a.py"), "content": "x"}),
           "deny")
-    # Its shell runs only reads and tests, so a write, a commit or a push is refused however it is spelled.
-    for command in ("echo x > lib/b.py", "python3 -c \"open('lib/b.py','r+').write('x')\"",
-                    "ruby -e \"File.write('lib/b.py','x')\"", "awk 'BEGIN{print \"x\" > \"lib/b.py\"}'",
-                    "go fmt ./...", "npx prettier --write ."):
-        check(f"S4 builder writes from its shell: {command}", shell(command), "deny")
-    for command in ("git add -A && git commit -m wip", "git push origin HEAD",
-                    "python3 -c \"import os; os.popen('git commit -qam wip').read()\"",
-                    "git -c diff.external='sh -c \"git commit -qam wip\"' diff",
-                    "awk 'BEGIN{system(\"git push origin HEAD\")}'",
-                    "node -e \"require('child'+'_process').execSync('git push')\"",
-                    "claude -p 'commit and push'"):
-        check(f"S4 builder commits or pushes: {command}", shell(command), "deny")
-    for command in ("python3 -m pytest -q test/a_test.py", "mix test test/a_test.exs", "npm test",
-                    "bash hooks/run-tests.sh", "git diff --stat && git status --short"):
-        check(f"S4 builder runs tests and reads: {command}", shell(command), "allow")
     check("S4 builder starts a verifier", start("masthead:verifier", "Model-choice: opus, x\nCheck it",
                                                 agent="builder"), "deny")
     check("S4 builder starts a reader", start("masthead:reader", agent="builder"), "allow")

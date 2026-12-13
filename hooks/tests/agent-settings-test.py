@@ -19,7 +19,7 @@ EDITORS = ["Edit", "MultiEdit", "NotebookEdit"]
 RULES = {
     "adjudicator": ("opus", WRITERS),
     "architecture-reviewer": ("opus", EDITORS),
-    "builder": ("haiku", ["NotebookEdit"]),
+    "builder": ("haiku", ["Bash", "NotebookEdit"]),
     "database-designer": ("opus", WRITERS),
     "diagnoser": ("opus", WRITERS),
     "reader": ("haiku", WRITERS),

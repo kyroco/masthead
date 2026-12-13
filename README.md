@@ -35,8 +35,9 @@ Version 1.2.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 - **Helpers start Haiku readers, and a builder takes handed-off work** (1.2.0).
   Every helper can start readers of its own on Haiku, the cheapest model, and
   no other agent. A worker can hand a piece of code, a test or a fix to the
-  new builder, which changes only the files the worker names, commits nothing,
-  and reports what it changed and ran so the worker checks it before it lands.
+  new builder, which changes only the files the worker names, holds no shell so
+  it commits nothing, has a reader run its tests, and reports what changed and
+  what was run so the worker checks it before it lands.
 - **A testing guide for workers** (1.1.0). Workers write tests by
   `references/test-examples.md`: check what someone can see, fold or delete a
   test something else covers, and prove a delete by a run. The verifier
@@ -96,7 +97,7 @@ we built it is in [docs/a-day-with-masthead.md](docs/a-day-with-masthead.md).
 | **Foreman** | The session that runs a milestone or a list of issues. You start it with `/kickoff`. It plans, starts workers, and brings you questions. It writes no code. |
 | **Worker** | A session that builds one piece of work, proves it with tests and lands it. It runs `/work-on` for that one piece. A worker the foreman starts runs it on its own. |
 | **Reviewers** | Helper agents that check a worker's finished change without seeing its notes: a **verifier** for each scenario, a **security reviewer** when needed, an **architecture reviewer**, and a **judge** that decides which findings hold. |
-| **Reader** and **builder** | Small helpers that run on Haiku, the cheapest model, at high effort. Every helper can start readers of its own to read files, search or run tests, and no other agent. A worker can hand a piece of code, a test or a fix to a builder: it changes only the files the worker names, commits and pushes nothing, and reports what it changed and ran, so the worker checks it before it lands. |
+| **Reader** and **builder** | Small helpers that run on Haiku, the cheapest model, at high effort. Every helper can start readers of its own to read files, search or run tests, and no other agent. A worker can hand a piece of code, a test or a fix to a builder: it changes only the files the worker names, holds no shell so it commits and pushes nothing, has a reader run its tests, and reports what changed and what was run, so the worker checks it before it lands. |
 | **Scenario** | One line of "Given this, When that, Then this is true" in an issue. Each one needs a test that proves it. |
 | **Check** (or hook) | A small script Claude Code runs before or after an action. It lets the action through or refuses it with a reason. |
 | **Milestone** | A set of issues that is useful to a customer together. |
