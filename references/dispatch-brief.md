@@ -195,6 +195,27 @@ list. Nothing enforces this, except that every review helper's shell
 git, reaches the network or starts something; a test it runs can, so the rest
 is in each helper's instructions.
 
+## A builder's brief
+
+An issue lead sends each piece of code and its test to `masthead:builder`,
+with no model, effort or isolation, so the builder's own Haiku settings hold.
+Say what to build and why, and what you already know about the code, then
+the four lines `hooks/helper-gate.py` asks for, each on a line of its own:
+
+```
+Write the code and the test for KOR-12 S2: a member who leaves a team loses
+its private notes. The notes query is Notes.for_member/2 in lib/notes.ex;
+copy the setup of the S1 test in the same file.
+Files: /repo/lib/notes.ex, /repo/test/notes_test.exs
+Done: the test "KOR-12 S2 a member who left sees no private notes" passes with mix test test/notes_test.exs
+Rules: test/notes_test.exs follows references/test-examples.md and the test rules in worker.md; lib/notes.ex keeps the repository's mix format and credo rules
+Leave alone: the migrations and every other test; if the piece needs another file, stop and say which
+```
+
+Name the files by full path, so they resolve in your checkout whatever folder
+the builder's run starts in. Send pieces that share no file in one message, so
+they run at the same time.
+
 ## The database designer's briefs
 
 The first line names its job (after any `Model-choice:` line, which comes first), and `designer-gate.py` reads it: only a brief

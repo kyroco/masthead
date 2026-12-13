@@ -1,10 +1,15 @@
 # Work routing
 
-When a subagent is worth spawning. The main session writes the code (CLAUDE.md).
+When a subagent is worth spawning. A worker is an issue lead: it plans, and builders write the code and its
+tests (`skills/work-on/worker.md`, section 5). Any other session writes its own code.
 
-## Three reasons to spawn a fresh helper
+## Four reasons to spawn a fresh helper
 
-A fresh helper starts blank. Spawn one only for one of these three reasons. A
+A fresh helper starts blank. Spawn one only for one of these four reasons.
+
+**A piece to build.** An issue lead hands each piece of code and its test to
+`builder`, on Haiku, with a brief whose lines open `Files:`, `Done:`, `Rules:`
+and `Leave alone:`. Pieces that share no file go out together. A
 fork, the only other kind, is covered below.
 
 **A blind context.** A verifier must not see the author's reasoning, and a
@@ -15,7 +20,7 @@ the window that already holds them. Use `verifier`, `security-reviewer`,
 **A narrower tool grant.** Work that should run without Write, Edit or the
 network. `reader` holds no Write or Edit, its shell is fenced to read-only
 commands, and it can read the web. Add an agent only when its grant differs from
-all five.
+every agent here.
 
 **Parallel fan-out.** Several independent pieces of reading or checking at once,
 or a noisy job whose answer is short (a test run, a log dig, a wide search). Use

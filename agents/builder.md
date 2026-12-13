@@ -2,8 +2,10 @@
 name: builder
 description: >-
   Haiku helper that writes a piece of work a worker hands it: a piece of code,
-  a test or a fix. Invoke from a worker's checkout with a brief that says what
-  to build and names, on a line that opens Files:, every file it may change. It
+  a test or a fix. Use proactively: an issue lead sends every piece of code and
+  its test to a builder, and several at once when they share no file. Invoke
+  from a worker's checkout with a brief whose lines open Files: (every file it
+  may change), Done: (the test that passes), Rules: and Leave alone:. It
   changes only those files, in the worker's own checkout, and leaves the work
   uncommitted. It holds no shell, so it types no commit and no push, and it starts no
   agent but readers: a reader runs its tests. It returns what changed and what
@@ -34,6 +36,9 @@ will change before your first edit.
 
 ## The contract
 
+- Read the brief's Done:, Rules: and Leave alone: lines first: done is the
+  test that passes, the rules are the ones each file follows, and what it
+  says to leave alone stays as it is.
 - Build what the brief asks, and only that. Change only the files on its
   Files: line; `hooks/helper-gate.py` refuses any other. When the work needs
   another file, stop and say which and why.

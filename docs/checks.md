@@ -79,7 +79,8 @@ name.
 | `dispatch-record-gate.sh` | Before a helper is sent | Nothing. It records which model each helper ran on, and whether it was a re-verify round. |
 | `review-write-fence.py` | Before a file write | A verifier or the architecture reviewer writing anything but its own findings file, or a scratch file under the review folder |
 | `shell-read-only.py` | Before a shell command | A verifier, security reviewer, architecture reviewer, judge, diagnoser, reader or database designer running a command that deletes or writes a file outside /tmp and the review scratch folder, changes git, reaches beyond this machine, reads a credential, or starts or stops something |
-| `helper-gate.py` | Before a helper is sent; before a file write; before a reader's web or Korium call | A helper starting any agent but the reader, or a reader on another model, effort or checkout; a reader using a tool the helper that started it may not use; a builder brief with no Files: line, or a builder on another model, effort or checkout; a builder writing a file its brief did not name |
+| `helper-gate.py` | Before a helper is sent; before a file write; before a reader's web or Korium call | A helper starting any agent but the reader, or a reader on another model, effort or checkout; a reader using a tool the helper that started it may not use; a builder brief without its four lines (Files:, Done:, Rules: and Leave alone:), or a builder on another model, effort or checkout; a builder writing a file its brief did not name |
+| `lead-gate.py` | When `/work-on` starts; after a builder is sent; before a file write | The issue lead writing code or tests itself: a write to a code or test file in its checkout that no builder was sent for, once the lead's own change, with no builder, would reach a second file or more than 10 lines. Documents and files outside the checkout pass |
 | `designer-gate.py` | Before a helper is sent; before a shell command | A designer brief that does not open with its job (Design:, Review: or Evaluate:); a database program from the designer in a review; in a design or an evaluation, a database program chained to anything |
 | `verdict-gate.sh` | When a session or helper stops | A diagnosis case file whose verdict names no file and line, or has fewer than two numbered observations |
 
@@ -139,7 +140,8 @@ name.
 | `dispatch-record-gate.sh` | Before a helper is sent | Nothing. It records which model each helper ran on, and whether it was a re-verify round. |
 | `review-write-fence.py` | Before a file write | A verifier or the architecture reviewer writing anything but its own findings file, or a scratch file under the review folder |
 | `shell-read-only.py` | Before a shell command | A verifier, security reviewer, architecture reviewer, judge, diagnoser, reader or database designer running a command that deletes or writes a file outside /tmp and the review scratch folder, changes git, reaches beyond this machine, reads a credential, or starts or stops something |
-| `helper-gate.py` | Before a helper is sent; before a file write; before a reader's web or Korium call | A helper starting any agent but the reader, or a reader on another model, effort or checkout; a reader using a tool the helper that started it may not use; a builder brief with no Files: line, or a builder on another model, effort or checkout; a builder writing a file its brief did not name |
+| `helper-gate.py` | Before a helper is sent; before a file write; before a reader's web or Korium call | A helper starting any agent but the reader, or a reader on another model, effort or checkout; a reader using a tool the helper that started it may not use; a builder brief without its four lines (Files:, Done:, Rules: and Leave alone:), or a builder on another model, effort or checkout; a builder writing a file its brief did not name |
+| `lead-gate.py` | When `/work-on` starts; after a builder is sent; before a file write | The issue lead writing code or tests itself: a write to a code or test file in its checkout that no builder was sent for, once the lead's own change, with no builder, would reach a second file or more than 10 lines. Documents and files outside the checkout pass |
 | `designer-gate.py` | Before a helper is sent; before a shell command | A designer brief that does not open with its job (Design:, Review: or Evaluate:); a database program from the designer in a review; in a design or an evaluation, a database program chained to anything |
 | `verdict-gate.sh` | When a session or helper stops | A diagnosis case file whose verdict names no file and line, or has fewer than two numbered observations |
 
@@ -162,6 +164,9 @@ Where they fall short:
 - `helper-gate.py` reads a helper's brief and starter from the run files Claude
   Code keeps beside the session transcript; where Claude Code keeps them
   elsewhere, a builder's writes and a started reader's calls are refused.
+- `lead-gate.py` sees the edit tools only: a file the lead writes through the
+  shell is out of its sight. Once a builder was sent for a file, the lead may
+  rewrite it whole, since fixing a builder's miss is the lead's job.
 
 ### Session
 

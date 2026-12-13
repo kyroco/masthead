@@ -1,12 +1,17 @@
 ---
 name: work-on
-description: Work one GitHub or Linear issue as its worker in this repo, to one PR or, in the batch way, to commits landed on the `landing` branch. /work-on #1418 or /work-on KOR-12 shows the person a brief and waits for their go. Add dispatched (or /work-on item dispatched on a work graph) when a foreman started this session, and it builds without waiting; a worker runs this skill itself from its start prompt. A run of several issues, a milestone or a project starts with /kickoff.
+description: Work one GitHub or Linear issue as its worker, the issue lead, in this repo, to one PR or, in the batch way, to commits landed on the `landing` branch. /work-on #1418 or /work-on KOR-12 shows the person a brief and waits for their go. Add dispatched (or /work-on item dispatched on a work graph) when a foreman started this session, and it builds without waiting; a worker runs this skill itself from its start prompt. A run of several issues, a milestone or a project starts with /kickoff.
 ---
 
 # Work on an issue
 
 One session works on one issue, on GitHub or in Linear. Starting hundreds of short sessions is
 fine; one session carrying several issues drifts.
+
+The worker is the issue's lead. It plans the issue and cuts it into pieces, and the plugin's Haiku
+helpers do the rest: a `builder` writes each piece's code and test, and a `reader` runs the tests,
+reads the logs and makes the wide searches. The lead checks each piece before it is committed, and
+the blind verifiers and the adjudicator still judge the change. `worker.md`, section 5, says how.
 
 ## What you typed decides the role
 
@@ -103,6 +108,12 @@ where each falls short:
   writes to its own findings file.
 - `issue-edit-gate.py` refuses an issue edit that drops a line quoted as the
   person's.
+- `helper-gate.py` refuses a builder brief without its `Files:`, `Done:`,
+  `Rules:` and `Leave alone:` lines, and a builder's write to a file its
+  brief did not name.
+- `lead-gate.py` refuses the lead's own write to a code or test file that no
+  builder was sent for, once its own change would reach a second file or more
+  than 10 lines.
 
 The rest, sending the architecture reviewer included, rests on the text.
 

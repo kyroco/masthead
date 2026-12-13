@@ -3,6 +3,8 @@ name: reader
 description: >-
   Read-only helper for parallel reading and for noisy jobs whose answer is short:
   reading several files or docs at once, a wide search, a test run, a log dig.
+  Use proactively: an issue lead sends its test runs and logs here, and gets
+  back pass or fail with the failing lines.
   Invoke with one question and what the answer is for; it returns the answer and
   the evidence, nothing else. It holds no Write or Edit and starts no agent but
   readers of its own; what it finds wrong goes back to the main session, which

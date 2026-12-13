@@ -12,7 +12,7 @@ It is for anyone who already uses Claude Code on a real codebase and wants to ha
 it a list of work without watching over its shoulder: a solo developer or a team,
 with issues in GitHub or in Linear.
 
-Version 1.2.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
+Version 1.3.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## Contents
 
@@ -32,6 +32,14 @@ Version 1.2.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## What's new
 
+- **The worker leads the issue, and Haiku builders write the code** (1.3.0).
+  A worker plans its issue and cuts it into pieces. Each piece goes to a
+  builder with a brief that names its files, the test that proves it, the rules
+  it follows and what to leave alone; pieces that share no file are built at
+  the same time. Readers run the tests. The worker checks each piece before it
+  is committed, and writes code itself only for a fix or a change of a few
+  lines. Verifiers now run on Haiku at high effort, and the judge and the
+  architecture reviewer on Opus at medium effort.
 - **Helpers start Haiku readers, and a builder takes handed-off work** (1.2.0).
   Every helper can start readers of its own on Haiku, the cheapest model, and
   no other agent. A worker can hand a piece of code, a test or a fix to the
@@ -95,9 +103,9 @@ we built it is in [docs/a-day-with-masthead.md](docs/a-day-with-masthead.md).
 |---|---|
 | **Session** | One conversation with Claude Code. In the cloud it is called a **thread**. |
 | **Foreman** | The session that runs a milestone or a list of issues. You start it with `/kickoff`. It plans, starts workers, and brings you questions. It writes no code. |
-| **Worker** | A session that builds one piece of work, proves it with tests and lands it. It runs `/work-on` for that one piece. A worker the foreman starts runs it on its own. |
+| **Worker** | A session that leads one piece of work: it plans it, hands the code and tests to builders, checks what comes back, proves it with tests and lands it. It runs `/work-on` for that one piece. A worker the foreman starts runs it on its own. |
 | **Reviewers** | Helper agents that check a worker's finished change without seeing its notes: a **verifier** for each scenario, a **security reviewer** when needed, an **architecture reviewer**, and a **judge** that decides which findings hold. |
-| **Reader** and **builder** | Small helpers that run on Haiku, the cheapest model, at high effort. Every helper can start readers of its own to read files, search or run tests, and no other agent. A worker can hand a piece of code, a test or a fix to a builder: it changes only the files the worker names, holds no shell so it types no commit or push, has a reader run its tests, and reports what changed and what was run, so the worker checks it before it lands. |
+| **Reader** and **builder** | Small helpers that run on Haiku, the cheapest model, at high effort. Every helper can start readers of its own to read files, search or run tests, and no other agent. A worker hands each piece of code and its test to a builder: it changes only the files the worker names, holds no shell so it types no commit or push, has a reader run its tests, and reports what changed and what was run, so the worker checks it before it lands. |
 | **Scenario** | One line of "Given this, When that, Then this is true" in an issue. Each one needs a test that proves it. |
 | **Check** (or hook) | A small script Claude Code runs before or after an action. It lets the action through or refuses it with a reason. |
 | **Milestone** | A set of issues that is useful to a customer together. |
@@ -140,8 +148,10 @@ In words:
    answer goes onto the issue in your words.
 3. **Plan.** The foreman says what it is about to do. For a Linear milestone with a
    work map, it draws the roadmap and waits for your yes.
-4. **Build.** Each worker gets its own copy of the repository and a branch. A bug
-   is fixed test first: the failing test in its own commit, then the fix.
+4. **Build.** Each worker gets its own copy of the repository and a branch. It
+   plans the work and hands each piece to a builder, several at once when they
+   share no file, and checks each piece before it is committed. A bug is fixed
+   test first: the failing test in its own commit, then the fix.
 5. **Review.** Reviewers who never saw the work check it. A judge decides which
    findings must be fixed now. The worker fixes them and the fixes are checked
    again, at most twice.
