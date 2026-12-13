@@ -2,7 +2,7 @@
 """MAST-74: what each agent may do, read from the settings block of its file.
 
 Reads only the frontmatter (between the first two --- lines) of agents/*.md, never the prose.
-A change that gives an agent a tool its role must not have, drops its model, or stops it loading
+A change that gives an agent a tool its role must not have, changes its model or effort, or stops it loading
 its Korium tools fails here.
 
 Run from anywhere: python3 hooks/tests/agent-settings-test.py
@@ -14,17 +14,19 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 WRITERS = ["Write", "Edit", "MultiEdit", "NotebookEdit"]
 EDITORS = ["Edit", "MultiEdit", "NotebookEdit"]
 
-# agent: (model, tools it must not hold and must deny). Every agent holds Agent, to start readers of its own;
-# hooks/helper-gate.py refuses any other (MAST-92).
+# agent: (model, effort, tools it must not hold and must deny). Every agent holds Agent, to start readers of
+# its own; hooks/helper-gate.py refuses any other (MAST-92). A worker that sets no model or effort gets these,
+# so the review agents' rows are MAST-93 S1 to S4: the verifier on Haiku at high (S1), the adjudicator (S2),
+# the architecture reviewer (S3) and the security reviewer (S4) on Opus at medium.
 RULES = {
-    "adjudicator": ("opus", WRITERS),
-    "architecture-reviewer": ("opus", EDITORS),
-    "builder": ("haiku", ["Bash", "NotebookEdit"]),
-    "database-designer": ("opus", WRITERS),
-    "diagnoser": ("opus", WRITERS),
-    "reader": ("haiku", WRITERS),
-    "security-reviewer": ("opus", EDITORS),
-    "verifier": ("opus", EDITORS),
+    "adjudicator": ("opus", "medium", WRITERS),
+    "architecture-reviewer": ("opus", "medium", EDITORS),
+    "builder": ("haiku", "high", ["Bash", "NotebookEdit"]),
+    "database-designer": ("opus", "high", WRITERS),
+    "diagnoser": ("opus", "medium", WRITERS),
+    "reader": ("haiku", "high", WRITERS),
+    "security-reviewer": ("opus", "medium", EDITORS),
+    "verifier": ("haiku", "high", EDITORS),
 }
 # The only issue tracker calls an agent may hold: reads.
 TRACKER_READS = {"get_issue", "list_comments", "issue_read"}
@@ -53,12 +55,12 @@ for name in sorted(set(files) ^ set(RULES)):
     problems.append(f"{name}: agent file and rule table disagree")
 for name in sorted(set(files) & set(RULES)):
     s = settings(ROOT / "agents" / f"{name}.md")
-    model, never = RULES[name]
+    model, effort, never = RULES[name]
     tools, denied = items(s.get("tools", "")), items(s.get("disallowedTools", ""))
     if s.get("model") != model:
         problems.append(f"{name}: model is {s.get('model')!r}, must be {model!r}")
-    if model == "haiku" and s.get("effort") != "high":
-        problems.append(f"{name}: effort is {s.get('effort')!r}, must be 'high'")
+    if s.get("effort") != effort:
+        problems.append(f"{name}: effort is {s.get('effort')!r}, must be {effort!r}")
     if "Agent" not in tools or "Agent" in denied:
         problems.append(f"{name}: cannot start readers of its own (Agent)")
     for t in never:

@@ -10,10 +10,11 @@ description: >-
   verdict. /masthead:setup also sends it once to judge a review of existing
   code. Diagnose-only: it never edits the code it judges.
 model: opus
-# Opus at high effort: its placement is final and no later step re-checks it,
-# including the findings it throws out. Robert, November 14, 2026: "opus 5.5
-# high" (MAST-41).
-effort: high
+# Opus at medium effort: its placement is final and no later step re-checks
+# it. Robert, December 13, 2026: "the adjudicator and architect don't need to
+# be at high I think. Dropping them to medium will probably be just as good."
+# (MAST-93, in place of the high effort of MAST-41)
+effort: medium
 maxTurns: 200
 # ToolSearch is listed because the two Korium tools are deferred: an agent
 # cannot call them until ToolSearch loads them. Of Korium it holds only the

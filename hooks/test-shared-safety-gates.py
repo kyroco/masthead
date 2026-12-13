@@ -715,8 +715,10 @@ def main():
           '"deny"' in fan_out(TWO_PROBLEMS, subagent="masthead:verifier", path=FAN_NO_JQ), True)
     nojq_claims = ("Verify git diff abc123..def456.\n\nClaims:\n"
                    "- the refusal sentence names the month\n")
-    check("no jq: a verifier brief with its claims goes through",
-          fan_out(nojq_claims, subagent="verifier", path=FAN_NO_JQ), "")
+    # MAST-93 S5: the verifier's own file sets Haiku, so a brief with no model and no
+    # Model-choice line goes through the model option and the brief check.
+    check("MAST-93 S5: a verifier brief with its claims and no model goes through",
+          fan_out(nojq_claims, subagent="verifier", model=None, path=FAN_NO_JQ), "")
     check("no jq: a brief with nothing wrong is allowed", fan_out(CLEAN, path=FAN_NO_JQ), "")
     check("no jq: an Opus dispatch with no Model-choice line is refused, as with jq",
           '"deny"' in fan_out(CLEAN, model="opus", path=FAN_NO_JQ), True)
