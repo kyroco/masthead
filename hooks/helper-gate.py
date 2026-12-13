@@ -106,11 +106,15 @@ def brief(data):
 
 
 def named_files(text):
+    """The names on the brief's Files: lines, without the quotes, brackets and sentence marks around them."""
     names = []
     for line in str(text or "").splitlines():
         match = FILES_LINE.match(line)
         if match:
-            names += [n.strip("`'\"") for n in re.split(r"[,\s]+", match.group(1)) if n.strip("`'\"")]
+            for word in re.split(r"[,;\s]+", match.group(1)):
+                name = word.strip("`'\"()[]").rstrip(".:")
+                if name:
+                    names.append(name)
     return names
 
 
