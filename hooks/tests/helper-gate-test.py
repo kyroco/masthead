@@ -111,6 +111,9 @@ with tempfile.TemporaryDirectory() as tmp:
     check("S3 builder edits a named file by its relative name",
           use("Write", "builder", "b1", {"file_path": "lib/a.py", "content": "x"}), "allow")
     check("S3 builder reads the diff", shell("git diff --stat"), "allow")
+    started("b2", None, "Fix the bug in (lib/c.py).\nFiles: lib/c.py.", "builder")
+    check("S3 builder writes a file its brief names at the end of a sentence",
+          use("Write", "builder", "b2", {"file_path": os.path.join(repo, "lib", "c.py"), "content": "x"}), "allow")
 
     # Scenario 4: the builder is refused a file the worker did not name, a commit, a push, and any agent but
     # a reader.
