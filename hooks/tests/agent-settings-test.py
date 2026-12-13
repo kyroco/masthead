@@ -17,10 +17,11 @@ EDITORS = ["Edit", "MultiEdit", "NotebookEdit"]
 # agent: (model, effort, tools it must not hold and must deny). Every agent holds Agent, to start readers of
 # its own; hooks/helper-gate.py refuses any other (MAST-92). A worker that sets no model or effort gets these,
 # so the review agents' rows are MAST-93 S1 to S4: the verifier on Haiku at high (S1), the adjudicator (S2),
-# the architecture reviewer (S3) and the security reviewer (S4) on Opus at medium.
+# the architecture reviewer (S3) on Opus at high, where Robert put them back the same day, and the security
+# reviewer (S4) on Opus at medium.
 RULES = {
-    "adjudicator": ("opus", "medium", WRITERS),
-    "architecture-reviewer": ("opus", "medium", EDITORS),
+    "adjudicator": ("opus", "high", WRITERS),
+    "architecture-reviewer": ("opus", "high", EDITORS),
     "builder": ("haiku", "high", ["Bash", "NotebookEdit"]),
     "database-designer": ("opus", "high", WRITERS),
     "diagnoser": ("opus", "medium", WRITERS),
