@@ -141,8 +141,8 @@ def main():
     check("returned nothing, tried one wording", edit_gate("k-zero"), "deny")
     searched("k-zero2", [("heredoc gate", 0), ("irreversible awk strip", 0)])
     check("returned nothing twice, two wordings", edit_gate("k-zero2"), "allow")
-    searched("k-off", [("x", 0)])
-    check("the operator's search escape", edit_gate("k-off", {"MASTHEAD_SEARCH_GATE": "off"}), "allow")
+    check("MAST-111 S1: MASTHEAD_SEARCH_GATE=off lets a first edit with no search through",
+          edit_gate("k-off", {"MASTHEAD_SEARCH_GATE": "off"}), "allow")
 
     # A capture is filed under the name that made it.
     def cap_payload(agent, source, extra=None):
