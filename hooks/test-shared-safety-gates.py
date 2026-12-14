@@ -51,7 +51,7 @@ def main():
         if not ok:
             failures.append(label)
         print("{:4}  {:<44} expected {:<5} got {}".format(
-            "ok" if ok else "FAIL", label, expected, actual))
+            "ok" if ok else "FAIL", label, str(expected), str(actual)))
 
     print("--- the domain gate refuses the two named classes ---")
 
@@ -98,29 +98,42 @@ def main():
     stop_env = dict(os.environ, TMPDIR=stop_tmp)
     stop_env.pop("CLAUDE_PROJECT_DIR", None)
     stop_cwd = tempfile.mkdtemp()
-    stop_payload = json.dumps({"session_id": "stop-budget", "hook_event_name": "Stop",
-                               "cwd": stop_cwd,
-                               "last_assistant_message": "All eight passed."})
 
-    def stop_once():
-        out = subprocess.run(["bash", PROTOCOL, "gate-stop"], input=stop_payload,
+    def stop_once(sid):
+        payload = json.dumps({"session_id": sid, "hook_event_name": "Stop",
+                              "cwd": stop_cwd,
+                              "last_assistant_message": "All eight passed."})
+        out = subprocess.run(["bash", PROTOCOL, "gate-stop"], input=payload,
                              capture_output=True, text=True, check=False,
                              env=stop_env).stdout.strip()
         return json.loads(out).get("decision") if out else "allow"
 
-    # A session that changed files and captured nothing. The worst case there is.
-    subprocess.run(["bash", PROTOCOL, "mark-edit"],
-                   input=json.dumps({"session_id": "stop-budget"}),
-                   capture_output=True, text=True, check=False, env=stop_env)
-    turns = []
-    for _ in range(8):
-        turns.append(stop_once())
-        if turns[-1] != "block":
-            break
-    for i, decision in enumerate(turns, 1):
-        print("      turn {}: gate-stop {}".format(i, decision))
-    check("it refuses a session that captured nothing", turns[0], "block")
-    check("and then lets the session end", turns[-1] != "block", True)
+    def stop_session(sid, searches=()):
+        # A session that ran the given searches through the search hook, changed files, and saved nothing.
+        for query, count in searches:
+            subprocess.run(["bash", PROTOCOL, "mark-search"], input=json.dumps({
+                "session_id": sid, "cwd": stop_cwd, "tool_name": "mcp__korium__agent_search",
+                "tool_input": {"query": query, "limit": 5},
+                "tool_response": [{"type": "text", "text": json.dumps({"result_count": count})}]}),
+                capture_output=True, text=True, check=False, env=stop_env)
+        subprocess.run(["bash", PROTOCOL, "mark-edit"],
+                       input=json.dumps({"session_id": sid}),
+                       capture_output=True, text=True, check=False, env=stop_env)
+        turns = []
+        for _ in range(8):
+            turns.append(stop_once(sid))
+            if turns[-1] != "block":
+                break
+        return turns
+
+    # MAST-103 S5: a session that never searched, and one whose only search came back empty, are each refused once, then let end.
+    givens = (("never searched", stop_session("stop-budget")),
+              ("one search came back empty", stop_session("stop-budget-empty", [("stop gate", 0)])))
+    for label, turns in givens:
+        for i, decision in enumerate(turns, 1):
+            print("      {}, turn {}: gate-stop {}".format(label, i, decision))
+        check("MAST-103 S5: {} is refused first".format(label), turns[0], "block")
+        check("MAST-103 S5: {} is then let end".format(label), turns[-1] != "block", True)
 
     print("\n--- no dispatch is refused, and the record names each re-verify round ---")
     # A RECORD, NOT A GATE. The Model-choice line used to be a
@@ -300,7 +313,38 @@ def main():
     check("the operator's search escape",
           edit_gate("k-off", {"MASTHEAD_SEARCH_GATE": "off"}), "allow")
 
+    def stop_gate(mode, sid, agent_type=None):
+        # The hook's answer to a finish: "block" when it refuses, "allow" when it lets the session end.
+        payload = {"session_id": sid, "cwd": KCWD}
+        if agent_type:
+            payload["agent_type"] = agent_type
+        out = kgate_raw(mode, payload).strip()
+        return json.loads(out).get("decision", "allow") if out else "allow"
+
+    # MAST-103 S4: a session that searched and got results, and saved nothing, lets both finish checks end it.
+    kstate("k-s4", [("heredoc gate", 3)])
+    check("MAST-103 S4: a session whose search returned results finishes at both gates",
+          [stop_gate("gate-stop", "k-s4"), stop_gate("gate-substop", "k-s4")], ["allow", "allow"])
+
+    # The k-cap session searches Korium once, with a hit, so its captures reach the checks below.
+    kstate("k-cap", [("capture gate", 3)])
+
     print("\n--- a capture is filed under the name that made it ---")
+    # MAST-103 S1: a session that never searched saves no memory, not even a complete decision.
+    kstate("k-s1")
+    s1_memory = kgate("gate-capture", {"session_id": "k-s1", "cwd": KCWD,
+                                       "tool_name": "mcp__korium__agent_capture",
+                                       "tool_input": {"source_agent": "main", "content": "x",
+                                                      "thought_type": "insight", "importance": 0.6}})
+    s1_decision = kgate("gate-capture", {"session_id": "k-s1", "cwd": KCWD,
+                                         "tool_name": "mcp__korium__agent_capture",
+                                         "tool_input": {"source_agent": "main", "content": "x",
+                                                        "thought_type": "decision", "importance": 0.6,
+                                                        "decided_by": {"name": "sam"},
+                                                        "metadata": {"replaces": "none"}}})
+    check("MAST-103 S1: a session that never searched is refused a memory and a decision",
+          [s1_memory, s1_decision], ["deny", "deny"])
+
     # source_agent is the one field that answers who decided this.
     # MEASURED on 1434 real captures from 2026-08-20: this refuses 0 of them when
     # the name matches and 1076 when it does not, which is the separation the
@@ -325,8 +369,8 @@ def main():
     # Issue #28: the name the gate demands must pass Korium's own pattern, or
     # no capture by a Masthead agent can be saved.
     KORIUM_SOURCE_AGENT = re.compile(r"\A[a-z][a-z0-9_-]{1,63}\Z")
-    for name in ("reader", "verifier", "security-reviewer", "adjudicator",
-                 "diagnoser"):
+    # The blind reviewers save nothing to Korium, so only the agents that still save are named here.
+    for name in ("reader", "diagnoser"):
         check(f"masthead:{name} files as its bare name",
               cap_gate(f"masthead:{name}", name), "allow")
         check(f"masthead:{name} filed with the colon is refused",
@@ -346,6 +390,21 @@ def main():
     check("the masthead- spelling is not the agent's name",
           cap_gate("masthead:reader", "masthead-reader"), "deny")
 
+    # MAST-103 S6: each blind reviewer's capture is refused even in a searched session, and its finish is let end
+    # even in a session that never searched and never saved.
+    s6 = []
+    for name in ("verifier", "adjudicator", "security-reviewer", "architecture-reviewer", "database-designer"):
+        capture = kgate("gate-capture", {"session_id": "k-cap", "cwd": KCWD,
+                                         "agent_type": f"masthead:{name}",
+                                         "tool_name": "mcp__korium__agent_capture",
+                                         "tool_input": {"source_agent": name, "content": "x",
+                                                        "thought_type": "insight", "importance": 0.6}})
+        kstate(f"k-s6-{name}")
+        finish = stop_gate("gate-substop", f"k-s6-{name}", f"masthead:{name}")
+        s6.append((capture, finish))
+    check("MAST-103 S6: each blind reviewer's capture is refused and its finish is let end",
+          s6, [("deny", "allow")] * 5)
+
     print("\n--- a capture is short enough to be one memory ---")
     # Issue #63: a 7,339 character verdict took 12.5 seconds to embed and blocked
     # the account's drain for two hours.
@@ -359,7 +418,7 @@ def main():
             p["agent_name"] = agent
         return kgate_raw("gate-capture", p, env)
 
-    for who in (None, "adjudicator"):
+    for who in (None, "reader"):
         label = who or "main session"
         check(f"{label}: 2,000 characters goes through",
               str("deny" in sized_raw("x" * 2000, who)), "False")
@@ -389,18 +448,18 @@ def main():
                     os.path.isfile(source) and os.access(source, os.X_OK):
                 os.symlink(source, target)
     no_jq = {"PATH": NO_JQ}
-    out = sized_raw("x" * 2001, "adjudicator", no_jq)
+    out = sized_raw("x" * 2001, "reader", no_jq)
     check("no jq: 2,001 characters is refused", str("deny" in out), "True")
     check("no jq: the refusal is one JSON answer Claude Code can read",
           str(out.count("permissionDecisionReason") == 1
               and json.loads(out)["hookSpecificOutput"]["permissionDecision"] == "deny"
               if out else False), "True")
     check("no jq: 2,000 characters goes through",
-          str("deny" in sized_raw("x" * 2000, "adjudicator", no_jq)), "False")
+          str("deny" in sized_raw("x" * 2000, "reader", no_jq)), "False")
     check("no jq: characters are counted, not bytes",
-          str("deny" in sized_raw("é" * 2000, "adjudicator", no_jq)), "False")
+          str("deny" in sized_raw("é" * 2000, "reader", no_jq)), "False")
     check("no jq: content that is not text is left to Korium",
-          str("deny" in sized_raw(["x"] * 3000, "adjudicator", no_jq)), "False")
+          str("deny" in sized_raw(["x"] * 3000, "reader", no_jq)), "False")
 
     print("\n--- no jq: the stop gates and the capture reports still speak (XYZ-37) ---")
     # Without jq these printed nothing, so a session ended with no capture and a refused capture went unreported.
@@ -502,13 +561,14 @@ def main():
                            ("a supersedes link among others",
                             {"relations": [{"target_id": "abc", "relation_type": "supports"},
                                            {"target_id": "def", "relation_type": "supersedes"}]})):
-            check(f"{label}: a decider and {name} goes through",
+            tag = "MAST-103 S3: " if (who is None and name == "one supersedes link") else ""
+            check(f"{tag}{label}: a decider and {name} goes through",
                   decision(who, {**DECIDER, **sent}), "allow")
 
     # Only a decision is asked: every other type behaves as it did.
     for kind in ("preference", "lesson", "rejection", "drift", "correction", "insight",
                  "reflection", "handoff", "pattern", "seed"):
-        check(f"a {kind} needs no decider",
+        check(f"MAST-103 S2: a {kind} needs no decider",
               kgate("gate-capture", {"session_id": "k-cap", "cwd": KCWD,
                                      "tool_name": "mcp__korium__agent_capture",
                                      "tool_input": {"source_agent": "x", "thought_type": kind}}),
