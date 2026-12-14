@@ -904,15 +904,15 @@ def copy(args):
     apart = [n for n, _ in items if n in found and home.get(n) != project["id"]]
     existing = (project.get("projectMilestones") or {}).get("nodes") or []
     milestones = {m["name"]: m["id"] for m in existing}
-    made = {m["name"]: float(m.get("sortOrder") or 0) for m in existing}
+    orders = {m["name"]: float(m.get("sortOrder") or 0) for m in existing}
 
     new_milestones = 0
     for github_name in sorted({m for _, m in items if m}, key=build_order):
         name = inside(title, github_name)
         if name not in milestones:
-            made[name] = place(name, made)
+            orders[name] = place(name, orders)
             milestones[name] = create(key, "projectMilestoneCreate", "projectMilestone",
-                                      {"projectId": project["id"], "name": name, "sortOrder": made[name]})["id"]
+                                      {"projectId": project["id"], "name": name, "sortOrder": orders[name]})["id"]
             new_milestones += 1
 
     new_issues = new_comments = new_labels = 0
