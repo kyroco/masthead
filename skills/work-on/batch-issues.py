@@ -14,9 +14,9 @@ it queues nothing, opens nothing and changes nothing on GitHub or in git.
   that brought main into the pile carries no issue of its own: what it brought
   was merged by its own run.
 
-A red batch takes nothing off landing: the foreman reads it with
-red-run.py, names the bad change and hands it back to its worker, who fixes it
-on top. So every issue a green batch carries, the named one and its fix
+A red batch takes nothing off landing: the foreman's Haiku agent reads it with
+red-run.py and names the bad change, and the foreman hands it back to its
+worker, who fixes it on top. So every issue a green batch carries, the named one and its fix
 included, is merged.
 
 It finds issues the same way as red-run.py, so the two cannot disagree on
@@ -113,8 +113,8 @@ def merged(run_id, since, root):
                        "run. When its Gate failed, hand the hotfix back to its worker "
                        "to fix on top on hotfix; when only its move failed because main moved, start its go again."
                        .format(url, run.get("conclusion")))
-        raise Stop("Run {} is {}, not green, so nothing counts as merged and main did not move. Read it "
-                   "(red-run.py {}), find the change that turned it red, and hand it back to its worker."
+        raise Stop("Run {} is {}, not green, so nothing counts as merged and main did not move. Have one Haiku agent read it "
+                   "(red-run.py {}) and find the change that turned it red, as foreman.md says, then hand it back to its worker."
                    .format(url, run.get("conclusion"), run_id))
     if git("merge-base", "--is-ancestor", head, MAIN_REF, check=False).returncode != 0:
         raise Stop("Run {} is green, but main has not reached its commit {}, so nothing counts as merged "

@@ -485,8 +485,8 @@ def earlier(head, branch):
         said = verdict(found.get("jobs"))
         if said == "red":
             raise Stop("Batch run {} already tested landing at {}, and its Gate went red. Nothing has landed since, "
-                       "so nothing starts: a second run would test the same commit again. Read it to find the change "
-                       "that turned it red: python3 ${{CLAUDE_PLUGIN_ROOT}}/skills/work-on/red-run.py {}".format(
+                       "so nothing starts: a second run would test the same commit again. Have one Haiku agent find the change "
+                       "that turned it red, as foreman.md says: python3 ${{CLAUDE_PLUGIN_ROOT}}/skills/work-on/red-run.py {}".format(
                            run.get("databaseId"), head[:9], run.get("databaseId")))
         if said == "moved-not":
             r = subprocess.run(["gh", "run", "rerun", str(run.get("databaseId")), "--failed"],
