@@ -119,7 +119,7 @@ for label, settings in (("no settings file", None), ("settings with no ADR_DIR",
 print("--- 2. an opted-in repository is asked for the same sections by both gates ---")
 names = SHAPE
 refusals = {}
-for folder, rel in (("docs/adr", "docs/adr/ADR-0007-use-a-queue.md"),
+for folder, rel in (("docs/adr", "docs/adr/0007-use-a-queue.md"),
                     ("doc/architecture/decisions", "doc/architecture/decisions/0007-use-a-queue.md")):
     repo = make_repo("opted-in-" + folder.replace("/", "-"), {"ADR_DIR": folder})
     path = os.path.join(repo, rel)
