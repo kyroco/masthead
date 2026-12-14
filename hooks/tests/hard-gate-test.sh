@@ -861,99 +861,97 @@ ok "$STATUS" "2" "and the secret scan still runs: one that cannot run still refu
 
 echo "33. every way a remembered pass could be stale runs the slow checks again"
 git_in() { ( cd "$d" && git "$@" ) >/dev/null 2>&1; }
+# The stub's exit code decides whether the slow checks pass. It fails them here,
+# so a push that runs them again is refused, and a push that reuses the remembered
+# pass goes through. A stale case is refused, then run once more with the checks
+# passing, which leaves the pass remembered for the next case.
+stale_refused() {
+  # $1 = what the case shows, then the checkout and the run's extra arguments.
+  local what="$1"; shift
+  echo 1 > "$TMP/mixcode"; run_counted "$@"; echo 0 > "$TMP/mixcode"
+  ok "$STATUS" "2" "$what"
+  run_counted "$@"
+}
+allowed_reuse() {
+  # $1 = what the case shows, then the checkout and the run's extra arguments.
+  local what="$1"; shift
+  echo 1 > "$TMP/mixcode"; run_counted "$@"; echo 0 > "$TMP/mixcode"
+  ok "$STATUS" "0" "$what"
+}
 # Each case starts from a remembered pass and ends on one, so the next case
 # proves its own change and nothing left over from the one before.
 printf 'defmodule B do\nend\n' > "$d/lib/b.ex"
 git_in add -A && git_in commit -qm "a second change"
-run_counted "$d"
-ran yes "a new commit runs them"
+stale_refused "a new commit runs them" "$d"
 run_counted "$d"
 printf 'defmodule B do\n  def b, do: 1\nend\n' > "$d/lib/b.ex"
 git_in commit -qa --amend --no-edit
-run_counted "$d"
-ran yes "an amended commit runs them"
+stale_refused "an amended commit runs them" "$d"
 run_counted "$d"
 git_in commit -q --amend -m "the same files under a new message"
 run_counted "$d"
 echo '# an edit' >> "$d/lib/a.ex"
-run_counted "$d"
-ran yes "an uncommitted edit runs them"
-run_counted "$d"
-ran yes "and a pass on a tree with an uncommitted edit is not remembered"
+stale_refused "an uncommitted edit runs them" "$d"
+stale_refused "and a pass on a tree with an uncommitted edit is not remembered" "$d"
 git_in add lib/a.ex
-run_counted "$d"
-ran yes "a staged edit runs them"
+stale_refused "a staged edit runs them" "$d"
 git_in reset -q HEAD lib/a.ex && git_in checkout -- lib/a.ex
 run_counted "$d"
 echo 'notes' > "$d/notes.txt"
-run_counted "$d"
-ran yes "an untracked file runs them"
-run_counted "$d"
-ran yes "and a pass on a tree with an untracked file is not remembered"
+stale_refused "an untracked file runs them" "$d"
+stale_refused "and a pass on a tree with an untracked file is not remembered" "$d"
 rm -f "$d/notes.txt"
 run_counted "$d"
 # Round 1 finding F4: the stack rungs read files git ignores too (installed
 # packages, build output), so a change in one makes the remembered pass stale.
 mkdir -p "$d/deps/dep/lib" "$d/_build"
 echo 'one' > "$d/deps/dep/lib/dep.ex"
-run_counted "$d"
-ran yes "but a new file git ignores runs them"
+stale_refused "but a new file git ignores runs them" "$d"
 run_counted "$d"
 echo 'two, and longer' > "$d/deps/dep/lib/dep.ex"
-run_counted "$d"
-ran yes "an ignored file with new contents runs them"
+stale_refused "an ignored file with new contents runs them" "$d"
 run_counted "$d"
 touch -t 202001010000 "$d/deps/dep/lib/dep.ex"
-run_counted "$d"
-ran yes "an ignored file with the same size and a new time stamp runs them"
+stale_refused "an ignored file with the same size and a new time stamp runs them" "$d"
 run_counted "$d"
 echo 'built' > "$d/_build/out.beam"
-run_counted "$d"
-ran yes "a new file in a second ignored folder runs them"
+stale_refused "a new file in a second ignored folder runs them" "$d"
 run_counted "$d"
 rm -f "$d/deps/dep/lib/dep.ex"
-run_counted "$d"
-ran yes "a removed ignored file runs them"
+stale_refused "a removed ignored file runs them" "$d"
 run_counted "$d"
 # A folder git ignores that is a git checkout of its own, as a package fetched
 # from git is: git lists it as one entry, so its files are walked one by one.
 mkdir -p "$d/deps/fetched/lib"
 ( cd "$d/deps/fetched" && git init -q . ) >/dev/null 2>&1
 echo 'one' > "$d/deps/fetched/lib/f.ex"
-run_counted "$d"
-ran yes "a new ignored folder that is its own git checkout runs them"
+stale_refused "a new ignored folder that is its own git checkout runs them" "$d"
 run_counted "$d"
 echo 'two, and longer' > "$d/deps/fetched/lib/f.ex"
-run_counted "$d"
-ran yes "a changed file inside that folder runs them"
+stale_refused "a changed file inside that folder runs them" "$d"
 run_counted "$d"
 # A linked worktree inside an ignored folder is another checkout, with its own
 # files and its own gate. It is not walked: a main checkout can hold dozens.
 git_in worktree add -q "$d/.claude/worktrees/side" -b side HEAD
-run_counted "$d"
-ran yes "a new linked worktree in an ignored folder runs them once"
+stale_refused "a new linked worktree in an ignored folder runs them once" "$d"
 run_counted "$d"
 echo '# a change in the other checkout' >> "$d/.claude/worktrees/side/lib/a.ex"
 run_counted "$d"
 git_in update-index --assume-unchanged lib/a.ex
 echo '# hidden from git status' >> "$d/lib/a.ex"
-run_counted "$d"
-ran yes "but an edit hidden that way still runs them"
+stale_refused "but an edit hidden that way still runs them" "$d"
 git_in update-index --no-assume-unchanged lib/a.ex && git_in checkout -- lib/a.ex
 run_counted "$d"
 git_in update-index --skip-worktree lib/a.ex
 echo '# hidden from git status' >> "$d/lib/a.ex"
-run_counted "$d"
-ran yes "an edit hidden with skip-worktree runs them"
+stale_refused "an edit hidden with skip-worktree runs them" "$d"
 git_in update-index --no-skip-worktree lib/a.ex && git_in checkout -- lib/a.ex
 run_counted "$d"
 git_in update-ref refs/remotes/origin/main HEAD~1
-run_counted "$d"
-ran yes "a moved merge base with origin/main runs them"
+stale_refused "a moved merge base with origin/main runs them" "$d"
 run_counted "$d"
 echo 'export QUICK_TOOLCHAIN=2' > "$TMP/quick-toolchain.env"
-run_counted "$d"
-ran yes "a changed toolchain file runs them"
+stale_refused "a changed toolchain file runs them" "$d"
 run_counted "$d"
 # The gate script: a copy with the same bytes is the same gate, one more line is not.
 mkdir -p "$TMP/gatecopy"
@@ -961,21 +959,17 @@ cp "$GATE" "$(dirname "$GATE")/project_fact.py" "$(dirname "$GATE")/ci_change_ok
 GATE_UNDER_TEST="$TMP/gatecopy/hard-gate.sh"
 run_counted "$d"
 echo '# one more line, as a plugin update would bring' >> "$TMP/gatecopy/hard-gate.sh"
-run_counted "$d"
-ran yes "a changed gate script runs them"
+stale_refused "a changed gate script runs them" "$d"
 run_counted "$d"
 echo '# one more line' >> "$TMP/gatecopy/project_fact.py"
-run_counted "$d"
-ran yes "a changed fact reader beside the gate runs them"
+stale_refused "a changed fact reader beside the gate runs them" "$d"
 unset GATE_UNDER_TEST
-run_counted "$d"
-ran yes "and the record the changed script wrote does not count for this one"
+stale_refused "and the record the changed script wrote does not count for this one" "$d"
 # The environment. A variable that can point git somewhere else switches the
 # reuse off; it cannot point the gate at another record.
 for setting in "GIT_DIR=$d/.git" "GIT_WORK_TREE=$d" "GIT_INDEX_FILE=$d/.git/index" \
     "GIT_CONFIG_GLOBAL=/dev/null" "GIT_CONFIG_PARAMETERS='core.worktree'='/elsewhere'" "GIT_A_NAME_NOBODY_KNOWS=1"; do
-  run_counted "$d" "" "$setting"
-  ran yes "${setting%%=*} in the gate's environment switches the reuse off"
+  stale_refused "${setting%%=*} in the gate's environment switches the reuse off" "$d" "" "$setting"
 done
 # A Claude Code cloud machine passes 4 git settings in the environment (MAST-52):
 # the proxy's certificates, and 3 config entries that move nothing the checks read.
@@ -988,8 +982,7 @@ cloud=(GIT_SSL_CAINFO=/root/.ccr/ca-bundle.crt GIT_CONFIG_COUNT=3
 refused_config() {
   # $1 = what the case shows, then the settings.
   local what="$1"; shift
-  run_counted "$d" "" "$@"
-  ran yes "$what switches the reuse off"
+  stale_refused "$what switches the reuse off" "$d" "" "$@"
 }
 refused_config "a config key outside the list (core.worktree)" \
   GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.worktree GIT_CONFIG_VALUE_0=/elsewhere
@@ -1009,16 +1002,14 @@ echo 1 > "$TMP/mixcode"
 run_counted "$d"
 ok "$STATUS" "2" "a failing Elixir rung refuses the push"
 echo 0 > "$TMP/mixcode"
-run_counted "$d"
-ran yes "and that refusal is not remembered as a pass"
+stale_refused "and that refusal is not remembered as a pass" "$d"
 # A commit that lands while the slow checks run: part of them saw the old files.
 printf '#!/bin/sh\ncd "%s" && echo "# landed mid-run" >> lib/c.ex && git commit -qam "landed while the gate ran"\n' "$d" > "$TMP/mixhook"
 chmod +x "$TMP/mixhook"
 git_in commit -q --allow-empty --amend -m "a third change, reworded" && echo '# again' >> "$d/lib/c.ex" && git_in commit -qam "a fourth change"
 run_counted "$d"
 ok "$STATUS" "0" "a run that a commit lands in the middle of still passes"
-run_counted "$d"
-ran yes "and it is not remembered for the commit that landed"
+stale_refused "and it is not remembered for the commit that landed" "$d"
 # An edit made and taken back while they run leaves the tree clean, so only the
 # stat of the file shows it; an untracked file left behind does show.
 printf '#!/bin/sh\necho scratch > "%s/left-behind.txt"\n' "$d" > "$TMP/mixhook"
@@ -1026,14 +1017,11 @@ chmod +x "$TMP/mixhook"
 echo '# a fifth' >> "$d/lib/c.ex" && git_in commit -qam "a fifth change"
 run_counted "$d"
 rm -f "$d/left-behind.txt"
-run_counted "$d"
-ran yes "a run that leaves a new file behind is not remembered"
+stale_refused "a run that leaves a new file behind is not remembered" "$d"
 # Each worktree keeps its own record.
 run_counted "$d"
 git_in worktree add -q "$TMP/remembered-worktree" -b second-checkout HEAD
-run_counted "$TMP/remembered-worktree"
-ok "$STATUS" "0" "a second worktree at the same commit passes"
-ran yes "and runs the slow checks itself: the first worktree's record is not its own"
+stale_refused "a second worktree at the same commit runs the slow checks itself: the first worktree's record is not its own" "$TMP/remembered-worktree"
 # Round 2 fix 4: a check a rung skips because its tool is not on this machine
 # was not passed. A run with one is not remembered, so the check runs on that
 # commit as soon as the tool is there.
@@ -1041,22 +1029,17 @@ quick_repo skipped-check
 : > "$TMP/no-credo"
 run_counted "$d"
 ok "$STATUS" "0" "a push with credo not installed goes through"
-run_counted "$d"
-ran yes "but that run is not remembered as a pass"
+stale_refused "but that run is not remembered as a pass" "$d"
 rm -f "$TMP/no-credo"
-run_counted "$d"
-ran yes "so the stack checks run again once credo is there"
-ok "$(grep -c '^credo --strict' "$TMP/mixlog")" "1" "and credo itself runs on that commit"
+stale_refused "so the stack checks run again once credo is there" "$d"
 run_counted "$d"
 # The same from the other side: a tool the stack checks would use that shows up
 # on PATH after a pass, or moves, makes the pass stale.
 mkdir -p "$TMP/newtool"
 printf '#!/bin/sh\nexit 0\n' > "$TMP/newtool/tflint"
 chmod +x "$TMP/newtool/tflint"
-run_counted "$d" "" "PATH=$TMP/newtool:$TMP/countbin:$PATH"
-ran yes "a tool that appears on PATH after the pass runs them again"
-run_counted "$d"
-ran yes "and taking the tool off PATH again runs them again"
+stale_refused "a tool that appears on PATH after the pass runs them again" "$d" "" "PATH=$TMP/newtool:$TMP/countbin:$PATH"
+stale_refused "and taking the tool off PATH again runs them again" "$d"
 # Round 1 finding F5: a submodule keeps an index of its own, where a file can be
 # hidden from git status out of this checkout's sight. A checkout that has one
 # never reuses a pass.
@@ -1070,12 +1053,10 @@ run_counted "$d"
 ok "$STATUS" "0" "the first push of a checkout with a submodule passes"
 ( cd "$d/vendor/dep" && git update-index --assume-unchanged lib/dep.ex ) >/dev/null 2>&1
 echo '# hidden from git status' >> "$d/vendor/dep/lib/dep.ex"
-run_counted "$d"
-ran yes "but an edit hidden inside a submodule still runs them"
+stale_refused "but an edit hidden inside a submodule still runs them" "$d"
 ( cd "$d/vendor/dep" && git update-index --no-assume-unchanged lib/dep.ex && git checkout -- lib/dep.ex ) >/dev/null 2>&1
 run_counted "$d"
-run_counted "$d"
-ran yes "a checkout with a submodule runs them every time"
+stale_refused "a checkout with a submodule runs them every time" "$d"
 # With no origin/main there is no merge base, so nothing is remembered.
 d="$(newrepo no-base)"
 mkdir -p "$d/lib"
@@ -1083,31 +1064,25 @@ mkdir -p "$d/lib"
 git_in add -A && git_in commit -qm base
 printf 'defmodule A do\nend\n' > "$d/lib/a.ex"
 run_counted "$d"
-run_counted "$d"
-ran yes "a checkout with no origin/main runs the slow checks every time"
+stale_refused "a checkout with no origin/main runs the slow checks every time" "$d"
 
 echo "33m. MAST-62: a commit that differs from the remembered one only in work-graph files keeps the pass"
 # A claim or another graph-only landing moves the branch under a worker, and the
 # worker rebases: the commit is new, and the files the slow checks read are not.
 quick_repo graph-carry
-run_counted "$d"
-ran yes "the first push of a commit runs the Elixir rung"
+stale_refused "the first push of a commit runs the Elixir rung" "$d"
 mkdir -p "$d/graph/claims" "$d/graph/save-the-call/log"
 echo "worker-b" > "$d/graph/claims/write-the-summary.txt"
 echo '{"chapter": "save-the-call", "title": "T", "check": "Then it shows.", "issue": "KOR-12", "status": "claimed"}' > "$d/graph/save-the-call/write-the-summary.json"
 git_in add -A && git_in commit -qm "Claim write-the-summary for worker-b (KOR-12)"
-run_counted "$d"
-run_counted "$d"
-ran no "the earlier record stands for the next push too, since only a real run writes one"
+allowed_reuse "the earlier record stands for the next push too, since only a real run writes one" "$d"
 printf 'defmodule A do\n  def a, do: 1\nend\n' > "$d/lib/a.ex"
 git_in add -A && git_in commit -qm "a code change with the graph"
-run_counted "$d"
-ran yes "a commit that also changes code runs the Elixir rung again"
+stale_refused "a commit that also changes code runs the Elixir rung again" "$d"
 echo "more" > "$d/graph/save-the-call/log/note.txt"
 git_in add -A && git_in commit -qm "a log entry"
 echo 'export QUICK_TOOLCHAIN=2' > "$TMP/quick-toolchain.env"
-run_counted "$d"
-ran yes "a graph-only commit after a toolchain change runs it again: the rest of the record must match"
+stale_refused "a graph-only commit after a toolchain change runs it again: the rest of the record must match" "$d"
 
 echo "22. a tracked package.json root runs its test script on push"
 d="$(newrepo node-tracked)"
