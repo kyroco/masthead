@@ -206,11 +206,26 @@ print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permiss
 
     # Issue #57: Korium answers what is adopted only when a decision says who ruled and which earlier rulings stop being live. Any session or agent; a jq error reads as the field missing, so a wrong shape is refused.
     if [ "$(field '.tool_input.thought_type // ""')" = "decision" ]; then
-      if [ "$(field '.tool_input.decided_by | . != null and . != {} and . != "" and . != []')" != "true" ]; then
+      if command -v jq >/dev/null 2>&1; then
+        decider="$(field '.tool_input.decided_by | . != null and . != {} and . != "" and . != []')"
+        replaces="$(field '.tool_input | (.relations | if type == "array" then any(.[]; type == "object" and .relation_type == "supersedes") else false end) or ((.metadata | if type == "object" then .replaces else null end) == "none")')"
+      else
+        # With no jq the same two answers come from python3, as the length rule's do. A payload python3 cannot read gives neither, so it is refused.
+        decider="$(printf '%s' "$payload" | python3 -I -c 'import json, sys
+decided = (json.load(sys.stdin).get("tool_input") or {}).get("decided_by")
+print("true" if decided not in (None, {}, "", []) else "false")' 2>/dev/null)"
+        replaces="$(printf '%s' "$payload" | python3 -I -c 'import json, sys
+ti = json.load(sys.stdin).get("tool_input") or {}
+relations, metadata = ti.get("relations"), ti.get("metadata")
+supersedes = isinstance(relations, list) and any(isinstance(r, dict) and r.get("relation_type") == "supersedes" for r in relations)
+replaces_none = isinstance(metadata, dict) and metadata.get("replaces") == "none"
+print("true" if supersedes or replaces_none else "false")' 2>/dev/null)"
+      fi
+      if [ "$decider" != "true" ]; then
         deny_tool "A decision saved to Korium must say who decided. Name them in decided_by, an object such as {\"name\": \"<who ruled>\"}. If nobody ruled, this is a finding, not a decision: save it with thought_type insight. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns this gate off."
         exit 0
       fi
-      if [ "$(field '.tool_input | (.relations | if type == "array" then any(.[]; type == "object" and .relation_type == "supersedes") else false end) or ((.metadata | if type == "object" then .replaces else null end) == "none")')" != "true" ]; then
+      if [ "$replaces" != "true" ]; then
         deny_tool "A decision saved to Korium must say what it replaces. Search what is adopted (agent_search with stance \"position\" and limit 10), then list every record this one replaces in relations, each as {\"target_id\": \"<id>\", \"relation_type\": \"supersedes\"}. If it replaces nothing, state that with metadata {\"replaces\": \"none\"}. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns this gate off."
         exit 0
       fi
