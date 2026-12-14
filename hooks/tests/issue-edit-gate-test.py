@@ -152,7 +152,7 @@ def main():
 
     bash_cases = [
         # A line quoted as the user's is gone.
-        ("drops a quote on a line naming the user", "deny", {"command": body("a.md", DROP_SAID)}),
+        ("MAST-109 S3: drops a quote on a line naming the user", "deny", {"command": body("a.md", DROP_SAID)}),
         ("drops a quote bullet under the user's heading", "deny", {"command": body("b.md", DROP_BULLET)}),
         ("drops a quote on a 'the user:' line", "deny", {"command": body("c.md", DROP_THE_USER)}),
         ("drops a quote wrapped over two lines in the old body", "deny",
@@ -203,6 +203,10 @@ def main():
          {"command": "gh issue edit 21 --title 'a; b && c | d' --body-file clean.md"}),
         ("no-body edit beside other commands", "allow",
          {"command": "gh issue edit 21 --add-label parked && gh issue comment 21 --body 'parked'"}),
+        ("MAST-109 S1: labels and a title holding << change no body", "allow",
+         {"command": "gh issue edit 21 --add-label x --title 'use << in C++'"}),
+        ("MAST-109 S2: a commit message quoting an edit with --body", "allow",
+         {"command": "git commit -m 'Refuse gh issue edit 21 --body x'"}),
         ("issue create", "allow", {"command": "gh issue create --title t --body-file drop-said.md"}),
         ("gh cannot read the old body", "allow", {"command": "gh issue edit 21 --body-file drop-said.md", "old": None}),
     ]
