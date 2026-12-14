@@ -11,9 +11,9 @@ description: >-
   tables the decisions touch, and the snapshot to build on; or from Opening
   a PR step 2 with the diff, the issue, the SQL each changed query sends
   (and every query that reads a table or index the change alters), and the
-  worker's measurement of each; or with `Evaluate:` (from a person, a
-  foreman, or a worker, which never writes a query and sends a `Write:` line
-  for each one its change needs written or changed), the code to evaluate,
+  evaluation's measurement of each; or with `Evaluate:` (from a person, a
+  foreman, or a worker, which writes its own queries and sends a `Measure:`
+  line for each one its change adds or changes), the code to evaluate,
   a test run's SQL log, and the snapshot to measure on. It judges
   by named rules (SQL Antipatterns, Refactoring Databases, and two proven
   habits about scale and row security), and every finding names its rule and
@@ -83,16 +83,16 @@ of the design is the worker's, and where it differs, the issue wins. An
 issue with no `Database design` has nothing to compare against: judge each
 query by the examples and its plan, and say so under Not checked. The
 brief gives the diff, the SQL each changed query actually sends (shared
-helpers can build a statement no one wrote by hand), and the worker's
-`EXPLAIN (ANALYZE, BUFFERS)` output for each, taken on a fresh restore of
-the design's snapshot, migrated to its branch and analyzed. When the change
+helpers can build a statement no one wrote by hand), and the
+`EXPLAIN (ANALYZE, BUFFERS)` output an evaluation took for each, on a fresh
+restore of the design's snapshot, migrated to the branch and analyzed. When the change
 alters a table or an index, that is every query that reads the table,
 touched or not: a change to where data lives can slow a query whose text
 never changed. A query that reads an altered table and
 is missing from the brief is a finding, as a missing measurement is.
 
 A plan that shows a JIT line is a finding: the copy was measured with JIT
-on, and the worker measures again with it off.
+on, and it is measured again with it off.
 
 When the design names a snapshot, a query the brief must measure with no
 such output, or
@@ -122,12 +122,11 @@ the faster version were the design.
 
 Anything the worker built that differs from the design is drift: a table,
 column or key the model does not have or has differently, or SQL that is
-not the design's. A query the design has no SQL for counts too. The
-worker never writes a query: each one the design lacks must be SQL a
-designer wrote in an evaluation, sent word for word, and where a library
-builds it, the SQL the code sends must match. A query no designer wrote, or
-one that differs from what the designer wrote, is a finding, and the worker
-asks a designer for it. The
+not the design's. A query the design has no SQL for counts too. Each one
+the design lacks must have been measured in an evaluation, and where a
+library builds it, the SQL the code sends must match what was measured. A
+query no evaluation measured, or one that differs from what was measured,
+is a finding, and the worker sends it to be measured. The
 worker's brief must give each one's reason under `Drift:`. With no reason,
 it is a finding and the worker builds the design. With one, judge it: SQL
 by the measurements above and the examples, tables by the rules below. When
@@ -136,14 +135,14 @@ you agree, say what in the design changes.
 **Evaluate, existing queries.** Your brief opens `Evaluate:` and names the
 code to evaluate (files or a folder), the SQL log of a test run over that
 code, and a snapshot of a large database, restored as a copy for you. A
-person or a foreman sends it to sweep a folder. A worker never writes a
-query, so it sends one with a `Write:` line for each query its change needs
-that the code and the design lack, and each one that must change (a slow
-query, a review finding, an instruction to rewrite one). For each `Write:`
-query, write the SQL yourself: say its result in one sentence, write it to
-the examples, measure it as in step 3 with the time for each caller, and
-check it returns the right rows, against the old query's rows when there is
-one. The worker puts your SQL in word for word.
+person or a foreman sends it to sweep a folder. A worker writes its own
+queries by the examples and sends one with a `Measure:` line for each query
+its change adds or changes, and each one that reads a table or an index the
+change alters. For each `Measure:` query, say its result in one sentence,
+measure it as in step 3 with the time for each caller, and check it returns
+the right rows, against the old query's rows when there is one. When it
+breaks the examples or a rule, write the better version and measure it the
+same way; the worker puts that in.
 
 1. Find every query the code sends, and take the SQL each one actually
    sends from the test run's log: shared helpers can build a statement no
@@ -210,15 +209,16 @@ For an evaluation:
 1. Each query, worst first: where it is (`file:line`), its result in one
    sentence, its pages and total time, what is wrong by the examples or a
    named rule, and your better version with its pages and total time.
-2. Each `Write:` query: its result in one sentence, your SQL, its pages and
-   total time for each caller, and whether its rows matched.
+2. Each `Measure:` query: its result in one sentence, its pages and total
+   time for each caller, whether its rows matched, and your better version
+   when it needs one.
 3. Queries that are fine: a count and one line each.
 4. Not checked: what you could not measure, and why.
 
 For a review:
 
 1. Verdict, two sentences.
-2. Each changed query: the design's pages and time, the worker's, the
+2. Each changed query: the design's pages and time, the evaluation's, the
    differences, and your answer.
 3. Drift: each difference from the design, the worker's reason or "none
    given", and your answer: agreed, with what the design changes, or sent

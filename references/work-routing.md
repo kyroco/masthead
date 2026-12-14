@@ -1,22 +1,16 @@
 # Work routing
 
-When a subagent is worth spawning. A worker is an issue lead: it plans, and builders write the code and its
-tests (`skills/work-on/worker.md`, section 5). Any other session writes its own code.
+When a subagent is worth spawning. A worker writes and tests its own code
+(`skills/work-on/worker.md`, section 5), and so does any other session.
 
-## Four reasons to spawn a fresh helper
+## Three reasons to spawn a fresh helper
 
-A fresh helper starts blank. Spawn one only for one of these four reasons.
+A fresh helper starts blank. Spawn one only for one of these three reasons.
 
-**A piece to build.** An issue lead hands each piece of code and its test to
-`builder`, on Haiku, with a brief whose lines open `Files:`, `Done:`, `Rules:`
-and `Leave alone:`. Pieces that share no file and need
-nothing from each other go out together; one that needs another's result waits. A
-fork, the only other kind, is covered below.
-
-**A blind context.** A verifier must not see the author's reasoning, and a
+**A blind context.** A reviewer must not see the author's reasoning, and a
 diagnoser must not see anyone's theory of the bug. That cannot be arranged inside
-the window that already holds them. Use `verifier`, `security-reviewer`,
-`architecture-reviewer` or `diagnoser`.
+the window that already holds them. Use `reviewer`, `security-reviewer` or
+`diagnoser`.
 
 **A narrower tool grant.** Work that should run without Write, Edit or the
 network. `reader` holds no Write or Edit, its shell is fenced to read-only
@@ -36,8 +30,8 @@ A fork (`subagent_type: "fork"`) inherits this conversation, so it needs no
 brief, but every step re-reads this session's context from cache. It exists in
 interactive and background sessions, not under `-p` or the SDK. Use one only for
 a short side fix that needs this session's background, while this session is
-under about 150,000 tokens. One code-writing fork at a time. Never fork a verification:
-a verifier must not know the author's reasoning.
+under about 150,000 tokens. One code-writing fork at a time. Never fork a review:
+a reviewer must not know the author's reasoning.
 
 Do not spawn agent-team teammates to write code: the Claude Code cost guide
 ("Manage costs effectively") puts a team at roughly seven times the tokens of one
@@ -46,13 +40,11 @@ session.
 ## Writing a brief
 
 `references/dispatch-brief.md` holds the brief fields and the check that
-reads them. Give each verifier one scenario and its claims, as
-`agents/verifier.md` says.
+reads them.
 
-## Verification
+## Review
 
-Send one `architecture-reviewer` on every change, with the first
-verification. Send `security-reviewer` when the change touches authorization, secrets,
+Send two `reviewer`s on every change, side by side. Send `security-reviewer` when the change touches authorization, secrets,
 untrusted input or privilege, or when the repo's own security conventions say
 to. The PR steps are **Opening a PR** in
 `references/session-cliffs.md`.

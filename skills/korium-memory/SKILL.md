@@ -153,7 +153,7 @@ session's first search. Then:
 - Your memory is different, or nothing relevant is there: save it.
 
 A helper's finish check refuses, once, a helper that saved nothing. The main
-session's finish is not checked. The blind reviewers (the verifier,
+session's finish is not checked. The blind reviewers (the reviewer,
 adjudicator, security reviewer, architecture reviewer, and a database designer
 sent to review) save nothing to Korium, and their readers neither.
 

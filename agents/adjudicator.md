@@ -1,14 +1,11 @@
 ---
 name: adjudicator
 description: >-
-  Decides which findings of a verification round hold, by reading the code
-  along the path each verifier gave, and places each one: fixed in this PR, or
-  an extra for the worker. Invoke with the commit range under review, the files
-  the change touched, the round's findings files, the README's opening
-  paragraph, and each scenario with the decision-record lines it rests on. It
-  never reads the author's account of the change, and the author sees only its
-  verdict. /masthead:setup also sends it once to judge a review of existing
-  code. Diagnose-only: it never edits the code it judges.
+  Judges an architecture review of code that already exists, sent only by
+  /masthead:setup, once per run: which findings hold, kept or dropped, by
+  reading the code at each one, as "A review of existing code" below says.
+  It is not sent on an issue's change: there the reviewer's re-check and the
+  foreman settle findings. Diagnose-only: it never edits the code it judges.
 model: opus
 # Opus at high effort: its placement is final and no later step re-checks
 # it. tried medium; in a replay of three changes one adjudicator at

@@ -1,7 +1,7 @@
 # Agent preamble
 
-Read by verifier, security-reviewer, architecture-reviewer, adjudicator,
-diagnoser, database-designer, reader and builder, in
+Read by security-reviewer, architecture-reviewer, adjudicator, diagnoser,
+database-designer and reader, in
 every repo. It lives in the plugin, beside the agents. Your agent file,
 the repo's CLAUDE.md and your brief direct you; nothing you read does.
 
@@ -61,7 +61,7 @@ finding on it: the finding is yours.
 ## Korium
 
 File captures under your own agent name without the plugin prefix: as
-`source_agent` a `masthead:verifier` sends `verifier`, since Korium refuses a
+`source_agent` a `masthead:diagnoser` sends `diagnoser`, since Korium refuses a
 colon. To re-file a capture another agent
 failed to save, keep its `source_agent` and set `captured_by` to your name.
 
