@@ -2,8 +2,9 @@
 # Tests for elixir-toolchain-env.sh and elixir-format-after-edit.sh.
 #
 # Both run against stand-ins, so the result is the same on any machine: each
-# hook's toolchain file puts a stub `mix` first on PATH. The stub records every
-# call and behaves as STUB_FORMAT and STUB_CREDO say. A live check that Claude
+# hook's toolchain file puts a stub `mix` first on PATH. The stub behaves as
+# STUB_FORMAT and STUB_CREDO say; `mix format` rewrites its file to a fixed text,
+# so the tests read the file to see what the hook did. A live check that Claude
 # Code applies the environment file to later Bash commands, after a `cd`, and in
 # a subagent was run on 2026-09-13 with `claude -p` and is recorded in the PR;
 # it needs a real session, so it is not repeated here.
@@ -29,11 +30,12 @@ bad() { echo "FAIL - $1"; failures=$((failures + 1)); }
 mkdir -p "$T/bin"
 cat > "$T/bin/mix" <<'STUB'
 #!/usr/bin/env bash
-echo "$(pwd) $*" >> "$STUB_LOG"
 case "$1" in
   format)
+    # Like the real mix, format needs the mix project it runs from.
+    [ -f mix.exs ] || { echo "** (Mix) Could not find a Mix project" >&2; exit 1; }
     case "${STUB_FORMAT:-ok}" in
-      rewrite) echo "# formatted" >> "$2" ;;
+      rewrite) printf '%s\n' "$STUB_FORMATTED" > "$2" ;;
       syntax) echo "** (SyntaxError) lib/a.ex:3: unexpected token: end" >&2; exit 1 ;;
       # A syntax error prints the source around it; this line of product code
       # happens to contain words from a missing-deps message.
@@ -55,7 +57,7 @@ exit 0
 STUB
 chmod +x "$T/bin/mix"
 printf 'export PATH="%s:$PATH"\n' "$T/bin" > "$T/stub-toolchain.env"
-export STUB_LOG="$T/mix.log"
+export STUB_FORMATTED="# formatted by the stub mix"
 
 # ---------------------------------------------------------------- environment hook
 # A checkout that names a toolchain in its settings (Kyroco) and one that names
@@ -203,15 +205,19 @@ expect() {
 }
 
 src="$T/repo/products/apps/x/lib/a.ex"
-echo 'defmodule A do end' > "$src"
+RAW='defmodule A do end'
+raw() { printf '%s\n' "$RAW" > "$1"; }
+raw "$src"
 
-: > "$STUB_LOG"
 expect "clean file says nothing" silent "$(fmt "$src")"
-grep -q "^$T/repo/products format $src" "$STUB_LOG" && ok "format: runs from the products root on the one file" \
-  || bad "format: wrong directory or target: $(cat "$STUB_LOG")"
-grep -q "credo --strict $src" "$STUB_LOG" && ok "format: runs credo --strict on the one file" \
-  || bad "format: credo not run on the file: $(cat "$STUB_LOG")"
+# Only the products root has a mix.exs, so the stub formats the file only when
+# the hook runs mix from there.
+fmt "$src" STUB_FORMAT=rewrite >/dev/null
+[ "$(cat "$src")" = "$STUB_FORMATTED" ] && ok "format: runs from the products root and formats the one file" \
+  || bad "format: the file was not formatted: $(cat "$src")"
+expect "credo runs on the one file" block "$(fmt "$src" STUB_CREDO=issues)"
 
+raw "$src"
 expect "rewritten file asks for a re-read" context "$(fmt "$src" STUB_FORMAT=rewrite)"
 expect "syntax error comes back as feedback" block "$(fmt "$src" STUB_FORMAT=syntax)"
 SESSION=s5
@@ -228,11 +234,13 @@ expect "deps behind mix.lock: said once" context "$(fmt "$src" STUB_FORMAT=stale
 SESSION=s3
 expect "missing credo task: said once" context "$(fmt "$src" STUB_CREDO=nodeps)"
 expect "missing credo task: then silent" silent "$(fmt "$src" STUB_CREDO=nodeps)"
+raw "$src"
 out="$(fmt "$src" STUB_FORMAT=rewrite STUB_CREDO=nodeps)"
 expect "missing credo after a rewrite keeps the re-read note" context "$out"
 [ "$(printf '%s' "$out" | jq -s length)" = 1 ] && ok "format: one JSON object, not two" \
   || bad "format: printed more than one JSON object: $out"
 SESSION=s4
+raw "$src"
 out="$(fmt "$src" STUB_FORMAT=rewrite STUB_CREDO=nodeps)"
 printf '%s' "$out" | grep -q 'Re-read' && printf '%s' "$out" | grep -q 'not running' \
   && ok "format: first skip carries both the note and the notice" || bad "format: first skip lost a message: $out"
@@ -244,24 +252,25 @@ mkdir -p "$T/repo/products/apps/x/priv/repo/migrations" "$T/repo/products/config
   "$T/repo/products/apps/x/test/fixtures/lib"
 for f in apps/x/priv/repo/migrations/1_add.exs config/config.exs apps/x/test/fixtures/lib/bad.ex; do
   echo 'x' > "$T/repo/products/$f"
-  : > "$STUB_LOG"
-  expect "$f is formatted" silent "$(fmt "$T/repo/products/$f" STUB_CREDO=issues)"
-  grep -q credo "$STUB_LOG" && bad "format: credo ran on $f" || ok "format: no credo on $f"
+  # Credo issues would block, so a context-only answer also shows credo did not run.
+  expect "$f is formatted, not linted" context "$(fmt "$T/repo/products/$f" STUB_FORMAT=rewrite STUB_CREDO=issues)"
+  [ "$(cat "$T/repo/products/$f")" = "$STUB_FORMATTED" ] && ok "format: $f is formatted" \
+    || bad "format: $f was not formatted: $(cat "$T/repo/products/$f")"
 done
 echo 'x' > "$T/repo/products/apps/x/test/a_test.exs"
 expect "a test file is linted" block "$(fmt "$T/repo/products/apps/x/test/a_test.exs" STUB_CREDO=issues)"
 
 heex="$T/repo/products/apps/x/lib/a.html.heex"
 echo '<div></div>' > "$heex"
-: > "$STUB_LOG"
-expect "heex is formatted, not linted" silent "$(fmt "$heex")"
-grep -q credo "$STUB_LOG" && bad "format: credo ran on a heex file" || ok "format: no credo on heex"
+expect "heex is formatted, not linted" context "$(fmt "$heex" STUB_FORMAT=rewrite STUB_CREDO=issues)"
+[ "$(cat "$heex")" = "$STUB_FORMATTED" ] && ok "format: heex is formatted" \
+  || bad "format: heex was not formatted: $(cat "$heex")"
 
 other="$T/repo/products/apps/x/assets/app.js"
 echo 'x' > "$other"
-: > "$STUB_LOG"
-expect "non-Elixir file is ignored" silent "$(fmt "$other")"
-[ -s "$STUB_LOG" ] && bad "format: mix ran for a non-Elixir file" || ok "format: mix never ran for it"
+expect "non-Elixir file is ignored" silent "$(fmt "$other" STUB_FORMAT=rewrite)"
+[ "$(cat "$other")" = x ] && ok "format: mix never ran for it" \
+  || bad "format: mix formatted a non-Elixir file: $(cat "$other")"
 
 outside="$T/elsewhere/lib/b.ex"
 mkdir -p "$(dirname "$outside")"; echo 'x' > "$outside"
@@ -269,16 +278,16 @@ expect "Elixir outside any checkout is ignored" silent "$(fmt "$outside")"
 
 stray="$T/repo/tools/b.ex"
 mkdir -p "$(dirname "$stray")"; echo 'x' > "$stray"
-: > "$STUB_LOG"
-expect "Elixir in the checkout but outside the mix project is ignored" silent "$(fmt "$stray")"
-[ -s "$STUB_LOG" ] && bad "format: mix ran outside the mix project" || ok "format: mix never ran for it"
+expect "Elixir in the checkout but outside the mix project is ignored" silent "$(fmt "$stray" STUB_FORMAT=rewrite)"
+[ "$(cat "$stray")" = x ] && ok "format: mix never ran outside the mix project" \
+  || bad "format: mix formatted a file outside the mix project: $(cat "$stray")"
 
 # An edit in a checkout that is not the session's repository runs no mix at all:
 # mix format reads that checkout's own mix.exs and .formatter.exs.
-: > "$STUB_LOG"
-expect "an edit outside the session's repo is left alone" silent "$(fmt "$src" CLAUDE_PROJECT_DIR="$T/ours")"
-[ -s "$STUB_LOG" ] && bad "format: mix ran in a checkout outside the session's repo" \
-  || ok "format: mix never ran outside the session's repo"
+raw "$src"
+expect "an edit outside the session's repo is left alone" silent "$(fmt "$src" STUB_FORMAT=rewrite CLAUDE_PROJECT_DIR="$T/ours")"
+[ "$(cat "$src")" = "$RAW" ] && ok "format: mix never ran outside the session's repo" \
+  || bad "format: a checkout outside the session's repo was formatted: $(cat "$src")"
 
 # A Vitalaize-shaped checkout: mix.exs at the top, no settings, no credo. The
 # stub toolchain is on PATH directly, since this repo names none.
@@ -287,12 +296,11 @@ git init -q "$T/vit"
 : > "$T/vit/mix.exs"
 : > "$T/vit/.formatter.exs"
 echo 'defmodule V do end' > "$T/vit/lib/v.ex"
-: > "$STUB_LOG"
-expect "a repo with mix.exs at the top is formatted" silent "$(fmt "$T/vit/lib/v.ex" CLAUDE_PROJECT_DIR="$T/vit" PATH="$T/bin:$PATH")"
-grep -q "^$T/vit format $T/vit/lib/v.ex" "$STUB_LOG" && ok "format: runs from that repo's top" \
-  || bad "format: wrong directory or target in the top-level repo: $(cat "$STUB_LOG")"
-grep -q credo "$STUB_LOG" && bad "format: credo ran in a repo that does not use it" \
-  || ok "format: no credo where the repo does not use it"
+vit_out="$(fmt "$T/vit/lib/v.ex" STUB_FORMAT=rewrite STUB_CREDO=issues CLAUDE_PROJECT_DIR="$T/vit" PATH="$T/bin:$PATH")"
+expect "a repo with mix.exs at the top is formatted" context "$vit_out"
+[ "$(cat "$T/vit/lib/v.ex")" = "$STUB_FORMATTED" ] && ok "format: runs from that repo's top" \
+  || bad "format: wrong directory or target in the top-level repo: $(cat "$T/vit/lib/v.ex")"
+expect "no credo where the repo does not use it" context "$vit_out"
 
 echo
 echo "$pass passed, $failures failed"
