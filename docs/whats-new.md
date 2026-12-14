@@ -7,7 +7,7 @@ What changed in each release of Masthead, newest first. The version you have is 
 
 | Change | What it means for you |
 |---|---|
-| Explore runs only on Haiku at high effort | Claude Code's built-in Explore helper runs on your session's model, Opus on a subscription, unless the call names another. With the model check on, an Explore call is let through only when it names model haiku and effort high; any other is refused, and a reason on the brief's first line does not change that. The note that suggested Explore for finding code is gone. |
+| Explore runs only on Haiku at high effort | Claude Code's built-in Explore helper runs on your session's model, Opus on a subscription, unless the call names another. An Explore call is let through only when it names model haiku and effort high; any other is refused, and a reason on the brief's first line does not change that. This holds whether or not the model check option is on. The note that suggested Explore for finding code is gone. |
 
 ## 1.3.0
 
