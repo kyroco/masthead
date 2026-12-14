@@ -48,6 +48,7 @@ check "an agent file with no model line"                   deny  "$(run plain ""
 check "Plan inherits the session model"                    deny  "$(run Plan "" "$NONE")"
 check "a Model-choice line that is not the first line"     deny  "$(run general-purpose "" $'Do the work.\nModel-choice: opus, because')"
 check "a Model-choice line naming another tier"            deny  "$(run general-purpose opus $'Model-choice: haiku, cheap\nDo it.')"
+check "MAST-96 S1 Explore with no model and no line"       deny  "$(run Explore "" "$NONE")"
 # MAST-39: the option text names only the project's and the plugin's agents
 # folders, so a helper kept in the user's own ~/.claude/agents is asked.
 mkdir -p "$ROOT/home/.claude/agents"
@@ -62,7 +63,7 @@ check "opus on the call with the line (indented, any case)" allow "$(run helper 
 check "an agent whose file sets opus"                      allow "$(run judge "" "$NONE")"
 check "an agent whose file sets haiku"                     allow "$(run helper "" "$NONE")"
 check "a fork runs on the parent's model"                  allow "$(run fork "" "$NONE")"
-check "Explore picks its own model"                        allow "$(run Explore "" "$NONE")"
+check "MAST-96 S2 Explore with model haiku"                allow "$(run Explore haiku "$NONE")"
 check "a plugin agent picks its own model"                 allow "$(run codex:codex-rescue "" "$NONE")"
 check "a tool that is not Agent"                           allow "$(printf '{"tool_name":"Bash","tool_input":{"command":"ls"}}' | bash "$GATE" | grep -q . && echo deny || echo allow)"
 check "empty stdin"                                        allow "$(printf '' | bash "$GATE" | grep -q . && echo deny || echo allow)"
