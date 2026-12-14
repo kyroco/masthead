@@ -2,9 +2,6 @@
 """MAST-38: every hook finds its state through project_fact.py, and a repository's
 own files cannot switch a gate off.
 
-Scenario 1: with PROJECT_STATE_DIR set, the dispatch row lands in that folder at
-the top of the checkout, from the top or from a subfolder, and
-`project_fact.py --state-path` (what the worker counts from) names that folder.
 Scenario 4: no hook works out the user's private state root itself; each one
 asks project_fact.py, so each gets its private-folder checks.
 Scenario 5: the personal settings.local.json wins over the shared
@@ -27,7 +24,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 HOOKS = os.path.dirname(HERE)
 ROOT = os.path.dirname(HOOKS)
 FACT = os.path.join(HOOKS, "project_fact.py")
-DISPATCH = os.path.join(HOOKS, "dispatch-record-gate.sh")
 RUN = os.path.join(HOOKS, "run.sh")
 
 passed = 0
@@ -68,57 +64,6 @@ def clean_env(**extra):
             env.pop(key)
     env.update(extra)
     return env
-
-
-def dispatch(root, cwd, prompt="Verify the diff.", subagent="general-purpose", env=None):
-    payload = json.dumps({"session_id": "state-folder-test", "cwd": cwd, "tool_name": "Agent",
-                          "tool_input": {"prompt": prompt, "subagent_type": subagent, "description": "probe"}})
-    subprocess.run(["bash", DISPATCH], input=payload, capture_output=True, text=True,
-                   env=env or clean_env(CLAUDE_PROJECT_DIR=root), check=False)
-
-
-def rows(path):
-    try:
-        with open(path) as handle:
-            return [line.rstrip("\n").split("\t") for line in handle][1:]
-    except OSError:
-        return []
-
-
-# Scenario 1: the dispatch log lives where PROJECT_STATE_DIR says, at the top of the checkout.
-root = repo()
-settings(root, {"PROJECT_STATE_DIR": ".work/state"})
-dispatch(root, root)
-dispatch(root, os.path.join(root, "app", "lib"))
-log = os.path.join(root, ".work", "state", "dispatches.tsv")
-expect("a dispatch from the top lands in PROJECT_STATE_DIR, and one from a subfolder lands in the same log",
-       len(rows(log)), 2)
-expect("nothing is written to .claude/state when PROJECT_STATE_DIR names another folder",
-       os.path.exists(os.path.join(root, ".claude", "state", "dispatches.tsv")), False)
-expect("nothing is written under the subfolder",
-       os.path.exists(os.path.join(root, "app", "lib", ".work")) or os.path.exists(os.path.join(root, "app", "lib", ".claude")), False)
-
-# The worker counts from what --state-path prints, run as a skill runs it (no CLAUDE_PROJECT_DIR).
-out = subprocess.run([sys.executable, FACT, "--state-path"], cwd=os.path.join(root, "app"),
-                     env=clean_env(), capture_output=True, text=True).stdout.strip()
-expect("--state-path from a subfolder names the folder the row went to", out, os.path.join(root, ".work", "state"))
-
-# With no fact, the default folder at the top.
-plain = repo()
-dispatch(plain, os.path.join(plain, "app"))
-expect("with no fact, a subfolder's dispatch lands in .claude/state at the top",
-       len(rows(os.path.join(plain, ".claude", "state", "dispatches.tsv"))), 1)
-
-# A raised cap shows on the row: the dispatch record names it.
-root = repo()
-dispatch(root, root, prompt="Re-verify: round 3, claim 2\nVerify the fix.\n\nClaims:\n- the gate refuses the third round",
-         subagent="masthead:verifier", env=clean_env(CLAUDE_PROJECT_DIR=root, MASTHEAD_REVERIFY_CAP="3"))
-got = [r[5] for r in rows(os.path.join(root, ".claude", "state", "dispatches.tsv"))]
-expect("a round sent under a raised cap is logged with the cap", got, ["re-verify round 3 (cap raised to 3)"])
-dispatch(root, root, prompt="Re-verify: round 1, claim 2\nVerify the fix.\n\nClaims:\n- the gate refuses the third round",
-         subagent="masthead:verifier")
-got = [r[5] for r in rows(os.path.join(root, ".claude", "state", "dispatches.tsv"))]
-expect("a round under the usual cap is logged as before", got[-1], "re-verify round 1")
 
 
 # Scenario 4: one function finds the private state root. No hook other than

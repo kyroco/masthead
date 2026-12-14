@@ -11,7 +11,7 @@
 # unless it sets OPT_IN; with no folder named the gate holds nothing (MAST-40
 # scenario 1).
 #
-# Run from anywhere: bash .claude/hooks/tests/adr-structure-gate-test.sh
+# Run from anywhere: bash hooks/tests/adr-structure-gate-test.sh
 
 set -uo pipefail
 

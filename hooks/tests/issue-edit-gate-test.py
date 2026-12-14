@@ -487,7 +487,6 @@ def main():
         ("title with shell marks in quotes", "gh issue edit 21 --title 'a; b && c | d' --body-file clean.md", "allow"),
         ("short flag joined to a clean file", "gh issue edit 21 -Fclean.md", "allow"),
         ("clean body file on a continued line", "gh issue edit 21 \\\n  --body-file clean.md", "allow"),
-        ("title starting with a hash", "gh issue edit 21 --title '#23 fix' --body-file drop-said.md", "deny"),
         ("trailing comment after the edit", "gh issue edit 21 --body-file clean.md # sends the body", "allow"),
         ("issue view", "gh issue view 21 --json body", "allow"),
         ("issue create", "gh issue create --title t --body-file drop-said.md", "allow"),

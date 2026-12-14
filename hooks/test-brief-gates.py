@@ -718,46 +718,53 @@ def architecture_decision(subagent, prompt, doc, rows=None):
 
 def main():
     failures = 0
+    ran = 0
     for label, subagent, prompt, doc, expected in ARCHITECTURE_CASES:
         actual, _ = architecture_decision(subagent, prompt, doc)
         ok = actual == expected
         failures += 0 if ok else 1
+        ran += 1
         print("{:4}  {:<52} expected {:<5} got {}".format("ok" if ok else "FAIL", label, expected, actual))
 
     for label, subagent, prompt, rows, expected in ARCHITECTURE_ROUND_CASES:
         actual, _ = architecture_decision(subagent, prompt, "docs/architecture.md", rows)
         ok = actual == expected
         failures += 0 if ok else 1
+        ran += 1
         print("{:4}  {:<52} expected {:<5} got {}".format("ok" if ok else "FAIL", label, expected, actual))
 
     # The refusal names the doc the project records, so the worker can copy it.
     _, reason = architecture_decision("architecture-reviewer", architecture_brief(""), "docs/architecture.md")
     ok = "docs/architecture.md" in reason and "Architecture doc:" in reason and "ADR alignment:' at column zero" not in reason
     failures += 0 if ok else 1
+    ran += 1
     print("{:4}  {:<52} the refusal names the recorded doc".format("ok" if ok else "FAIL", ""))
 
     for label, subagent, prompt, rows, expected in CASES:
         actual, _ = decision_for(subagent, prompt, rows)
         ok = actual == expected
         failures += 0 if ok else 1
+        ran += 1
         print("{:4}  {:<52} expected {:<5} got {}".format("ok" if ok else "FAIL", label, expected, actual))
 
     for label, prompt, rows, where, expected in REPO_CASES:
         actual, _ = repo_decision(prompt, rows, where)
         ok = actual == expected
         failures += 0 if ok else 1
+        ran += 1
         print("{:4}  {:<52} expected {:<5} got {}".format("ok" if ok else "FAIL", label, expected, actual))
 
     actual, _ = decision_for("verifier", THIN, None, {"MASTHEAD_BRIEF_GATE": "off"})
     ok = actual == "allow"
     failures += 0 if ok else 1
+    ran += 1
     print("{:4}  {:<52} expected allow got {}".format("ok" if ok else "FAIL", "the operator's brief escape", actual))
 
     print("")
     if failures:
         print("{} cases wrong".format(failures))
         return 1
-    print("all {} cases correct".format(len(CASES) + len(ARCHITECTURE_CASES) + len(ARCHITECTURE_ROUND_CASES) + len(REPO_CASES) + 2))
+    print("all {} cases correct".format(ran))
     return 0
 
 

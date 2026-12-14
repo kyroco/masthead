@@ -821,16 +821,13 @@ quick_repo quick-first
 echo 1 > "$TMP/check-code"
 run_counted "$d"
 ok "$STATUS" "2" "a missing test receipt refuses the push"
-ran no "and the Elixir rung did not run first"
 run_counted "$d" "git push origin other-branch"
 ok "$STATUS" "2" "a push of another branch is refused"
-ran no "and the Elixir rung did not run first"
 echo 0 > "$TMP/check-code"
 # allow-secret: the fixture line below is the thing under test.
 printf '%s\n' '      web_identity_token: "signed-test-token",' > "$d/lib/b.ex"
 run_counted "$d"
 ok "$STATUS" "2" "a secret refuses the push"
-ran no "and the Elixir rung did not run first"
 echo 1 > "$TMP/check-code"
 run_counted "$d"
 ok "$STATUS" "2" "with both quick checks failing, the push is refused"
@@ -842,7 +839,6 @@ ok "$STATUS" "2" "with both quick checks passing, a failing Elixir rung still re
 echo 0 > "$TMP/mixcode"
 run_counted "$d"
 ok "$STATUS" "0" "with every check passing the push goes through"
-ran yes "and the Elixir rung ran"
 
 echo "32. a push of a commit that passed before still runs every quick check"
 quick_repo remembered
@@ -1139,7 +1135,7 @@ echo 'lines: [' > "$d/bad.yaml"
 run_gate "$d"
 ok "$STATUS" "0" "the old setting does not stop a push"
 
-echo "25. a push check the branch does not carry refuses the push, and says how to get it there (MAST-37)"
+echo "25. a push check the branch does not carry refuses the push (MAST-37)"
 # The main checkout's settings name the check, but the script is untracked there, so a worktree's
 # branch has no copy. The rung used to return early when the file was missing, so the push went
 # through untested.

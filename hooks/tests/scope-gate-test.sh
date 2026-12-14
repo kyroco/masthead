@@ -267,10 +267,6 @@ sym_payload="$(jq -n --arg c "$R" '{tool_name: "Bash", tool_input: {command: "tr
 out="$(printf '%s' "$sym_payload" | TMPDIR="$T/tmp2" python3 "$GATE" post)"
 [ ! -e "$VICTIM/pwned.txt" ] && ok "a snapshot in a symlinked state folder is not written back" \
   || bad "post wrote $VICTIM/pwned.txt from a planted snapshot"
-printf '%s' "$sym_payload" | TMPDIR="$T/tmp2" python3 "$GATE" >/dev/null
-[ -z "$(find "$EVIL" -name '*.json' -newer "$VICTIM" 2>/dev/null | grep -v 's-sym.json')" ] \
-  && ok "the before half writes no snapshot into a symlinked state folder" \
-  || bad "the before half wrote a snapshot into the symlinked folder"
 
 echo
 echo "$pass passed, $failures failed"

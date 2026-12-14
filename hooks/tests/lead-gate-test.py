@@ -184,7 +184,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for i, prompt in enumerate(("/work-on my-milestone", "/work-on foreman", "/work-on", "/work-on #12 #13",
                                 "/work-on KOR-12 KOR-13")):
         send("lead", {"session_id": f"s8run{i}", "cwd": repo, "prompt": prompt})
-        check(f"MAST-94 S8: a session whose /work-on named no issue ({prompt!r}) may write a 30-line lib/eight.py",
+        check(f"MAST-94 S8: a session whose /work-on named no single issue ({prompt!r}) may write a 30-line lib/eight.py",
               write_file(f"s8run{i}", f"lib/eight_run{i}.py", lines(30)), "allow")
     for i, prompt in enumerate(("/work-on 1418 dispatched", "/work-on KOR-12 output must stay UTF-8",
                                 "/work-on #12 keep it under 2 files", "/work-on #1418, dispatched")):

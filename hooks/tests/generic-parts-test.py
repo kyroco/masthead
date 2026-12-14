@@ -118,6 +118,7 @@ for label, settings in (("no settings file", None), ("settings with no ADR_DIR",
 # ---------------------------------------------------------------- scenario 2
 print("--- 2. an opted-in repository is asked for the same sections by both gates ---")
 names = SHAPE
+refusals = {}
 for folder, rel in (("docs/adr", "docs/adr/ADR-0007-use-a-queue.md"),
                     ("doc/architecture/decisions", "doc/architecture/decisions/0007-use-a-queue.md")):
     repo = make_repo("opted-in-" + folder.replace("/", "-"), {"ADR_DIR": folder})
@@ -127,6 +128,8 @@ for folder, rel in (("docs/adr", "docs/adr/ADR-0007-use-a-queue.md"),
     with open(path, "w") as f:
         f.write(TITLE_ONLY)
     code, err = structure_gate(repo)
+    refusals["the write gate's refusal (%s)" % folder] = write_reason
+    refusals["the stop gate's refusal (%s)" % folder] = err
     check("%s: the write gate asks for every section" % folder, absent(write_reason), names)
     check("%s: the stop gate holds the finish" % folder, code, 2)
     check("%s: the stop gate asks for the same sections" % folder, absent(err), names)
@@ -246,10 +249,7 @@ check("a workspace of several repositories: the session is told, in one line, of
 
 # ---------------------------------------------------------------- scenario 3
 print("--- 3. what Masthead says names nothing of Kyroco's ---")
-said = {
-    "the write gate's refusal": write_reason,
-    "the stop gate's refusal": err,
-}
+said = dict(refusals)
 cap = subprocess.run(["bash", PROTOCOL, "gate-capture"], capture_output=True, text=True,
                      env=dict(BASE_ENV, TMPDIR=T),
                      input=json.dumps({"session_id": "g", "cwd": T, "agent_name": "zeina",

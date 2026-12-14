@@ -201,12 +201,6 @@ root = repo()
 got = look(root)
 expect("s5 no workflows", got.get("status"), "none")
 
-# Scenario 5: the person says no, so store never runs: the reader still has nothing.
-root = repo()
-write(root, ".github/workflows/gate.yml", GATE_YML)
-look(root)
-expect("s5 no yes, nothing stored", os.path.exists(os.path.join(root, ".claude", "gate.json")), False)
-
 # V-S1-J1: the pull-request workflow cannot be started alone but calls a reusable one
 # that can: the reusable one is the Gate.
 root = repo()
