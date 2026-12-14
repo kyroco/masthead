@@ -809,8 +809,8 @@ with tempfile.TemporaryDirectory() as top:
           code != 0, go_out)
 
 # r2-J2: git speaks the person's language, so the conflict stop must read git's lines whatever it is.
-GERMAN_GIT = "/opt/homebrew/bin/git"
-german = os.path.exists(GERMAN_GIT) and "Auf Branch" in subprocess.run(
+GERMAN_GIT = shutil.which("git")
+german = GERMAN_GIT is not None and "Auf Branch" in subprocess.run(
     [GERMAN_GIT, "status"], cwd=PLUGIN, env=dict(os.environ, LC_ALL="de_DE.UTF-8", LANGUAGE="de"),
     capture_output=True, text=True).stdout
 if not german:
