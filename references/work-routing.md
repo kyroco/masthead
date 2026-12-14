@@ -25,10 +25,7 @@ every agent here.
 
 **Parallel fan-out.** Several independent pieces of reading or checking at once,
 or a noisy job whose answer is short (a test run, a log dig, a wide search). Use
-the `reader` agent with a brief. For a search whose only answer is where
-something lives, Claude Code's built-in `Explore` agent is lighter: it also holds
-no Write or Edit, and it reads excerpts rather than whole files, so it locates
-code but does not judge it. Ask the Korium code index first either way.
+the `reader` agent with a brief.
 
 Each spawn costs roughly 20,000 tokens of overhead before any work happens, so
 one subagent that reads five files beats five that read one each.

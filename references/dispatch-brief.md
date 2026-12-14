@@ -366,7 +366,7 @@ no line is needed. Opus is for work that decides something no later step
 checks: writing code, judging a design. Not covered when the call names no
 model: agents whose file names a model (security-reviewer, architecture-reviewer,
 diagnoser and adjudicator name opus; the verifier and the reader name haiku, so a reader that
-must judge takes `model: "opus"` and the line), forks, Explore,
+must judge takes `model: "opus"` and the line), forks,
 claude-code-guide, statusline-setup and plugin agents. A model named on the
 call is checked whatever the agent.
 
