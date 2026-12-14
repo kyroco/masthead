@@ -3,6 +3,13 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 1.4.1
+
+| Change | What it means for you |
+|---|---|
+| A push of another branch is checked | Pushing a branch other than the one you are on, from a clean checkout, used to pass with no checks. Now the push check, the secret scan and the other push rules run on what that push sends. |
+| Decisions save without jq | On a machine without jq, every decision saved to Korium was refused, even a complete one. A decision that names who decided and what it replaces now saves. |
+
 ## 1.4.0
 
 | Change | What it means for you |
