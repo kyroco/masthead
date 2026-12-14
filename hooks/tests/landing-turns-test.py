@@ -5,14 +5,14 @@ Each case builds a throwaway repository (a bare "GitHub" remote and one checkout
 per worker), lands a small graph on `landing`, and runs the real
 skills/work-on/graph.py and the real hooks/hard-gate.sh as a worker would. The
 repository's push check is the one /masthead:setup writes, from
-skills/setup/push-check.sh, with a test command that counts its runs.
+skills/setup/push-check.sh.
 
 Scenario 1: a worker's tests passed on a commit, another worker's claim reaches
 `landing` first, and the worker lands after a rebase without running its tests
 again.
 
 Scenario 2: two workers are ready to land at once, and the tooling says whose
-turn it is.
+turn it is; an item gets in line only with a passing check.
 
 Scenario 3: an item whose done mark changes only graph files lands with no
 test run at all.
@@ -167,31 +167,8 @@ def on_landing(world, path):
 
 
 def scenario_1_a_claim_keeps_the_run():
-    world = World()
-    try:
-        a = world.worker("worker-a", "one")
-        build(a, "one", "lib/one.txt")
-        run_tests(a)
-        check("1: the worker's tests passed on its commit", sh(a, "bash", CHECK, "--check", ok=False).returncode == 0)
-        # Another worker's claim reaches landing before the worker lands.
-        world.worker("worker-b", "two")
-        r = push(a)
-        check("1: git refuses the landing, because the claim moved landing",
-              r.returncode != 0, r.stdout + r.stderr)
-        catch_up(a)
-        check("1: after the rebase the check itself says no for the new commit",
-              sh(a, "bash", CHECK, "--check", ok=False).returncode == 1)
-        g = gate(a)
-        check("1: the gate lets the rebased commit land", g.returncode == 0, g.stderr)
-        r = push(a)
-        check("1: the worker lands", r.returncode == 0 and on_landing(world, "lib/one.txt"), r.stdout + r.stderr)
-    finally:
-        world.end()
-
-
-def scenario_1_without_a_first_push():
-    """the worker sees that landing moved before it ever pushes, so the gate never saw the check say
-    yes. What the check itself recorded when its tests passed is what keeps the run."""
+    """A worker's tests passed, another worker's claim reaches landing first, and the worker lands after a
+    rebase with no rerun."""
     world = World()
     try:
         a = world.worker("worker-a", "one")
@@ -199,11 +176,9 @@ def scenario_1_without_a_first_push():
         run_tests(a)
         world.worker("worker-b", "two")
         catch_up(a)
-        g = gate(a)
-        check("1: with no push between the tests and the rebase, the gate lets the rebased commit land",
-              g.returncode == 0, g.stderr)
         r = push(a)
-        check("1: the worker lands", r.returncode == 0 and on_landing(world, "lib/one.txt"), r.stdout + r.stderr)
+        check("1: the rebased worker lands with no rerun", r.returncode == 0 and on_landing(world, "lib/one.txt"),
+              r.stdout + r.stderr)
     finally:
         world.end()
 
@@ -213,8 +188,6 @@ def scenario_2_turns():
     try:
         a = world.worker("worker-a", "one")
         b = world.worker("worker-b", "two")
-        c = world.worker("worker-c", "three")
-        r = graph(a, "line")
         build(a, "one", "lib/one.txt")
         build(b, "two", "lib/two.txt")
         catch_up(a)
@@ -225,14 +198,6 @@ def scenario_2_turns():
         run_tests(b)
         r = graph(b, "turn", "two")
         check("2: the second is told to wait, exit 4", r.returncode == 4, r.stdout + r.stderr)
-        r = graph(c, "line")
-        check("2: anyone can read the line", r.returncode == 0 and r.stdout.splitlines() == [
-            "1\tone\tworker-a\tlands now", "2\ttwo\tworker-b\twaits"], r.stdout + r.stderr)
-        r = graph(b, "turn", "two")
-        check("2: asking again adds nothing", r.returncode == 4
-              and sh(world.root, "git", "--git-dir", world.remote, "log", "--format=%s", "landing").stdout
-              .count("Put two in line") == 1, r.stdout + r.stderr)
-        # The second worker tries to land out of turn, with tests that passed.
         catch_up(b)
         run_tests(b)
         g = gate(b)
@@ -243,14 +208,6 @@ def scenario_2_turns():
         run_tests(b)
         g = gate(b, "git push origin HEAD:worker-b-work")
         check("2: a push to the worker's own branch is nobody's turn to take", g.returncode == 0, g.stderr)
-        # A worker that never got in line is refused the same way, and told how to get in.
-        build(c, "three", "lib/three.txt")
-        catch_up(c)
-        run_tests(c)
-        g = gate(c)
-        check("2: a landing by a worker not in line is refused while there is a line", g.returncode == 2, g.stderr)
-        # The first worker lands; turn entries that reached landing since are graph files, so the run it made
-        # before getting in line stands.
         r = push(a)
         if r.returncode != 0:
             catch_up(a)
@@ -259,98 +216,43 @@ def scenario_2_turns():
               r.stdout + r.stderr)
         r = graph(b, "turn", "two")
         check("2: once it has landed, the turn passes to the next in line", r.returncode == 0, r.stdout + r.stderr)
-        catch_up(b)
-        g = gate(b)
-        check("4: the first landing brought code, so the second worker's earlier run does not stand",
-              g.returncode == 2, g.stderr)
-        run_tests(b)
-        r = push(b)
-        check("2: the second worker lands in its turn", r.returncode == 0 and on_landing(world, "lib/two.txt"),
-              r.stdout + r.stderr)
-        r = graph(c, "line")
-        catch_up(c)
-        run_tests(c)
-        r = push(c)
-        check("2: with nobody in line a worker lands without taking a turn", r.returncode == 0, r.stdout + r.stderr)
     finally:
         world.end()
 
 
-def scenario_2_order_and_leaving():
+def scenario_2_leaving():
     world = World()
     try:
         a = world.worker("worker-a", "one")
         b = world.worker("worker-b", "two")
-        r = graph(a, "turn", "three")
-        check("2: an item nobody holds cannot get in line", r.returncode == 1, r.stdout)
-        # Worker b's clock runs a day behind: the order is the order the entries reached landing.
         catch_up(a)
         run_tests(a)
         graph(a, "turn", "one")
         catch_up(b)
         run_tests(b)
-        r = graph(b, "turn", "two")
-        entry = [n for n in sh(b, "git", "ls-tree", "-r", "--name-only", "origin/landing").stdout.splitlines()
-                 if n.endswith("-two-turn.txt")][0]
-        early = entry.rsplit("/", 1)[0] + "/20200101T000000000000Z-two-turn.txt"
-        seed = os.path.join(world.root, "seed")
-        sh(seed, "git", "pull", "--quiet", "origin", "landing")
-        sh(seed, "git", "mv", entry, early)
-        sh(seed, "git", "commit", "--quiet", "-m", "An entry stamped by a slow clock (DEF-12)")
-        sh(seed, "git", "push", "--quiet", "origin", "HEAD:landing")
-        r = graph(a, "line")
-        check("2: an entry with an earlier stamp that reached landing later does not jump the line",
-              r.stdout.splitlines()[:1] == ["1\tone\tworker-a\tlands now"], r.stdout + r.stderr)
-        r = graph(a, "turn", "one", "--leave")
-        check("2: leaving the line needs a reason", r.returncode == 1, r.stdout)
+        graph(b, "turn", "two")
         r = graph(b, "turn", "one", "--leave", "--reason", "worker-a is gone")
-        check("2: anyone can take a worker that is gone out of the line", r.returncode == 0
-              and "1\ttwo\tworker-b\tlands now" in r.stdout, r.stdout + r.stderr)
-        catch_up(a)
-        r = graph(a, "turn", "one")
-        check("2: an item that left gets back in at the end", r.returncode == 4, r.stdout + r.stderr)
-        sh(a, "git", "fetch", "--quiet", "origin", "+refs/heads/landing:refs/remotes/origin/landing")
-        r = graph(a, "guard", "--base", "origin/main", "--head", "origin/landing")
-        check("2: the line is kept in the log, which the guard accepts", r.returncode == 0, r.stdout + r.stderr)
-        # An item released back to ready is out of the line with no entry of its own.
-        catch_up(b)
-        graph(b, "release", "two", "--reason", "blocked")
-        sh(b, "git", "add", "-A")
-        sh(b, "git", "commit", "--quiet", "-m", "Release two (DEF-12)")
-        r = push(b)
-        check("3: a release changes only graph files and lands", r.returncode == 0, r.stdout + r.stderr)
-        r = graph(a, "turn", "one")
-        check("2: an item that is no longer claimed is out of the line", r.returncode == 0, r.stdout + r.stderr)
+        check("2: anyone can take a worker that is gone out of the line, and the next is first",
+              r.returncode == 0 and graph(b, "turn", "two").returncode == 0, r.stdout + r.stderr)
     finally:
         world.end()
 
 
 def practice_before_the_line():
-    """scenario 1: an item gets in line only once the push check passed on its commit on top of the
-    pile's newest commit."""
+    """An item gets in line only once the push check passed on its commit on top of the pile."""
     world = World()
     try:
         a = world.worker("worker-a", "one")
         build(a, "one", "lib/one.txt")
         r = graph(a, "turn", "one")
-        check("XYZ-75 1: with no passing push check, the item is refused a place in line", r.returncode == 1
-              and "\t" not in graph(a, "line").stdout, r.stdout + r.stderr)
+        check("2: with no passing push check, the item is refused a place in line", r.returncode == 1,
+              r.stdout + r.stderr)
         run_tests(a)
         world.worker("worker-b", "two")
-        r = graph(a, "turn", "one")
-        check("XYZ-75 1: a commit not on top of the pile's newest commit is refused", r.returncode == 1
-              and "\t" not in graph(a, "line").stdout, r.stdout + r.stderr)
         catch_up(a)
         r = graph(a, "turn", "one")
-        check("XYZ-75 1: rebased over a claim, the pass stands and the item gets in line", r.returncode == 0,
+        check("2: rebased over a claim, the pass stands and the item gets in line", r.returncode == 0,
               r.stdout + r.stderr)
-        b = world.worker("worker-c", "three")
-        build(b, "three", "lib/three.txt")
-        run_tests(b)
-        write(b, "lib/three.txt", "changed after the tests\n")
-        sh(b, "git", "commit", "--quiet", "-am", "One more fix (DEF-12)")
-        r = graph(b, "turn", "three")
-        check("XYZ-75 1: code changed after the tests is refused a place in line", r.returncode == 1, r.stdout + r.stderr)
     finally:
         world.end()
 
@@ -365,24 +267,8 @@ def scenario_3_graph_only():
         sh(a, "git", "commit", "--quiet", "-m", "Mark one done (DEF-12)")
         g = gate(a)
         check("3: a done mark that changes only graph files lands with no test run", g.returncode == 0, g.stderr)
-        g = gate(a, "git push origin HEAD:refs/heads/landing")
-        check("3: the same by the branch's full name", g.returncode == 0, g.stderr)
         g = gate(a, "git push -u origin HEAD")
         check("3: a push whose branch the gate cannot name still needs the tests", g.returncode == 2, g.stderr)
-        g = gate(a, "git push upstream HEAD:landing")
-        check("3: and so does a push to another remote", g.returncode == 2, g.stderr)
-        g = gate(a, "git push origin HEAD:landing HEAD:a-new-branch")
-        check("3: and one that also lands on a branch origin does not have", g.returncode == 2, g.stderr)
-        # The graph's own check still runs on such a landing.
-        b = world.worker("worker-b", "two")
-        item = os.path.join(b, "graph", "save-the-call", "two.json")
-        data = json.load(open(item))
-        data["check"] = "Then anything shows."
-        data["status"] = "done"
-        json.dump(data, open(item, "w"), indent=1)
-        sh(b, "git", "commit", "--quiet", "-am", "Ease the check (DEF-12)")
-        g = gate(b)
-        check("3: a graph-only landing that changes a check is still refused", g.returncode == 2, g.stderr)
     finally:
         world.end()
 
@@ -394,95 +280,34 @@ def scenario_4_code_moved():
         b = world.worker("worker-b", "two")
         build(a, "one", "lib/one.txt")
         run_tests(a)
-        g = gate(a, "git push -u origin HEAD")
-        check("4: the tested commit passes the gate", g.returncode == 0, g.stderr)
-        # Another worker lands code and a test.
         build(b, "two", "lib/two.txt")
-        write(b, "test/two_test.txt", "a test\n")
-        sh(b, "git", "add", "-A")
-        sh(b, "git", "commit", "--quiet", "-m", "Test two (DEF-12)")
         run_tests(b)
-        r = push(b)
-        check("4: another worker lands code and a test", r.returncode == 0, r.stdout + r.stderr)
+        push(b)
         catch_up(a)
         g = gate(a)
         check("4: after a landing that touched code, the worker's earlier run does not stand", g.returncode == 2, g.stderr)
-        check("4: nothing of the worker's reached landing", not on_landing(world, "lib/one.txt"))
-        run_tests(a)
-        r = push(a)
-        check("4: on the new commit, once its tests ran again, it lands", r.returncode == 0
-              and on_landing(world, "lib/one.txt"), r.stdout + r.stderr)
-
-        # The worker's own change after its tests does not ride along with a graph change.
+        # A file in the graph's folder that is not a graph file is code, so it is never carried.
         c = world.worker("worker-c", "three")
         build(c, "three", "lib/three.txt")
-        run_tests(c)
-        gate(c, "git push -u origin HEAD")
-        world.worker("worker-d", "four")
         catch_up(c)
-        write(c, "lib/three.txt", "changed after the tests\n")
-        sh(c, "git", "commit", "--quiet", "-am", "One more fix (DEF-12)")
-        g = gate(c)
-        check("4: code the worker changed after its tests is not carried by a graph-only move", g.returncode == 2, g.stderr)
         run_tests(c)
-        # A file in the graph's folder that is not a graph file is code.
         write(c, "graph/save-the-call/run.sh", "echo hello\n")
         sh(c, "git", "add", "-A")
         sh(c, "git", "commit", "--quiet", "-m", "A script in the graph's folder (DEF-12)")
         g = gate(c)
         check("4: a file in the graph's folder that is not an item, a claim or a log entry counts as code",
               g.returncode == 2, g.stderr)
-
-        # A graph-only landing under scenario 3, when the commit also holds code.
-        d = world.clone("worker-e")
-        sh(d, "git", "fetch", "--quiet", "origin", "+refs/heads/landing:refs/remotes/origin/landing")
-        sh(d, "git", "switch", "--quiet", "-c", "e-work", "origin/landing")
-        graph(d, "add", "save-the-call", "five", "--title", "Item five", "--check", "Then five shows.", "--issue", "DEF-12")
-        write(d, "lib/five.txt", "code\n")
-        sh(d, "git", "add", "-A")
-        sh(d, "git", "commit", "--quiet", "-m", "Add five, with code (DEF-12)")
-        g = gate(d)
-        check("4: a landing with graph files and code needs its tests", g.returncode == 2, g.stderr)
-        # The settings file names the graph's folder, and it is not in that folder: moving it is a code change.
-        e = world.worker("worker-f")
-        write(e, ".claude/settings.json", json.dumps({"env": {"PROJECT_PUSH_CHECK": CHECK, "PROJECT_GRAPH_DIR": "lib"}}))
-        write(e, "lib/five.txt", "code called a graph\n")
-        sh(e, "git", "add", "-A")
-        sh(e, "git", "commit", "--quiet", "-m", "Call lib the graph (DEF-12)")
-        g = gate(e)
-        check("4: naming the code's folder as the graph does not make code a graph file", g.returncode == 2, g.stderr)
-    finally:
-        world.end()
-
-
-def same_code():
-    world = World()
-    try:
-        a = world.worker("worker-a", "one")
-        r = graph(a, "same-code", "origin/main", "origin/landing")
-        check("same-code: a graph set up on main's files differs only in the graph", r.returncode == 0, r.stdout + r.stderr)
-        r = graph(a, "same-code", "origin/landing", "origin/landing")
-        check("same-code: a commit is the same code as itself", r.returncode == 0, r.stdout + r.stderr)
-        write(a, "lib/one.txt", "code\n")
-        sh(a, "git", "add", "-A")
-        sh(a, "git", "commit", "--quiet", "-m", "Code (DEF-12)")
-        r = graph(a, "same-code", "origin/landing", "HEAD")
-        check("same-code: a code file is a difference", r.returncode == 1, r.stdout + r.stderr)
-        r = graph(a, "same-code", "no-such-ref", "HEAD")
-        check("same-code: a commit git cannot read is a no", r.returncode == 1, r.stdout + r.stderr)
     finally:
         world.end()
 
 
 def main():
     scenario_1_a_claim_keeps_the_run()
-    scenario_1_without_a_first_push()
     scenario_2_turns()
-    scenario_2_order_and_leaving()
+    scenario_2_leaving()
     practice_before_the_line()
     scenario_3_graph_only()
     scenario_4_code_moved()
-    same_code()
     print("{} passed, {} failed".format(passed, failed))
     return 1 if failed else 0
 

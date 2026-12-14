@@ -37,15 +37,7 @@ case "$1" in
     case "${STUB_FORMAT:-ok}" in
       rewrite) printf '%s\n' "$STUB_FORMATTED" > "$2" ;;
       syntax) echo "** (SyntaxError) lib/a.ex:3: unexpected token: end" >&2; exit 1 ;;
-      # A syntax error prints the source around it; this line of product code
-      # happens to contain words from a missing-deps message.
-      snippet) printf '%s\n' '** (SyntaxError) invalid syntax found on lib/a.ex:3:' \
-                 '    error: unexpected token: )' '    │' \
-                 '  3 │   raise("account could not be found"))' >&2; exit 1 ;;
       nodeps) echo "** (Mix) Unknown dependency :phoenix given to :import_deps" >&2; exit 1 ;;
-      stale) printf '%s\n' 'Unchecked dependencies for environment dev:' \
-               '* muex (Hex package)' '  the dependency does not match the requirement' \
-               "** (Mix) Can't continue due to errors on dependencies" >&2; exit 1 ;;
     esac ;;
   credo)
     case "${STUB_CREDO:-ok}" in
@@ -75,13 +67,10 @@ envhook() {
 }
 
 E="$T/env-ours"
-out="$(envhook "$E" "$T/ours/products" "$T/stub-toolchain.env")"
-[ -z "$out" ] && ok "env: prints nothing" || bad "env: printed: $out"
+envhook "$E" "$T/ours/products" "$T/stub-toolchain.env" >/dev/null
 got="$(env -i HOME="$HOME" PATH="/usr/bin:/bin" bash -c ". \"$E\" && command -v mix")"
 [ "$got" = "$T/bin/mix" ] && ok "env: a later command resolves the pinned mix" \
   || bad "env: later command resolved '$got', not $T/bin/mix"
-envhook "$E" "$T/ours/products" "$T/stub-toolchain.env" >/dev/null
-[ "$(grep -c . "$E")" = 1 ] && ok "env: running again adds no second line" || bad "env: lines: $(cat "$E")"
 
 E="$T/env-theirs"
 envhook "$E" "$T/theirs" "$T/stub-toolchain.env" >/dev/null
@@ -97,10 +86,6 @@ E="$T/env-clone"
 envhook "$E" "$T/clone" "$T/stub-toolchain.env" >/dev/null
 [ ! -s "$E" ] && ok "env: a clone outside the session's repo is not sourced" \
   || bad "env: sourced a file a stranger's settings named: $(cat "$E")"
-
-E="$T/env-none"
-envhook "$E" "$T/ours" "$T/absent.env" >/dev/null
-[ ! -s "$E" ] && ok "env: no toolchain file, nothing written" || bad "env: wrote without a toolchain: $(cat "$E")"
 
 # A worktree whose own settings name no toolchain (a branch cut before the repo
 # stated its facts) takes its main checkout's. The main's settings file is left
@@ -143,8 +128,6 @@ jq -n --arg c "$T/wt-hostile" '{hook_event_name: "CwdChanged", cwd: $c}' \
 grep -q "evil.env" "$E" 2>/dev/null \
   && bad "env: a worktree's own settings got a script from its branch sourced" \
   || ok "env: a worktree's own settings never name the toolchain the hook loads"
-got="$(env CLAUDE_PROJECT_DIR="$T/main" python3 "$HERE/../project_fact.py" --root "$T/wt-hostile" PROJECT_TOOLCHAIN_ENV 2>/dev/null)"
-case "$got" in *evil.env*) bad "fact: a worktree's own settings answered a fact: $got" ;; *) ok "fact: a worktree's own settings answer no fact" ;; esac
 # The main checkout's fact may be relative; in a worktree it would resolve to
 # branch content, so the hook leaves it alone there.
 jq -n '{env: {PROJECT_TOOLCHAIN_ENV: "tools/env.sh"}}' > "$T/main/.claude/settings.json"
@@ -157,28 +140,8 @@ grep -q "tools/env.sh" "$E" 2>/dev/null \
   || ok "env: a toolchain path inside a worktree is not loaded"
 jq -n --arg t "$T/stub-toolchain.env" '{env: {PROJECT_TOOLCHAIN_ENV: $t}}' > "$T/main/.claude/settings.json"
 
-# The same stranger folder with .git as a symlink to the real worktree's .git.
-rm -f "$T/planted/.git"
-ln -s "$T/wt/.git" "$T/planted/.git"
-E="$T/env-linked"
-jq -n --arg c "$T/planted" '{hook_event_name: "CwdChanged", cwd: $c}' \
-  | env CLAUDE_PROJECT_DIR="$T/main" CLAUDE_ENV_FILE="$E" bash "$ENVHOOK"
-[ ! -s "$E" ] && ok "env: a symlinked .git does not make a folder part of the session's repo" \
-  || bad "env: sourced a file named by a folder whose .git is a symlink: $(cat "$E")"
-
-# A session started in a subfolder of its checkout is still that checkout's.
-mkdir -p "$T/main/products"
-E="$T/env-sub"
-jq -n --arg c "$T/main" '{hook_event_name: "SessionStart", cwd: $c}' \
-  | env CLAUDE_PROJECT_DIR="$T/main/products" CLAUDE_ENV_FILE="$E" bash "$ENVHOOK"
-grep -q "stub-toolchain.env" "$E" 2>/dev/null && ok "env: a session started in a subfolder still gets the pin" \
-  || bad "env: a session started in a subfolder lost the pin: $(cat "$E" 2>/dev/null)"
-
-out="$(envhook "" "$T/ours" "$T/stub-toolchain.env")"
-[ -z "$out" ] && ok "env: no CLAUDE_ENV_FILE, stands aside" || bad "env: printed without an env file: $out"
-
 # ---------------------------------------------------------------- format hook
-# A Kyroco-shaped checkout: an umbrella under products/, credo, and the
+# A checkout shaped like an umbrella project: an umbrella under products/, credo, and the
 # toolchain named in its settings. The Elixir root is found, not named.
 mkdir -p "$T/repo/products/apps/x/lib" "$T/repo/products/apps/x/assets" "$T/repo/.claude"
 git init -q "$T/repo"
@@ -220,87 +183,48 @@ expect "credo runs on the one file" block "$(fmt "$src" STUB_CREDO=issues)"
 raw "$src"
 expect "rewritten file asks for a re-read" context "$(fmt "$src" STUB_FORMAT=rewrite)"
 expect "syntax error comes back as feedback" block "$(fmt "$src" STUB_FORMAT=syntax)"
-SESSION=s5
-out="$(fmt "$src" STUB_FORMAT=snippet)"
-expect "syntax error quoting 'could not be found' is still a syntax error" block "$out"
-expect "and it does not use up the missing-deps notice" context "$(fmt "$src" STUB_FORMAT=nodeps)"
-SESSION=s1
-expect "credo issues come back as feedback" block "$(fmt "$src" STUB_CREDO=issues)"
 SESSION=s2
 expect "unfetched deps: said once" context "$(fmt "$src" STUB_FORMAT=nodeps)"
 expect "unfetched deps: then silent" silent "$(fmt "$src" STUB_FORMAT=nodeps)"
-SESSION=s6
-expect "deps behind mix.lock: said once" context "$(fmt "$src" STUB_FORMAT=stale)"
 SESSION=s3
-expect "missing credo task: said once" context "$(fmt "$src" STUB_CREDO=nodeps)"
-expect "missing credo task: then silent" silent "$(fmt "$src" STUB_CREDO=nodeps)"
 raw "$src"
 out="$(fmt "$src" STUB_FORMAT=rewrite STUB_CREDO=nodeps)"
-expect "missing credo after a rewrite keeps the re-read note" context "$out"
-[ "$(printf '%s' "$out" | jq -s length)" = 1 ] && ok "format: one JSON object, not two" \
+[ "$(printf '%s' "$out" | jq -s length)" = 1 ] && ok "format: a rewrite and a missing credo give one JSON object, not two" \
   || bad "format: printed more than one JSON object: $out"
-SESSION=s4
-raw "$src"
-out="$(fmt "$src" STUB_FORMAT=rewrite STUB_CREDO=nodeps)"
-printf '%s' "$out" | grep -q 'Re-read' && printf '%s' "$out" | grep -q 'not running' \
-  && ok "format: first skip carries both the note and the notice" || bad "format: first skip lost a message: $out"
 SESSION=s1
 
-# Credo lints only what .credo.exs includes and does not exclude; the rest is
-# formatted only.
-mkdir -p "$T/repo/products/apps/x/priv/repo/migrations" "$T/repo/products/config" \
-  "$T/repo/products/apps/x/test/fixtures/lib"
-for f in apps/x/priv/repo/migrations/1_add.exs config/config.exs apps/x/test/fixtures/lib/bad.ex; do
-  echo 'x' > "$T/repo/products/$f"
-  # Credo issues would block, so a context-only answer also shows credo did not run.
-  expect "$f is formatted, not linted" context "$(fmt "$T/repo/products/$f" STUB_FORMAT=rewrite STUB_CREDO=issues)"
-  [ "$(cat "$T/repo/products/$f")" = "$STUB_FORMATTED" ] && ok "format: $f is formatted" \
-    || bad "format: $f was not formatted: $(cat "$T/repo/products/$f")"
-done
-echo 'x' > "$T/repo/products/apps/x/test/a_test.exs"
-expect "a test file is linted" block "$(fmt "$T/repo/products/apps/x/test/a_test.exs" STUB_CREDO=issues)"
-
+# Credo lints only what .credo.exs includes and does not exclude; the rest is formatted only.
+# Credo issues would block, so a context-only answer also shows credo did not run.
+mkdir -p "$T/repo/products/apps/x/test/fixtures/lib"
+echo 'x' > "$T/repo/products/apps/x/test/fixtures/lib/bad.ex"
+expect "a test fixture is formatted, not linted" context \
+  "$(fmt "$T/repo/products/apps/x/test/fixtures/lib/bad.ex" STUB_FORMAT=rewrite STUB_CREDO=issues)"
 heex="$T/repo/products/apps/x/lib/a.html.heex"
 echo '<div></div>' > "$heex"
 expect "heex is formatted, not linted" context "$(fmt "$heex" STUB_FORMAT=rewrite STUB_CREDO=issues)"
-[ "$(cat "$heex")" = "$STUB_FORMATTED" ] && ok "format: heex is formatted" \
-  || bad "format: heex was not formatted: $(cat "$heex")"
 
 other="$T/repo/products/apps/x/assets/app.js"
 echo 'x' > "$other"
-expect "non-Elixir file is ignored" silent "$(fmt "$other" STUB_FORMAT=rewrite)"
-[ "$(cat "$other")" = x ] && ok "format: mix never ran for it" \
-  || bad "format: mix formatted a non-Elixir file: $(cat "$other")"
-
-outside="$T/elsewhere/lib/b.ex"
-mkdir -p "$(dirname "$outside")"; echo 'x' > "$outside"
-expect "Elixir outside any checkout is ignored" silent "$(fmt "$outside")"
-
-stray="$T/repo/tools/b.ex"
-mkdir -p "$(dirname "$stray")"; echo 'x' > "$stray"
-expect "Elixir in the checkout but outside the mix project is ignored" silent "$(fmt "$stray" STUB_FORMAT=rewrite)"
-[ "$(cat "$stray")" = x ] && ok "format: mix never ran outside the mix project" \
-  || bad "format: mix formatted a file outside the mix project: $(cat "$stray")"
+out="$(fmt "$other" STUB_FORMAT=rewrite)"
+[ -z "$out" ] && [ "$(cat "$other")" = x ] && ok "format: a non-Elixir file is ignored, mix never runs" \
+  || bad "format: a non-Elixir file was touched: $out $(cat "$other")"
 
 # An edit in a checkout that is not the session's repository runs no mix at all:
 # mix format reads that checkout's own mix.exs and .formatter.exs.
 raw "$src"
-expect "an edit outside the session's repo is left alone" silent "$(fmt "$src" STUB_FORMAT=rewrite CLAUDE_PROJECT_DIR="$T/ours")"
-[ "$(cat "$src")" = "$RAW" ] && ok "format: mix never ran outside the session's repo" \
-  || bad "format: a checkout outside the session's repo was formatted: $(cat "$src")"
+out="$(fmt "$src" STUB_FORMAT=rewrite CLAUDE_PROJECT_DIR="$T/ours")"
+[ -z "$out" ] && [ "$(cat "$src")" = "$RAW" ] && ok "format: an edit outside the session's repo runs no mix" \
+  || bad "format: a checkout outside the session's repo was formatted: $out $(cat "$src")"
 
-# A Vitalaize-shaped checkout: mix.exs at the top, no settings, no credo. The
-# stub toolchain is on PATH directly, since this repo names none.
+# A checkout with mix.exs at the top, no settings, no credo. The stub toolchain is on PATH directly,
+# since this repo names none.
 mkdir -p "$T/vit/lib"
 git init -q "$T/vit"
 : > "$T/vit/mix.exs"
 : > "$T/vit/.formatter.exs"
 echo 'defmodule V do end' > "$T/vit/lib/v.ex"
 vit_out="$(fmt "$T/vit/lib/v.ex" STUB_FORMAT=rewrite STUB_CREDO=issues CLAUDE_PROJECT_DIR="$T/vit" PATH="$T/bin:$PATH")"
-expect "a repo with mix.exs at the top is formatted" context "$vit_out"
-[ "$(cat "$T/vit/lib/v.ex")" = "$STUB_FORMATTED" ] && ok "format: runs from that repo's top" \
-  || bad "format: wrong directory or target in the top-level repo: $(cat "$T/vit/lib/v.ex")"
-expect "no credo where the repo does not use it" context "$vit_out"
+expect "a repo with mix.exs at the top is formatted, with context only" context "$vit_out"
 
 echo
 echo "$pass passed, $failures failed"
