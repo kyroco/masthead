@@ -368,7 +368,10 @@ model: agents whose file names a model (security-reviewer, architecture-reviewer
 diagnoser and adjudicator name opus; the verifier and the reader name haiku, so a reader that
 must judge takes `model: "opus"` and the line), forks,
 claude-code-guide, statusline-setup and plugin agents. A model named on the
-call is checked whatever the agent.
+call is checked whatever the agent. The built-in Explore agent is the one
+exception to the line: it starts only with `model: "haiku"` and
+`effort: "high"` on the call, and is refused otherwise, since it runs on this
+session's model when the call names none.
 
 **`gate-verify-brief` checks briefs to `verifier`, `security-reviewer` and
 `architecture-reviewer` only.** The architecture reviewer's brief needs its

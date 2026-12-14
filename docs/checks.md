@@ -258,6 +258,9 @@ Notes:
 - `model-choice-gate.sh` does not ask about a call that names no model when the
   helper's file in the project's or the plugin's agents folder names one, or for
   another plugin's helper.
+- `model-choice-gate.sh` lets the built-in Explore helper start only on Haiku at
+  high effort, named on the call; a reason on the first line does not let it
+  run on the biggest model.
 
 ## Off switches
 
