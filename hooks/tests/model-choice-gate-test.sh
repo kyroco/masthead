@@ -27,12 +27,24 @@ printf -- '---\nname: helper\nmodel: haiku\n---\nbody\n' > "$ROOT/conf/agents/he
 printf -- '---\nname: plain\n---\nbody\n' > "$ROOT/conf/agents/plain.md"
 
 # $1 subagent_type, $2 model field ("" for none), $3 prompt, $4 effort field
-# (optional, "" for none). Prints deny or allow.
+# (optional, "" for none): the Agent tool call as JSON.
+payload() {
+  jq -n --arg t "$1" --arg m "$2" --arg p "$3" --arg e "${4:-}" \
+    '{tool_name:"Agent", tool_input:({subagent_type:$t, prompt:$p} + (if $m == "" then {} else {model:$m} end) + (if $e == "" then {} else {effort:$e} end))}'
+}
+
+# $1 subagent_type, $2 model field, $3 prompt, $4 effort field. Prints deny or allow.
 run() {
-  local payload out
-  payload="$(jq -n --arg t "$1" --arg m "$2" --arg p "$3" --arg e "${4:-}" \
-    '{tool_name:"Agent", tool_input:({subagent_type:$t, prompt:$p} + (if $m == "" then {} else {model:$m} end) + (if $e == "" then {} else {effort:$e} end))}')"
-  out="$(printf '%s' "$payload" | env CLAUDE_PROJECT_DIR="$ROOT/proj" CLAUDE_PLUGIN_ROOT="$ROOT/conf" bash "$GATE" 2>/dev/null)"
+  local out
+  out="$(payload "$1" "$2" "$3" "${4:-}" | env CLAUDE_PROJECT_DIR="$ROOT/proj" CLAUDE_PLUGIN_ROOT="$ROOT/conf" bash "$GATE" 2>/dev/null)"
+  [ -n "$out" ] || { echo allow; return; }
+  printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecision // "allow"' 2>/dev/null | head -1
+}
+
+# Same call as run, through the production wrapper with the haiku_default option off, from a folder that is not a checkout. Prints deny or allow.
+run_wrapped() {
+  local out
+  out="$(cd "$ROOT" && payload "$1" "$2" "$3" "${4:-}" | env CLAUDE_PROJECT_DIR="$ROOT/proj" CLAUDE_PLUGIN_ROOT="$ROOT/conf" CLAUDE_PLUGIN_OPTION_HAIKU_DEFAULT=false bash "$HOOKS/agent-brief-gates.sh" 2>/dev/null)"
   [ -n "$out" ] || { echo allow; return; }
   printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecision // "allow"' 2>/dev/null | head -1
 }
@@ -56,7 +68,7 @@ check "an agent file with no model line"                   deny  "$(run plain ""
 check "Plan inherits the session model"                    deny  "$(run Plan "" "$NONE")"
 check "a Model-choice line that is not the first line"     deny  "$(run general-purpose "" $'Do the work.\nModel-choice: opus, because')"
 check "a Model-choice line naming another tier"            deny  "$(run general-purpose opus $'Model-choice: haiku, cheap\nDo it.')"
-check "MAST-96 S1 Explore not on Haiku at high is refused" deny  "$(all_deny "$(run Explore "" "$NONE")" "$(run Explore opus "$NONE")" "$(run Explore haiku "$NONE")" "$(run Explore haiku "$NONE" medium)" "$(run Explore "" "$WHY")")"
+check "MAST-96 S1 Explore not on Haiku at high is refused" deny  "$(all_deny "$(run Explore "" "$NONE")" "$(run Explore opus "$NONE")" "$(run Explore haiku "$NONE")" "$(run Explore haiku "$NONE" medium)" "$(run Explore "" "$WHY")" "$(run_wrapped Explore "" "$NONE")")"
 # MAST-39: the option text names only the project's and the plugin's agents
 # folders, so a helper kept in the user's own ~/.claude/agents is asked.
 mkdir -p "$ROOT/home/.claude/agents"
