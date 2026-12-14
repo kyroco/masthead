@@ -63,8 +63,7 @@ Claims:
 Not proven: <list>.
 
 Use code_locate with repo "<repo value>" and branch "<branch>" before
-reading code. Capture your verification with agent_capture and return its
-thought_id with your findings.
+reading code.
 ```
 
 The verifier reads the issue itself and holds the change to the issue's
@@ -91,7 +90,7 @@ words. Only the first `Claims:` line is read. Any other spelling (`**Claims:**`,
 with the form to use, so no variant is ever half-read.
 
 A verifier's brief names no Korium memory search: verifiers hold only
-`code_locate` and `agent_capture`, so no author's note reaches them.
+`code_locate`, so no author's note reaches them.
 
 The name in the file stops a later round overwriting an earlier one.
 
@@ -145,8 +144,7 @@ Mockup: <the mockup pages the ADR or the issue names>, or "none".
 Who uses this: <the README's opening paragraph, quoted>.
 
 Use code_locate with repo "<repo value>" and branch "<branch>" before
-reading code. Capture your review with agent_capture and return its
-thought_id with your findings.
+reading code.
 ```
 
 Three lines are exact, and the brief check refuses the brief without them:
@@ -285,7 +283,7 @@ The reviewed files are the first verification's on every round, re-verify
 rounds included, so a fix that reached a new file cannot widen what counts as
 this PR.
 
-No `Korium:` line and no Korium ids, the verifiers' included: the adjudicator
+No `Korium:` line and no Korium ids: the adjudicator
 judges from the code and the findings alone and holds no memory search.
 
 ## A review of existing code
@@ -312,8 +310,7 @@ Principles: <the file that holds the project's principles>, or "none".
 Mockup: none.
 Who uses this: <the README's opening paragraph, quoted>.
 
-Use code_locate with repo "<repo value>" before reading code. Capture your
-review with agent_capture and return its thought_id with your findings.
+Use code_locate with repo "<repo value>" before reading code.
 ```
 
 It passes the same brief check as a pull request's: `ADR: none`, the

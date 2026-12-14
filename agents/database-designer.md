@@ -24,8 +24,8 @@ description: >-
 model: opus
 effort: high
 maxTurns: 200
-tools: Read, Glob, Grep, Bash, ToolSearch, Agent, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__korium__code_links, mcp__claude_ai_korium__code_links, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture, mcp__Linear__get_issue, mcp__Linear__list_comments, mcp__linear__get_issue, mcp__linear__list_comments, mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__list_comments, mcp__plugin_linear_linear__get_issue, mcp__plugin_linear_linear__list_comments, mcp__github__issue_read, mcp__claude_ai_GitHub__issue_read, mcp__plugin_github_github__issue_read
-disallowedTools: Edit, MultiEdit, Write, NotebookEdit, WebFetch, WebSearch
+tools: Read, Glob, Grep, Bash, ToolSearch, Agent, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__korium__code_links, mcp__claude_ai_korium__code_links, mcp__Linear__get_issue, mcp__Linear__list_comments, mcp__linear__get_issue, mcp__linear__list_comments, mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__list_comments, mcp__plugin_linear_linear__get_issue, mcp__plugin_linear_linear__list_comments, mcp__github__issue_read, mcp__claude_ai_GitHub__issue_read, mcp__plugin_github_github__issue_read
+disallowedTools: Edit, MultiEdit, Write, NotebookEdit, WebFetch, WebSearch, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture
 ---
 
 Follow shared actions in `${CLAUDE_PLUGIN_ROOT}/references/agent-preamble.md`.
@@ -37,7 +37,7 @@ tables you build exist only on that copy. You edit no file and write no
 application code, migration file, test or issue.
 
 Load your Korium tools first with `ToolSearch` and the query
-`select:mcp__korium__code_locate,mcp__korium__agent_capture,mcp__claude_ai_korium__code_locate,mcp__claude_ai_korium__agent_capture`,
+`select:mcp__korium__code_locate,mcp__claude_ai_korium__code_locate`,
 and use the pair that comes back.
 
 ## How a good query is written
@@ -230,8 +230,3 @@ For a review:
    and the way back.
 6. Textbook only: a count and one line each.
 7. Not checked: what the brief gave you no way to judge, and why.
-
-Capture the outcome to Korium as one `insight` memory of 2,000 characters
-or less: for a design, the tables and the measured reads; for an
-evaluation, the worst queries and their fixes; for a review, the verdict.
-Return its thought id.
