@@ -1362,6 +1362,22 @@ ok "$STATUS" "2" "a branch repointed at an unapproved CI commit in the same line
 run_gate "$d" "git branch --list && git push origin HEAD:landing"
 ok "$STATUS" "0" "listing branches in the same line as the push adds nothing"
 
+echo "41. MAST-107: a push of another branch from a clean checkout at origin/main is checked"
+d="$(newrepo mast107-check)"
+( cd "$d" && mkdir -p .claude scripts && echo '{"env": {"PROJECT_PUSH_CHECK": "scripts/local-tests.sh"}}' > .claude/settings.json \
+    && printf '#!/usr/bin/env bash\nexit 1\n' > scripts/local-tests.sh && echo base > README.md && git add -A && git commit -qm base \
+    && git update-ref refs/remotes/origin/main HEAD && git checkout -qb feature && echo more >> README.md \
+    && git commit -qam two && git checkout -q - ) >/dev/null 2>&1
+run_gate "$d" "git push origin feature"
+ok "$STATUS" "2" "MAST-107 S1: another branch whose push check fails is refused from a clean checkout"
+d="$(newrepo mast107-secret)"
+planted='const token = "abcdefghijklmnopqrstu";' # allow-secret: a made-up key for the scratch repo
+( cd "$d" && echo base > README.md && git add -A && git commit -qm base && git update-ref refs/remotes/origin/main HEAD \
+    && git checkout -qb feature && echo "$planted" > a.js && git add a.js \
+    && git commit -qm two && git checkout -q - ) >/dev/null 2>&1
+run_gate "$d" "git push origin feature"
+ok "$STATUS" "2" "MAST-107 S2: another branch holding a credential is refused from a clean checkout"
+
 echo ""
 echo "passed $pass, failed $fail"
 [ "$fail" -eq 0 ] || exit 1
