@@ -592,9 +592,11 @@ gate_landing_turn() {
 
 # A landing waits on what the reviewer still upholds (MAST-118). After its one re-check the reviewer writes
 # findings-masthead-reviewer-<name>.json in the checkout's review folder, {"upheld": [{"n": 3, ...}]}. A push to landing
-# or hotfix, or a pull request, is refused until each upheld item has a line in a commit message on the
-# branch: "Finding-fixed: <name> <n>" on its fix, or "Finding-ruled: <name> <n> <link to the ruling>" for the
-# foreman's ruling. Like the CI-change-OK line, the line is trusted, so this catches a mistake, not a lie.
+# or hotfix, or a pull request, is refused until each upheld item has a line in a commit message anywhere in the
+# branch's history: "Finding-fixed: <name> <n>" on its fix, or "Finding-ruled: <name> <n> <link to the ruling>" for the
+# foreman's ruling. The whole history is read because a reused checkout keeps an earlier issue's findings file, whose
+# lines a batch has since moved onto main (MAST-119); the name holds the issue and the reviewed commit, so no other
+# review's line can settle it. Like the CI-change-OK line, the line is trusted, so this catches a mistake, not a lie.
 gate_upheld_findings() {
   local review out dests rc
   # The early exit below runs before _DESTS is set, so the destinations are read here when it is not.
@@ -605,7 +607,7 @@ gate_upheld_findings() {
   esac
   review="$(project_fact "$TOP" --state-path)/review"
   [ -d "$review" ] || return 0
-  out="$( { if [ -n "$BASE" ]; then git log --format=%B "$BASE..HEAD"; else git log --format=%B HEAD; fi; } 2>/dev/null \
+  out="$( git log --format=%B -E --grep='^[[:space:]]*Finding-(fixed|ruled):' HEAD 2>/dev/null \
     | python3 -c 'import glob, json, os, re, sys
 lines = sys.stdin.buffer.read().decode("utf-8", "replace").splitlines()
 open_items = []
