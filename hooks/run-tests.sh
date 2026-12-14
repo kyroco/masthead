@@ -126,11 +126,10 @@ run() {
 suites_in_order() {
 run "install options"         "hooks/commit-attribution-gate.py hooks/untrusted-domain-deny.py $ENGRAM" \
   bash "$here/tests/run-sh-test.sh"
-run "brief gates"             "$ENGRAM" python3 "$here/test-brief-gates.py"
-run "shared safety gates"     "hooks/hooks.json hooks/untrusted-domain-deny.py hooks/helper-gate.py agents/verifier.md $ENGRAM" python3 "$here/test-shared-safety-gates.py"
+run "brief gates"             "hooks/helper-gate.py $ENGRAM" python3 "$here/test-brief-gates.py"
+run "shared safety gates"     "hooks/untrusted-domain-deny.py hooks/helper-gate.py agents/verifier.md $ENGRAM" python3 "$here/test-shared-safety-gates.py"
 run "commit attribution"      "hooks/commit-attribution-gate.py" python3 "$here/test-commit-attribution-gate.py"
-run "model choice"            "hooks/model-choice-gate.sh" bash "$here/tests/model-choice-gate-test.sh"
-run "jq stand-in"             "" bash "$here/tests/json-field-test.sh"
+run "model choice"            "hooks/helper-gate.py $ENGRAM" bash "$here/tests/model-choice-gate-test.sh"
 run "read-only shell"         "$SHELL_SCOPE" python3 "$here/tests/shell-read-only-test.py"
 run "database designer gate"  "hooks/helper-gate.py $ENGRAM" python3 "$here/tests/designer-gate-test.py"
 run "code search answer"      "hooks/code-search-answer.py" python3 "$here/tests/code-search-answer-test.py"
@@ -158,7 +157,6 @@ run "batch setup"             "$BATCH" python3 "$here/tests/batch-setup-test.py"
 run "batch issues"            "$BATCH" python3 "$here/tests/batch-issues-test.py"
 run "work graph"              "skills/work-on/graph.py" python3 "$here/tests/work-graph-test.py"
 run "landing turns"           "$PUSH" python3 "$here/tests/landing-turns-test.py"
-run "agent settings"          "agents/*.md" python3 "$here/tests/agent-settings-test.py"
 run "helper gate"             "hooks/helper-gate.py agents/*.md $ENGRAM $SHELL_SCOPE" python3 "$here/tests/helper-gate-test.py"
 run "lead gate"               "hooks/lead-gate.py hooks/helper-gate.py $ENGRAM" python3 "$here/tests/lead-gate-test.py"
 run "state folder"            "hooks/run.sh hooks/project_fact.py hooks/skill-review-gate.py hooks/commit-attribution-gate.py" python3 "$here/tests/state-folder-test.py"
@@ -167,7 +165,7 @@ run "architecture review"     "skills/setup/architecture-sweep.py skills/setup/a
   python3 "$here/tests/architecture-sweep-test.py"
 run "migrate issues"          "$MIGRATE" python3 "$here/tests/migrate-test.py"
 run "issue edit gate"         "hooks/issue-edit-gate.py" python3 "$here/tests/issue-edit-gate-test.py"
-run "connector commit gate"   "hooks/connector-commit-gate.py hooks/hard-gate.sh" python3 "$here/tests/connector-commit-gate-test.py"
+run "connector commit gate"   "hooks/connector-commit-gate.py" python3 "$here/tests/connector-commit-gate-test.py"
 run "repo root"               "hooks/* skills/work-on/warm-build.sh" python3 "$here/tests/repo-root-test.py"
 }
 

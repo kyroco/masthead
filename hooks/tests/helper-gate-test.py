@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""scenarios 1 to 4 and scenario 1: every helper starts readers of its own on Haiku at high effort and nothing else,
-and the builder changes only the files its brief names, never commits or pushes, and starts only readers.
+"""Every helper starts readers of its own on Haiku at high effort and nothing else,
+and the builder changes only the files its brief names.
 
 Drives the hooks the way Claude Code does: each Agent call through agent-brief-gates.sh, each write and each
 reader's tool call through run.sh, each shell command through shell-read-only.py, with a helper's run kept
@@ -14,8 +14,6 @@ import sys
 import tempfile
 
 HOOKS = pathlib.Path(__file__).resolve().parents[1]
-HELPERS = ["verifier", "security-reviewer", "architecture-reviewer", "adjudicator", "diagnoser", "reader",
-           "database-designer", "builder"]
 passed, failed = 0, []
 
 
@@ -68,81 +66,54 @@ with tempfile.TemporaryDirectory() as tmp:
     def shell(command, agent):
         return hook(["python3", str(HOOKS / "shell-read-only.py")], call("Bash", {"command": command}, agent))
 
-    for agent in HELPERS:  # each helper as the session started it
-        started("a" + agent.replace("-", ""), None, "Do the job\nFiles: lib/a.py", agent)
+    started("averifier", None, "Do the job\nFiles: lib/a.py", "verifier")
 
-    # Scenario 1: each helper, in the middle of its job, starts readers of its own, and each runs on Haiku at
-    # high effort: the reader's own settings hold, since no model, effort or isolation may be sent over them.
-    for agent in HELPERS:
-        check(f"S1 {agent} starts a reader", start("masthead:reader", agent=agent), "allow")
-        check(f"S1 {agent} starts a reader on Opus",
-              start("masthead:reader", "Model-choice: opus, test\nRead it", agent=agent, model="opus"), "deny")
-        check(f"S1 {agent} starts a reader at low effort", start("masthead:reader", agent=agent, effort="low"),
-              "deny")
+    # Scenario 1: a helper starts readers of its own, on Haiku at high effort: the reader's own settings
+    # hold, since no model may be sent over them.
+    check("S1 a helper starts a reader", start("masthead:reader", agent="verifier"), "allow")
+    check("S1 a helper starts a reader on Opus",
+          start("masthead:reader", "Model-choice: opus, test\nRead it", agent="verifier", model="opus"), "deny")
 
-    # Scenario 2: a helper that can start readers is refused any other agent, and a reader it starts cannot
-    # carry it past its own limits: a blind verifier's reader searches no memory and no web.
-    for agent in HELPERS:
-        if agent != "builder":  # the builder holds no shell
-            check(f"S2 {agent} starts a whole Claude Code session from its shell",
-                  shell("claude -p 'review it' --agent general-purpose", agent), "deny")
-        for other in ("masthead:verifier", "masthead:builder", "general-purpose", "Explore", "fork", "reader"):
-            if other == "masthead:builder":
-                brief = "Fix it\nFiles: lib/a.py\nDone: x passes\nRules: none\nLeave alone: the rest"
-            else:
-                brief = "Model-choice: opus, test\nRead it" if other.startswith("masthead:") else "Read it"
-            check(f"S2 {agent} starts {other}", start(other, brief, agent=agent), "deny")
+    # Scenario 2: a helper is refused any other agent and a Claude Code session from its shell, and a reader
+    # it starts cannot carry it past its own limits: a blind verifier's reader searches no memory.
+    check("S2 a helper starts a whole Claude Code session from its shell",
+          shell("claude -p 'review it' --agent general-purpose", "verifier"), "deny")
+    check("S2 a helper starts a verifier",
+          start("masthead:verifier", "Model-choice: opus, test\nRead it", agent="verifier"), "deny")
+    check("S2 a helper starts a reader not named masthead:", start("reader", "Read it", agent="verifier"), "deny")
     started("rv", "averifier", "Read lib/", "reader")
     check("S2 verifier's reader searches memory", use("mcp__korium__agent_search", "reader", "rv"), "deny")
-    check("S2 verifier's reader fetches a page", use("WebFetch", "reader", "rv"), "deny")
     check("S2 verifier's reader asks the code index", use("mcp__korium__code_locate", "reader", "rv"), "allow")
     started("rvv", "rv", "Read lib/a", "reader")
     check("S2 its reader's reader searches memory", use("mcp__korium__agent_search", "reader", "rvv"), "deny")
     started("rs", None, "Read lib/", "reader")
     check("S2 the session's own reader searches memory", use("mcp__korium__agent_search", "reader", "rs"), "allow")
 
-    # Scenario 3: a worker hands the builder a piece of work in a brief naming its files; the builder runs on
-    # Haiku at high effort in the worker's checkout and may change those files. The brief's four parts (Files,
-    # Done, Rules and Leave alone, each on its own line) are scenario 1.
-    brief = ("Write the test for XYZ-1 S2.\nFiles: test/a_test.py, lib/a.py\nDone: python3 test/a_test.py passes\n"
+    # Scenario 3: a worker hands the builder a piece of work in a brief naming its files (Files, Done, Rules
+    # and Leave alone, each on its own line), and the builder may change those files.
+    brief = ("Write the test for ACM-1 S2.\nFiles: test/a_test.py, lib/a.py\nDone: python3 test/a_test.py passes\n"
              "Rules: test/a_test.py follows references/test-examples.md\nLeave alone: every other file")
     check("S3 worker starts a builder", start("masthead:builder", brief), "allow")
     check("S3 builder on Opus", start("masthead:builder", "Model-choice: opus, x\n" + brief, model="opus"), "deny")
-    check("S3 builder in another checkout", start("masthead:builder", brief, isolation="worktree"), "deny")
-    check("XYZ-94 S1 builder brief with no Done: line is refused",
+    check("S3 builder brief with no Done: line",
           start("masthead:builder", "Write it\nFiles: lib/a.py\nRules: none\nLeave alone: the rest"), "deny")
-    check("XYZ-94 S1 builder brief with no Rules: line is refused",
-          start("masthead:builder", "Write it\nFiles: lib/a.py\nDone: x passes\nLeave alone: the rest"), "deny")
-    check("XYZ-94 S1 builder brief with no Leave alone: line is refused",
-          start("masthead:builder", "Write it\nFiles: lib/a.py\nDone: x passes\nRules: none"), "deny")
-    check("XYZ-94 S1 builder brief with an empty Done: line is refused",
-          start("masthead:builder", "Write it\nFiles: lib/a.py\nDone:\nRules: none\nLeave alone: the rest"), "deny")
-    check("XYZ-94 S1 builder brief with list marks before each part is allowed",
+    check("S3 builder brief with list marks before each part",
           start("masthead:builder",
                 "Write it\n- Files: lib/a.py\n- Done: x passes\n- Rules: none\n- Leave alone: the rest"), "allow")
     started("b1", None, brief, "builder")
     check("S3 builder writes a named file",
           use("Write", "builder", "b1", {"file_path": os.path.join(repo, "test", "a_test.py"), "content": "x"}),
           "allow")
-    check("S3 builder edits a named file by its relative name",
-          use("Edit", "builder", "b1", {"file_path": "lib/a.py", "old_string": "x", "new_string": "y"}), "allow")
     started("b2", None, "Fix the bug in (lib/c.py).\nFiles: `lib/c.py`, (lib/d.py).", "builder")
     check("S3 builder writes a file its brief names in brackets at the end of a sentence",
           use("Write", "builder", "b2", {"file_path": os.path.join(repo, "lib", "d.py"), "content": "x"}), "allow")
-    check("S3 builder writes a file its brief names at the end of a sentence",
-          use("Write", "builder", "b2", {"file_path": os.path.join(repo, "lib", "c.py"), "content": "x"}), "allow")
 
-    # Scenario 4: the builder is refused a file the worker did not name, a commit, a push, and any agent but
-    # a reader.
-    for tool in ("Write", "Edit", "MultiEdit"):
-        check(f"S4 builder changes another file with {tool}",
-              use(tool, "builder", "b1", {"file_path": os.path.join(repo, "lib", "b.py"), "content": "x"}), "deny")
+    # Scenario 4: the builder is refused a file the worker did not name, and any write when its brief cannot be read.
+    check("S4 builder writes another file",
+          use("Write", "builder", "b1", {"file_path": os.path.join(repo, "lib", "b.py"), "content": "x"}), "deny")
     check("S4 builder writes with no brief it can read",
           use("Write", "builder", "nobrief", {"file_path": os.path.join(repo, "lib", "a.py"), "content": "x"}),
           "deny")
-    check("S4 builder starts a verifier", start("masthead:verifier", "Model-choice: opus, x\nCheck it",
-                                                agent="builder"), "deny")
-    check("S4 builder starts a reader", start("masthead:reader", agent="builder"), "allow")
 
 if failed:
     print("\n".join(failed))

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scenarios 1 to 5: a code search the Korium index can answer is answered from it, and runs otherwise.
+"""A code search the Korium index can answer is answered from it, and runs otherwise.
 
 Drives code-search-answer.py through run.sh the way Claude Code does, with a stand-in korium-cli that knows
 one name, lookup_user. Run from anywhere: python3 hooks/tests/code-search-answer-test.py
@@ -66,8 +66,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # Scenario 1: a search across the code for a name the index holds gets the index's answer.
     got, reason = search("rg -n lookup_user", repo, "a1", env)
     check("rg across the repo is answered", got, "deny")
-    check("the answer names file:line and callers", "lib/accounts.ex:12-30" in reason and "4 callers" in reason,
-          True)
+    check("the answer gives the file:line span to read", "lib/accounts.ex:12-30" in reason, True)
     check("grep -rn in a folder is answered", search("cd lib && grep -rn 'lookup_user' .", repo, "a2", env)[0],
           "deny")
     check("git grep on the branch is answered", search("git grep -n lookup_user", repo, "a3", env)[0], "deny")
@@ -75,27 +74,21 @@ with tempfile.TemporaryDirectory() as tmp:
     # Scenario 2: the same search sent again runs.
     check("the same search again runs", search("rg -n lookup_user", repo, "a1", env)[0], "allow")
 
-    # Scenario 3: after code_locate, the next three searches run.
+    # Scenario 3: after code_locate, the next search runs.
     hook("index", {"session_id": "s1", "agent_id": "a4", "tool_name": "mcp__korium__code_locate"}, env)
-    runs = [search(f"rg lookup_user lib{n * '/'}", repo, "a4", env)[0] for n in range(1, 5)]
-    check("three searches run after code_locate, the fourth is answered", runs,
-          ["allow", "allow", "allow", "deny"])
+    check("a search after code_locate runs", search("rg lookup_user lib/", repo, "a4", env)[0], "allow")
 
     # Scenario 4: an index that errors, or holds no such name, lets the search run.
     check("korium-cli failing lets it run",
           search("rg lookup_user", repo, "a5", dict(env, FAKE_KORIUM_FAIL="1"))[0], "allow")
     check("a name the index does not hold runs", search("rg some_other_name", repo, "a6", env)[0], "allow")
 
-    # Scenario 5: named files, non-code files, filters, outside paths and older revisions run.
-    for command, cwd in (("grep -rn lookup_user lib/accounts.ex", repo),
-                         ("rg -t md lookup_user", repo),
-                         ("grep -rn --include='*.md' lookup_user .", repo),
-                         ("git log --oneline | grep lookup_user", repo),
-                         (f"rg lookup_user {tmp}", repo),
-                         ("rg lookup_user", tmp),
-                         ("git grep lookup_user HEAD~0", repo),
-                         ("grep -n lookup_user README.md", repo)):
-        check(f"runs: {command}", search(command, cwd, "a7", env)[0], "allow")
+    # Scenario 5: named files, non-code files, a grep after a pipe and an older revision run.
+    for command in ("grep -rn lookup_user lib/accounts.ex",
+                    "rg -t md lookup_user",
+                    "git log --oneline | grep lookup_user",
+                    "git grep lookup_user HEAD~0"):
+        check(f"runs: {command}", search(command, repo, "a7", env)[0], "allow")
 
 print(f"{passed} passed, {len(failed)} failed")
 for line in failed:

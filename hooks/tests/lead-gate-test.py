@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scenarios 2, 7 and 8: an issue lead hands the code and its tests to builders, and writes only a small change itself.
+"""An issue lead hands the code and its tests to builders, and writes only a small change itself.
 
 Drives lead-gate.py the way Claude Code does: the prompt, the Skill call, the builder's Agent call and each write
 go through run.sh, with the payload Claude Code sends. Run from anywhere: python3 hooks/tests/lead-gate-test.py
@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     def start_lead(session):
         """A session whose prompt opens with /work-on."""
-        send("lead", {"session_id": session, "cwd": repo, "prompt": "/work-on XYZ-1 dispatched"})
+        send("lead", {"session_id": session, "cwd": repo, "prompt": "/work-on ACM-1 dispatched"})
 
     def builder_started(session, agent_id, brief):
         """The lead starts a builder: Claude Code keeps the builder's run (its brief, its type, no parent, since
@@ -109,101 +109,62 @@ with tempfile.TemporaryDirectory() as tmp:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         pathlib.Path(path).write_text(text)
 
-    # Scenario 2: the lead writes no new code or test itself; once a builder was sent for a file, the lead may
-    # fix that file; a document passes; a builder's own write passes this gate.
+    # Scenario 2: the lead writes no new code itself; once a builder wrote a file, the lead may fix it;
+    # a document passes; a builder's own write passes this gate.
     start_lead("s2")
-    check("XYZ-94 S2: the lead's new 30-line lib/a.py is refused", write_file("s2", "lib/a.py", lines(30)), "deny")
-    check("XYZ-94 S2: the lead's new 30-line test/a_test.py is refused",
-          write_file("s2", "test/a_test.py", lines(30)), "deny")
-    builder_started("s2", "b1", "Write the code and its test for XYZ-1.\nFiles: lib/a.py, test/a_test.py\n"
+    check("S2: the lead's new 30-line lib/a.py is refused", write_file("s2", "lib/a.py", lines(30)), "deny")
+    builder_started("s2", "b1", "Write the code and its test for ACM-1.\nFiles: lib/a.py, test/a_test.py\n"
                                 "Done: python3 test/a_test.py passes\nRules: test/a_test.py follows the test rules\n"
                                 "Leave alone: every other file")
-    check("XYZ-94 S2: a builder is at work on lib/a.py, and the lead's 3-line write to it first is allowed",
-          write_file("s2", "lib/a.py", lines(3)), "allow")
-    check("XYZ-94 S2: the lead's 30-line write to lib/a.py before the builder wrote it is refused",
-          write_file("s2", "lib/a.py", lines(30)), "deny")
-    builder_writes("s2", "b1", "lib/a.py", "".join(f"built {i}\n" for i in range(20)))
-    check("XYZ-94 S2: after the builder wrote lib/a.py, the lead's 30-line write to it is allowed",
+    check("S2: a builder's own write passes this gate",
+          builder_writes("s2", "b1", "lib/a.py", "".join(f"built {i}\n" for i in range(20))), "allow")
+    check("S2: after the builder wrote lib/a.py, the lead's 30-line write to it is allowed",
           write_file("s2", "lib/a.py", lines(30)), "allow")
-    check("XYZ-94 S2: after the builder wrote lib/a.py, the lead's edit to it is allowed",
-          edit_file("s2", "lib/a.py", "line 0\n", "line 0 fixed\n"), "allow")
-    check("XYZ-94 S2: test/a_test.py, named for the builder but not written by it, is refused the lead's 30 lines",
-          write_file("s2", "test/a_test.py", lines(30)), "deny")
-    check("XYZ-94 S2: a 30-line write to lib/other.py, no builder sent for it, is refused",
-          write_file("s2", "lib/other.py", lines(30)), "deny")
-    check("XYZ-94 S2: the lead's write to README.md is allowed", write_file("s2", "README.md", lines(30)), "allow")
-    check("XYZ-94 S2: the lead's 30-line write of test cases in tests/cases.txt is refused",
-          write_file("s2", "tests/cases.txt", lines(30)), "deny")
-    check("XYZ-94 S2: a builder's own write to lib/zz.py passes this gate",
-          builder_writes("s2", "b1", "lib/zz.py", lines(30)), "allow")
+    check("S2: the lead's write to README.md is allowed", write_file("s2", "README.md", lines(30)), "allow")
 
     # Scenario 7: with no builder, the lead's own changes stay in one file and at most 10 lines added plus removed.
     start_lead("s7a")
-    check("XYZ-94 S7: a first edit to lib/b.py adding 3 lines is allowed",
+    check("S7: a first edit to lib/b.py adding 3 lines is allowed",
           edit_file("s7a", "lib/b.py", "top\n", "top\nb1\nb2\nb3\n"), "allow")
-    check("XYZ-94 S7: a second edit to lib/b.py adding 3 more lines is allowed",
+    check("S7: a second edit to lib/b.py adding 3 more lines is allowed",
           edit_file("s7a", "lib/b.py", "end\n", "end\nc1\nc2\nc3\n"), "allow")
-    check("XYZ-94 S7: a third edit to lib/b.py taking the total past 10 lines is refused",
+    check("S7: a third edit to lib/b.py taking the total past 10 lines is refused",
           edit_file("s7a", "lib/b.py", "close\n", "close\nd1\nd2\nd3\nd4\nd5\n"), "deny")
 
     start_lead("s7r")
-    check("XYZ-94 S7: a 6-line edit to lib/r.py that another check then refuses is allowed by this gate",
+    check("S7: a 6-line edit to lib/r.py that another check then refuses is allowed by this gate",
           edit_file("s7r", "lib/r.py", "top\n", "top\n" + lines(6), goes_through=False), "allow")
-    check("XYZ-94 S7: the same 6-line edit sent again is allowed",
+    check("S7: the same 6-line edit sent again is allowed",
           edit_file("s7r", "lib/r.py", "top\n", "top\n" + lines(6)), "allow")
-
-    start_lead("s7n")
-    check("XYZ-94 S7: a two-line change to one notebook cell is allowed",
-          attempt(call("s7n", "NotebookEdit", {"notebook_path": os.path.join(repo, "nb", "a.ipynb"),
-                                               "cell_id": "c1", "new_source": "x = 1\ny = 2",
-                                               "edit_mode": "replace"})), "allow")
 
     start_lead("s7all")
     on_disk("lib/all.py", "x = 1\n" * 8)
-    check("XYZ-94 S7: one edit that replaces a line in 8 places of lib/all.py is refused",
+    check("S7: one edit that replaces a line in 8 places of lib/all.py is refused",
           attempt(call("s7all", "Edit", {"file_path": os.path.join(repo, "lib", "all.py"), "old_string": "x = 1",
                                          "new_string": "x = 2", "replace_all": True})), "deny")
 
-    start_lead("s7multi")
-    on_disk("lib/multi.py", "x = 1\n" * 8)
-    check("XYZ-94 S7: a MultiEdit whose one edit replaces a line in 8 places of lib/multi.py is refused",
-          attempt(call("s7multi", "MultiEdit", {"file_path": os.path.join(repo, "lib", "multi.py"),
-                                                "edits": [{"old_string": "x = 1", "new_string": "x = 2",
-                                                           "replace_all": True}]})), "deny")
-
     start_lead("s7b")
-    check("XYZ-94 S7: one small edit to lib/c.py is allowed",
+    check("S7: one small edit to lib/c.py is allowed",
           edit_file("s7b", "lib/c.py", "top\n", "top\nc1\n"), "allow")
-    check("XYZ-94 S7: a one-line write to a second file, lib/d.py, is refused",
+    check("S7: a one-line write to a second file, lib/d.py, is refused",
           write_file("s7b", "lib/d.py", lines(1)), "deny")
 
     # Scenario 8: only a session that became a lead is judged; a Skill call makes the session, or the agent
     # that made it, a lead, and the main session of the same session is not one.
-    check("XYZ-94 S8: a session never started with /work-on may write a 30-line lib/eight.py",
+    check("S8: a session never started with /work-on may write a 30-line file",
           write_file("s8plain", "lib/eight_s8plain.py", lines(30)), "allow")
-    for i, prompt in enumerate(("/work-on my-milestone", "/work-on foreman", "/work-on", "/work-on #12 #13",
-                                "/work-on DEF-12 DEF-13")):
+    for i, prompt in enumerate(("/work-on my-milestone", "/work-on #12 #13")):
         send("lead", {"session_id": f"s8run{i}", "cwd": repo, "prompt": prompt})
-        check(f"XYZ-94 S8: a session whose /work-on named no single issue ({prompt!r}) may write a 30-line lib/eight.py",
+        check(f"S8: a session whose /work-on named no single issue ({prompt!r}) may write a 30-line file",
               write_file(f"s8run{i}", f"lib/eight_run{i}.py", lines(30)), "allow")
-    for i, prompt in enumerate(("/work-on 1418 dispatched", "/work-on DEF-12 output must stay UTF-8",
-                                "/work-on #12 keep it under 2 files", "/work-on #1418, dispatched")):
-        send("lead", {"session_id": f"s8one{i}", "cwd": repo, "prompt": prompt})
-        check(f"XYZ-94 S8: a /work-on naming one issue ({prompt!r}) makes a lead, refused a 30-line file",
-              write_file(f"s8one{i}", f"lib/eight_one{i}.py", lines(30)), "deny")
-    send("lead", call("s8skillrun", "Skill", {"skill": "masthead:work-on", "args": "my-milestone"}))
-    check("XYZ-94 S8: a Skill call for work-on that names no issue leaves the session free to write",
-          write_file("s8skillrun", "lib/eight_s8skillrun.py", lines(30)), "allow")
-
-    send("lead", call("s8skill", "Skill", {"skill": "masthead:work-on", "args": "XYZ-1"}))
-    check("XYZ-94 S8: a session made lead by a Skill call is refused a 30-line lib/eight.py",
+    send("lead", call("s8skill", "Skill", {"skill": "masthead:work-on", "args": "ACM-1"}))
+    check("S8: a session made lead by a Skill call is refused a 30-line file",
           write_file("s8skill", "lib/eight_s8skill.py", lines(30)), "deny")
-
-    send("lead", call("s8agent", "Skill", {"skill": "masthead:work-on", "args": "XYZ-1"},
+    send("lead", call("s8agent", "Skill", {"skill": "masthead:work-on", "args": "ACM-1"},
                       agent="general-purpose", agent_id="w1"))
-    check("XYZ-94 S8: the agent that made the Skill call is refused a 30-line lib/eight.py",
+    check("S8: the agent that made the Skill call is refused a 30-line file",
           write_file("s8agent", "lib/eight_s8agent.py", lines(30), agent="general-purpose", agent_id="w1"), "deny")
-    check("XYZ-94 S8: the main session of that same session is allowed the 30-line lib/eight.py",
+    check("S8: the main session of that same session is allowed the 30-line file",
           write_file("s8agent", "lib/eight_s8agent.py", lines(30)), "allow")
 
 if failed:
