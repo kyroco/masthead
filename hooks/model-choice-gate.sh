@@ -31,7 +31,7 @@ EFFORT="$(field '.tool_input.effort // ""' | tr '[:upper:]' '[:lower:]')"
 # This sits before the Model-choice line is read, so that line cannot let Explore through.
 if [ "$TYPE" = "Explore" ]; then
   if [[ "$MODEL" == *haiku* && "$EFFORT" == "high" ]]; then exit 0; fi
-  deny_json "Explore runs on this session's model (Opus) unless the call names one, and Masthead lets it start only on Haiku at high effort; set model \"haiku\" and effort \"high\" on the Agent call, or send a masthead:reader, which runs on Haiku at high effort."
+  deny_json "Masthead lets Explore start only when the Agent call itself names model \"haiku\" and effort \"high\"; without them it can run on this session's model (Opus). Set both on the call, or send a masthead:reader, which runs on Haiku at high effort."
   exit 0
 fi
 
