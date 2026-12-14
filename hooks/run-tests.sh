@@ -167,10 +167,7 @@ run "state folder"            "hooks/*" python3 "$here/tests/state-folder-test.p
 run "architecture alignment"  "$ADR" python3 "$here/tests/architecture-alignment-test.py"
 run "architecture review"     "skills/setup/architecture-sweep.py skills/setup/architecture-doc.py" \
   python3 "$here/tests/architecture-sweep-test.py"
-run "migrate issues"          "$MIGRATE" python3 "$here/tests/migrate-issues-test.py"
-run "migrate copy"            "$MIGRATE" python3 "$here/tests/migrate-copy-test.py"
-run "migrate structure"       "$MIGRATE" python3 "$here/tests/migrate-structure-test.py"
-run "migrate copy to github"  "$MIGRATE" python3 "$here/tests/migrate-copy-github-test.py"
+run "migrate issues"          "$MIGRATE" python3 "$here/tests/migrate-test.py"
 run "issue edit gate"         "hooks/issue-edit-gate.py" python3 "$here/tests/issue-edit-gate-test.py"
 run "connector commit gate"   "hooks/connector-commit-gate.py hooks/hard-gate.sh" python3 "$here/tests/connector-commit-gate-test.py"
 run "repo root"               "hooks/* skills/setup/gate.py skills/work-on/*" python3 "$here/tests/repo-root-test.py"
