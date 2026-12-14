@@ -143,8 +143,19 @@ evidence just to make the entry short.
 Write it in your own words, as a summary. Never paste in raw file contents, user
 data, credentials, or anything a customer wrote.
 
+Search Korium before you save; the capture check refuses a save before the
+session's first search. Then:
+
+- The same decision is already there: save nothing and move on.
+- Your decision changes one already there: save it with a supersedes link to
+  the old decision.
+- A memory like yours is already there: save nothing and move on.
+- Your memory is different, or nothing relevant is there: save it.
+
 A helper's finish check refuses, once, a helper that saved nothing. The main
-session's finish is not checked.
+session's finish is not checked. The blind reviewers (the verifier,
+adjudicator, security reviewer, architecture reviewer, and a database designer
+sent to review) save nothing to Korium, and their readers neither.
 
 ## Changing your mind
 

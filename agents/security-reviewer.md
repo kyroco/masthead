@@ -14,11 +14,11 @@ effort: medium
 # Runaway guard, not a budget. Over the 30 days to 2026-10-09 the longest run of
 # any of the four agents was 156 turns and 99% ended under 111.
 maxTurns: 200
-# Of Korium it holds only the code index and capture, as the reviewer does.
+# Of Korium it holds only the code index, as the reviewer does.
 # ToolSearch is listed because Korium's tools can arrive deferred: an agent
 # cannot call them until ToolSearch loads them.
-tools: Read, Glob, Grep, Bash, ToolSearch, Agent, Write, mcp__semgrep, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__korium__code_links, mcp__claude_ai_korium__code_links, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture
-disallowedTools: Edit, MultiEdit, NotebookEdit, WebFetch, WebSearch, mcp__korium__agent_search, mcp__claude_ai_korium__agent_search, mcp__korium__korium_browse, mcp__claude_ai_korium__korium_browse, mcp__korium__korium_trace, mcp__claude_ai_korium__korium_trace, mcp__korium__korium_reconstruct, mcp__claude_ai_korium__korium_reconstruct, mcp__korium__korium_hydrate, mcp__claude_ai_korium__korium_hydrate
+tools: Read, Glob, Grep, Bash, ToolSearch, Agent, Write, mcp__semgrep, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__korium__code_links, mcp__claude_ai_korium__code_links
+disallowedTools: Edit, MultiEdit, NotebookEdit, WebFetch, WebSearch, mcp__korium__agent_search, mcp__claude_ai_korium__agent_search, mcp__korium__korium_browse, mcp__claude_ai_korium__korium_browse, mcp__korium__korium_trace, mcp__claude_ai_korium__korium_trace, mcp__korium__korium_reconstruct, mcp__claude_ai_korium__korium_reconstruct, mcp__korium__korium_hydrate, mcp__claude_ai_korium__korium_hydrate, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture
 ---
 
 Follow shared actions in `${CLAUDE_PLUGIN_ROOT}/references/agent-preamble.md`.
@@ -33,8 +33,7 @@ tool only to the one file your brief names
 (`findings-security-reviewer.json`, or `findings-security-reviewer-<name>.json`
 when the brief gives a name), claims run in the worker's own tree with your
 own small files under `<state>/review/scratch/`, beside the findings file
-the brief names, as the verifier's "Where to run a test" says, and one short capture to Korium before you finish, holding no finding, as the
-verifier's "Done" says. The verifier's two questions about its
+the brief names, as the verifier's "Where to run a test" says. The verifier's two questions about its
 scenario are not yours, and neither are the scenario's Then lines. Your claims
 are different: the repository's security conventions are your claims (its
 CLAUDE.md and `docs/conventions/` where it has them), plus the six below, and
@@ -137,7 +136,7 @@ state or false in the state you show".
 ## Before anything else: load your tools
 
 Load your Korium tools with `ToolSearch` and the query
-`select:mcp__korium__code_locate,mcp__korium__agent_capture,mcp__claude_ai_korium__code_locate,mcp__claude_ai_korium__agent_capture`,
+`select:mcp__korium__code_locate,mcp__claude_ai_korium__code_locate`,
 in one call. A session reaches Korium either through the local `korium`
 server or through the claude.ai connector, so only one set comes back; use
 that one. When they are already loaded, or your session offers no

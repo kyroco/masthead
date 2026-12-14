@@ -231,7 +231,8 @@ For a review:
 6. Textbook only: a count and one line each.
 7. Not checked: what the brief gave you no way to judge, and why.
 
-Capture the outcome to Korium as one `insight` memory of 2,000 characters
-or less: for a design, the tables and the measured reads; for an
-evaluation, the worst queries and their fixes; for a review, the verdict.
-Return its thought id.
+For a design or an evaluation, capture the outcome to Korium as one
+`insight` memory of 2,000 characters or less: for a design, the tables and
+the measured reads; for an evaluation, the worst queries and their fixes.
+Return its thought id. For a review, save nothing to Korium: the verdict is
+your final message, and the capture check refuses a save from a review.

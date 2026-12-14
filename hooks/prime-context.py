@@ -49,7 +49,11 @@ thought_type (decision, reflection, preference, handoff, lesson, insight,
 pattern, correction, drift, rejection or seed), source_agent (your own agent
 name), source_phase (research, build or review) and importance (0 to 1). If you
 read the web during the task, start content with the web-access marker the
-capture gate names. If nothing durable happened, capture that and say why."""
+capture gate names. Before you save a memory, search Korium for it: a save
+before any search is refused. If the same decision, or a memory like it, is
+already there, save nothing. If it changes a decision, save it with a
+supersedes link to the old one. If it is different, or nothing relevant is
+there, save it."""
 
 # Printed after it when the code index option is on too.
 CODE_INDEX_LINE = """Look code up with code_locate before you search for it: it returns where a

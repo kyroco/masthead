@@ -14,6 +14,10 @@ write (PreToolUse Write|Edit|MultiEdit|NotebookEdit): the builder changes only t
 lines name, read from its own first message. Its shell is fenced by shell-read-only.py, so it commits,
 pushes and writes nothing there.
 
+may-save (run by engram-protocol.sh gate-capture and gate-substop, read only): exits 1 when the caller saves
+nothing to Korium, so its save is refused and its finish is not held: a blind reviewer, a database designer
+whose brief opens Review:, or a reader one of them started. Exits 0 otherwise and prints nothing.
+
 Claude Code keeps each helper's run beside the session's transcript, in subagents/agent-<id>.jsonl, with
 agent-<id>.meta.json holding its type and the id of the helper that started it (parentAgentId). A helper
 finds its brief and its starter there. Fails closed for a helper whose run cannot be read.
@@ -25,7 +29,9 @@ import sys
 
 HELPERS = ("verifier", "security-reviewer", "architecture-reviewer", "adjudicator", "diagnoser", "reader",
            "database-designer", "builder")
-READER, BUILDER = "reader", "builder"
+READER, BUILDER, DESIGNER = "reader", "builder", "database-designer"
+# The blind reviewers: they judge a change from the code alone and save nothing to Korium (MAST-103 S6).
+BLIND = ("verifier", "security-reviewer", "architecture-reviewer", "adjudicator")
 AGENTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "agents")
 FILES_LINE = re.compile(r"^\s*(?:[-*]\s*)?files:\s*(.*)$", re.IGNORECASE)
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
@@ -90,9 +96,10 @@ def meta(data, agent_id=None):
         return json.load(f)
 
 
-def brief(data):
-    """This helper's first message, the brief it was started with, and the folder it was started in."""
-    path = run_file(data, ".jsonl")
+def brief(data, agent_id=None):
+    """A helper's first message, the brief it was started with, and the folder it was started in; this
+    helper's own by default."""
+    path = run_file(data, ".jsonl", agent_id)
     if not path:
         return None, None
     with open(path, encoding="utf-8") as f:
@@ -133,25 +140,60 @@ def real(path, cwd):
     return os.path.join(os.path.realpath(os.path.dirname(path)), os.path.basename(path))
 
 
-def starter(data):
-    """The Masthead helper that started this reader, through any readers between, or None when the session
-    or an agent that is not a Masthead helper started it."""
+def starter_run(data, refuse=deny):
+    """The Masthead helper that started this reader, through any readers between, and its agent id, or
+    (None, None) when the session or an agent that is not a Masthead helper started it. An unreadable run
+    goes to refuse."""
     info = meta(data)
     if info is None:
-        deny("this reader's run could not be read, so which agent started it is unknown, and its call is "
-             "refused rather than let past a helper's limits.")
+        refuse("this reader's run could not be read, so which agent started it is unknown, and its call is "
+               "refused rather than let past a helper's limits.")
     seen = set()
     while info.get("parentAgentId") and info["parentAgentId"] not in seen:
-        seen.add(info["parentAgentId"])
-        parent = meta(data, info["parentAgentId"])
+        parent_id = info["parentAgentId"]
+        seen.add(parent_id)
+        parent = meta(data, parent_id)
         if parent is None:
-            deny("the run of the agent that started this reader could not be read, so its limits are unknown, "
-                 "and this call is refused.")
+            refuse("the run of the agent that started this reader could not be read, so its limits are "
+                   "unknown, and this call is refused.")
         found = helper(parent.get("agentType"))
         if found != READER:
-            return found
+            return found, parent_id
         info = parent
-    return None
+    return None, None
+
+
+def starter(data):
+    return starter_run(data)[0]
+
+
+def sent_to_review(data, agent_id=None):
+    """True when a database designer's brief opens Review: (after any Model-choice line). The first line
+    that is not blank and not a Model-choice line is the one read."""
+    text, _ = brief(data, agent_id)
+    for line in str(text or "").splitlines():
+        line = line.strip()
+        if not line or line.lower().startswith("model-choice:"):
+            continue
+        return line.lower().startswith("review:")
+    return False
+
+
+def saves_nothing(data):
+    """True when the caller saves nothing to Korium: a blind reviewer, a designer sent to review, or a reader
+    one of them started. A run that cannot be read counts as one that may save."""
+    def unreadable(reason):
+        raise LookupError(reason)
+
+    try:
+        who, agent_id = caller(data), None
+        if who == READER:
+            who, agent_id = starter_run(data, unreadable)
+        if who in BLIND:
+            return True
+        return who == DESIGNER and sent_to_review(data, agent_id)
+    except Exception:
+        return False
 
 
 def agent_tools(name):
@@ -243,6 +285,9 @@ def main():
     if not isinstance(data, dict):
         return
     mode = sys.argv[1] if len(sys.argv) > 1 else ""
+    if mode == "may-save":
+        # Read only: exit 1 when the caller saves nothing to Korium; never a refusal of its own.
+        sys.exit(1 if saves_nothing(data) else 0)
     try:
         {"dispatch": dispatch, "reader": reader, "write": write}.get(mode, lambda d: None)(data)
     except SystemExit:

@@ -245,7 +245,7 @@ is a checkout of its own, with its own files and its own line.
 
 | Check | Option | Refuses |
 |---|---|---|
-| `engram-protocol.sh` | Connect Korium memory | The first edit before a memory search; a helper finish with nothing saved (once); a capture over 2,000 characters; a capture filed under another agent's name; a decision saved with no `decided_by` field, or with no word on what it replaces |
+| `engram-protocol.sh` | Connect Korium memory | The first edit before a memory search; a helper finish with nothing saved (once, never a blind reviewer); a save before the session's first memory search; a save by a blind reviewer; a capture over 2,000 characters; a capture filed under another agent's name; a decision saved with no `decided_by` field, or with no word on what it replaces |
 | `capture-finding-reminder.py` | Connect Korium memory | Nothing. Reminders only. |
 | `prime-context.py`, the line at session start | Keep a code index in Korium | Nothing. It tells each session to look code up with `code_locate` before searching. |
 | `code-search-answer.py` | Keep a code index in Korium | A search across the repository's code (`grep -r`, `rg`, `ag`, `ack`, `ug`, `git grep`) for a name the index holds: the refusal carries the index's answer, each hit's file:line and caller count. The same search sent again runs, and so do the next three after a `code_locate` or `code_links` call. Searches of named files or non-code files, filters after a pipe, paths outside the repository, git grep on an older revision, and any search korium-cli cannot answer in 4 seconds run. |

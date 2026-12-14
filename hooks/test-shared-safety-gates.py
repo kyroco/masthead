@@ -149,17 +149,54 @@ def main():
     def cap_gate(agent, source, extra=None):
         return kgate("gate-capture", cap_payload(agent, source, extra))
 
+    check("MAST-103 S1: a save before any Korium search is refused",
+          kgate("gate-capture", {**cap_payload(None, "main"), "session_id": "k-nosearch"}), "deny")
+    searched("k-cap", [("capture naming rule", 3)])
+
     check("filed under another agent's name", cap_gate("zeina", "thiago"), "deny")
     check("filed under its own name", cap_gate("zeina", "zeina"), "allow")
     check("a variant of its own name", cap_gate("zeina", "zeina-validity"), "allow")
     check("re-filing with captured_by set", cap_gate("zeina", "thiago", {"captured_by": "zeina"}), "allow")
-    check("the main session names no agent", cap_gate(None, "anything"), "allow")
+    check("MAST-103 S2: a searched session saves a memory that is not a decision", cap_gate(None, "anything"), "allow")
     # A masthead agent's colon name is refused, and the name the refusal gives it is saved when sent.
-    refusal = kgate_raw("gate-capture", cap_payload("masthead:verifier", "masthead:verifier"))
+    refusal = kgate_raw("gate-capture", cap_payload("masthead:diagnoser", "masthead:diagnoser"))
     demanded = re.findall(r"as source_agent '([^']*)'", refusal)
-    check("masthead:verifier filed with the colon is refused", '"deny"' in refusal, True)
+    check("masthead:diagnoser filed with the colon is refused", '"deny"' in refusal, True)
     check("and the name the refusal gives it is saved",
-          cap_gate("masthead:verifier", demanded[0]) if demanded else "no name given", "allow")
+          cap_gate("masthead:diagnoser", demanded[0]) if demanded else "no name given", "allow")
+
+    # A helper as Claude Code sends it: its type, its id, and the session transcript beside its run file,
+    # whose first message is the brief it was started with.
+    RUNS = tempfile.mkdtemp()
+    os.makedirs(os.path.join(RUNS, "main", "subagents"))
+
+    def helper_payload(agent_type, agent_id, brief, extra):
+        if brief is not None:
+            with open(os.path.join(RUNS, "main", "subagents", "agent-" + agent_id + ".jsonl"), "w") as f:
+                f.write(json.dumps({"type": "user", "message": {"content": brief}, "cwd": KCWD}) + "\n")
+        return {"cwd": KCWD, "agent_type": agent_type, "agent_id": agent_id,
+                "transcript_path": os.path.join(RUNS, "main.jsonl"), **extra}
+
+    def helper_save(agent_type, agent_id, brief):
+        return kgate("gate-capture", helper_payload(agent_type, agent_id, brief, {
+            "session_id": "k-cap", "tool_name": "mcp__korium__agent_capture",
+            "tool_input": {"source_agent": agent_type.split(":")[-1], "content": "x",
+                           "thought_type": "insight", "importance": 0.6}}))
+
+    def helper_finish(agent_type, agent_id, brief):
+        out = kgate_raw("gate-substop", helper_payload(agent_type, agent_id, brief, {
+            "session_id": "finish-" + agent_id, "hook_event_name": "SubagentStop"}))
+        return json.loads(out).get("decision") if out.strip() else "allow"
+
+    reviewers = [("masthead:verifier", "v1", None), ("masthead:adjudicator", "j1", None),
+                 ("masthead:security-reviewer", "s1", None), ("masthead:architecture-reviewer", "a1", None),
+                 ("masthead:database-designer", "r1", "Model-choice: opus, a review\n\nReview: migration 0042")]
+    check("MAST-103 S6: a blind reviewer's save is refused and its finish with no save is not",
+          [(helper_save(*r), helper_finish(*r)) for r in reviewers], [("deny", "allow")] * len(reviewers))
+    check("MAST-103 S7: a designer sent to design or evaluate saves in a searched session",
+          [helper_save("masthead:database-designer", "d1", "Design: the orders tables"),
+           helper_save("masthead:database-designer", "e1", "Model-choice: opus, x\nEvaluate: the report queries")],
+          ["allow", "allow"])
 
     # A capture is short enough to be one memory.
     def sized_raw(content, env=None):
@@ -248,7 +285,7 @@ def main():
     check("a decision with no decider is refused", decision({}), "deny")
     check("a decider and no word on what it replaces is refused", decision(DECIDER), "deny")
     check("a decider and replaces none goes through", decision({**DECIDER, "metadata": {"replaces": "none"}}), "allow")
-    check("a decider and one supersedes link goes through",
+    check("MAST-103 S3: a searched session saves a decision with a supersedes link to the one it changes",
           decision({**DECIDER, "relations": [{"target_id": "abc", "relation_type": "supersedes"}]}), "allow")
     check("MASTHEAD_CAPTURE_GATE=off lets a bare decision through",
           decision({}, {"MASTHEAD_CAPTURE_GATE": "off"}), "allow")
@@ -290,7 +327,7 @@ def main():
           fan_out("Verify git diff abc123..def456.\n\nClaims:\n- the refusal sentence names the month\n",
                   subagent="verifier", model=None, path=FAN_NO_JQ), "")
 
-    for tree in (FAN_TMP, FAN_CWD, FAN_USER, FAN_NO_JQ, NO_JQ, KTMP, KCWD, stop_tmp, stop_cwd, nojq_state, jq_state):
+    for tree in (RUNS, FAN_TMP, FAN_CWD, FAN_USER, FAN_NO_JQ, NO_JQ, KTMP, KCWD, stop_tmp, stop_cwd, nojq_state, jq_state):
         shutil.rmtree(tree, ignore_errors=True)
 
     print("{} failed".format(len(failures)) if failures else "every case correct")

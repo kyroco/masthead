@@ -6,8 +6,8 @@
 #   mark-search, mark-capture, mark-edit  (PostToolUse) record a search, a capture, an edit
 #   gate-edit         refuses the first edit until a Korium search ran
 #   gate-verify-brief  refuses a verifier or security-reviewer brief with no claims list, a third re-verify round, and an architecture-reviewer brief without the ADR alignment lines or the architecture doc the project records
-#   gate-capture      refuses a capture over 2,000 characters, a decision with no decider or no word on what it replaces, and a subagent capture filed under another agent's name
-#   gate-substop      refuses one helper finish with no capture
+#   gate-capture      refuses a capture by an agent that saves nothing (a blind reviewer), a capture before the session searched Korium, a capture over 2,000 characters, a decision with no decider or no word on what it replaces, and a subagent capture filed under another agent's name
+#   gate-substop      refuses one helper finish with no capture, never one by an agent that saves nothing
 # The helper finish check refuses once per session, then stands down; every other gate refuses each time. MASTHEAD_<NAME>_GATE=off in the operator's environment switches a gate off.
 
 set -uo pipefail
@@ -98,6 +98,13 @@ block_decision() {
   jq -n --arg r "$1" '{decision: "block", reason: $r}'
 }
 
+# True when the acting agent saves nothing to Korium: a blind reviewer, a database designer sent to review, or a
+# reader one of them started (helper-gate.py may-save exits 1). The main session and every other helper save.
+saves_nothing() {
+  printf '%s' "$payload" | python3 -I "$hook_dir/helper-gate.py" may-save >/dev/null 2>&1
+  [ $? -eq 1 ]
+}
+
 # Block once, then stand down, so a short Korium outage cannot trap a helper at its finish. When Korium
 # production is down, work stops and waits for the person rather than going on without it.
 block_stop() {
@@ -181,9 +188,22 @@ case "$mode" in
     exit 0
     ;;
 
-  # gate-capture: refuse a capture over 2,000 characters, a decision with no decider or no word on what it replaces, and a subagent capture filed under another agent's name.
+  # gate-capture: refuse a capture by an agent that saves nothing, a capture before the session searched Korium, a capture over 2,000 characters, a decision with no decider or no word on what it replaces, and a subagent capture filed under another agent's name.
   gate-capture)
     case "${MASTHEAD_CAPTURE_GATE:-}" in off|0|false|no) exit 0 ;; esac
+
+    # MAST-103 S6: a blind reviewer's findings go in its reply and its findings file, never in Korium.
+    if saves_nothing; then
+      deny_tool "This agent saves nothing to Korium: a reviewer's findings go in its reply and its findings file. Leave the save out and finish. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns this gate off."
+      exit 0
+    fi
+
+    # MAST-103 S1: a memory is checked against what Korium already holds, so the session (helpers share its
+    # record) searches before any save, a bulk save included.
+    if [ ! -f "$dir/searched" ]; then
+      deny_tool "Search Korium for this memory before you save it, with agent_search (mcp__korium__agent_search, or mcp__claude_ai_korium__agent_search through the hosted connector). If the same decision is there, or a memory like this one, save nothing and move on. If this changes a decision, save it with a supersedes relation to the old one. If it is different, or nothing relevant is there, save it. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns this gate off."
+      exit 0
+    fi
 
     # Issue #63: a 7,339 character verdict took 12.5 seconds to embed and blocked the account's drain for two hours. Any session or agent; content that is not text is left to Korium to refuse.
     # With no jq, field reads nothing and deny_tool prints nothing, so python3 does both here and this rule still holds.
@@ -528,6 +548,8 @@ print("true" if supersedes or replaces_none else "false")' 2>/dev/null)"
   gate-substop)
     # gate-substop: refuse one finish when a subagent saved nothing, whether or not it wrote files. The main
     # session's finish is not checked (MAST-106): Claude Code runs Stop after every reply, so it forced filler saves.
+    # An agent that saves nothing is never held for it (MAST-103 S6).
+    saves_nothing && exit 0
     [ -f "$dir/captured" ] && exit 0
     [ -f "$dir/refused-unfixable" ] && exit 0
     block_stop "Korium memory protocol: this subagent is returning without writing to Korium. What you report back to your caller IS the capture: call agent_capture (mcp__korium__agent_capture, or mcp__claude_ai_korium__agent_capture through the hosted connector) with your findings, then return the thought_id it gives you so the caller can read the full text back. If nothing durable happened, capture that and say why, which is itself worth knowing. This gate refuses only once." "sub"

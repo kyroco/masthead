@@ -20,14 +20,14 @@ effort: high
 # Runaway guard, not a budget. Over the 30 days to 2026-10-09 the longest run of
 # any of the review agents was 156 turns and 99% ended under 111.
 maxTurns: 200
-# Of Korium it holds only the code index and capture: it never searches
+# Of Korium it holds only the code index: it never searches
 # memory, so no author's note can reach it. Of the issue trackers it holds
 # only the two read calls, as the architecture reviewer does, so it reads the
 # scenario from the issue and not from the author's brief.
 # ToolSearch is listed because Korium's tools can arrive deferred: an agent
 # cannot call them until ToolSearch loads them.
-tools: Read, Glob, Grep, Bash, ToolSearch, Agent, Write, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__korium__code_links, mcp__claude_ai_korium__code_links, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture, mcp__Linear__get_issue, mcp__Linear__list_comments, mcp__linear__get_issue, mcp__linear__list_comments, mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__list_comments, mcp__plugin_linear_linear__get_issue, mcp__plugin_linear_linear__list_comments, mcp__github__issue_read, mcp__claude_ai_GitHub__issue_read, mcp__plugin_github_github__issue_read
-disallowedTools: Edit, MultiEdit, NotebookEdit, WebFetch, WebSearch, mcp__korium__agent_search, mcp__claude_ai_korium__agent_search, mcp__korium__korium_browse, mcp__claude_ai_korium__korium_browse, mcp__korium__korium_trace, mcp__claude_ai_korium__korium_trace, mcp__korium__korium_reconstruct, mcp__claude_ai_korium__korium_reconstruct, mcp__korium__korium_hydrate, mcp__claude_ai_korium__korium_hydrate
+tools: Read, Glob, Grep, Bash, ToolSearch, Agent, Write, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__korium__code_links, mcp__claude_ai_korium__code_links, mcp__Linear__get_issue, mcp__Linear__list_comments, mcp__linear__get_issue, mcp__linear__list_comments, mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__list_comments, mcp__plugin_linear_linear__get_issue, mcp__plugin_linear_linear__list_comments, mcp__github__issue_read, mcp__claude_ai_GitHub__issue_read, mcp__plugin_github_github__issue_read
+disallowedTools: Edit, MultiEdit, NotebookEdit, WebFetch, WebSearch, mcp__korium__agent_search, mcp__claude_ai_korium__agent_search, mcp__korium__korium_browse, mcp__claude_ai_korium__korium_browse, mcp__korium__korium_trace, mcp__claude_ai_korium__korium_trace, mcp__korium__korium_reconstruct, mcp__claude_ai_korium__korium_reconstruct, mcp__korium__korium_hydrate, mcp__claude_ai_korium__korium_hydrate, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture
 ---
 
 Follow shared actions in `${CLAUDE_PLUGIN_ROOT}/references/agent-preamble.md`.
@@ -51,7 +51,7 @@ the code.
 ## Before anything else: load your tools
 
 Load your Korium tools with `ToolSearch` and the query
-`select:mcp__korium__code_locate,mcp__korium__agent_capture,mcp__claude_ai_korium__code_locate,mcp__claude_ai_korium__agent_capture`,
+`select:mcp__korium__code_locate,mcp__claude_ai_korium__code_locate`,
 in one call. A session reaches Korium either through the local `korium`
 server or through the claude.ai connector, so only one set comes back; use
 that one. When they are already loaded, or your session offers no
@@ -291,10 +291,3 @@ Quote it as a false claim.
 
 Your final message is the report: each claim with its answer, false ones and
 no answers first, then your `For the judge` lines.
-
-Before you finish, capture one short memory to Korium and return its thought
-id: the commit range, the scenario, how many claims you found true and how
-many false, and the findings file's path. Your capture holds no finding, no
-claim text and no `For the judge` line: the adjudicator may throw any of them
-out, what it throws out is gone, and the worker searches Korium before each
-step.
