@@ -65,10 +65,9 @@ big ones, and brings the person the questions nothing else answers. An issue
 is ready once its scenarios are written and it carries no `needs-decision`
 label.
 
-Effort is yours. A worker runs at `medium` unless the change is hard, then
-`high`; `xhigh` only where the person has agreed to it. It is a setting on the
-worker, not something the person can judge from an issue number, so do not
-show it to them.
+A worker runs at `medium`. Never start one at `high` or `xhigh` without
+asking the person first, with the reason that issue needs it, and starting it
+only on their yes.
 
 ## Agree the run
 
