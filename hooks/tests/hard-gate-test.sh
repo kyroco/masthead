@@ -414,6 +414,10 @@ ok "$STATUS" "2" "a fix commit for one finding leaves the other one refusing"
 ( cd "$d" && git commit -q --allow-empty -m "Record the foreman's ruling (ABC-1)" -m "$RULED" ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"
 ok "$STATUS" "0" "a fix commit for one and the foreman's ruling on the other let the landing through"
+( cd "$d" && git update-ref refs/remotes/origin/landing HEAD && git update-ref refs/remotes/origin/main HEAD \
+    && echo next >> README.md && git commit -qam "Next issue (ABC-2)" ) >/dev/null 2>&1
+run_gate "$d" "git push origin HEAD:landing"
+ok "$STATUS" "0" "MAST-119 S1: findings an earlier issue settled, now on main, do not hold up the next landing from the same checkout"
 d="$(upheld_repo upheld-wrong-name)"
 ( cd "$d" && git commit -q --allow-empty -m "Fixes (ABC-1)" -m "Finding-fixed: abc-1-8e0d4b7 2" -m "Finding-ruled: abc-1-8e0d4b7 5 https://x/y#comment-1" ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"
