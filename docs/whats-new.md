@@ -3,11 +3,15 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
-## 1.3.1
+## 1.4.0
 
 | Change | What it means for you |
 |---|---|
 | Explore runs only on Haiku at high effort | Claude Code's built-in Explore helper runs on your session's model, Opus on a subscription, unless the call names another. An Explore call is let through only when it names model haiku and effort high; any other is refused, and a reason on the brief's first line does not change that. This holds whether or not the model check option is on. The note that suggested Explore for finding code is gone. |
+| Every Haiku helper starts at high effort | The issue check, the answer writers in analyze-issues and the foreman's write-ups now start their Haiku agents at high effort, as the other helpers already do. |
+| Workers start at medium effort | The foreman starts each worker at medium. It starts one at high or above only after asking you, with the reason that issue needs it. |
+| Masthead's own tests check what you see | Tests that checked wording, the speed of a run, a hook's private files or the exact commands it ran are gone or rewritten to check the result: a refusal, an exit code, a file you get. Copies of the same check are folded into one. This changes nothing a project sees; it makes Masthead's own test run shorter and its failures real. |
+| No owner's name or tracker keys in the files | Comments, docs and test data no longer quote a person or name real tracker issues; examples use made-up keys such as `DEF-12`. The batch run's autonomy line says "for the owner only". |
 
 ## 1.3.0
 

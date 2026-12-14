@@ -12,7 +12,7 @@ It is for anyone who already uses Claude Code on a real codebase and wants to ha
 it a list of work without watching over its shoulder: a solo developer or a team,
 with issues in GitHub or in Linear.
 
-Version 1.3.1. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
+Version 1.4.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## Contents
 
@@ -32,6 +32,11 @@ Version 1.3.1. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## What's new
 
+- **Workers start at medium effort, and Masthead's own tests check what you see** (1.4.0).
+  The foreman starts each worker at medium and asks you, with a reason, before
+  starting one at high. Every Haiku helper starts at high effort, and Explore
+  runs only on Haiku at high effort. The files no longer quote a person or name
+  real tracker issues.
 - **The worker leads the issue, and Haiku builders write the code** (1.3.0).
   A worker plans its issue and cuts it into pieces. Each piece goes to a
   builder with a brief that names its files, the test that proves it, the rules
