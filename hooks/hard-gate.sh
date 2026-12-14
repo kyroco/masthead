@@ -194,6 +194,34 @@ def git_sub(words):
     return (words[i], words[i + 1:]) if i < len(words) else (None, [])
 
 
+# The folder rung asks where the push runs: the folders given to git's own -C, ahead of the word push, one
+# per line, for the first push of the line. A -C of any other command (grep -C 2, make -C dir) is not read.
+# A push inside a quoted word (bash -c "git -C dir push") is read too.
+def push_dirs(lines, depth=0):
+    for words in lines:
+        words = drop_assignments(list(words))
+        if words and words[0] == "git":
+            dirs, i = [], 1
+            while i < len(words) and words[i].startswith("-"):
+                if words[i] == "-C" and i + 1 < len(words):
+                    dirs.append(words[i + 1])
+                i += 2 if words[i] in ("-C", "-c") else 1
+            if i < len(words) and words[i] == "push":
+                return dirs
+        for word in words if depth < 3 else []:
+            if "push" in word and re.search(r"\s", word):
+                try:
+                    inner = push_dirs([shell_words(s) for s in shell_parts(word)[0]], depth + 1)
+                except ValueError:
+                    continue
+                if inner is not None:
+                    return inner
+    return None
+
+
+if len(sys.argv) > 3 and sys.argv[3] == "dirs":
+    print("\n".join(push_dirs(second or readings) or []))
+    sys.exit(0)
 # The receipt and the tree are read once, before the line runs (F2). A git command earlier in the
 # same line that makes or moves a commit means the push sends a commit nobody checked, so that line is refused
 # however the receipt reads. Each reading is walked in order, so a command after the push changes nothing.
@@ -347,7 +375,7 @@ if ! grep -Eq '(^|[^[:alnum:]_./-])git([[:space:]]+[^;&|[:space:]]+)*[[:space:]]
   exit 0
 fi
 [ -n "$_CWD" ] && { cd "$_CWD" 2>/dev/null || true; }
-# Move into the checkout the push acts on: a leading `cd DIR`, then each `git -C DIR`, with quotes stripped.
+# Move into the checkout the push acts on: a leading `cd DIR`, then each `git -C DIR` on the push, with quotes stripped.
 _unquote() { printf '%s' "$1" | sed -E "s/^[\"']//; s/[\"']$//"; }
 # Expand $VAR, ${VAR} and a leading ~ the way the shell will, and refuse when the folder cannot be entered, so the gate never checks another checkout.
 _enter() {
@@ -358,9 +386,10 @@ _enter() {
 }
 _LEAD_CD="$(printf '%s' "$_CMD" | sed -nE 's/^[[:space:]]*cd[[:space:]]+("[^"]+"|'"'"'[^'"'"']+'"'"'|[^[:space:];&|]+)[[:space:]]*&&.*/\1/p' | head -1)"
 [ -n "$_LEAD_CD" ] && _enter "$_LEAD_CD"
-for _d in $(printf '%s' "$_CMD" | grep -oE -- '-C[[:space:]]+("[^"]+"|[^[:space:]]+)' | sed -E 's/^-C[[:space:]]+//'); do
-  _enter "$_d"
-done
+# Only git's own -C on the push counts: grep -C 2 or make -C dir in the same line names no folder for it.
+while IFS= read -r _d; do
+  [ -n "$_d" ] && _enter "$_d"
+done < <(python3 -c "$_CMD_READER" "$_CMD" "" dirs 2>/dev/null)
 
 # Outside a checkout (a pull request opened from the workspace), the repository is the workspace's one
 # (project_fact.py --repo-root). When that is unclear, refuse a push or a pull request: they never pass unchecked.
