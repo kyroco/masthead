@@ -186,7 +186,7 @@ command-line tool for some steps (`brew install gh`, then `gh auth login`).
    before a push, whether your issues live in GitHub or Linear, and whether to
    connect a memory. It writes nothing until you say yes. Run it again any time to
    change an answer. Every question is in [docs/setup.md](docs/setup.md).
-3. **Try one issue.** Type `/work-on #123`, or with Linear, `/work-on KOR-12`. You
+3. **Try one issue.** Type `/work-on #123`, or with Linear, `/work-on DEF-12`. You
    are the foreman. The worker tells you in a few lines what it will build and
    waits for your go.
 4. **Run a milestone.** Type `/kickoff milestone 4`, a project name, or
@@ -421,7 +421,7 @@ and any changes your Gate needs: [docs/batch-run-setup.md](docs/batch-run-setup.
 | Command | What it does |
 |---|---|
 | `/masthead:setup` | Sets Masthead up for this repository. Run again to change an answer. |
-| `/work-on #123` or `/work-on KOR-12` | Works one issue with you as the foreman. The worker says what it will build and waits for your go. A worker a foreman started runs `/work-on` on its own, so you never type it there. |
+| `/work-on #123` or `/work-on DEF-12` | Works one issue with you as the foreman. The worker says what it will build and waits for your go. A worker a foreman started runs `/work-on` on its own, so you never type it there. |
 | `/kickoff milestone 4`, a project name, or several issues | Runs that work with this session as the foreman. Only you can start it. |
 | `/kickoff` | Starts a foreman and asks what to run. |
 | `/masthead:analyze-issues` | Checks a milestone, project or list of issues against their sources before any are built. The foreman runs it for you. |

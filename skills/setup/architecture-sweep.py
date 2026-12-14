@@ -58,7 +58,7 @@ NOT_CODE_EXT = {
 }
 LOCK_NAMES = {"package-lock.json", "pnpm-lock.yaml", "yarn.lock", "npm-shrinkwrap.json", "go.sum"}
 # Prose left out by name, whatever its extension. Every other .txt counts as code, so a
-# dependency list is read under any name (Robert, November 15, 2026).
+# dependency list is read under any name.
 NOT_CODE_STEMS = {"license", "licence", "notice", "copying", "changelog", "authors", "notes", "readme"}
 SKIP = {"node_modules", "vendor", ".git"}
 

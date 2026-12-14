@@ -1,4 +1,4 @@
-"""The database program a shell command runs, for the database designer's gates (MAST-84).
+"""The database program a shell command runs, for the database designer's gates.
 
 A program counts by any path, after VAR=value settings, or inside `docker exec <container>` or
 `docker compose exec <service>`, where a project's database often runs.

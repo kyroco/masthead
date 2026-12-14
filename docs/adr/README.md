@@ -7,5 +7,5 @@ each, named `ADR-NNNN-short-title.md`. `.claude/settings.json` names it as
 such as a record written through the shell by a relative path.
 
 They used to live in the GitHub wiki. A cloud session cannot reach a wiki, so
-records live in the repository now (MAST-53). Robert moves the old wiki pages
-here himself.
+records live in the repository now. The owner moves the old wiki
+pages here.

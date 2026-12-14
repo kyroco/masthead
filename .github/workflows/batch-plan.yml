@@ -1,8 +1,8 @@
-# Masthead's batch run, first part: check the stored Gate before a batch starts (INFRA-270).
+# Masthead's batch run, first part: check the stored Gate before a batch starts.
 #
 # A repository's starter file (skills/setup/batch-starter.yml) calls this when
 # the person says go (skills/work-on/batch-go.py starts the starter on
-# `landing`; a push starts nothing, INFRA-285), before it runs the repository's
+# `landing`; a push starts nothing, ), before it runs the repository's
 # own Gate. It stops a run that no go started, and one whose `landing` moved
 # after the go checked the pile, so the Gate tests the pile the go named. It reads
 # `.claude/gate.json`, the answer Masthead's setup stored after the person's
@@ -16,7 +16,7 @@
 # one main moves to. Its output `test` is false, and `proof` is `documents`,
 # when that commit differs from main only in the paths main's own
 # .claude/gate.json names as documents, or not at all: then the Gate does not
-# run and the move checks the same thing again before it moves main (INFRA-287).
+# run and the move checks the same thing again before it moves main.
 # references/batch-run.md says how the parts fit.
 name: Masthead batch plan
 
@@ -59,7 +59,7 @@ jobs:
       test: ${{ steps.proof.outputs.test }}
       proof: ${{ steps.proof.outputs.proof }}
     steps:
-      # A plain git fetch, because actions/checkout cannot fetch a repository in git's SHA-256 format (MAST-79).
+      # A plain git fetch, because actions/checkout cannot fetch a repository in git's SHA-256 format.
       - name: Fetch the batch's .claude and .github
         id: checkout
         env:
@@ -91,12 +91,12 @@ jobs:
             printf '%s\n' "$1" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
             exit 1
           }
-          # Two piles: the milestone pile on landing, and a hotfix's own pile on hotfix (INFRA-286).
+          # Two piles: the milestone pile on landing, and a hotfix's own pile on hotfix.
           case "${GITHUB_REF:-}" in
             refs/heads/landing | refs/heads/hotfix) branch="${GITHUB_REF#refs/heads/}" ;;
             *) stop "The batch run tests only the landing and hotfix branches, and this run is on ${GITHUB_REF:-no branch}. It does not start, and main does not move." ;;
           esac
-          # Only a go starts a batch (INFRA-285). An older starter still starts on every push to landing.
+          # Only a go starts a batch. An older starter still starts on every push to landing.
           if [ "${GITHUB_EVENT_NAME:-}" != "workflow_dispatch" ]; then
             stop "A batch run starts only when the person says go, and this run started on a ${GITHUB_EVENT_NAME:-unknown} event, so it does not start and main does not move. This starter file is older than that: run /masthead:setup to write it again."
           fi
@@ -131,7 +131,7 @@ jobs:
           fi
           echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
           printf 'Batch %s, the go for %s (%s): the Gate is %s, as stored in .claude/gate.json.\n' "$GITHUB_SHA" "${GO_PILE:-no pile named}" "${GO_ISSUES:-no issues named}" "$workflow" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
-      # INFRA-287. Robert, November 19, 2026: "Why do we run ANYTHING for a document commit? Why?"
+      #. 
       # Main is code a Gate run already passed, so a batch that adds nothing to it but documents needs
       # no Gate run. Anything this step cannot read runs the Gate, as before.
       - name: Decide whether the Gate runs

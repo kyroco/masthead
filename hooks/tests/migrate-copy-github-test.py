@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Linear issue MAST-12: Linear to GitHub copies each open Linear issue to GitHub.
+"""Linear to GitHub copies each open Linear issue to GitHub.
 
 After the person's yes, and after `migrate.py structure` made the GitHub
 project and milestones, `migrate.py copy-to-github` makes one GitHub issue
@@ -8,7 +8,7 @@ the same title, body and labels and every comment, each comment naming its
 Linear author and time in Eastern. Each issue lands in its milestone and in
 the GitHub project, with the same Status. Needs Human becomes the
 needs-decision label. Each copy's body ends with a hidden line naming its
-Linear key (Robert, November 4: "yes"). Nothing is written to Linear.
+Linear key. Nothing is written to Linear.
 
 Runs the real migrate.py against a fake `gh` on PATH that keeps what it is
 sent, and a fake Linear on 127.0.0.1. Run from anywhere:
@@ -89,7 +89,7 @@ if args[:2] == ["api", "graphql"]:
         sys.exit(0)
     if "issues(first" in fields["query"]:
         nodes = [{"number": i["number"], "databaseId": 5000 + i["number"], "id": i["node_id"], "body": i.get("body"),
-                  "author": {"login": i.get("author", "robert-runner")} if i.get("author", "robert-runner") else None}
+                  "author": {"login": i.get("author", "sam-runner")} if i.get("author", "sam-runner") else None}
                  for i in world["issues"]]
         print(json.dumps({"data": {"repository": {"issues": {
             "pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": nodes}}}}))
@@ -118,7 +118,7 @@ if args[:2] == ["api", "graphql"]:
         sys.exit(0)
     sys.exit(4)
 if args[:2] == ["api", "user"]:
-    print(json.dumps({"login": "Robert-Runner"}))
+    print(json.dumps({"login": "Sam-Runner"}))
     sys.exit(0)
 if args[:1] == ["api"] and args[1].startswith("repos/"):
     where = args[1].split("?")[0]
@@ -247,12 +247,12 @@ WEB_MILESTONES = [ms("Launch", 2.0), ms("Build", 1.0), ms("Retire", 4.0), ms("3.
 WEB_REF = {"name": "Website relaunch", "projectMilestones": {"nodes": WEB_MILESTONES}}
 FLAT_REF = {"name": "Flat work", "projectMilestones": {"nodes": []}}
 
-WEB1_BODY = "Make the home page.\n\n<!-- copied from Linear KOR-9 -->"
+WEB1_BODY = "Make the home page.\n\n<!-- copied from Linear DEF-9 -->"
 ISSUES = {i["identifier"]: i for i in [
     issue("WEB-1", "Backlog", "backlog", "Build", WEB_REF, title="Build the home page", description=WEB1_BODY,
           labels=[("Bug", "#eb5757"), ("Feature", "#bb87fc")],
-          comments=[comment("Second thought.", "2026-11-03T18:27:00.000Z", user="Robert Sfeir"),
-                    comment("First thought.", "2026-11-03T12:10:15.715Z", user="Robert Sfeir"),
+          comments=[comment("Second thought.", "2026-11-03T18:27:00.000Z", user="Sam Rivera"),
+                    comment("First thought.", "2026-11-03T12:10:15.715Z", user="Sam Rivera"),
                     comment("Linked a pull request.", "2026-11-03T19:00:00.000Z", bot="GitHub")],
           children=["WEB-2"], related=["WEB-7"]),
     issue("WEB-2", "Todo", "unstarted", "Launch", WEB_REF, parent="WEB-1"),
@@ -392,8 +392,8 @@ check("a label GitHub lacks is made, in its Linear color",
       {"name": "Feature", "color": "bb87fc"} in world(env)["labels"], world(env)["labels"])
 check("every comment is copied, oldest first, each naming its Linear author and time in Eastern",
       web1.get("comments") == [
-          "Written in Linear by Robert Sfeir, November 3, 2026, 7:10 AM Eastern.\n\nFirst thought.",
-          "Written in Linear by Robert Sfeir, November 3, 2026, 1:27 PM Eastern.\n\nSecond thought.",
+          "Written in Linear by Sam Rivera, November 3, 2026, 7:10 AM Eastern.\n\nFirst thought.",
+          "Written in Linear by Sam Rivera, November 3, 2026, 1:27 PM Eastern.\n\nSecond thought.",
           "Written in Linear by GitHub, November 3, 2026, 2:00 PM Eastern.\n\nLinked a pull request."],
       web1.get("comments"))
 check("copy-to-github writes nothing to Linear",
@@ -492,7 +492,7 @@ code, out, err = run(env, save_plan(tmp))
 check("a refusal partway stops the copy after the first issue",
       code != 0 and len(world(env)["issues"]) == 1, out + err)
 
-# ---------------------------------------------------------------- MAST-13
+# ---------------------------------------------------------------- 
 
 def finish(env, plan, project="Website relaunch", repo="acme/site", issues=None):
     args = [sys.executable, SCRIPT, "finish-to-github", "--repo", repo, "--key-env", "MY_LINEAR_KEY", "--plan", plan]
@@ -531,7 +531,7 @@ def copy_of(w, number):
     return [i for i in w["issues"] if i["number"] == number][0]
 
 
-# --- MAST-13 scenario 1: parent and sub-issue, and blocked-by, links hold between the new GitHub issues.
+# --- scenario 1: parent and sub-issue, and blocked-by, links hold between the new GitHub issues.
 
 env, tmp = fake_gh()
 code, out, err = run(env, save_plan(tmp))
@@ -553,7 +553,7 @@ check("copying the parent later links it to the copy an earlier run made",
       code == 0 and world(env)["parents"] == {str(number_of(env, "WEB-2")): number_of(env, "WEB-1")},
       out + err + json.dumps(world(env)["parents"]))
 
-# --- MAST-13 scenario 3: the same migration run twice copies no issue twice.
+# --- scenario 3: the same migration run twice copies no issue twice.
 
 env, tmp = fake_gh()
 plan = save_plan(tmp)
@@ -610,7 +610,7 @@ check("a copy with text added below its hidden line is found, and not copied aga
       code == 0 and len(world(env)["issues"]) == 6, out + err)
 
 # A hidden line on an issue another account wrote is never taken for a copy: the run stops before any
-# write and names it (Robert, November 4: "yes", round 1 fix sec-F1).
+# write and names it (round 1 fix sec-F1).
 PLANTED = {"number": 77, "node_id": "I_77", "title": "Do WEB-2", "comments": [], "author": "stranger",
            "body": "Looks like a copy.\n\n<!-- copied from Linear WEB-2 -->"}
 for who, planted in (("another account", PLANTED), ("a deleted account", dict(PLANTED, author=None))):
@@ -631,7 +631,7 @@ code, out, err = run(env, plan)
 check("copies written by the account running the move are found, whatever the case of its login (round 1 fix sec-F1)",
       code == 0 and len(world(env)["issues"]) == 6, out + err)
 
-# --- MAST-13 scenario 2: a finished migration is checked; each copied Linear issue is canceled,
+# --- scenario 2: a finished migration is checked; each copied Linear issue is canceled,
 # nothing in Linear is deleted, and nothing ties it to its GitHub copy.
 
 env, tmp = fake_gh()

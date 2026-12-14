@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Linear issue INFRA-272: setup puts the batch run into a repository and locks main to it.
+"""setup puts the batch run into a repository and locks main to it.
 
 skills/setup/batch.py writes the starter file, makes the landing branch and the
 masthead-batch environment, and locks main with a ruleset whose only bypass is
 the batch App. Its GitHub calls go through `gh api`, which these tests replace
 with hooks/tests/fake_gh.py, a stand-in keeping a pretend repository on GitHub.
 That GitHub really refuses a push and runs the starter is proven on a scratch
-repository, not here (the INFRA-272 record says which runs).
+repository, not here (the  record says which runs).
 
 Scenario 1: after a yes, setup writes the small starter file.
 Scenario 2: main is locked: only the batch App may update, force-push or delete it.
@@ -294,7 +294,7 @@ with tempfile.TemporaryDirectory() as top:
     env = gh.state()["environments"].get("masthead-batch", {})
     check("S5 environment makes masthead-batch open to chosen branches only",
           run.returncode == 0 and env.get("custom") is True and env.get("protected") is False, run.stdout + run.stderr)
-    check("S5 the only branches that may use it are landing and hotfix, and any wider rule is removed (INFRA-286)",
+    check("S5 the only branches that may use it are landing and hotfix, and any wider rule is removed (ABC-286)",
           sorted((p["name"], p["type"]) for p in env.get("policies", [])) == [("hotfix", "branch"), ("landing", "branch")],
           env)
 
@@ -303,14 +303,14 @@ with tempfile.TemporaryDirectory() as top:
     work = repo_with_gate(top)
     batch(gh, work, "environment")
     env = gh.state()["environments"].get("masthead-batch", {})
-    check("S5 a new environment gets exactly the landing and hotfix rules (INFRA-286)",
+    check("S5 a new environment gets exactly the landing and hotfix rules (ABC-286)",
           sorted((p["name"], p["type"]) for p in env.get("policies", [])) == [("hotfix", "branch"), ("landing", "branch")],
           env)
     batch(gh, work, "environment")
     check("S5 running it again adds nothing",
           len(gh.state()["environments"].get("masthead-batch", {}).get("policies", [])) == 2, gh.state())
 
-# INFRA-286: an environment set up before the hotfix pile is open to landing alone, so a hotfix's run
+# an environment set up before the hotfix pile is open to landing alone, so a hotfix's run
 # could not read the App key and main would never move. check says so, and environment adds the rule.
 with tempfile.TemporaryDirectory() as top:
     gh = GitHub(top, refs={"main": MAIN_SHA, "landing": MAIN_SHA})
@@ -321,15 +321,15 @@ with tempfile.TemporaryDirectory() as top:
     gh.save(state)
     p = parts(batch(gh, work, "check"))
     env_part = p.get("environment", {})
-    check("INFRA-286 check fails an environment open to landing alone, and says a hotfix's run could not move main",
+    check("ABC-286 check fails an environment open to landing alone, and says a hotfix's run could not move main",
           env_part.get("ok") is False and "hotfix's run could not move main" in env_part.get("say", ""), env_part)
     batch(gh, work, "environment")
     env = gh.state()["environments"]["masthead-batch"]
-    check("INFRA-286 environment adds the hotfix rule and keeps the landing rule it found",
+    check("ABC-286 environment adds the hotfix rule and keeps the landing rule it found",
           sorted((x["name"], x["type"]) for x in env["policies"]) == [("hotfix", "branch"), ("landing", "branch")]
           and any(x["id"] == 1 for x in env["policies"]), env)
     p = parts(batch(gh, work, "check"))
-    check("INFRA-286 check then passes the environment", p.get("environment", {}).get("ok") is True, p)
+    check("ABC-286 check then passes the environment", p.get("environment", {}).get("ok") is True, p)
 
 # check: the key in the environment and nowhere else.
 READY = {"masthead-batch": {"custom": True, "protected": False, "secrets": ["BATCH_APP_ID", "BATCH_APP_PRIVATE_KEY"],

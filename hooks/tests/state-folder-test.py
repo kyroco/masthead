@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MAST-38: every hook keeps its records in the state folder the repository sets,
+"""every hook keeps its records in the state folder the repository sets,
 and a repository's own files cannot switch a gate off.
 
 Scenario 4: no hook keeps a file in TMPDIR outside its private root. Each hook runs
@@ -42,7 +42,7 @@ def git(*args, cwd):
                    env=dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull))
 
 
-def repo(branch="robert/mast-38-test"):
+def repo(branch="sam/xyz-38-test"):
     root = os.path.realpath(tempfile.mkdtemp(prefix="state-folder-"))
     git("init", "-q", "-b", branch, ".", cwd=root)
     os.makedirs(os.path.join(root, ".claude"))

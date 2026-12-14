@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Refuse to push a change to the CI checks that carries no OK line (INFRA-274).
+"""Refuse to push a change to the CI checks that carries no OK line.
 
-Robert, November 19, 2026: "any time we add a lane to CI I want to know why" and
-"I want it caught before it hits github". The OK is the person's own words quoted
+The OK is the person's own words quoted
 in a comment on the issue; the commit points to that comment with a line
 
     CI-change-OK: <link to the comment>
@@ -30,8 +29,7 @@ not. Otherwise it adds nothing.
 Exit 0 when all is well, 1 with the reason on stdout when not.
 
 What it trusts: the line itself. It does not read the tracker to see that the
-comment exists or that its words are an OK. Sessions that push are trusted (Robert,
-November 19, 2026), so this catches a mistake, not a session that writes the line
+comment exists or that its words are an OK. Sessions that push are trusted, so this catches a mistake, not a session that writes the line
 without an OK.
 """
 import re
@@ -49,7 +47,7 @@ OK_LINE = re.compile(r"^[ \t]*CI-change-OK:[ \t]*(\S+)[ \t]*$", re.M)
 COMMENT_LINK = re.compile(r"^https?://\S+#(comment-[0-9A-Za-z-]+|issuecomment-[0-9]+)$")
 ADVICE = ("The OK is the person's own words (\"OK\", \"OK makes sense\") in a comment on the issue, asked for with the"
           " reason for the change. Once they have said it, add a line to each commit above, then push again:\n"
-          "CI-change-OK: <link to that comment, such as https://linear.app/<team>/issue/KOR-12/<slug>#comment-<id>>")
+          "CI-change-OK: <link to that comment, such as https://linear.app/<team>/issue/ABC-12/<slug>#comment-<id>>")
 
 
 def git(*args):

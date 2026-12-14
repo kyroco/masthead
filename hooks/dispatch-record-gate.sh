@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # dispatch-record-gate.sh: PreToolUse Agent hook that appends each dispatch's model, outcome, reason and branch to the repo's dispatches.tsv; it never refuses and always exits 0.
-# The outcome is dispatched, refused (agent-brief-gates.sh passes --refused when a check refused), or re-verify round N for a brief with a line that begins exactly "Re-verify: round N"; gate-verify-brief counts the rounds these rows make on the checkout's branch, a round being every verifier and architecture reviewer row between two adjudicator rows (MAST-45). The row is written before the agent runs, so a dispatch that dies or is declined still has its row.
+# The outcome is dispatched, refused (agent-brief-gates.sh passes --refused when a check refused), or re-verify round N for a brief with a line that begins exactly "Re-verify: round N"; gate-verify-brief counts the rounds these rows make on the checkout's branch, a round being every verifier and architecture reviewer row between two adjudicator rows. The row is written before the agent runs, so a dispatch that dies or is declined still has its row.
 
 set -uo pipefail
 
@@ -11,7 +11,7 @@ REFUSED=""
 INPUT="$(cat 2>/dev/null || true)"
 [ -n "$INPUT" ] || exit 0
 
-# jq reads the call when it is installed, json_field.py when it is not, so every dispatch is recorded without jq too (MAST-37).
+# jq reads the call when it is installed, json_field.py when it is not, so every dispatch is recorded without jq too.
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd -P)" || HERE="$(dirname "$0")"
 if command -v jq >/dev/null 2>&1; then
   field() { printf '%s' "$INPUT" | jq -r "$1" 2>/dev/null; }
@@ -33,7 +33,7 @@ SID="$(field '.session_id // "nosession"' || echo nosession)"
 ROOT="$(field '.cwd // empty' || true)"
 [ -n "$ROOT" ] || ROOT="${CLAUDE_PROJECT_DIR:-$PWD}"
 # The checkout's state folder, from its top: the folder PROJECT_STATE_DIR names, .claude/state when it names
-# none (MAST-38). gate-verify-brief and the worker's count read the same path. With no answer, nothing is recorded.
+# none. gate-verify-brief and the worker's count read the same path. With no answer, nothing is recorded.
 RECORD_DIR="$(python3 -I "$HERE/project_fact.py" --root "$ROOT" --state-path 2>/dev/null | head -1)"
 [ -n "$RECORD_DIR" ] || exit 0
 RECORD="$RECORD_DIR/dispatches.tsv"
@@ -113,7 +113,7 @@ if [ -z "$OUTCOME" ]; then
         exit
       }
     }')"
-  # A cap a person raised in the environment that starts Claude Code shows on the row (MAST-38).
+  # A cap a person raised in the environment that starts Claude Code shows on the row.
   case "$OUTCOME" in
     "re-verify round "*)
       case "${MASTHEAD_REVERIFY_CAP:-}" in

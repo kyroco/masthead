@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Linear issue MAST-30: /setup finds or starts the project's architecture doc.
+"""/setup finds or starts the project's architecture doc.
 
 Scenario 1: `architecture-doc.py find` names the architecture docs at the
 common paths, so setup can ask whether the one it found is the project's.

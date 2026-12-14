@@ -121,7 +121,7 @@ every [NEEDS CLARIFICATION] line word for word, and the thought_id.
 
 ## On Linear
 
-When the issues live in Linear, fill in the key (such as `KOR-12`) for the
+When the issues live in Linear, fill in the key (such as `DEF-12`) for the
 number and send the brief with these lines in place of their GitHub ones:
 
 - First line after `no code change`: "This checks one Linear issue against

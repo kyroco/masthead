@@ -7,7 +7,7 @@ set -uo pipefail
 INPUT="$(cat 2>/dev/null || true)"
 [ -n "$INPUT" ] || exit 0
 
-# jq reads the call when it is installed, and json_field.py when it is not, so a machine without jq is guarded the same (MAST-37).
+# jq reads the call when it is installed, and json_field.py when it is not, so a machine without jq is guarded the same.
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd -P)" || HERE="$(dirname "$0")"
 if command -v jq >/dev/null 2>&1; then
   field() { printf '%s' "$INPUT" | jq -r "$1" 2>/dev/null || true; }
@@ -27,7 +27,7 @@ else
   exit 0
 fi
 
-# A call that cannot be read is refused, never passed unread (MAST-37, project rule 2): a payload that is not
+# A call that cannot be read is refused, never passed unread (project rule 2): a payload that is not
 # one JSON object, or a Bash call whose command reads as empty.
 unreadable() {
   printf '%s\n' '{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "This Bash call could not be read, so the guard against force pushes, hard resets and deletes cannot check it, and it is refused rather than let through unread. Rewrite the command without unusual characters and run it again."}}'
@@ -46,7 +46,7 @@ SID="$(field '.session_id // "nosession"')"
 SID="${SID//[^A-Za-z0-9_-]/}"
 [ -n "$SID" ] || SID="nosession"
 # The session's folder under the user's private state root, from project_fact.py, the one place that finds and
-# checks it (0700, ours, no symlink; MAST-38). Empty when it cannot be trusted, and then nothing is recorded.
+# checks it (0700, ours, no symlink). Empty when it cannot be trusted, and then nothing is recorded.
 RECORD_DIR="$(python3 -I "$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd -P)/project_fact.py" --private-dir claude-irreversible "$SID" 2>/dev/null | head -1)"
 
 # Return the segment's real command: strip leading VAR=value assignments, wrappers and quoted-assignment fragments.
@@ -162,7 +162,7 @@ strip_heredocs() {
 # Add lines built from the string literals in interpreter code (subprocess, os.system, SQL) so the rules see the commands it runs; the original text is printed too.
 surface_invocations() {
   awk '
-    # Drop quotes left inside a literal, split on ; and newlines, and print each governed statement once.
+    # Drop quotes left inside a literal, split on; and newlines, and print each governed statement once.
     function emit(s,   n, i, p, parts) {
       gsub(/["'"'"'`]/, "", s)
       n = split(s, parts, /[;\n]/)
@@ -401,7 +401,7 @@ deny() {
   exit 0
 }
 
-# Judge each segment (split on ; | & and newlines, after strip_heredocs) so a path or message that merely contains a word is not treated as running it.
+# Judge each segment (split on; | & and newlines, after strip_heredocs) so a path or message that merely contains a word is not treated as running it.
 while IFS= read -r seg; do
   seg="$(segment_command "$seg")"
   # Unwrap a bash -c payload and judge that instead, repeatedly since -c can nest.
@@ -516,7 +516,7 @@ while IFS= read -r seg; do
         printf '%s' "$seg" | grep -qiE '(^|[[:space:]])(-X|--method)[[:space:]=]*["'"'"']?DELETE|(^|[[:space:]])-XDELETE' &&
         deny "A DELETE call through the API removes the object with no undo." \
              "Read it with a GET first. If it really must go, name the exact object to the operator and let them make the call."
-      # Refuse a session approving a run that waits for a person, its own included (INFRA-45).
+      # Refuse a session approving a run that waits for a person, its own included.
       printf '%s' "$seg" | grep -qE '^gh[[:space:]]+api[[:space:]]' &&
         printf '%s' "$seg" | grep -qE 'pending_deployments|deployment_protection_rule' && gh_api_writes "$seg" &&
         deny "That approves or rejects a run that waits for a person's approval, and no session answers that for the person, least of all for a run it started." \

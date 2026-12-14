@@ -148,7 +148,7 @@ CASES = [
     ("leaf split by quotes", "Bash", {"command": 'cat ~/.ssh/id_"rsa"'}, "deny"),
     ("kube split by quotes", "Bash", {"command": "cat ~/.ku'be'/config"}, "deny"),
     ("quoted ordinary command", "Bash", {"command": 'echo "hello" \'world\''}, "allow"),
-    # MAST-19: a 1Password reference names no file. Under `op run` the value goes only into the
+    # a 1Password reference names no file. Under `op run` the value goes only into the
     # child's environment and op masks it in output, so the reference passes there. Anything that
     # prints the secret still refuses. The reference is built from pieces so no command line in
     # this file carries it whole.

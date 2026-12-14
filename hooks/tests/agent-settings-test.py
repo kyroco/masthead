@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MAST-74: what each agent may do, read from the settings block of its file.
+"""what each agent may do, read from the settings block of its file.
 
 Reads only the frontmatter (between the first two --- lines) of agents/*.md, never the prose.
 A change that gives an agent a tool its role must not have, or stops it loading its Korium tools fails here.
@@ -14,7 +14,7 @@ WRITERS = ["Write", "Edit", "MultiEdit", "NotebookEdit"]
 EDITORS = ["Edit", "MultiEdit", "NotebookEdit"]
 
 # agent: (tools it must not hold and must deny). Every agent holds Agent, to start readers of its own;
-# hooks/helper-gate.py refuses any other (MAST-92).
+# hooks/helper-gate.py refuses any other.
 RULES = {
     "adjudicator": (WRITERS,),
     "architecture-reviewer": (EDITORS,),

@@ -170,7 +170,7 @@ command that only reads, however it is written, and the repository's tests;
 /tmp and their scratch folder, changes git, reaches beyond this machine, reads
 a credential, or starts or stops something. The fence covers the commands the
 agent types, not code it runs: a test, a test runner, semgrep, or a probe script
-it wrote itself in its scratch folder can still do anything (MAST-43).
+it wrote itself in its scratch folder can still do anything.
 
 Then a judge, given the same product context and nothing from the worker, reads
 the code along each verifier's path without running the tests a third time, and
@@ -266,4 +266,4 @@ checks unless one says no, and when it does, it says why and what to do instead.
 `/work-on #123` does the same for a single issue with you as the foreman.
 The worker tells you in a few lines what it will build and waits for your
 go. In a repository whose issues live in Linear, name the issue by its key:
-`/work-on KOR-12`.
+`/work-on DEF-12`.

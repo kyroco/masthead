@@ -5,7 +5,7 @@
 #   bash hooks/run-tests.sh --since REF    only the suites that read a file changed since REF
 #   RUN_ONLY="<label>" bash hooks/run-tests.sh   that one suite
 #
-# In GitHub Actions it runs as --since origin/main, so a batch tests only what it changes (MAST-71).
+# In GitHub Actions it runs as --since origin/main, so a batch tests only what it changes.
 #
 # Each suite names the files it reads, after its label. A suite runs when one of those files changed,
 # or its own test file did. No suite reads a document (.md, .html, .svg) but the agent files' settings (agents/*.md), so a change to documents alone
@@ -13,7 +13,7 @@
 # gap in this list never leaves a change untested.
 #
 # CLAUDE_PROJECT_DIR and MASTHEAD_WORKSPACE are unset so the calling repository cannot make a hook stand
-# down or point a suite at the real repository (MAST-48). A suite that exits 77 was skipped: its last line
+# down or point a suite at the real repository. A suite that exits 77 was skipped: its last line
 # says why, and it is not a failure.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -99,7 +99,7 @@ run() {
     local hit=""
     while IFS= read -r path; do
       [ -n "$path" ] || continue
-      case "$path" in agents/*.md) ;; *) matches "$path" $DOCUMENTS && continue ;; esac # agent settings are read (MAST-74)
+      case "$path" in agents/*.md) ;; *) matches "$path" $DOCUMENTS && continue ;; esac # agent settings are read
       matches "$path" $reads && { hit=1; break; }
     done <<< "$changed"
     if [ -z "$hit" ]; then

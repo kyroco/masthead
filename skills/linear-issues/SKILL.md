@@ -13,7 +13,7 @@ work in Linear.
 
 On `linear`, every issue, project and status lives in Linear, on the team whose
 key `/masthead:setup` wrote as `LINEAR_TEAM_KEY` (the letters before the number
-in an issue like `KOR-12`). Pull requests, CI, the merge queue and the
+in an issue like `DEF-12`). Pull requests, CI, the merge queue and the
 decision records stay on GitHub; only issues and projects live in Linear.
 
 ## Structure
@@ -46,7 +46,7 @@ tested but not deployed, and goes out whole on the person's go. Linear
 milestones have no labels, so the mark is the first line of the
 milestone's description, with the reasons under it, for the person's yes.
 A project is not tagged: a project of many milestones is never CD as a
-whole. Robert, December 4, 2026: "I asked for a tag on a milestone."
+whole. 
 
 Judge it from the roadmap below, whose waves already put what a stop needs
 before it:
@@ -57,8 +57,7 @@ before it:
    stops are done? If yes, CD by issue.
 3. Not CD only when neither works, and the reason says why.
 
-Robert, December 4, 2026: "I'd do 53 wave 1 and send it out, then each step
-of wave 2 as they get done", "if you can't do it that way, then I'd do it by
+"if you can't do it that way, then I'd do it by
 issue and send out", and "I want it to think of it this way".
 
 **Before a milestone starts**, whoever plans it writes two answers and the
@@ -70,8 +69,7 @@ answer with its reasons:
 2. "Could any part of this ship alone?" If yes, split the milestone now,
    so each part is its own. A milestone is the smallest set of chapters
    that is useful to a customer together, and it can be one chapter.
-   Robert, November 30, 2026: "could a partial milestone go out? if yes,
-   then why is it a milestone and not 2?"
+   
 
 3. The milestone's work graph, written before the person is asked
    (`foreman.md`, **Set up the graph**, with no claim and no worker), and
@@ -92,10 +90,10 @@ answer with its reasons:
    flowchart LR
      yes(("Your yes<br/>on this roadmap")):::you
      subgraph W1["Wave 1 · 1 worker"]
-       a1["Approvers<br/>The approver role<br/>KOR-53"]:::appr
+       a1["Approvers<br/>The approver role<br/>DEF-53"]:::appr
      end
      subgraph W2["Wave 2 · 1 worker"]
-       l1["Legal flags<br/>A flag reaches Legal<br/>KOR-54"]:::legal
+       l1["Legal flags<br/>A flag reaches Legal<br/>DEF-54"]:::legal
      end
      done(("Batch green,<br/>then your go")):::you
      yes --> a1 --> l1 --> done
@@ -104,8 +102,7 @@ answer with its reasons:
      classDef legal fill:#d6effd,stroke:#2b8bc4,color:#10201c
    ```
 
-   Robert, December 4, 2026: "how can I say yes if I don't know what it
-   looks like?"
+   
 
 The person approves the answers and the roadmap as they approve mockups,
 and their yes is quoted under the answers. No worker starts on a milestone
@@ -178,7 +175,7 @@ session, sliced and merged as the `github-issues` skill's Size rule says.
 
 Every call goes through the Linear connector (its tools show as
 `mcp__<server>__get_issue` and the like). An issue is named by its key, such
-as `KOR-12`. Commits and pushes still go through git, and pull requests and
+as `DEF-12`. Commits and pushes still go through git, and pull requests and
 the merge queue through GitHub, as the `github-issues` skill says.
 
 | Action | GitHub form | Linear call |
@@ -211,7 +208,7 @@ the merge queue through GitHub, as the `github-issues` skill says.
 
 ## Working an issue
 
-- **One command.** `/work-on <key>`, such as `/work-on KOR-12`, from a
+- **One command.** `/work-on <key>`, such as `/work-on DEF-12`, from a
   session in the repository the issue belongs to.
 - **The branch** is the one Linear names: `get_issue` returns it as
   `gitBranchName`. Make it with git (`git switch -c <name>`, then

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Put Masthead's batch run into a repository and lock its main to it (INFRA-272).
+"""Put Masthead's batch run into a repository and lock its main to it.
 
 Run by /masthead:setup, each part only after the person's yes:
 
@@ -16,8 +16,7 @@ Every command takes [--root DIR] (the repository's checkout) and
 
 The App key lives as two secrets of the masthead-batch environment. GitHub
 hands an environment's secrets only to a job that names the environment, and
-the environment lets only `landing` and `hotfix` (a hotfix's own pile,
-INFRA-286) use it, so the move job of the batch run is the one workflow that
+the environment lets only `landing` and `hotfix` (a hotfix's own pile) use it, so the move job of the batch run is the one workflow that
 can read the key: not the repository's own Gate, not a workflow on any other
 branch (scenario 5, SEC-270-2). A person stores the
 two secrets; no session may (`gh secret set` is refused by Masthead's gates).
@@ -36,10 +35,10 @@ import gate  # noqa: E402
 import project_fact  # noqa: E402  (gate.py puts hooks/ on the path)
 
 PLUGIN = os.path.dirname(os.path.dirname(HERE))
-STARTER_PATH = project_fact.STARTER_FILE  # project_fact.ships() reads the same file (INFRA-276)
+STARTER_PATH = project_fact.STARTER_FILE  # project_fact.ships reads the same file
 ENVIRONMENT = "masthead-batch"
 LANDING = "landing"
-# The branches whose batch run may move main: the milestone pile and a hotfix's own pile (INFRA-286).
+# The branches whose batch run may move main: the milestone pile and a hotfix's own pile.
 PILES = (LANDING, "hotfix")
 MAIN = "refs/heads/main"
 RULESET = "Masthead batch: only the batch run moves main"

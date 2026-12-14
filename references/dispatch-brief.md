@@ -40,7 +40,7 @@ is not a general review of the code.
 read_only: true
 This is a verification; you change no code.
 
-Issue: <the key, such as MAST-34, or the number>.
+Issue: <the key, such as XYZ-34, or the number>.
 Scenario: <the scenario, word for word: Given, When, Then>.
 Rests on: <the decision-record lines the scenario names, quoted>.
 Who uses this: <the README's opening paragraph, quoted>.
@@ -132,7 +132,7 @@ no did-not-prove list, no summary.
 read_only: true
 This is an architecture review; you change no code.
 
-Issue: <the key, such as MAST-34, or the number>.
+Issue: <the key, such as XYZ-34, or the number>.
 Review <the diff command, with the head commit>. Write your findings to
 <state>/review/findings-architecture-reviewer-<name>.json (the real path).
 ADR: <the ADR's path in this checkout>, or "none"; never a link, which the reviewer cannot open.
@@ -203,11 +203,11 @@ Say what to build and why, and what you already know about the code, then
 the four lines `hooks/helper-gate.py` asks for, each on a line of its own:
 
 ```
-Write the code and the test for KOR-12 S2: a member who leaves a team loses
+Write the code and the test for DEF-12 S2: a member who leaves a team loses
 its private notes. The notes query is Notes.for_member/2 in lib/notes.ex;
 copy the setup of the S1 test in the same file.
 Files: /repo/lib/notes.ex, /repo/test/notes_test.exs
-Done: the test "KOR-12 S2 a member who left sees no private notes" passes with mix test test/notes_test.exs
+Done: the test "DEF-12 S2 a member who left sees no private notes" passes with mix test test/notes_test.exs
 Rules: test/notes_test.exs follows references/test-examples.md and the test rules in worker.md; lib/notes.ex keeps the repository's mix format and credo rules
 Leave alone: the migrations and every other test; if the piece needs another file, stop and say which
 ```

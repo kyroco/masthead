@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Linear issue MAST-1: a repository says where its issues live.
+"""a repository says where its issues live.
 
 `project_fact.py --tracker` prints `github` or `linear` for the repository, from
 ISSUE_TRACKER in the env block of its .claude settings; no setting, or one that

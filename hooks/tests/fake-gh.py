@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A stand-in for the gh command, for batch-issues-test.py (INFRA-269).
+"""A stand-in for the gh command, for batch-issues-test.py.
 
 It answers only the calls the batch scripts make, keeps its runs in
 the JSON file FAKE_GH_STATE, and logs every call there. A "Gate run" it starts
@@ -142,7 +142,7 @@ def land_one_more(name):
     tip = git("rev-parse", "refs/heads/landing").strip()
     blob = git_in(name + "\n", "hash-object", "-w", "--stdin").strip()
     tree = git_in(git("ls-tree", tip) + "100644 blob {}\t{}\n".format(blob, name), "mktree").strip()
-    commit = git("commit-tree", tree, "-p", tip, "-m", "Land more work meanwhile (INFRA-399)").strip()
+    commit = git("commit-tree", tree, "-p", tip, "-m", "Land more work meanwhile (ABC-399)").strip()
     git("update-ref", "refs/heads/landing", commit, tip)
 
 

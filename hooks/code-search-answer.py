@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Answer a code search from the Korium code index in place of the grep (MAST-88).
+"""Answer a code search from the Korium code index in place of the grep.
 
 search (PreToolUse Bash): when an agent searches across its repository's code (grep -r, rg, ag, ack, ug or
 git grep, at the start of a command) for a name the index holds, the search does not run: the refusal
@@ -13,8 +13,7 @@ index (PostToolUse code_locate or code_links): records that the agent asked the 
 
 Measured elsewhere (codebase-memory-mcp issue 200): a refusal that carries the index's answer moved the
 index's share of code searches from 27% to 79%; context added next to a grep moved it by one point.
-Robert, December 11, 2026: "OK genius, we went from using the index often to workers telling us to fuck
-off, and they're not even aware of code_link".
+
 """
 import json
 import os

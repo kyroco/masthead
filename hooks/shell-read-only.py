@@ -12,7 +12,7 @@ sed -n, globs, pipes, quotes and backslashes. Refused are the commands that chan
 - reading credentials (.env, ssh keys, cloud and package-manager tokens).
 
 The database designer's database programs are judged by designer-gate.py, not here.
-Robert, December 11, 2026, on the hundreds of refused reads: "fix this shit". Every other agent passes.
+Every other agent passes.
 """
 import json
 import os
@@ -82,7 +82,7 @@ def agent_of(data):
 
 
 def inner_commands(text):
-    """The commands inside $( ) and backticks, which the shell runs too."""
+    """The commands inside $ and backticks, which the shell runs too."""
     found, i = [], 0
     while i < len(text):
         if text[i] == "\\":

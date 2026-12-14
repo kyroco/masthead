@@ -104,7 +104,7 @@ with one of them at a time, never both."
 - GitHub: add `"ISSUE_TRACKER": "github"` to the env block. This is also what
   Masthead does when the setting is missing, so nothing changes.
 - Linear: ask "What is the Linear team's key, the letters before the number in
-  an issue like KOR-12?" Then add `"ISSUE_TRACKER": "linear"` and
+  an issue like DEF-12?" Then add `"ISSUE_TRACKER": "linear"` and
   `"LINEAR_TEAM_KEY": "<the key>"` to the env block.
 
 Write both to the file the first question chose. When that is the shared
@@ -242,9 +242,7 @@ when that run is green. Main gets locked, so after this nobody, not you, a sessi
 pull request merge, can push main directly; only the batch run moves it. Say
 no and this repository keeps shipping the way it does today."
 On no, write nothing and say the one line "Masthead will not use a batch run
-here, so this repository keeps shipping the way it does today." (Robert,
-November 19, 2026: "yes that's the right recommendation, keep the old way, new
-way is an option".)
+here, so this repository keeps shipping the way it does today."
 
 On yes, in this order, each `batch.py` command with `--root` the repository.
 Each step waits for the one before it: if any of them fails, stop there, say
@@ -252,8 +250,7 @@ the line it printed, and do not go on to the lock. A main locked before the
 batch run can move it would never move again.
 
 1. The App. One batch App serves the whole organization, installed only on
-   the repositories that chose the batch run (Robert, November 19, 2026: "OH
-   the app should be shared yes"). Ask whether the organization already has
+   the repositories that chose the batch run. Ask whether the organization already has
    a batch App. Print `batch.py steps` and show the person the part that
    fits, every line of it as printed, with nothing left out. With no App yet,
    they register it, copy its App ID, make the key and install it on this
@@ -350,8 +347,7 @@ batch run can move it would never move again.
 
 ### Then which paths hold only documents, asked once
 
-Robert, November 19, 2026: "Why do we run ANYTHING for a document commit?
-Why?" A pile that changes only documents since main moves main with no Gate
+A pile that changes only documents since main moves main with no Gate
 run, and setup decides once, with the person, which paths are documents; the
 batch run never guesses. Ask this only when the batch run is in place or was
 just chosen. Run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/setup/gate.py documents`:

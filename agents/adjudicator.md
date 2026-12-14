@@ -11,9 +11,8 @@ description: >-
   code. Diagnose-only: it never edits the code it judges.
 model: opus
 # Opus at high effort: its placement is final and no later step re-checks
-# it. MAST-93 tried medium; in a replay of three changes one adjudicator at
-# medium threw out a real finding, and Robert, December 13, 2026, ruled:
-# "Put them both back to high".
+# it. tried medium; in a replay of three changes one adjudicator at
+# medium threw out a real finding, and # "Put them both back to high".
 effort: high
 maxTurns: 200
 # ToolSearch is listed because the two Korium tools are deferred: an agent
@@ -178,8 +177,7 @@ A finding of class drift, rule or build is never noise.
 
 Every architecture finding that holds is fixed: drift, rule and build go
 under Fix, and so does one of class none. No person rules on them first.
-Robert, December 10, 2026: "no more asking me if we fix what the architect
-found, rule is: fix it all".
+
 
 ## The verdict
 

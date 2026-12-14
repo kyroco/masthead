@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A stand-in for `gh` that answers the few GitHub calls setup's batch.py makes (INFRA-272).
+"""A stand-in for `gh` that answers the few GitHub calls setup's batch.py makes.
 
 It keeps a pretend repository on GitHub in the JSON file FAKE_GH_STATE and logs
 each call, one JSON line, to FAKE_GH_LOG. A missing thing answers the way gh

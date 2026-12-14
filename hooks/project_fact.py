@@ -72,9 +72,9 @@ def private_open(path, append=False):
 
 
 def project_root(cwd=None):
-    """The repository a call that names no file is about: repo_root() from the shell's folder `cwd`. When that
+    """The repository a call that names no file is about: repo_root from the shell's folder `cwd`. When that
     is unclear it is the shell's folder itself, so a per-call hook goes on with that folder's facts, which are
-    the defaults unless it is the workspace (trusted())."""
+    the defaults unless it is the workspace (trusted)."""
     cwd = cwd or os.getcwd()
     try:
         return repo_root(None, cwd)
@@ -162,7 +162,7 @@ def repo_key(path):
     return os.path.realpath(main_checkout(top) or landfall_home(top) or top)
 
 
-# The setting that says a repository lands through Landfall, "on" (MAST-89).
+# The setting that says a repository lands through Landfall, "on".
 LANDFALL_FACT = "PROJECT_LANDFALL"
 
 
@@ -173,7 +173,7 @@ def landfall_on(value):
 
 
 def landfall_home(top):
-    """The workspace repository whose Landfall folder `top` is, or None (MAST-78).
+    """The workspace repository whose Landfall folder `top` is, or None.
 
     Landfall's helper gives each agent its folder at ~/landfall/<agent>, outside the session's workspace,
     so that folder counts as the one workspace repository that lands through Landfall, as a worktree
@@ -228,11 +228,11 @@ def workspace_repos():
 
 
 class RepoUnclear(Exception):
-    """Which repository a call is about cannot be told: repo_root()'s step 4."""
+    """Which repository a call is about cannot be told: repo_root's step 4."""
 
 
 def repo_root(path=None, cwd=None):
-    """The checkout a hook or a skill is about, MAST-48 (Robert's design, November 20, 2026):
+    """The checkout a hook or a skill is about, 
     1. a file path: the checkout that holds it;
     2. otherwise the checkout that holds the shell's folder;
     3. otherwise the workspace's repository, when it holds exactly one;
@@ -346,8 +346,7 @@ def tracked(folder, relative):
 def repo_switch_keys(root=None):
     """The gate and option switches a repository's own settings files set, for
     run.sh to unset: every one in the shared settings.json, and every one in a
-    settings.local.json that git tracks, which a clone brings with it (MAST-38,
-    from MAST-37's SEC-1). A settings.local.json git does not track is the
+    settings.local.json that git tracks, which a clone brings with it (from  SEC-1). A settings.local.json git does not track is the
     person's own and keeps its switches. Claude Code reads the shared file from
     the session's folder and the personal file from the top of the repository
     (the main checkout's, in a worktree), so each of those places is read."""
@@ -394,7 +393,7 @@ LINEAR_TEAM_FACT = "LINEAR_TEAM_KEY"
 
 
 def personal_first_fact(name, root=None):
-    """fact() with no default; kept for its callers. Every fact reads the
+    """fact with no default; kept for its callers. Every fact reads the
     personal settings.local.json over the shared settings.json."""
     return fact(name, None, root)
 
@@ -443,7 +442,7 @@ def repo_file(top, relative):
     """The full path of `relative` under `top` when it is a regular file reached
     through no symlink at any step, else None. A cloned repository can commit
     symlinks, so a file it supplies is only read or written when it really lives
-    in the checkout (INFRA-268, SEC-1 to SEC-3)."""
+    in the checkout (SEC-1 to SEC-3)."""
     path = top
     parts = [p for p in relative.replace(os.sep, "/").split("/") if p]
     if not parts or any(p in (".", "..") for p in parts):
@@ -495,7 +494,7 @@ def gate_answer(text, has_file):
     """The stored Gate in `text`, the body of .claude/gate.json, as {"workflow", "starts"}, or None.
 
     `has_file(path)` says whether the workflow it names is a plain file where
-    the answer is read from. One set of rules for gate() and ships().
+    the answer is read from. One set of rules for gate and ships.
     """
     if text is None:
         return None
@@ -519,7 +518,7 @@ def gate_answer(text, has_file):
 
 
 def gate(root=None):
-    """How the repository's Gate is run, as setup stored it after the person's yes (INFRA-268), or None.
+    """How the repository's Gate is run, as setup stored it after the person's yes, or None.
 
     Read from .claude/gate.json at the top of the checkout `root` is in, a file
     the repository commits so the batch run on GitHub reads the same answer
@@ -535,9 +534,9 @@ def gate(root=None):
     return gate_answer(read_repo_file(top, GATE_FILE), lambda path: bool(repo_file(top, path)))
 
 
-# Which paths hold only documents (INFRA-287). Setup asks the person once and stores the answer in
+# Which paths hold only documents. Setup asks the person once and stores the answer in
 # .claude/gate.json as "documents", a list of patterns; a pile that changes only those paths moves main
-# with no Gate run. Robert, November 19, 2026: "Why do we run ANYTHING for a document commit? Why?"
+# with no Gate run. 
 # A pattern is a path from the top of the repository where * stands for any run of characters, a /
 # included, and ? for any one character, as both Python's fnmatch and a shell `case` read it; the batch
 # run's workflows read the same patterns with the same rule (DOCUMENT_PATTERN is written there too).
@@ -605,7 +604,7 @@ def documents_only(top, base, head):
 STARTER_FILE = ".github/workflows/masthead-batch.yml"
 # Where a session reads whether the repository opted in: the landing branch as last fetched from origin.
 SHIPS_REF = "origin/landing"
-# A shallow checkout that never fetched landing (a single-branch cloud clone, MAST-54) fetches it by name.
+# A shallow checkout that never fetched landing (a single-branch cloud clone) fetches it by name.
 SHIPS_FETCH_TIMEOUT = 60
 SHIPS_BATCH = "batch"
 SHIPS_PR = "pull-request"
@@ -613,14 +612,14 @@ SHIPS_LANDFALL = "landfall"
 
 
 def landfall(root=None):
-    """Whether this repository lands through Landfall: PROJECT_LANDFALL is on (MAST-89)."""
+    """Whether this repository lands through Landfall: PROJECT_LANDFALL is on."""
     return landfall_on(fact(LANDFALL_FACT, None, root))
 
 
 def committed_blob(top, ref, relative):
     """The object id of `relative` as committed at `ref` when it is a plain file
     there (a symlink or a folder is not), else None. Reads no content, so it
-    answers at any size, as repo_file() does for a file on disk."""
+    answers at any size, as repo_file does for a file on disk."""
     try:
         listed = subprocess.run(["git", "-C", top, "ls-tree", "-z", ref, "--", relative],
                                 capture_output=True, timeout=10)
@@ -659,7 +658,7 @@ def committed_file(top, ref, relative, limit=REPO_FILE_LIMIT):
 
 
 def fetch_landing_once(top):
-    """Track origin's landing branch when this shallow checkout has never fetched it (MAST-54).
+    """Track origin's landing branch when this shallow checkout has never fetched it.
 
     A cloud thread clones shallow and single-branch, so there a missing origin/landing
     says nothing about the remote. A full clone, and a checkout that already has the
@@ -687,12 +686,11 @@ def fetch_landing_once(top):
 
 
 def ships(root=None):
-    """Which way a change reaches main here (INFRA-276): "landfall", "batch" or "pull-request".
+    """Which way a change reaches main here: "landfall", "batch" or "pull-request".
 
-    "landfall" when the repository's settings say it lands through Landfall (PROJECT_LANDFALL, MAST-89): the
+    "landfall" when the repository's settings say it lands through Landfall (PROJECT_LANDFALL): the
     worker hands its work to Landfall. Otherwise "batch" when the repository opted in to the batch run
-    (batch_run()), and "pull-request" for anything else, the way Masthead 0.3.1 ships. Robert, November
-    19, 2026: "yes that's the right recommendation, keep the old way, new way is an option".
+    (batch_run), and "pull-request" for anything else, the way Masthead 0.3.1 ships. 
     """
     root = root or project_root()
     if not trusted(root):
@@ -703,11 +701,11 @@ def ships(root=None):
 
 
 def batch_run(root=None):
-    """Whether the repository opted in to the batch run to main, which a Landfall repository keeps too (MAST-78).
+    """Whether the repository opted in to the batch run to main, which a Landfall repository keeps too.
 
     True only when the stored Gate (.claude/gate.json, naming a workflow that is there too) and the
     starter file setup writes are both committed on origin/landing, as last fetched, or fetched now when
-    this shallow checkout never fetched it (MAST-54). A part-way setup is False.
+    this shallow checkout never fetched it. A part-way setup is False.
     """
     root = root or project_root()
     if not trusted(root):
@@ -718,8 +716,8 @@ def batch_run(root=None):
     except (OSError, subprocess.SubprocessError):
         pass
 
-    # The starter and the Gate's workflow need only be plain files, at any size, as gate()
-    # asks of the workflow on disk (INFRA-276 arch-2); gate.json is read, as gate() reads it.
+    # The starter and the Gate's workflow need only be plain files, at any size, as gate
+    # asks of the workflow on disk (arch-2); gate.json is read, as gate reads it.
     if committed_blob(top, SHIPS_REF, STARTER_FILE) is None:
         return False
     stored = committed_file(top, SHIPS_REF, GATE_FILE)
@@ -727,10 +725,10 @@ def batch_run(root=None):
 
 
 def main(argv):
-    # --trusted CHECKOUT: exit 0 when facts may be read from the checkout (trusted()), 1 when not.
+    # --trusted CHECKOUT: exit 0 when facts may be read from the checkout (trusted), 1 when not.
     if len(argv) == 2 and argv[0] == "--trusted":
         return 0 if trusted(argv[1]) else 1
-    # --repo-root [FOLDER]: print the repository repo_root() finds from FOLDER, else the shell's folder; when
+    # --repo-root [FOLDER]: print the repository repo_root finds from FOLDER, else the shell's folder; when
     # that is unclear print its one line on stderr and exit 2.
     if argv[:1] == ["--repo-root"] and len(argv) <= 2:
         try:
@@ -740,7 +738,7 @@ def main(argv):
             return 2
         return 0
     # --root FOLDER: the repository FOLDER is about (repo_root): its checkout, else the workspace's one
-    # repository. When that is unclear FOLDER stays as given, as project_root() keeps the shell's folder.
+    # repository. When that is unclear FOLDER stays as given, as project_root keeps the shell's folder.
     root = None
     if len(argv) >= 2 and argv[0] == "--root":
         root, argv = argv[1], argv[2:]
@@ -750,7 +748,7 @@ def main(argv):
             pass
     # --tracker prints github or linear; --linear-team prints the team key or nothing;
     # --architecture-doc prints the architecture doc's full path or nothing.
-    # Skills run these from the shell, so with no --root the repository is repo_root()'s. When that is
+    # Skills run these from the shell, so with no --root the repository is repo_root's. When that is
     # unclear the skill stops with its one line, never reading the defaults of no repository.
     if argv in (["--tracker"], ["--linear-team"], ["--architecture-doc"], ["--state-path"],
                 ["--gate"], ["--ships"]) and root is None:

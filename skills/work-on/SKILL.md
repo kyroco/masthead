@@ -1,6 +1,6 @@
 ---
 name: work-on
-description: Work one GitHub or Linear issue as its worker, the issue lead, in this repo, to one PR or, in the batch way, to commits landed on the `landing` branch. /work-on #1418 or /work-on KOR-12 shows the person a brief and waits for their go. Add dispatched (or /work-on item dispatched on a work graph) when a foreman started this session, and it builds without waiting; a worker runs this skill itself from its start prompt. A run of several issues, a milestone or a project starts with /kickoff.
+description: Work one GitHub or Linear issue as its worker, the issue lead, in this repo, to one PR or, in the batch way, to commits landed on the `landing` branch. /work-on #1418 or /work-on DEF-12 shows the person a brief and waits for their go. Add dispatched (or /work-on item dispatched on a work graph) when a foreman started this session, and it builds without waiting; a worker runs this skill itself from its start prompt. A run of several issues, a milestone or a project starts with /kickoff.
 ---
 
 # Work on an issue
@@ -23,9 +23,9 @@ Read the text typed after `/work-on`:
   `dispatched` means you write no sheet and build through to the PR, or to
   the landing in the batch way, without waiting for a go; a question the issue, its ADR, the architecture doc, the
   mockups and Korium do not answer goes to your foreman. Read `worker.md`.
-- **A Linear key** such as `KOR-12` (the team's key, which may hold
+- **A Linear key** such as `DEF-12` (the team's key, which may hold
   letters and digits, such as `K8S-12`, then a hyphen and a number), in a repo whose issues live in Linear: the same as `#1418`, so you
-  are the worker for that issue, and `KOR-12 dispatched` makes a dispatched
+  are the worker for that issue, and `DEF-12 dispatched` makes a dispatched
   worker, the same as `#1418 dispatched`. A key is never read as a project or
   milestone name. Read `worker.md`, and its **On Linear** section.
 - **`item dispatched`**, with or without a chapter after `item`: you are a

@@ -2,7 +2,7 @@
 """The one shape Masthead holds decision records (ADRs) to, read by both ADR gates.
 
 A repository opts in by naming its ADR folder in the `ADR_DIR` fact, which
-`/setup` writes only when the person says yes. With no folder named, `folder()`
+`/setup` writes only when the person says yes. With no folder named, `folder`
 is None and both gates stand aside, so a repository that keeps ADRs in another
 format (adr-tools, MADR) is never held to this one.
 
@@ -105,7 +105,7 @@ def outside(value, root=None):
 
 def folder(root=None):
     """The opted-in ADR folder of the checkout at `root`, absolute or repo-relative, ending in a slash; None
-    when not opted in. Decision records live in the repository (MAST-48), so a folder outside it is None."""
+    when not opted in. Decision records live in the repository, so a folder outside it is None."""
     value = named_folder(root)
     if not value.strip("/") or outside(value, root):
         return None
@@ -401,7 +401,7 @@ def criteria_count(text):
 def missing(text, doc=False, root=None):
     """The reasons a new record is short of the shape, one per gap; empty when it has it all.
 
-    `doc` is the recorded architecture doc as architecture_doc() gives it; left out, it is looked up.
+    `doc` is the recorded architecture doc as architecture_doc gives it; left out, it is looked up.
     """
     doc = architecture_doc(root) if doc is False else doc
     reasons = ["`## %s` is absent. Add it: %s." % (title, want)

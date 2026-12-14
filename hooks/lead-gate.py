@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Lead gate (MAST-94): an issue lead hands the code and the tests to builders and writes only a small change itself.
+"""Lead gate: an issue lead hands the code and the tests to builders and writes only a small change itself.
 
 lead (UserPromptSubmit, and PreToolUse Skill): a prompt that opens with /work-on (or /masthead:work-on) and names
-an issue (#1418, KOR-12, or item), or a Skill call for work-on whose arguments do, makes the session, or the
+an issue (#1418; or item), or a Skill call for work-on whose arguments do, makes the session, or the
 agent that made the call, an issue lead. A /work-on that names no issue (a run, a typo) makes no lead.
 
 done (PostToolUse Write|Edit|MultiEdit|NotebookEdit), for a builder: a write that went through is recorded for
@@ -36,7 +36,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SMALL_LINES = 10
 DOCUMENT_SUFFIXES = (".md", ".markdown", ".mdx", ".rst", ".adoc")
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
-# What names an issue after /work-on: #1418, 1418 (a typo is worked as meant), a Linear key such as KOR-12, or
+# What names an issue after /work-on: #1418, 1418 (a typo is worked as meant), a Linear key such as DEF-12, or
 # item (the work graph, then its chapter). A second issue right after the first makes it a run, which the skill
 # stops; a note after the issue is not a second issue.
 ISSUE = re.compile(r"#?\d+|[A-Za-z][A-Za-z0-9]*-\d+")

@@ -35,8 +35,8 @@ if re.match(r"^mcp__.+__create_pull_request$", str(d.get("tool_name") or "")): p
 else: print((d.get("tool_input") or {}).get("command",""))' 2>/dev/null || true)"
 _CWD="$(printf '%s\n' "$_PARSED" | head -1)"
 _CMD="$(printf '%s\n' "$_PARSED" | tail -n +2)"
-# The Python that reads the words of the command. It is held in a plain here-document, outside any $( ),
-# because bash 3.2 reads a quote or a backtick in a here-document nested inside $( ) as its own.
+# The Python that reads the words of the command. It is held in a plain here-document, outside any $,
+# because bash 3.2 reads a quote or a backtick in a here-document nested inside $ as its own.
 _CMD_READER=""
 IFS= read -r -d '' _CMD_READER <<'PYEOF' || true
 import re, subprocess, sys
@@ -55,7 +55,7 @@ def shell_words(seg):
         redirect = c in "<>" or (c == "&" and seg[i + 1:i + 2] == ">")
         if c in " \t\r\n" or redirect:
             # A word made only of the bare digits 0 to 9, right against the operator, is its file descriptor.
-            # Only those ten: str.isdigit() and \d also take digits of other scripts, which the shell reads as a word.
+            # Only those ten: str.isdigit and \d also take digits of other scripts, which the shell reads as a word.
             if redirect and cur is not None and plain and re.fullmatch(r"[0-9]+", cur):
                 cur = None
             if cur is not None:
@@ -169,7 +169,7 @@ def shell_parts(text):
 verdict = "check" if "create-pr.sh" in cmd else "skip"
 # Two readings of the command, and a push that either one shows is read. The first cuts the line without
 # reading quotes, as this gate always has, so a push written inside a quoted command line is still seen. The
-# second cuts it where the shell does, so a push whose words a line continuation, or a ; or | inside quotes,
+# second cuts it where the shell does, so a push whose words a line continuation, or a; or | inside quotes,
 # would split is read whole.
 readings = []
 for seg in parts(cmd):
@@ -194,11 +194,11 @@ def git_sub(words):
     return (words[i], words[i + 1:]) if i < len(words) else (None, [])
 
 
-# The receipt and the tree are read once, before the line runs (INFRA-260 F2). A git command earlier in the
+# The receipt and the tree are read once, before the line runs (F2). A git command earlier in the
 # same line that makes or moves a commit means the push sends a commit nobody checked, so that line is refused
 # however the receipt reads. Each reading is walked in order, so a command after the push changes nothing.
 MOVERS = {"rebase", "commit", "pull", "merge", "cherry-pick", "reset", "am", "revert", "checkout", "switch"}
-# The CI change rung (INFRA-274) asks another question: which commits does each push of the line send? It
+# The CI change rung asks another question: which commits does each push of the line send? It
 # prints one source per line (a ref, HEAD, or --branches, --all, --tags for a push of many), and "moves SUB"
 # when a git command that makes or moves a commit runs ahead of a push.
 if len(sys.argv) > 3 and sys.argv[3] == "revs":
@@ -240,7 +240,7 @@ if len(sys.argv) > 3 and sys.argv[3] == "revs":
                     out.append("--branches")  # ":" alone pushes every branch origin also has
     print("\n".join(dict.fromkeys(out)))
     sys.exit(0)
-# The landing rungs (MAST-62) ask where each push of the line sends its commits: one branch of origin per
+# The landing rungs ask where each push of the line sends its commits: one branch of origin per
 # line, and "?" for a push whose branch this reader cannot name (no refspec, another remote, HEAD or a full
 # ref outside refs/heads/ as the target, many branches at once). A "?" gets none of what those rungs allow.
 if len(sys.argv) > 3 and sys.argv[3] == "dests":
@@ -349,7 +349,7 @@ fi
 [ -n "$_CWD" ] && { cd "$_CWD" 2>/dev/null || true; }
 # Move into the checkout the push acts on: a leading `cd DIR`, then each `git -C DIR`, with quotes stripped.
 _unquote() { printf '%s' "$1" | sed -E "s/^[\"']//; s/[\"']$//"; }
-# Expand $VAR, ${VAR} and a leading ~ the way the shell will, and refuse when the folder cannot be entered, so the gate never checks another checkout (MAST-72).
+# Expand $VAR, ${VAR} and a leading ~ the way the shell will, and refuse when the folder cannot be entered, so the gate never checks another checkout.
 _enter() {
   local d; d="$(python3 -c 'import os,sys; print(os.path.expanduser(os.path.expandvars(sys.argv[1])))' "$(_unquote "$1")")"
   cd "$d" 2>/dev/null && return 0
@@ -365,7 +365,7 @@ done
 # Outside a checkout (a pull request opened from the workspace), the repository is the workspace's one
 # (project_fact.py --repo-root). When that is unclear, refuse a push or a pull request: they never pass unchecked.
 # A command the reader above finds no push or pull request in (it only mentions one, as `grep -rn git push .`
-# does) passes: it sends nothing, so it has nothing to check (arch-5, Robert, November 20, 2026: "fix it").
+# does) passes: it sends nothing, so it has nothing to check (arch-5).
 if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   if ! _ROOT="$(python3 "$_HOOK_DIR/project_fact.py" --repo-root 2>&1)"; then
     [ "$(python3 -c "$_CMD_READER" "$_CMD" "" 2>/dev/null)" = skip ] && exit 0
@@ -378,7 +378,7 @@ fi
 # List the files the branch changed since origin/main, committed or not, plus untracked files, as absolute paths.
 TOP="$(git rev-parse --show-toplevel)"
 cd "$TOP" || exit 0
-# Run checks only in one of the workspace's repositories (project_fact.py trusted()).
+# Run checks only in one of the workspace's repositories (project_fact.py trusted).
 if ! python3 "$_HOOK_DIR/project_fact.py" --trusted "$TOP" 2>/dev/null; then
   echo "WARN: $TOP is not this session's repository, so the push gate ran none of its checks there." >&2
   exit 0
@@ -404,7 +404,7 @@ pass_key() {
     case "$name" in
       GIT_EDITOR|GIT_SEQUENCE_EDITOR|GIT_PAGER|GIT_TERMINAL_PROMPT|GIT_ASKPASS|GIT_SSH|GIT_SSH_COMMAND) ;;
       GIT_CEILING_DIRECTORIES|GIT_OPTIONAL_LOCKS|GIT_AUTHOR_*|GIT_COMMITTER_*|GIT_TRACE*) ;;
-      # A Claude Code cloud machine sets these (MAST-52). GIT_SSL_CAINFO only changes the certificates git
+      # A Claude Code cloud machine sets these. GIT_SSL_CAINFO only changes the certificates git
       # trusts. Config passed as GIT_CONFIG_COUNT with GIT_CONFIG_KEY_n and GIT_CONFIG_VALUE_n is let through
       # only when every key is credential.interactive or a url.<base>.insteadOf rewrite: neither changes what
       # the checks read. Any other key gives no key, as does a malformed set, which git itself refuses to run.
@@ -487,7 +487,7 @@ CHANGED="$( {
   git status --porcelain --untracked-files=all 2>/dev/null | awk '{print $NF}'
 } | sort -u | sed "s|^|$TOP/|")"
 
-# A change to the CI checks waits for the person's OK (INFRA-274). Robert, November 19, 2026: "any time we add
+# A change to the CI checks waits for the person's OK. "any time we add
 # a lane to CI I want to know why" and "I want it caught before it hits github". Each commit the push sends
 # that touches .github/ or scripts/ci/ must carry a CI-change-OK line pointing to the comment that holds the
 # OK; ci_change_ok.py says how it reads them. It runs in every repository, push check named or not, and before
@@ -504,7 +504,7 @@ gate_ci_change() {
   return 1
 }
 
-# The work graph is held still on every push (MAST-59). Robert's decision of December 2, 2026: agents add,
+# The work graph is held still on every push. agents add,
 # split and link items freely, an item is never deleted, only marked dropped with a reason, and the checks
 # stay fixed, "so an agent cannot make work pass by changing what passing means". graph.py guard says what it
 # reads. The base is where this branch left landing, or main when origin has no landing, so only what this
@@ -525,7 +525,7 @@ gate_work_graph() {
   return 1
 }
 
-# Landings take turns (MAST-62). In the first run through the work graph the foreman ordered the landings by
+# Landings take turns. In the first run through the work graph the foreman ordered the landings by
 # hand, because each one moved the branch under every other worker's test run. graph.py turn keeps the line
 # in the graph, and this rung refuses a push that marks an item done while another item is first in line.
 # A repository with no graph, a push to anything but landing or hotfix, and a branch with nobody in line
@@ -544,7 +544,7 @@ gate_landing_turn() {
   return "$failed"
 }
 
-# With no origin/main an empty list does not mean nothing new is pushed, so the receipt rung still runs (MAST-37).
+# With no origin/main an empty list does not mean nothing new is pushed, so the receipt rung still runs.
 if [ -z "$CHANGED" ] && [ -n "$BASE" ]; then
   gate_ci_change && gate_work_graph && exit 0
   echo "" >&2
@@ -656,7 +656,7 @@ gate_elixir() {
     . "$toolchain" >/dev/null 2>&1 || true
   fi
 
-  # The test build, unless the session chose one, since a project's own push check compiles that build and a second dev build costs minutes (MAST-76)
+  # The test build, unless the session chose one, since a project's own push check compiles that build and a second dev build costs minutes
   export MIX_ENV="${MIX_ENV:-test}"
 
   command -v mix >/dev/null 2>&1 || { block "Elixir files changed but 'mix' is not installed, so the change cannot be verified. Source the toolchain env before declaring done."; return; }
@@ -923,7 +923,7 @@ _DESTS="$(python3 -c "$_CMD_READER" "$_CMD" "" dests 2>/dev/null || echo '?')"
 [ -n "$_DESTS" ] || _DESTS='?'
 _GRAPH_PY="$_HOOK_DIR/../skills/work-on/graph.py"
 # Whether every push of the line lands on a branch origin already has, and adds only work-graph files to
-# it (MAST-62). The branch is read from origin now. Anything unknown is a no, and the tests are asked for.
+# it. The branch is read from origin now. Anything unknown is a no, and the tests are asked for.
 adds_only_graph() {
   local dest
   [ -f "$_GRAPH_PY" ] || return 1
@@ -967,7 +967,7 @@ gate_local_tests() {
   check_named="$(project_fact "$TOP" PROJECT_PUSH_CHECK)"
   [ -n "$check_named" ] || return 0
   check_script="$(project_fact "$TOP" --path PROJECT_PUSH_CHECK)"
-  # A named check that is not here refuses, so a branch that lacks the script never pushes untested (MAST-37).
+  # A named check that is not here refuses, so a branch that lacks the script never pushes untested.
   if [ -z "$check_script" ] || [ ! -f "$check_script" ]; then
     block "this repository names a push check, '$check_named', but it is not in this checkout, so the tests cannot be checked. A worktree has only what its branch carries: in the main checkout, run 'git add $check_named' (with the files it reads, such as .claude/push-check.cmd), commit and merge that to main, then bring main into this branch. Or run /masthead:setup to write it again."
     return 0
@@ -1043,7 +1043,7 @@ if [ -n "$PASS_KEY" ] && [ -n "$PASS_RECORD" ] && [ -f "$PASS_RECORD" ]; then
       ;;
     "masthead push gate pass 3 tree="*)
       # The record is for another tree. When that tree is this one with only work-graph files changed, and
-      # everything else the record names is as it was, the checks it passed read the same files (MAST-62).
+      # everything else the record names is as it was, the checks it passed read the same files.
       _WAS="${_RECORDED#*tree=}"; _WAS="${_WAS%% *}"
       _NOW="$(git rev-parse --verify -q 'HEAD^{tree}' 2>/dev/null || true)"
       if [ -n "$_NOW" ] && [ "$_WAS" != "$_NOW" ] && grep -Eq '^[0-9a-f]{40,64}$' <<<"$_WAS" \

@@ -17,8 +17,7 @@ effort: high
 maxTurns: 200
 # ToolSearch is listed because Korium's tools can arrive deferred: an agent
 # cannot call them until ToolSearch loads them. hooks/helper-gate.py keeps its
-# writes to the files its brief names. It holds no Bash (Robert, December 13,
-# 2026, "Yes" to losing its shell), so a reader runs its tests.
+# writes to the files its brief names. It holds no Bash (# 2026, "Yes" to losing its shell), so a reader runs its tests.
 tools: Read, Glob, Grep, ToolSearch, Agent, Write, Edit, MultiEdit, mcp__korium, mcp__claude_ai_korium
 disallowedTools: Bash, NotebookEdit, WebFetch, WebSearch, mcp__korium__code_delete, mcp__claude_ai_korium__code_delete, mcp__korium__code_submit, mcp__claude_ai_korium__code_submit, mcp__korium__korium_hydrate, mcp__claude_ai_korium__korium_hydrate, mcp__korium__korium_relation, mcp__claude_ai_korium__korium_relation, mcp__korium__korium_relation_correct, mcp__claude_ai_korium__korium_relation_correct, mcp__korium__korium_set_provenance_alias, mcp__claude_ai_korium__korium_set_provenance_alias, mcp__korium__korium_register_vocabulary, mcp__claude_ai_korium__korium_register_vocabulary
 ---

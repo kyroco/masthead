@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Linear issue INFRA-285: the batch runs only when the person says go, not on every push to landing.
+"""the batch runs only when the person says go, not on every push to landing.
 
 Each case builds a throwaway repository (a bare "GitHub" remote and a checkout)
 that opted in to the batch run, lands commits on `landing`, and runs the real
@@ -129,7 +129,7 @@ class Repo:
         git(top, "init", "-q", "--bare", "-b", "main", self.remote)
         git(top, "clone", "-q", self.remote, self.work)
         git(self.work, "switch", "-q", "-c", "main")
-        env = {"ISSUE_TRACKER": "linear", "LINEAR_TEAM_KEY": "INFRA"} if linear else {}
+        env = {"ISSUE_TRACKER": "linear", "LINEAR_TEAM_KEY": "ABC"} if linear else {}
         if landfall:
             env["PROJECT_LANDFALL"] = "on"
         self.write(".claude/settings.json", json.dumps({"env": env}))
@@ -157,7 +157,7 @@ class Repo:
                          "fail = {!r}\n"
                          "if fail and sys.argv[1:3] == ['workflow', 'run']:\n"
                          "    sys.stderr.write(fail + '\\n')\n    sys.exit(1)\n"
-                         # INFRA-287: what GitHub answers a read, set per case with repo.answer().
+                         # what GitHub answers a read, set per case with repo.answer.
                          "import os\nanswers = {{}}\n"
                          "if os.path.exists({!r}):\n    answers = json.load(open({!r}))\n"
                          "key = ' '.join(sys.argv[1:3] + sys.argv[3:4] * (sys.argv[1:3] == ['run', 'view']))\n"
@@ -187,14 +187,14 @@ class Repo:
         return git(self.work, "rev-parse", "HEAD")
 
     def land_hotfix(self, message, name=None, text=None):
-        """A hotfix worker: rebase onto what `--hotfix --base` prints, then push to hotfix (INFRA-286)."""
+        """A hotfix worker: rebase onto what `--hotfix --base` prints, then push to hotfix."""
         code, out = self.go("--hotfix", "--base")
         if code != 0:
             raise SystemExit("--hotfix --base failed: " + out)
         return self.land(message, name=name, branch="hotfix", onto=out.splitlines()[0], text=text)
 
     def join(self, message, merge_message=None, edit=None, strategy=None, resolve=None, name=None, text=None):
-        """A worker that merged landing into its own branch before it pushed (MAST-60): its commit is
+        """A worker that merged landing into its own branch before it pushed: its commit is
         made on the pile as it was one landing ago, the newest pile is merged in with a merge commit,
         and the merge is pushed. `edit` adds a file by hand to the merge, `strategy` is git's -s, and
         `resolve` is the text a conflicted file is settled to. Returns (the worker's commit, the merge)."""
@@ -261,7 +261,7 @@ class Repo:
         if code != 0:
             return "plan", code, out
         sha = output.strip().split("=", 1)[1]
-        # INFRA-287: the plan's second step says whether the Gate runs; when it does not, the Gate
+        # the plan's second step says whether the Gate runs; when it does not, the Gate
         # job is skipped and the move is told so, as the starter wires it.
         _, said, _, proof_output = run_step(step_script(PLAN, "proof"), checkout,
                                             {"GITHUB_SHA": head, "TOKEN": "unused"})
@@ -291,10 +291,10 @@ with tempfile.TemporaryDirectory() as top:
 # ---- Scenario 2: a go for a milestone ------------------------------------------
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    a = repo.land("Add the go script (INFRA-285)")
-    b = repo.land("Give a hotfix its own pile\n\nFixes INFRA-286")
-    c = repo.land("Follow up on the go script (INFRA-285)")
-    code, out = repo.go("--milestone", "Batch on go", "INFRA-285", "INFRA-286", "INFRA-287")
+    a = repo.land("Add the go script (ABC-285)")
+    b = repo.land("Give a hotfix its own pile\n\nFixes ABC-286")
+    c = repo.land("Follow up on the go script (ABC-285)")
+    code, out = repo.go("--milestone", "Batch on go", "ABC-285", "ABC-286", "ABC-287")
     runs = dispatches(repo.calls())
     check("S2 a go for a milestone whose issues are the whole pile exits 0", code == 0, out)
     check("S2/S4 the go starts exactly one run",
@@ -304,7 +304,7 @@ with tempfile.TemporaryDirectory() as top:
     check("S2 the run is the starter on landing", call[2:5] == ["masthead-batch.yml", "--ref", "landing"], call)
     check("S2 the run tests landing's last commit, the one the go checked", inputs.get("sha") == c, inputs)
     check("S2 the run says it is the milestone's go", inputs.get("pile") == "milestone Batch on go", inputs)
-    check("S2 the run lists the issues on the pile", inputs.get("issues") == "INFRA-285 INFRA-286", inputs)
+    check("S2 the run lists the issues on the pile", inputs.get("issues") == "ABC-285 ABC-286", inputs)
     where, code, out = repo.run_batch(call)
     check("S2 the plan lets the go's run start, and a green run moves main", where == "move" and code == 0, out)
     check("S2 a green run moves main once, to the whole pile", repo.ref("main") == c, repo.ref("main"))
@@ -312,22 +312,22 @@ with tempfile.TemporaryDirectory() as top:
 # A red run leaves main where it was (the move refuses anything but a passed Gate).
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    repo.land("Add the go script (INFRA-285)")
-    code, out = repo.go("--milestone", "Batch on go", "INFRA-285")
+    repo.land("Add the go script (ABC-285)")
+    code, out = repo.go("--milestone", "Batch on go", "ABC-285")
     where, code, out = repo.run_batch(dispatches(repo.calls())[0], gate_result="failure")
     check("S2 a red run does not move main", where == "move" and code != 0 and repo.ref("main") == repo.base, out)
 
 # ---- Scenario 3: no milestone, a go for named issues ------------------------------
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    a = repo.land("Fix the login page (INFRA-301)")
-    b = repo.land("refs INFRA-302\n\nTidy the sign-in copy")
-    code, out = repo.go("INFRA-301", "infra-302")
+    a = repo.land("Fix the login page (ABC-301)")
+    b = repo.land("refs ABC-302\n\nTidy the sign-in copy")
+    code, out = repo.go("ABC-301", "abc-302")
     runs = dispatches(repo.calls())
     inputs = repo.inputs(runs[0]) if runs else {}
     check("S3 a go for named issues starts one run", code == 0 and len(runs) == 1, out)
-    check("S3 the run names those issues as its pile", inputs.get("pile") == "issues INFRA-301 INFRA-302"
-          and inputs.get("issues") == "INFRA-301 INFRA-302" and inputs.get("sha") == b, inputs)
+    check("S3 the run names those issues as its pile", inputs.get("pile") == "issues ABC-301 ABC-302"
+          and inputs.get("issues") == "ABC-301 ABC-302" and inputs.get("sha") == b, inputs)
     where, code, out = repo.run_batch(runs[0])
     check("S3 a green run moves main once, to the pile of those issues",
           where == "move" and code == 0 and repo.ref("main") == b, out)
@@ -345,45 +345,45 @@ with tempfile.TemporaryDirectory() as top:
 # ---- A pile holding work the go did not name starts nothing ------------------------
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    repo.land("Add the go script (INFRA-285)")
-    other = repo.land("Start the next milestone (INFRA-310)")
+    repo.land("Add the go script (ABC-285)")
+    other = repo.land("Start the next milestone (ABC-310)")
     loose = repo.land("Bump a version")
-    undo = repo.land("Undo part of INFRA-285 (INFRA-311)")
-    code, out = repo.go("--milestone", "Batch on go", "INFRA-285")
+    undo = repo.land("Undo part of ABC-285 (ABC-311)")
+    code, out = repo.go("--milestone", "Batch on go", "ABC-285")
     check("a go whose pile holds other issues' commits starts nothing", code != 0 and repo.calls() == [], out)
     check("main has not moved", repo.ref("main") == repo.base)
 
-# ---- MAST-59: a pile that changes a check in the work graph starts nothing -----------
+# ---- a pile that changes a check in the work graph starts nothing -----------
 ITEM = "graph/save-the-call/write-the-summary.json"
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    item = {"chapter": "save-the-call", "title": "Write the summary", "issue": "INFRA-285", "status": "ready",
+    item = {"chapter": "save-the-call", "title": "Write the summary", "issue": "ABC-285", "status": "ready",
             "check": "Given a saved call, When it ends, Then a summary shows."}
-    repo.land("Set up the graph (INFRA-285)", name=ITEM, text=json.dumps(item))
-    code, out = repo.go("INFRA-285")
+    repo.land("Set up the graph (ABC-285)", name=ITEM, text=json.dumps(item))
+    code, out = repo.go("ABC-285")
     where, code, out = repo.run_batch(dispatches(repo.calls())[0])
-    check("MAST-59 a pile that adds graph items goes, and a green run carries them to main",
+    check("XYZ-59 a pile that adds graph items goes, and a green run carries them to main",
           where == "move" and code == 0, out)
     before = len(repo.calls())
-    repo.land("Loosen the check (INFRA-285)", name=ITEM, text=json.dumps(dict(item, check="Then anything shows.")))
-    code, out = repo.go("INFRA-285")
-    check("MAST-59 a go on a pile that edits a landed check starts nothing",
+    repo.land("Loosen the check (ABC-285)", name=ITEM, text=json.dumps(dict(item, check="Then anything shows.")))
+    code, out = repo.go("ABC-285")
+    check("XYZ-59 a go on a pile that edits a landed check starts nothing",
           code != 0 and len(dispatches(repo.calls()[before:])) == 0, out)
     git(repo.work, "fetch", "-q", "origin")
     git(repo.work, "switch", "-q", "--detach", "origin/landing")
     git(repo.work, "rm", "-q", ITEM)
-    git(repo.work, "commit", "-q", "-m", "Remove the item (INFRA-285)")
+    git(repo.work, "commit", "-q", "-m", "Remove the item (ABC-285)")
     git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/landing")
-    code, out = repo.go("INFRA-285")
-    check("MAST-59 a go on a pile that deletes an item's file starts nothing",
+    code, out = repo.go("ABC-285")
+    check("XYZ-59 a go on a pile that deletes an item's file starts nothing",
           code != 0 and len(dispatches(repo.calls()[before:])) == 0, out)
 
 # Landing moving between the go and the run's start: the plan stops the run.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    repo.land("Add the go script (INFRA-285)")
-    code, out = repo.go("INFRA-285")
-    late = repo.land("Start the next milestone (INFRA-310)")
+    repo.land("Add the go script (ABC-285)")
+    code, out = repo.go("ABC-285")
+    late = repo.land("Start the next milestone (ABC-310)")
     where, code, out = repo.run_batch(dispatches(repo.calls())[0])
     check("a commit landed after the go stops the run at the plan, and main does not move",
           where == "plan" and code != 0 and repo.ref("main") == repo.base, out)
@@ -391,10 +391,10 @@ with tempfile.TemporaryDirectory() as top:
 # ---- Nothing to go with ------------------------------------------------------------
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    code, out = repo.go("INFRA-285")
+    code, out = repo.go("ABC-285")
     check("with nothing on landing past main nothing starts", code != 0 and repo.calls() == [], out)
-    repo.land("Add the go script (INFRA-285)")
-    code, out = repo.go("--check", "INFRA-285")
+    repo.land("Add the go script (ABC-285)")
+    code, out = repo.go("--check", "ABC-285")
     check("--check checks the pile and starts nothing", code == 0 and repo.calls() == [], out)
     code, out = repo.go("--milestone", "Batch on go")
     check("a go that names no issue starts nothing", code != 0 and repo.calls() == [], out)
@@ -403,80 +403,80 @@ with tempfile.TemporaryDirectory() as top:
 
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top, opted_in=False)
-    repo.land("Add the go script (INFRA-285)")
-    code, out = repo.go("INFRA-285")
+    repo.land("Add the go script (ABC-285)")
+    code, out = repo.go("ABC-285")
     check("a repository with no batch run starts nothing",
           code != 0 and repo.calls() == [], out)
 
 
-# MAST-78: a repository that lands through Landfall keeps its batch run to main as the safety net.
+# a repository that lands through Landfall keeps its batch run to main as the safety net.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top, landfall=True)
-    repo.land("Fix the login page (INFRA-301)")
-    code, out = repo.go("INFRA-301")
-    check("mast-78 a go in a repository that lands through Landfall starts one run",
+    repo.land("Fix the login page (ABC-301)")
+    code, out = repo.go("ABC-301")
+    check("xyz-78 a go in a repository that lands through Landfall starts one run",
           code == 0 and len(dispatches(repo.calls())) == 1, out)
 
 # ---- Round 1 fixes ----------------------------------------------------------------
-# s3-C1: a repository set up before INFRA-285 still holds the starter that runs on every push. GitHub
+# s3-C1: a repository set up before still holds the starter that runs on every push. GitHub
 # would refuse a go to it, so the go stops first and says to write the starter again.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top, starter=OLD_STARTER)
-    repo.land("Add the go script (INFRA-285)")
-    code, out = repo.go("INFRA-285")
+    repo.land("Add the go script (ABC-285)")
+    code, out = repo.go("ABC-285")
     check("s3-C1 a go in a repository whose starter still runs on every push starts nothing",
           code != 0 and repo.calls() == [], out)
 
 # The go reaches GitHub, which refuses it, as it does when the starter is not on the default branch yet.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top, gh_fails="HTTP 404: Not Found (https://api.github.com/repos/acme/shop/actions/workflows/masthead-batch.yml/dispatches)")
-    repo.land("Add the go script (INFRA-285)")
-    code, out = repo.go("INFRA-285")
+    repo.land("Add the go script (ABC-285)")
+    code, out = repo.go("ABC-285")
     check("s3-C1 a go GitHub refuses fails",
           code != 0, out)
 
 # s3-J1: a commit naming another team's issue is named by that issue, not as naming none.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    repo.land("Add the go script (INFRA-285)")
+    repo.land("Add the go script (ABC-285)")
     other = repo.land("Fix the sign-in copy (ENG-5)")
-    code, out = repo.go("INFRA-285")
+    code, out = repo.go("ABC-285")
     check("s3-J1 a commit of another team's issue stops the go",
           code != 0 and repo.calls() == [], out)
-    code, out = repo.go("INFRA-285", "ENG-5")
+    code, out = repo.go("ABC-285", "ENG-5")
     check("s3-J1 naming it too lets the go start", code == 0 and len(dispatches(repo.calls())) == 1, out)
 
 # s3-J1 on a Fixes or refs line: a commit naming another team's issue stops the go until that issue is named too.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    repo.land("Add the go script (INFRA-285)")
+    repo.land("Add the go script (ABC-285)")
     repo.land("Tidy the sign-in copy\n\nFixes ENG-7")
     repo.land("Move the sign-in copy\n\nrefs ENG-8")
-    code, out = repo.go("INFRA-285")
+    code, out = repo.go("ABC-285")
     check("s3-J1 a Fixes line and a refs line naming another team's issues stop the go",
           code != 0 and repo.calls() == [], out)
-    code, out = repo.go("INFRA-285", "ENG-7", "ENG-8")
+    code, out = repo.go("ABC-285", "ENG-7", "ENG-8")
     check("s3-J1 naming those issues too lets the go start", code == 0 and len(dispatches(repo.calls())) == 1, out)
 
 # s3-J1, round 2: a key written in lower case on a refs line is read as that key, upper case, and
 # never crashes the go.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    repo.land("Add the go script (INFRA-285)")
+    repo.land("Add the go script (ABC-285)")
     lower = repo.land("Tidy the copy\n\nrefs eng-8")
-    code, out = repo.go("INFRA-285")
+    code, out = repo.go("ABC-285")
     check("s3-J1 a lower-case key of another team on a refs line stops the go",
           code != 0 and repo.calls() == [], out)
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    repo.land("Add the go script (INFRA-285)")
-    repo.land("Follow up on the go script\n\nrefs infra-285")
-    code, out = repo.go("INFRA-285")
+    repo.land("Add the go script (ABC-285)")
+    repo.land("Follow up on the go script\n\nrefs abc-285")
+    code, out = repo.go("ABC-285")
     check("s3-J1 a lower-case key of the go's own issue on a refs line belongs to it, and the go starts",
           code == 0 and len(dispatches(repo.calls())) == 1, out)
 
-# ==== INFRA-286: a hotfix has its own pile that lands and goes straight to main ====================
-# Robert, November 19, 2026: "fine, figure out a way to make its own pile. On a hot fix, we land and push
+# ==== a hotfix has its own pile that lands and goes straight to main ====================
+# "fine, figure out a way to make its own pile. On a hot fix, we land and push
 # that fix to main."
 
 def parents(repo, sha):
@@ -497,12 +497,12 @@ def shown(repo, sha, path):
 # ---- Scenario 1: a hotfix lands apart from the milestone pile -------------------------------------
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    a = repo.land("Add the go script (INFRA-285)")
-    b = repo.land("Follow up on the go script (INFRA-285)")
+    a = repo.land("Add the go script (ABC-285)")
+    b = repo.land("Follow up on the go script (ABC-285)")
     code, out = repo.go("--hotfix", "--base")
     check("286-S1 with no hotfix waiting, a hotfix worker is told to build on main",
           code == 0 and out.splitlines()[0] == "origin/main", out)
-    hot = repo.land_hotfix("Stop the sign-in page crashing (INFRA-290)")
+    hot = repo.land_hotfix("Stop the sign-in page crashing (ABC-290)")
     check("286-S1 the hotfix lands on its own branch, hotfix", repo.ref("hotfix") == hot, repo.ref("hotfix"))
     check("286-S1 the hotfix pile is main plus the hotfix, with nothing of the milestone pile",
           parents(repo, hot) == [repo.base] and not on(repo, a, hot), parents(repo, hot))
@@ -516,7 +516,7 @@ with tempfile.TemporaryDirectory() as top:
           out.splitlines()[0] == "origin/landing", out)
 
     # ---- Scenario 2: the hotfix's own run is green, and main moves with only the hotfix in it ---------
-    code, out = repo.go("--hotfix", "INFRA-290")
+    code, out = repo.go("--hotfix", "ABC-290")
     runs = dispatches(repo.calls())
     call = runs[0] if runs else ["workflow", "run", "", "--ref", "hotfix"]
     inputs = repo.inputs(call)
@@ -524,7 +524,7 @@ with tempfile.TemporaryDirectory() as top:
     check("286-S2 the run is the starter on hotfix, not on landing",
           call[2:5] == ["masthead-batch.yml", "--ref", "hotfix"], call)
     check("286-S2 the run tests the hotfix's last commit and says it is a hotfix",
-          inputs.get("sha") == hot and inputs.get("pile") == "hotfix INFRA-290" and inputs.get("issues") == "INFRA-290",
+          inputs.get("sha") == hot and inputs.get("pile") == "hotfix ABC-290" and inputs.get("issues") == "ABC-290",
           inputs)
     where, code, out = repo.run_batch(call)
     check("286-S2 the plan and the move accept a run on hotfix, and a green run moves main",
@@ -540,11 +540,11 @@ with tempfile.TemporaryDirectory() as top:
     # ---- Scenario 3: the milestone pile is untouched, and a later go includes the hotfix -------------
     check("286-S3 after the hotfix moved main, landing is exactly the milestone pile it was",
           repo.ref("landing") == b and not on(repo, hot, b), repo.ref("landing"))
-    code, out = repo.go("--check", "--milestone", "Batch on go", "INFRA-285")
+    code, out = repo.go("--check", "--milestone", "Batch on go", "ABC-285")
     check("286-S3 --check says a go would bring main in first, and pushes and starts nothing",
           code == 0 and repo.ref("landing") == b
           and len(dispatches(repo.calls())) == 1, out)
-    code, out = repo.go("--milestone", "Batch on go", "INFRA-285")
+    code, out = repo.go("--milestone", "Batch on go", "ABC-285")
     runs = dispatches(repo.calls())
     head = repo.ref("landing")
     check("286-S3 a later go for the milestone starts, though the hotfix's issue is not one it names",
@@ -552,10 +552,10 @@ with tempfile.TemporaryDirectory() as top:
     check("286-S3 the go brings main into landing with one merge on top of the untouched pile",
           parents(repo, head) == [b, hot], (parents(repo, head), out))
     check("286-S3 the merge holds the pile and the hotfix",
-          shown(repo, head, "Stop-the-sign-in-page-crashing-INFRA-290.txt") is not None
-          and shown(repo, head, "Add-the-go-script-INFRA-285-.txt") is not None, head)
+          shown(repo, head, "Stop-the-sign-in-page-crashing-ABC-290-.txt") is not None
+          and shown(repo, head, "Add-the-go-script-ABC-285-.txt") is not None, head)
     check("286-S3 the run tests the merge, the pile with the hotfix", repo.inputs(runs[-1]).get("sha") == head
-          and repo.inputs(runs[-1]).get("issues") == "INFRA-285", runs[-1])
+          and repo.inputs(runs[-1]).get("issues") == "ABC-285", runs[-1])
     where, code, out = repo.run_batch(runs[-1])
     check("286-S3 a green run moves main to the pile and the hotfix together",
           where == "move" and code == 0 and repo.ref("main") == head and on(repo, hot, head) and on(repo, b, head), out)
@@ -563,42 +563,42 @@ with tempfile.TemporaryDirectory() as top:
 # A later go with no new hotfix makes no merge: landing already holds main.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    a = repo.land("Add the go script (INFRA-285)")
-    code, out = repo.go("INFRA-285")
+    a = repo.land("Add the go script (ABC-285)")
+    code, out = repo.go("ABC-285")
     check("286 a go on a pile that holds main makes no merge", code == 0 and repo.ref("landing") == a, out)
 
 # The hotfix pile is checked like any pile: a commit of another issue on it stops the hotfix's go.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    hot = repo.land_hotfix("Stop the sign-in page crashing (INFRA-290)")
-    other = repo.land("Start the next milestone (INFRA-310)", branch="hotfix")
-    code, out = repo.go("--hotfix", "INFRA-290")
+    hot = repo.land_hotfix("Stop the sign-in page crashing (ABC-290)")
+    other = repo.land("Start the next milestone (ABC-310)", branch="hotfix")
+    code, out = repo.go("--hotfix", "ABC-290")
     check("286 a hotfix pile holding another issue's commit starts nothing",
           code != 0 and repo.calls() == [], out)
 
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    code, out = repo.go("--hotfix", "INFRA-290")
+    code, out = repo.go("--hotfix", "ABC-290")
     check("286 a hotfix go with no hotfix branch on GitHub starts nothing",
           code != 0 and repo.calls() == [], out)
-    code, out = repo.go("--hotfix", "--milestone", "Batch on go", "INFRA-290")
+    code, out = repo.go("--hotfix", "--milestone", "Batch on go", "ABC-290")
     check("286 a hotfix is not part of a milestone", code != 0 and repo.calls() == [],
           out)
 
 # A hotfix that touches the same lines as the pile: the go stops, pushes nothing, starts nothing.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    b = repo.land("Change the greeting (INFRA-285)", name="greeting.txt", text="hello from the milestone")
-    hot = repo.land_hotfix("Fix the greeting (INFRA-290)", name="greeting.txt", text="hello from the hotfix")
-    code, out = repo.go("--hotfix", "INFRA-290")
+    b = repo.land("Change the greeting (ABC-285)", name="greeting.txt", text="hello from the milestone")
+    hot = repo.land_hotfix("Fix the greeting (ABC-290)", name="greeting.txt", text="hello from the hotfix")
+    code, out = repo.go("--hotfix", "ABC-290")
     repo.run_batch(dispatches(repo.calls())[0])
-    code, out = repo.go("INFRA-285")
+    code, out = repo.go("ABC-285")
     check("286-S3 a pile and a hotfix changing the same lines stop the go",
           code != 0, out)
     check("286-S3 that stop pushes nothing to landing and starts no run",
           repo.ref("landing") == b and len(dispatches(repo.calls())) == 1, repo.calls())
 
-# INFRA-274's push check on the merge: a hotfix's CI change alone needs no new OK, since the merge leaves
+# push check on the merge: a hotfix's CI change alone needs no new OK, since the merge leaves
 # the file as main has it. Both sides changing one CI file leaves the merge's file unlike either side, and
 # the push check refuses that without an OK, so the go stops.
 with tempfile.TemporaryDirectory() as top:
@@ -609,12 +609,12 @@ with tempfile.TemporaryDirectory() as top:
     git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/main", "HEAD:refs/heads/landing")
     repo.base = repo.ref("main")
     lint = "\n".join("line {}".format(n) for n in range(1, 21))
-    repo.land("Change the pile (INFRA-285)")
-    repo.land_hotfix("Fix lint (INFRA-290)\n\nCI-change-OK: https://linear.app/x/issue/INFRA-290/x#comment-1",
+    repo.land("Change the pile (ABC-285)")
+    repo.land_hotfix("Fix lint (ABC-290)\n\nCI-change-OK: https://linear.app/x/issue/ABC-290/x#comment-1",
                      name=".github/workflows/lint.yml", text=lint.replace("line 1\n", "line one\n", 1))
-    repo.go("--hotfix", "INFRA-290")
+    repo.go("--hotfix", "ABC-290")
     repo.run_batch(dispatches(repo.calls())[-1])
-    code, out = repo.go("INFRA-285")
+    code, out = repo.go("ABC-285")
     check("286 a hotfix's CI change alone passes the push check on the merge, and the go starts",
           code == 0 and len(dispatches(repo.calls())) == 2, out)
 with tempfile.TemporaryDirectory() as top:
@@ -625,13 +625,13 @@ with tempfile.TemporaryDirectory() as top:
     git(repo.work, "commit", "-q", "-m", "Add lint")
     git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/main", "HEAD:refs/heads/landing")
     repo.base = repo.ref("main")
-    before = repo.land("Tune lint (INFRA-285)\n\nCI-change-OK: https://linear.app/x/issue/INFRA-285/x#comment-2",
+    before = repo.land("Tune lint (ABC-285)\n\nCI-change-OK: https://linear.app/x/issue/ABC-285/x#comment-2",
                        name=".github/workflows/lint.yml", text=lint.replace("line 20", "line twenty"))
-    repo.land_hotfix("Fix lint (INFRA-290)\n\nCI-change-OK: https://linear.app/x/issue/INFRA-290/x#comment-1",
+    repo.land_hotfix("Fix lint (ABC-290)\n\nCI-change-OK: https://linear.app/x/issue/ABC-290/x#comment-1",
                      name=".github/workflows/lint.yml", text=lint.replace("line 1\n", "line one\n", 1))
-    repo.go("--hotfix", "INFRA-290")
+    repo.go("--hotfix", "ABC-290")
     repo.run_batch(dispatches(repo.calls())[-1])
-    code, out = repo.go("INFRA-285")
+    code, out = repo.go("ABC-285")
     check("286 a merge whose CI file differs from both sides stops the go at the push check",
           code != 0, out)
     check("286 that stop pushes nothing and starts nothing", repo.ref("landing") == before
@@ -661,12 +661,12 @@ def racing(repo, message):
 
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    b = repo.land("Add the go script (INFRA-285)")
-    hot = repo.land_hotfix("Stop the sign-in page crashing (INFRA-290)")
-    repo.go("--hotfix", "INFRA-290")
+    b = repo.land("Add the go script (ABC-285)")
+    hot = repo.land_hotfix("Stop the sign-in page crashing (ABC-290)")
+    repo.go("--hotfix", "ABC-290")
     repo.run_batch(dispatches(repo.calls())[-1])
-    racing(repo, "Follow up on the go script (INFRA-285)")
-    code, out = repo.go("INFRA-285")
+    racing(repo, "Follow up on the go script (ABC-285)")
+    code, out = repo.go("ABC-285")
     head = repo.ref("landing")
     racer = parents(repo, head)[0] if parents(repo, head) else ""
     check("286 a merge push that loses the race is made again on the new pile, and the go starts",
@@ -677,33 +677,33 @@ with tempfile.TemporaryDirectory() as top:
 
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    b = repo.land("Add the go script (INFRA-285)")
-    repo.land_hotfix("Stop the sign-in page crashing (INFRA-290)")
-    repo.go("--hotfix", "INFRA-290")
+    b = repo.land("Add the go script (ABC-285)")
+    repo.land_hotfix("Stop the sign-in page crashing (ABC-290)")
+    repo.go("--hotfix", "ABC-290")
     repo.run_batch(dispatches(repo.calls())[-1])
-    racing(repo, "Start the next milestone (INFRA-310)")
-    code, out = repo.go("INFRA-285")
+    racing(repo, "Start the next milestone (ABC-310)")
+    code, out = repo.go("ABC-285")
     check("286 when the commit that won the race belongs to another issue, the go checks it and stops",
           code != 0 and len(dispatches(repo.calls())) == 1, out)
 
-# ---- Round 1 fixes of INFRA-286 -----------------------------------------------------------------
+# ---- Round 1 fixes of -----------------------------------------------------------------
 # s2-J1: a milestone run and a hotfix run each have their own queue, so both can pass their Gate while
 # the other moves main. The one whose move comes second must not read as a red batch: nothing in it is to
 # blame. Its move says so and says to give the same go again, and that go brings main in and moves main.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    pile_tip = repo.land("Add the go script (INFRA-285)")
-    repo.go("--milestone", "Batch on go", "INFRA-285")
+    pile_tip = repo.land("Add the go script (ABC-285)")
+    repo.go("--milestone", "Batch on go", "ABC-285")
     milestone = dispatches(repo.calls())[-1]
-    hot = repo.land_hotfix("Stop the sign-in page crashing (INFRA-290)")
-    repo.go("--hotfix", "INFRA-290")
+    hot = repo.land_hotfix("Stop the sign-in page crashing (ABC-290)")
+    repo.go("--hotfix", "ABC-290")
     hotfix = dispatches(repo.calls())[-1]
     where, code, out = repo.run_batch(hotfix)
     check("s2-J1 setup: the hotfix's run moves main first", code == 0 and repo.ref("main") == hot, out)
     where, code, out = repo.run_batch(milestone)
     check("s2-J1 the milestone run whose Gate passed after main moved does not move main",
           where == "move" and code != 0 and repo.ref("main") == hot, out)
-    code, out = repo.go("--milestone", "Batch on go", "INFRA-285")
+    code, out = repo.go("--milestone", "Batch on go", "ABC-285")
     where, code, out = repo.run_batch(dispatches(repo.calls())[-1])
     check("s2-J1 the same go given again moves main to the pile and the hotfix together",
           code == 0 and on(repo, hot, repo.ref("main")) and on(repo, pile_tip, repo.ref("main")), out)
@@ -712,11 +712,11 @@ with tempfile.TemporaryDirectory() as top:
 # CI file left unlike both sides, stop --check the way they stop the go.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    b = repo.land("Change the greeting (INFRA-285)", name="greeting.txt", text="hello from the milestone")
-    repo.land_hotfix("Fix the greeting (INFRA-290)", name="greeting.txt", text="hello from the hotfix")
-    repo.go("--hotfix", "INFRA-290")
+    b = repo.land("Change the greeting (ABC-285)", name="greeting.txt", text="hello from the milestone")
+    repo.land_hotfix("Fix the greeting (ABC-290)", name="greeting.txt", text="hello from the hotfix")
+    repo.go("--hotfix", "ABC-290")
     repo.run_batch(dispatches(repo.calls())[0])
-    code, out = repo.go("--check", "INFRA-285")
+    code, out = repo.go("--check", "ABC-285")
     check("s3-1 --check on a pile main cannot be merged into does not promise a merge",
           code != 0, out)
     check("s3-1 that --check pushes and starts nothing", repo.ref("landing") == b and len(dispatches(repo.calls())) == 1,
@@ -728,13 +728,13 @@ with tempfile.TemporaryDirectory() as top:
     git(repo.work, "add", "-A")
     git(repo.work, "commit", "-q", "-m", "Add lint")
     git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/main", "HEAD:refs/heads/landing")
-    repo.land("Tune lint (INFRA-285)\n\nCI-change-OK: https://linear.app/x/issue/INFRA-285/x#comment-2",
+    repo.land("Tune lint (ABC-285)\n\nCI-change-OK: https://linear.app/x/issue/ABC-285/x#comment-2",
               name=".github/workflows/lint.yml", text=lint.replace("line 20", "line twenty"))
-    repo.land_hotfix("Fix lint (INFRA-290)\n\nCI-change-OK: https://linear.app/x/issue/INFRA-290/x#comment-1",
+    repo.land_hotfix("Fix lint (ABC-290)\n\nCI-change-OK: https://linear.app/x/issue/ABC-290/x#comment-1",
                      name=".github/workflows/lint.yml", text=lint.replace("line 1\n", "line one\n", 1))
-    repo.go("--hotfix", "INFRA-290")
+    repo.go("--hotfix", "ABC-290")
     repo.run_batch(dispatches(repo.calls())[-1])
-    code, out = repo.go("--check", "INFRA-285")
+    code, out = repo.go("--check", "ABC-285")
     check("s3-1 --check on a merge the push check would refuse says so, and promises nothing",
           code != 0, out)
 
@@ -745,32 +745,32 @@ with tempfile.TemporaryDirectory() as top:
     git(repo.work, "add", "-A")
     git(repo.work, "commit", "-q", "-m", "Add notes")
     git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/main", "HEAD:refs/heads/landing")
-    repo.land("Change the notes (INFRA-285)", name="notes.txt", text="one\nTWO\nthree")
+    repo.land("Change the notes (ABC-285)", name="notes.txt", text="one\nTWO\nthree")
     code, base_out = repo.go("--hotfix", "--base")
     git(repo.work, "fetch", "-q", "origin")
     git(repo.work, "switch", "-q", "--detach", base_out.splitlines()[0])
     git(repo.work, "rm", "-q", "notes.txt")
-    git(repo.work, "commit", "-q", "-m", "Remove the notes (INFRA-290)")
+    git(repo.work, "commit", "-q", "-m", "Remove the notes (ABC-290)")
     git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/hotfix")
-    repo.go("--hotfix", "INFRA-290")
+    repo.go("--hotfix", "ABC-290")
     repo.run_batch(dispatches(repo.calls())[-1])
-    code, out = repo.go("INFRA-285")
+    code, out = repo.go("ABC-285")
     check("s3-2 a file deleted on one side and changed on the other stops the go",
           code != 0, out)
 
-# ---- Re-verify round 1 fixes of INFRA-286 --------------------------------------------------------
+# ---- Re-verify round 1 fixes of --------------------------------------------------------
 # S2/S3-msg-move: the move's stop says what the same go does next in every case, a hand merge included,
 # when the hotfix and the milestone pile cannot be put together on their own.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    repo.land("Change the greeting (INFRA-285)", name="greeting.txt", text="hello from the milestone")
-    repo.go("--milestone", "Batch on go", "INFRA-285")
+    repo.land("Change the greeting (ABC-285)", name="greeting.txt", text="hello from the milestone")
+    repo.go("--milestone", "Batch on go", "ABC-285")
     milestone = dispatches(repo.calls())[-1]
-    repo.land_hotfix("Fix the greeting (INFRA-290)", name="greeting.txt", text="hello from the hotfix")
-    repo.go("--hotfix", "INFRA-290")
+    repo.land_hotfix("Fix the greeting (ABC-290)", name="greeting.txt", text="hello from the hotfix")
+    repo.go("--hotfix", "ABC-290")
     repo.run_batch(dispatches(repo.calls())[-1])
     where, code, move_out = repo.run_batch(milestone)
-    code, go_out = repo.go("--milestone", "Batch on go", "INFRA-285")
+    code, go_out = repo.go("--milestone", "Batch on go", "ABC-285")
     check("msg-move setup: the same go given again stops",
           code != 0, go_out)
 
@@ -778,14 +778,14 @@ with tempfile.TemporaryDirectory() as top:
 # stop gives git's own account of each conflict and names no file that is in neither branch.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    repo.land("Add the app settings (INFRA-285)", name="config/app.yml", text="name: app")
-    repo.land_hotfix("Add a config file (INFRA-290)", name="config", text="debug: false")
-    repo.go("--hotfix", "INFRA-290")
+    repo.land("Add the app settings (ABC-285)", name="config/app.yml", text="name: app")
+    repo.land_hotfix("Add a config file (ABC-290)", name="config", text="debug: false")
+    repo.go("--hotfix", "ABC-290")
     repo.run_batch(dispatches(repo.calls())[-1])
-    code, out = repo.go("INFRA-285")
+    code, out = repo.go("ABC-285")
     check("msg-go a file against a folder stops the go", code != 0 and len(dispatches(repo.calls())) == 1, out)
 
-# ---- Re-verify round 2 findings of INFRA-286 -----------------------------------------------------
+# ---- Re-verify round 2 findings of -----------------------------------------------------
 # r2-J1: the move's stop is true too when the same go stops for the CI push check, not for a git conflict:
 # a clean merge that leaves a CI file unlike both sides.
 with tempfile.TemporaryDirectory() as top:
@@ -795,16 +795,16 @@ with tempfile.TemporaryDirectory() as top:
     git(repo.work, "add", "-A")
     git(repo.work, "commit", "-q", "-m", "Add lint")
     git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/main", "HEAD:refs/heads/landing")
-    repo.land("Tune lint (INFRA-285)\n\nCI-change-OK: https://linear.app/x/issue/INFRA-285/x#comment-2",
+    repo.land("Tune lint (ABC-285)\n\nCI-change-OK: https://linear.app/x/issue/ABC-285/x#comment-2",
               name=".github/workflows/lint.yml", text=lint.replace("line 20", "line twenty"))
-    repo.go("INFRA-285")
+    repo.go("ABC-285")
     milestone = dispatches(repo.calls())[-1]
-    repo.land_hotfix("Fix lint (INFRA-290)\n\nCI-change-OK: https://linear.app/x/issue/INFRA-290/x#comment-1",
+    repo.land_hotfix("Fix lint (ABC-290)\n\nCI-change-OK: https://linear.app/x/issue/ABC-290/x#comment-1",
                      name=".github/workflows/lint.yml", text=lint.replace("line 1\n", "line one\n", 1))
-    repo.go("--hotfix", "INFRA-290")
+    repo.go("--hotfix", "ABC-290")
     repo.run_batch(dispatches(repo.calls())[-1])
     where, code, move_out = repo.run_batch(milestone)
-    code, go_out = repo.go("INFRA-285")
+    code, go_out = repo.go("ABC-285")
     check("r2-J1 setup: the same go given again stops at the push check, not at a git conflict",
           code != 0, go_out)
 
@@ -818,16 +818,16 @@ if not german:
 else:
     with tempfile.TemporaryDirectory() as top:
         repo = Repo(top)
-        repo.land("Change the greeting (INFRA-285)", name="greeting.txt", text="hello from the milestone")
-        repo.land_hotfix("Fix the greeting (INFRA-290)", name="greeting.txt", text="hello from the hotfix")
-        repo.go("--hotfix", "INFRA-290")
+        repo.land("Change the greeting (ABC-285)", name="greeting.txt", text="hello from the milestone")
+        repo.land_hotfix("Fix the greeting (ABC-290)", name="greeting.txt", text="hello from the hotfix")
+        repo.go("--hotfix", "ABC-290")
         repo.run_batch(dispatches(repo.calls())[-1])
-        code, out = repo.go("INFRA-285", extra_env={
+        code, out = repo.go("ABC-285", extra_env={
             "PATH": os.path.dirname(GERMAN_GIT) + os.pathsep + repo.path, "LC_ALL": "de_DE.UTF-8", "LANGUAGE": "de"})
         check("r2-J2 with git speaking German, the go still stops",
               code != 0, out)
-# ==== INFRA-287: never test the same code twice, and no Gate for a pile of only documents ====
-# Robert, November 19, 2026: "then fix it so that if there is nothing new, DON'T FUCKING TEST AGAIN!"
+# ==== never test the same code twice, and no Gate for a pile of only documents ====
+# 
 # and "Why do we run ANYTHING for a document commit? Why?"
 
 
@@ -849,17 +849,17 @@ GREEN_GATE = [job("plan / plan", "success"), job("gate / tests", "success"), job
 # so the go runs the move again and starts no Gate run.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    head = repo.land("Add the go script (INFRA-285)")
+    head = repo.land("Add the go script (ABC-285)")
     earlier_run(repo, head, GREEN_GATE + [job("move / move", "failure")])
-    code, out = repo.go("INFRA-285")
+    code, out = repo.go("ABC-285")
     calls = repo.calls()
-    check("INFRA-287 S1 a commit whose Gate passed and whose move failed starts no new run",
+    check("ABC-287 S1 a commit whose Gate passed and whose move failed starts no new run",
           code == 0 and dispatches(calls) == [], calls)
-    check("INFRA-287 S1 it runs only that run's failed jobs again, the move",
+    check("ABC-287 S1 it runs only that run's failed jobs again, the move",
           ["run", "rerun", "4242", "--failed"] in calls, calls)
     # r2-C1: running a move again starts no run, so a go moments later is never told one was started;
     # GitHub still lists the same run (its move failed again), and the go runs only its move once more.
-    code, out = repo.go("INFRA-285")
+    code, out = repo.go("ABC-285")
     calls = repo.calls()
     check("r2-C1 it reads the same run and runs only its move again, starting no new run",
           code == 0 and dispatches(calls) == [] and calls.count(["run", "rerun", "4242", "--failed"]) == 2, (out, calls))
@@ -875,59 +875,59 @@ for label, jobs in (
         ("no Gate job ran", [job("plan / plan", "success"), job("gate", "skipped"), job("move / move", "failure")])):
     with tempfile.TemporaryDirectory() as top:
         repo = Repo(top)
-        head = repo.land("Add the go script (INFRA-285)")
+        head = repo.land("Add the go script (ABC-285)")
         earlier_run(repo, head, jobs)
-        code, out = repo.go("INFRA-285")
+        code, out = repo.go("ABC-285")
         calls = repo.calls()
-        check("INFRA-287 S1 when {} the go never runs failed jobs again".format(label),
+        check("ABC-287 S1 when {} the go never runs failed jobs again".format(label),
               not any(c[:2] == ["run", "rerun"] for c in calls), calls)
 
 # A Gate that went red on the same commit, with nothing new landed: nothing starts.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    head = repo.land("Add the go script (INFRA-285)")
+    head = repo.land("Add the go script (ABC-285)")
     earlier_run(repo, head, [job("plan / plan", "success"), job("gate / tests", "failure"), job("move", "skipped")])
-    code, out = repo.go("INFRA-285")
-    check("INFRA-287 S1 a commit a run already tested red starts nothing, since nothing is new",
+    code, out = repo.go("ABC-285")
+    check("ABC-287 S1 a commit a run already tested red starts nothing, since nothing is new",
           code != 0 and dispatches(repo.calls()) == [] , out)
 
 # A run of the same commit still running or waiting: a second go starts nothing.
 for status in ("in_progress", "queued", "waiting"):
     with tempfile.TemporaryDirectory() as top:
         repo = Repo(top)
-        head = repo.land("Add the go script (INFRA-285)")
+        head = repo.land("Add the go script (ABC-285)")
         earlier_run(repo, head, GREEN_GATE, status=status)
-        code, out = repo.go("INFRA-285")
-        check("INFRA-287 S1 a go while a run of the same commit is {} starts nothing".format(status),
+        code, out = repo.go("ABC-285")
+        check("ABC-287 S1 a go while a run of the same commit is {} starts nothing".format(status),
               code != 0 and dispatches(repo.calls()) == [] , out)
 
 # A run of an older commit says nothing about the new one: the go starts a run.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    old = repo.land("Add the go script (INFRA-285)")
-    head = repo.land("Follow up on the go script (INFRA-285)")
+    old = repo.land("Add the go script (ABC-285)")
+    head = repo.land("Follow up on the go script (ABC-285)")
     earlier_run(repo, old, [job("plan / plan", "success"), job("gate / tests", "failure"), job("move", "skipped")])
-    code, out = repo.go("INFRA-285")
-    check("INFRA-287 S1 a run of an older commit does not stop a go for a new one",
+    code, out = repo.go("ABC-285")
+    check("ABC-287 S1 a run of an older commit does not stop a go for a new one",
           code == 0 and len(dispatches(repo.calls())) == 1, out)
 
 # s1-J1: GitHub not answering about its earlier runs starts nothing: a new run could test a commit
 # that already passed. The go says why and to say go again.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    repo.land("Add the go script (INFRA-285)")
+    repo.land("Add the go script (ABC-285)")
     repo.answer({"run list": {"fail": "HTTP 502"}})
-    code, out = repo.go("INFRA-285")
+    code, out = repo.go("ABC-285")
     check("s1-J1 a go whose run list fails starts nothing, so it cannot test a proved commit again",
           code != 0 and dispatches(repo.calls()) == [] , out)
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    head = repo.land("Add the go script (INFRA-285)")
+    head = repo.land("Add the go script (ABC-285)")
     earlier_run(repo, head, GREEN_GATE + [job("move / move", "failure")])
     answers = json.loads(read(repo.answers_path))
     answers["run view 4242"] = {"fail": "HTTP 503"}
     repo.answer(answers)
-    code, out = repo.go("INFRA-285")
+    code, out = repo.go("ABC-285")
     check("s1-J1 a go that cannot read an earlier run of the same commit starts nothing and says so",
           code != 0 and dispatches(repo.calls()) == [] , out)
 
@@ -935,10 +935,10 @@ with tempfile.TemporaryDirectory() as top:
 # nothing; once the window has passed and GitHub still lists nothing, a go starts a run.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    head = repo.land("Add the go script (INFRA-285)")
-    code, out = repo.go("INFRA-285")
+    head = repo.land("Add the go script (ABC-285)")
+    code, out = repo.go("ABC-285")
     check("J1 the first go starts one run", code == 0 and len(dispatches(repo.calls())) == 1, out)
-    code, out = repo.go("INFRA-285")
+    code, out = repo.go("ABC-285")
     check("J1 a second go moments later, before GitHub lists the run, starts nothing",
           code != 0 and len(dispatches(repo.calls())) == 1, out)
     marker = os.path.join(git(repo.work, "rev-parse", "--path-format=absolute", "--git-common-dir"),
@@ -949,11 +949,11 @@ with tempfile.TemporaryDirectory() as top:
     said["at"] -= 3600
     with open(marker, "w") as handle:
         json.dump(said, handle)
-    code, out = repo.go("INFRA-285")
+    code, out = repo.go("ABC-285")
     check("J1 a go long after, with GitHub still listing nothing, starts a run",
           code == 0 and len(dispatches(repo.calls())) == 2, out)
-    newer = repo.land("Follow up on the go script (INFRA-285)")
-    code, out = repo.go("INFRA-285")
+    newer = repo.land("Follow up on the go script (ABC-285)")
+    code, out = repo.go("ABC-285")
     check("J1 a go for a newer commit is not held by the go before it",
           code == 0 and len(dispatches(repo.calls())) == 3, out)
 
@@ -961,71 +961,71 @@ with tempfile.TemporaryDirectory() as top:
 # Gate that passed count as unproven: only the move runs again.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    head = repo.land("Add the go script (INFRA-285)")
+    head = repo.land("Add the go script (ABC-285)")
     earlier_run(repo, head, GREEN_GATE + [job("gate / publish", "skipped"), job("move / move", "failure")])
-    code, out = repo.go("INFRA-285")
+    code, out = repo.go("ABC-285")
     calls = repo.calls()
     check("s1-1 a passed Gate with a job it skipped, and a failed move, runs only the move again",
           code == 0 and dispatches(calls) == [] and ["run", "rerun", "4242", "--failed"] in calls, (out, calls))
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    head = repo.land("Add the go script (INFRA-285)")
+    head = repo.land("Add the go script (ABC-285)")
     earlier_run(repo, head, [job("plan / plan", "success"), job("gate / publish", "skipped"),
                              job("move / move", "failure")])
-    code, out = repo.go("INFRA-285")
+    code, out = repo.go("ABC-285")
     check("s1-1 a Gate whose every job was skipped proved nothing: the move is not run again",
           not any(c[:2] == ["run", "rerun"] for c in repo.calls()), repo.calls())
 
 # GitHub refusing to run the move again: nothing starts, so the Gate is not run again either.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    head = repo.land("Add the go script (INFRA-285)")
+    head = repo.land("Add the go script (ABC-285)")
     earlier_run(repo, head, GREEN_GATE + [job("move / move", "failure")])
     answers = json.loads(read(repo.answers_path))
     answers["run rerun"] = {"fail": "HTTP 403: run is older than 30 days"}
     repo.answer(answers)
-    code, out = repo.go("INFRA-285")
-    check("INFRA-287 S1 a move GitHub will not run again starts no new Gate run, and says why",
+    code, out = repo.go("ABC-285")
+    check("ABC-287 S1 a move GitHub will not run again starts no new Gate run, and says why",
           code != 0 and dispatches(repo.calls()) == [], out)
 
 # A repeat on the same tree: commits that put the files back as main has them carry nothing new,
 # so the run moves main with no Gate run.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    repo.land("Try a change (INFRA-285)", name="try.txt")
+    repo.land("Try a change (ABC-285)", name="try.txt")
     git(repo.work, "rm", "-q", "try.txt")
-    git(repo.work, "commit", "-q", "-m", "Take the change back (INFRA-285)")
+    git(repo.work, "commit", "-q", "-m", "Take the change back (ABC-285)")
     git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/landing")
     head = git(repo.work, "rev-parse", "HEAD")
-    code, out = repo.go("INFRA-285")
+    code, out = repo.go("ABC-285")
     where, code, out = repo.run_batch(dispatches(repo.calls())[0])
-    check("INFRA-287 S1 a pile whose files are the same as main's runs no Gate",
+    check("ABC-287 S1 a pile whose files are the same as main's runs no Gate",
           repo.last_plan.get("test") == "false", out)
-    check("INFRA-287 S1 and its move takes main there", where == "move" and code == 0 and repo.ref("main") == head, out)
+    check("ABC-287 S1 and its move takes main there", where == "move" and code == 0 and repo.ref("main") == head, out)
 
 # ---- S2: a pile of only documents moves main with no Gate run --------------------------
 DOCS = ["docs/*", "README.md"]
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top, documents=DOCS)
-    repo.land("Explain the go (INFRA-287)", name="docs/go.md")
-    head = repo.land("Say what's new (INFRA-287)", name="README.md")
-    code, out = repo.go("INFRA-287")
-    check("INFRA-287 S2 the go says the pile is only documents and moves main with no Gate run",
+    repo.land("Explain the go (ABC-287)", name="docs/go.md")
+    head = repo.land("Say what's new (ABC-287)", name="README.md")
+    code, out = repo.go("ABC-287")
+    check("ABC-287 S2 the go says the pile is only documents and moves main with no Gate run",
           code == 0 and len(dispatches(repo.calls())) == 1, out)
     where, code, out = repo.run_batch(dispatches(repo.calls())[0], gate_result="never ran")
-    check("INFRA-287 S2 the plan says the Gate does not run", repo.last_plan == {"test": "false", "proof": "documents"},
+    check("ABC-287 S2 the plan says the Gate does not run", repo.last_plan == {"test": "false", "proof": "documents"},
           repo.last_plan)
-    check("INFRA-287 S2 the move takes main to the pile with no Gate run",
+    check("ABC-287 S2 the move takes main to the pile with no Gate run",
           where == "move" and code == 0 and repo.ref("main") == head, out)
 
 # ---- S4: any change that is not a document runs the Gate -------------------------------
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top, documents=DOCS)
-    repo.land("Explain the go (INFRA-287)", name="docs/go.md")
-    repo.land("Change the code (INFRA-287)", name="lib/go.py")
-    code, out = repo.go("INFRA-287")
+    repo.land("Explain the go (ABC-287)", name="docs/go.md")
+    repo.land("Change the code (ABC-287)", name="lib/go.py")
+    code, out = repo.go("ABC-287")
     where, code, out = repo.run_batch(dispatches(repo.calls())[0])
-    check("INFRA-287 S4 a pile with one change that is not a document runs the Gate",
+    check("ABC-287 S4 a pile with one change that is not a document runs the Gate",
           repo.last_plan == {"test": "true", "proof": "gate"}, (repo.last_plan, out))
 
 for label, name, content in (
@@ -1035,21 +1035,21 @@ for label, name, content in (
         ("a document folder's twin", "docsx/go.md", "x\n")):
     with tempfile.TemporaryDirectory() as top:
         repo = Repo(top, documents=DOCS + [".github/*", ".claude/*"])
-        repo.land("Explain the go (INFRA-287)", name="docs/go.md")
+        repo.land("Explain the go (ABC-287)", name="docs/go.md")
         repo.write(name, content)
         git(repo.work, "add", "-A")
-        git(repo.work, "commit", "-q", "-m", "Change {} (INFRA-287)".format(name))
+        git(repo.work, "commit", "-q", "-m", "Change {} (ABC-287)".format(name))
         git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/landing")
-        code, out = repo.go("INFRA-287")
+        code, out = repo.go("ABC-287")
         where, code, out = repo.run_batch(dispatches(repo.calls())[0])
-        check("INFRA-287 S4 a pile that changes {} runs the Gate".format(label),
+        check("ABC-287 S4 a pile that changes {} runs the Gate".format(label),
               repo.last_plan.get("test") == "true", repo.last_plan)
 
 # V1: a change to the checks that a stored pattern names is refused for being a check, and says so.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top, documents=["*.md"])
-    repo.land("Change the PR template (INFRA-287)", name=".github/pull_request_template.md")
-    code, out = repo.go("INFRA-287")
+    repo.land("Change the PR template (ABC-287)", name=".github/pull_request_template.md")
+    code, out = repo.go("ABC-287")
     where, code, out = repo.run_batch(dispatches(repo.calls())[0])
     check("V1 a .github/ file a stored pattern names runs the Gate",
           repo.last_plan.get("test") == "true", out)
@@ -1059,104 +1059,104 @@ with tempfile.TemporaryDirectory() as top:
     repo = Repo(top, documents=DOCS)
     repo.write(".claude/gate.json", json.dumps({"workflow": GATE, "starts": ["workflow_call"], "documents": ["*"]}))
     git(repo.work, "add", "-A")
-    git(repo.work, "commit", "-q", "-m", "Call everything a document (INFRA-287)")
+    git(repo.work, "commit", "-q", "-m", "Call everything a document (ABC-287)")
     git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/landing")
-    head = repo.land("Change the code (INFRA-287)", name="lib/go.py")
+    head = repo.land("Change the code (ABC-287)", name="lib/go.py")
     # Main takes the widened list another way (here, by hand): the code commit still runs the Gate.
-    code, out = repo.go("INFRA-287")
+    code, out = repo.go("ABC-287")
     where, code, out = repo.run_batch(dispatches(repo.calls())[0])
-    check("INFRA-287 S4 a pile that widens the document list in its own gate.json still runs the Gate",
+    check("ABC-287 S4 a pile that widens the document list in its own gate.json still runs the Gate",
           repo.last_plan.get("test") == "true", repo.last_plan)
 
 # With no document paths stored, only a pile of nothing new skips the Gate.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    repo.land("Explain the go (INFRA-287)", name="docs/go.md")
-    code, out = repo.go("INFRA-287")
+    repo.land("Explain the go (ABC-287)", name="docs/go.md")
+    code, out = repo.go("ABC-287")
     where, code, out = repo.run_batch(dispatches(repo.calls())[0])
-    check("INFRA-287 S4 with no document paths stored a pile of docs runs the Gate",
+    check("ABC-287 S4 with no document paths stored a pile of docs runs the Gate",
           repo.last_plan.get("test") == "true", repo.last_plan)
     # s4-J1: the plan says why it could not tell, never that the pile holds more than documents.
 
 # s4-J1: a fetch of main that fails runs the Gate and says main could not be read.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top, documents=DOCS)
-    repo.land("Explain the go (INFRA-287)", name="docs/go.md")
-    code, out = repo.go("INFRA-287")
+    repo.land("Explain the go (ABC-287)", name="docs/go.md")
+    code, out = repo.go("ABC-287")
     where, code, out = repo.run_batch(dispatches(repo.calls())[0], main_unreadable=True)
     check("s4-J1 a plan that cannot read main runs the Gate",
           repo.last_plan.get("test") == "true", out)
 
-# ---- MAST-60: a merge that only joins work already on the pile is passed over ---------
+# ---- a merge that only joins work already on the pile is passed over ---------
 # Scenario 1: two workers each merged landing into their branch before pushing. The merge names no
 # issue, and every change it joins belongs to an issue on the pile.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    repo.land("Build the first part (INFRA-1)")
-    repo.land("Build the second part (INFRA-2)")
-    own, merge = repo.join("Build the third part (INFRA-3)")
-    code, out = repo.go("--check", "INFRA-1", "INFRA-2", "INFRA-3")
-    check("MAST-60 S1 the check passes over a merge that joins only work already on the pile",
+    repo.land("Build the first part (ABC-1)")
+    repo.land("Build the second part (ABC-2)")
+    own, merge = repo.join("Build the third part (ABC-3)")
+    code, out = repo.go("--check", "ABC-1", "ABC-2", "ABC-3")
+    check("XYZ-60 S1 the check passes over a merge that joins only work already on the pile",
           code == 0, out)
-    code, out = repo.go("INFRA-1", "INFRA-2", "INFRA-3")
+    code, out = repo.go("ABC-1", "ABC-2", "ABC-3")
     runs = dispatches(repo.calls())
-    check("MAST-60 S1 the go starts one run on the merge", code == 0 and len(runs) == 1
+    check("XYZ-60 S1 the go starts one run on the merge", code == 0 and len(runs) == 1
           and repo.inputs(runs[0]).get("sha") == merge
-          and repo.inputs(runs[0]).get("issues") == "INFRA-1 INFRA-2 INFRA-3", out)
+          and repo.inputs(runs[0]).get("issues") == "ABC-1 ABC-2 ABC-3", out)
     where, code, out = repo.run_batch(runs[0]) if runs else ("", 1, "")
-    check("MAST-60 S1 a green run moves main to the merge", where == "move" and code == 0
+    check("XYZ-60 S1 a green run moves main to the merge", where == "move" and code == 0
           and repo.ref("main") == merge, out)
 
 # The merge is passed over, but the commits it joins are still checked one by one.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    repo.land("Build the first part (INFRA-1)")
-    repo.land("Build the second part (INFRA-2)")
-    own, merge = repo.join("Build the third part (INFRA-3)")
-    code, out = repo.go("--check", "INFRA-1", "INFRA-2")
-    check("MAST-60 S1 a commit the merge joins that the go did not name still stops it",
+    repo.land("Build the first part (ABC-1)")
+    repo.land("Build the second part (ABC-2)")
+    own, merge = repo.join("Build the third part (ABC-3)")
+    code, out = repo.go("--check", "ABC-1", "ABC-2")
+    check("XYZ-60 S1 a commit the merge joins that the go did not name still stops it",
           code != 0, out)
 
 # Scenario 2: a merge edited by hand brings in a change found on neither side.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    repo.land("Build the first part (INFRA-1)")
-    repo.land("Build the second part (INFRA-2)")
-    own, merge = repo.join("Build the third part (INFRA-3)", edit="slipped-in.txt")
-    code, out = repo.go("--check", "INFRA-1", "INFRA-2", "INFRA-3")
-    check("MAST-60 S2 the check refuses a merge that brings in a change found on neither side",
+    repo.land("Build the first part (ABC-1)")
+    repo.land("Build the second part (ABC-2)")
+    own, merge = repo.join("Build the third part (ABC-3)", edit="slipped-in.txt")
+    code, out = repo.go("--check", "ABC-1", "ABC-2", "ABC-3")
+    check("XYZ-60 S2 the check refuses a merge that brings in a change found on neither side",
           code != 0, out)
-    code, out = repo.go("INFRA-1", "INFRA-2", "INFRA-3")
-    check("MAST-60 S2 a go on that pile starts nothing", code != 0 and repo.calls() == [], out)
+    code, out = repo.go("ABC-1", "ABC-2", "ABC-3")
+    check("XYZ-60 S2 a go on that pile starts nothing", code != 0 and repo.calls() == [], out)
 
 # A merge that throws one side's work away (git merge -s ours) is no plain join either.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    repo.land("Build the first part (INFRA-1)")
-    repo.land("Build the second part (INFRA-2)")
-    own, merge = repo.join("Build the third part (INFRA-3)", strategy="ours")
-    code, out = repo.go("--check", "INFRA-1", "INFRA-2", "INFRA-3")
-    check("MAST-60 S2 the check refuses a merge that drops one side's work",
+    repo.land("Build the first part (ABC-1)")
+    repo.land("Build the second part (ABC-2)")
+    own, merge = repo.join("Build the third part (ABC-3)", strategy="ours")
+    code, out = repo.go("--check", "ABC-1", "ABC-2", "ABC-3")
+    check("XYZ-60 S2 the check refuses a merge that drops one side's work",
           code != 0, out)
 
 # A merge git could not make by itself was settled by hand: it is someone's work, so it names its issue.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    repo.land("Build the first part (INFRA-1)")
-    repo.land("Write the shared file (INFRA-2)", name="shared.txt", text="one way")
-    own, merge = repo.join("Write the shared file another way (INFRA-3)", name="shared.txt", text="another way",
+    repo.land("Build the first part (ABC-1)")
+    repo.land("Write the shared file (ABC-2)", name="shared.txt", text="one way")
+    own, merge = repo.join("Write the shared file another way (ABC-3)", name="shared.txt", text="another way",
                            resolve="both ways")
-    code, out = repo.go("--check", "INFRA-1", "INFRA-2", "INFRA-3")
-    check("MAST-60 S2 the check refuses a merge settled by hand that names no issue",
+    code, out = repo.go("--check", "ABC-1", "ABC-2", "ABC-3")
+    check("XYZ-60 S2 the check refuses a merge settled by hand that names no issue",
           code != 0, out)
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    repo.land("Build the first part (INFRA-1)")
-    repo.land("Write the shared file (INFRA-2)", name="shared.txt", text="one way")
-    own, merge = repo.join("Write the shared file another way (INFRA-3)", name="shared.txt", text="another way",
-                           resolve="both ways", merge_message="Merge landing and settle the shared file (INFRA-3)")
-    code, out = repo.go("--check", "INFRA-1", "INFRA-2", "INFRA-3")
-    check("MAST-60 a merge settled by hand that names its issue counts as that issue's commit",
+    repo.land("Build the first part (ABC-1)")
+    repo.land("Write the shared file (ABC-2)", name="shared.txt", text="one way")
+    own, merge = repo.join("Write the shared file another way (ABC-3)", name="shared.txt", text="another way",
+                           resolve="both ways", merge_message="Merge landing and settle the shared file (ABC-3)")
+    code, out = repo.go("--check", "ABC-1", "ABC-2", "ABC-3")
+    check("XYZ-60 a merge settled by hand that names its issue counts as that issue's commit",
           code == 0, out)
 
 print("{} passed, {} failed".format(passed, failed))

@@ -8,7 +8,7 @@
 # (77 KB) was refused that way. The filler below makes every ADR here 200 KB.
 #
 # Every case opts in with ADR_DIR=docs/adr, as /setup writes it on a yes,
-# unless it sets OPT_IN; with no folder named the gate holds nothing (MAST-40
+# unless it sets OPT_IN; with no folder named the gate holds nothing (
 # scenario 1).
 #
 # Run from anywhere: bash hooks/tests/adr-structure-gate-test.sh
@@ -169,7 +169,7 @@ else
   bad "a named agent's stop is skipped (exit $code)"
 fi
 
-# ---------------------------------------------------------------- opt-in (MAST-40 scenario 1)
+# ---------------------------------------------------------------- opt-in (scenario 1)
 r="$(repo not-opted-in "# 1. Record architecture decisions
 
 Date: 2026-11-14

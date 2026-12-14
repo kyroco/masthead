@@ -8,7 +8,7 @@ shift
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 [ -f "$here/$name" ] || exit 0
 # An off switch the repository's own files set is ignored, so a cloned repository cannot switch a check off:
-# its settings.json, and a settings.local.json git tracks (MAST-38). project_fact.py reads both files, in
+# its settings.json, and a settings.local.json git tracks. project_fact.py reads both files, in
 # the order Claude Code applies them, so a hook's facts and this list come from the one reader.
 proj="${CLAUDE_PROJECT_DIR:-}"
 if [ -n "$proj" ]; then

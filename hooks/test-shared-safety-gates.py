@@ -371,13 +371,13 @@ def main():
           str("deny" in sized_raw("é" * 2000)), "False")
     check("a long decision is refused for its length even when complete",
           str("Split" in sized_raw("x" * 2001, extra={
-              "thought_type": "decision", "decided_by": {"name": "robert"},
+              "thought_type": "decision", "decided_by": {"name": "sam"},
               "metadata": {"replaces": "none"}})), "True")
     check("content that is not text is left to Korium",
           str("deny" in sized_raw(["x"] * 3000)), "False")
 
     # With no jq the hook reads no field, so the length rule must count another way.
-    # Every tool on this machine but jq, since a machine without jq still has tr and grep (MAST-37).
+    # Every tool on this machine but jq, since a machine without jq still has tr and grep.
     NO_JQ = tempfile.mkdtemp(prefix="capture-no-jq-")
     for folder in os.environ.get("PATH", "").split(os.pathsep):
         if not os.path.isdir(folder):
@@ -402,7 +402,7 @@ def main():
     check("no jq: content that is not text is left to Korium",
           str("deny" in sized_raw(["x"] * 3000, "adjudicator", no_jq)), "False")
 
-    print("\n--- no jq: the stop gates and the capture reports still speak (MAST-37) ---")
+    print("\n--- no jq: the stop gates and the capture reports still speak (XYZ-37) ---")
     # Without jq these printed nothing, so a session ended with no capture and a refused capture went unreported.
     check("no jq: the stub PATH really has no jq",
           str(os.path.exists(os.path.join(NO_JQ, "jq"))), "False")
@@ -457,7 +457,7 @@ def main():
     print("\n--- a decision names who decided and what it replaces ---")
     # Issue #57: Korium answers what is adopted only when a decision says who
     # ruled and which earlier rulings stop being live.
-    DECIDER = {"decided_by": {"actor": "robert"}}
+    DECIDER = {"decided_by": {"actor": "sam"}}
     REPLACES_NONE = {"metadata": {"replaces": "none"}}
     SUPERSEDES = {"relations": [{"target_id": "abc", "relation_type": "supersedes"}]}
 
@@ -593,7 +593,7 @@ def main():
     check("a brief with nothing wrong is allowed", fan_out(CLEAN), "")
     check("empty stdin allows", fan_out(None, raw=""), "")
 
-    # NO JQ (MAST-37). A PATH holding every tool on this one but jq: the brief
+    # NO JQ. A PATH holding every tool on this one but jq: the brief
     # check must refuse the same brief it refuses with jq, not let it through.
     FAN_NO_JQ = tempfile.mkdtemp(prefix="brief-no-jq-")
     for folder in os.environ.get("PATH", "").split(os.pathsep):
@@ -615,9 +615,9 @@ def main():
           '"deny"' in fan_out(TWO_PROBLEMS, subagent="masthead:verifier", path=FAN_NO_JQ), True)
     nojq_claims = ("Verify git diff abc123..def456.\n\nClaims:\n"
                    "- the refusal sentence names the month\n")
-    # MAST-93 S5: the verifier's own file sets Haiku, so a brief with no model and no
+    # S5: the verifier's own file sets Haiku, so a brief with no model and no
     # Model-choice line goes through the model option and the brief check.
-    check("MAST-93 S5: a verifier brief with its claims and no model goes through",
+    check("XYZ-93 S5: a verifier brief with its claims and no model goes through",
           fan_out(nojq_claims, subagent="verifier", model=None, path=FAN_NO_JQ), "")
     check("no jq: a brief with nothing wrong is allowed", fan_out(CLEAN, path=FAN_NO_JQ), "")
     check("no jq: an Opus dispatch with no Model-choice line is refused, as with jq",

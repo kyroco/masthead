@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Work out how a repository's Gate is run, and store the answer after one yes (INFRA-268).
+"""Work out how a repository's Gate is run, and store the answer after one yes.
 
 The Gate is the GitHub Actions workflow that runs a repository's checks. The
 batch run starts it on a commit of its choosing, so it must be startable on its own: by `workflow_call` (another
@@ -7,11 +7,11 @@ workflow uses it) or by `workflow_dispatch` (started by hand or by `gh`).
 
     gate.py look  [--root DIR]            what setup should say, as JSON; writes nothing
     gate.py store WORKFLOW [--root DIR]   write .claude/gate.json, after the person's yes
-    gate.py starter [--root DIR]          print the batch run's starter file for the stored Gate (INFRA-270)
-    gate.py snags [--root DIR]            the stored Gate's lines a batch run would miss, as JSON; writes nothing (INFRA-283)
-    gate.py documents [--root DIR]        the stored document paths, or what to ask, as JSON; writes nothing (INFRA-287)
+    gate.py starter [--root DIR]          print the batch run's starter file for the stored Gate
+    gate.py snags [--root DIR]            the stored Gate's lines a batch run would miss, as JSON; writes nothing
+    gate.py documents [--root DIR]        the stored document paths, or what to ask, as JSON; writes nothing
     gate.py documents --store PATTERN... | --none [--root DIR]
-                                          store which paths hold only documents, after the person's yes (INFRA-287)
+                                          store which paths hold only documents, after the person's yes
 
 A workflow named Gate is the Gate; failing that, a workflow that runs on a
 pull request or the merge queue, or a reusable workflow one of those runs.
@@ -312,11 +312,11 @@ def starter(top):
     return template.replace("__GATE_PERMISSIONS__", permissions).replace("__GATE__", stored["workflow"]), None
 
 
-# What a batch run looks like from inside the Gate (INFRA-283, Korium 601448c5):
+# What a batch run looks like from inside the Gate (Korium 601448c5):
 # Kyroco's first batch run showed three things a Gate that routes by event misses.
-# Since INFRA-285 a batch run starts on a go, as a workflow_dispatch run on
+# Since a batch run starts on a go, as a workflow_dispatch run on
 # landing, never on a push, so a batch arm keyed on a push is never true.
-# Since INFRA-286 a hotfix has its own pile, so a batch run is on landing or on
+# Since a hotfix has its own pile, so a batch run is on landing or on
 # hotfix, and a batch arm that names landing alone misses a hotfix's run.
 # Each rule reads what a line does (a test, a lookup of a name), never a line that
 # only declares a trigger or names a job, and a line with the fix beside it is
@@ -349,11 +349,11 @@ MISSES = {
                   "with branches-ignore: [main] under its push trigger; if it deploys or releases, leave it."),
 }
 SNAG_EVENT = re.compile(r"\bgithub\.workflow_ref\b")
-# A test for a push: the batch arm INFRA-283 advised, when it sits by a test for landing or the starter.
+# A test for a push: the batch arm advised, when it sits by a test for landing or the starter.
 SNAG_PUSH = re.compile(r"""event_name\s*==\s*['"]push['"]""")
 PUSH_ARM = ("refs/heads/landing", "masthead-batch")
 SNAG_BASE = re.compile(r"github\.event\.before\b")
-# A batch arm written before a hotfix had its own pile: it names the starter on landing alone (INFRA-286).
+# A batch arm written before a hotfix had its own pile: it names the starter on landing alone.
 SNAG_HOTFIX = re.compile(r"masthead-batch\.yml@refs/heads/landing")
 # A lookup of a check or run by name: check_name=test, check-name: test, context: test, .name == "test".
 SNAG_LOOKUP = re.compile(r"""\b(?:check_name|check-name|context)\s*[=:]\s*['"]?([^\s&"'),]+)|\bname\s*==\s*(['"])(.*?)\2""",
@@ -475,7 +475,7 @@ def push_to(text, branch):
 
 def snags(top):
     """The lines of the stored Gate, what it calls, and its workflow_run helpers that a batch run would miss,
-    and each workflow of the repository that starts on every push to landing (INFRA-285 s1-C2)."""
+    and each workflow of the repository that starts on every push to landing (s1-C2)."""
     stored = project_fact.gate(top)
     if not stored:
         return {"status": "none", "snags": [], "read": [],
@@ -570,7 +570,7 @@ def store(top, workflow):
     record = answer(flow)
     if not record["starts"]:
         return None, "{} cannot be started on its own, so nothing was stored. {}".format(workflow, OLD_WAY)
-    # Storing the Gate again keeps the document paths the person already gave (INFRA-287 s3).
+    # Storing the Gate again keeps the document paths the person already gave (s3).
     written = {"workflow": record["workflow"], "starts": record["starts"]}
     kept = stored_documents(top)
     if kept is not None:
@@ -602,8 +602,8 @@ def write_gate_json(top, record):
     return record, None
 
 
-# ---- Which paths hold only documents (INFRA-287) ------------------------------
-# Robert, November 19, 2026: "Why do we run ANYTHING for a document commit? Why?" Setup asks once
+# ---- Which paths hold only documents ------------------------------
+# Setup asks once
 # and stores the answer beside the Gate; the batch run reads it from main and runs no Gate for a pile
 # that changes only those paths. It is never guessed on a run (the project description, decision 4).
 

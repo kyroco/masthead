@@ -8,7 +8,7 @@ case "${MASTHEAD_MODEL_GATE:-}" in off|0|false|no) exit 0 ;; esac
 
 INPUT="$(cat 2>/dev/null || true)"
 [ -n "$INPUT" ] || exit 0
-# jq reads the call when it is installed, json_field.py when it is not, so the rule holds without jq (MAST-37).
+# jq reads the call when it is installed, json_field.py when it is not, so the rule holds without jq.
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd -P)" || HERE="$(dirname "$0")"
 if command -v jq >/dev/null 2>&1; then
   field() { printf '%s' "$INPUT" | jq -r "$1" 2>/dev/null || true; }
@@ -27,7 +27,7 @@ EFFORT="$(field '.tool_input.effort // ""' | tr '[:upper:]' '[:lower:]')"
 
 [ "$TYPE" = "fork" ] && exit 0
 
-# Explore runs on this session's model (Opus) unless the call names one, so it starts only on Haiku at high effort (MAST-96).
+# Explore runs on this session's model (Opus) unless the call names one, so it starts only on Haiku at high effort.
 # This sits before the Model-choice line is read, so that line cannot let Explore through.
 if [ "$TYPE" = "Explore" ]; then
   if [[ "$MODEL" == *haiku* && "$EFFORT" == "high" ]]; then exit 0; fi
@@ -35,7 +35,7 @@ if [ "$TYPE" = "Explore" ]; then
   exit 0
 fi
 
-# With the haiku_default option off, the wrapper passes --explore-only, so only the Explore rule above applies (MAST-96).
+# With the haiku_default option off, the wrapper passes --explore-only, so only the Explore rule above applies.
 [ "${1:-}" = "--explore-only" ] && exit 0
 
 # The model a plain-named agent's own file sets, project folder first.

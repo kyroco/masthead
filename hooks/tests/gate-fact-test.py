@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Linear issue INFRA-268: setup works out how a repository's Gate is run, and stores it after one yes.
+"""setup works out how a repository's Gate is run, and stores it after one yes.
 
 Scenario 1: `gate.py look` works out the Gate (a workflow named Gate, else what
 runs on a pull request or the merge queue, that can be started on its own) and
@@ -316,7 +316,7 @@ write(root, ".github/workflows/checks.yml", "name: Checks\non:\n  workflow_call:
 got = look(root)
 expect("s1 reusable workflow, comment", (got.get("status"), got.get("workflow")), ("found", ".github/workflows/checks.yml"))
 
-# ==== INFRA-287 scenario 3: setup asks once which paths are documents, and stores the answer ====
+# ==== scenario 3: setup asks once which paths are documents, and stores the answer ====
 # The project description, November 19 decision 4: setup "asks for one yes and stores it; it is not
 # guessed fresh on every run".
 def documents_look(root):

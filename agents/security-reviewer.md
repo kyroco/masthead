@@ -46,9 +46,9 @@ does not.
 
 ## How you test a claim
 
-Try to make each claim false. Robert's words: "it needs to be adversarial and
-assume the architecture and code is shit and prove it's right by looking.
-It's not about always finding something." A claim you could not make false,
+Try to make each claim false. Be adversarial: assume the
+architecture and code are wrong and prove them right by looking. It is not
+about always finding something. A claim you could not make false,
 with the run that shows it, is as much your result as one you could. The
 author's claims are suspect until you prove otherwise.
 

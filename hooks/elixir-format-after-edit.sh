@@ -53,7 +53,7 @@ unfetched='^(\*\* \(Mix\) .*(Unknown dependency|could not be found|Could not fin
 session="$(printf '%s' "$payload" | jq -r '.session_id // "nosession"' 2>/dev/null | tr -cd 'A-Za-z0-9_-')"
 skipped_once() {
   # $1 = which step could not load, $2 = a note that must still reach the session.
-  # The once-a-session mark sits in the session's private state folder, from project_fact.py (MAST-38).
+  # The once-a-session mark sits in the session's private state folder, from project_fact.py.
   folder="$(python3 -I "$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd -P)/project_fact.py" --private-dir elixir-format-after-edit "${session:-nosession}" 2>/dev/null | head -1)"
   marker="${folder:+$folder/skipped}"
   if [ -n "$marker" ] && [ -e "$marker" ]; then

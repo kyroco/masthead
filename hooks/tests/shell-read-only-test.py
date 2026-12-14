@@ -36,7 +36,7 @@ for read in (
     "sed -n 30,60p lib/a.ex; cat lib/b.ex",
     'grep -n "related\\|<=>\\|embedding" lib/search.ex',
     "grep -n 'CREATE TABLE' schema.sql | grep -E 'accounts|teams' | head -20",
-    "git log --oneline -S'KOR-910 S1' -- test/a_test.exs",
+    "git log --oneline -S'DEF-910 S1' -- test/a_test.exs",
     "find lib -name '*.ex' -exec grep -l Repo {} +",
     "git grep -o -E 'https://app[.]example[.]com[^ \"`)]*' -- docs",
     "git diff main..HEAD -- lib > /tmp/change.diff",

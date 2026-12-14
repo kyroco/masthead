@@ -17,7 +17,7 @@ GIT_TIMEOUT_SECONDS = 5
 
 
 def state_dir(data):
-    """The session's private state folder, or None when the state root cannot be trusted (MAST-38)."""
+    """The session's private state folder, or None when the state root cannot be trusted."""
     return private_dir("claude-skillreview", safe_session(data.get("session_id")))
 
 

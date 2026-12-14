@@ -21,7 +21,7 @@ it as **Reach the foreman** in `${CLAUDE_PLUGIN_ROOT}/references/hosts.md`
 says for your host. Nothing else
 decides which you are: not running in the background, not a message from
 another session. In a repo whose issues live in Linear, the issue is a key
-such as `KOR-12` in place of `#1418`, and **On Linear** at the end of this
+such as `DEF-12` in place of `#1418`, and **On Linear** at the end of this
 file says which steps change.
 
 Time matters. Do not spend time that can be avoided, and the earlier a correct
@@ -200,7 +200,7 @@ code gets there, how fast it runs or what words it shows.
 These are the test rules, and they are the only ones:
 
 1. **One test per scenario.** Each scenario gets one test, named for it
-   (`KOR-12 S2` in its name). It sets up the Given, does the When the way
+   (`DEF-12 S2` in its name). It sets up the Given, does the When the way
    production does, and checks the Then. A scenario about a document or
    instructions gets no test. Nothing else gets a test.
 2. **A new way in gets one test.** A new way in to a step the code already
@@ -413,10 +413,10 @@ When `project_fact.py --tracker` prints `linear`, the issue lives in Linear
 and every issue, project and status call goes through the Linear connector,
 as the `linear-issues` skill says. The code, pull requests, CI, the merge
 queue and the decision records stay on GitHub. Every step above holds, with these changes,
-shown for KOR-12:
+shown for 
 
-- **Naming.** Write the key, "KOR-12", never a `#` number.
-- **Step 1.** The worktree for KOR-12 is `KOR-12-issue`.
+- **Naming.** Write the key, "", never a `#` number.
+- **Step 1.** The worktree for is `DEF-12-issue`.
 - **Step 2.** Read the issue with `get_issue` with `id` the key, then
   `list_comments` with `issueId` the key, and read every comment. Read its
   parent (`parentId`) the same way. The Linear project's description is the
@@ -434,9 +434,9 @@ shown for KOR-12:
   projects.
 - **Step 4.** A split follows the `linear-issues` skill, and the issue goes
   back to `Todo` with `save_issue`.
-- **Step 6.** In the pull request way, the PR body says `Fixes KOR-12`; set
+- **Step 6.** In the pull request way, the PR body says `Fixes DEF-12`; set
   `In Review` the same way once the PR is open. In the batch way, each commit
-  message names `KOR-12`. A commit message moves nothing in Linear, so step 10
+  message names `DEF-12`. A commit message moves nothing in Linear, so step 10
   of **Opening a PR** has you post the change's record with `save_comment`,
   then set `In Review` with `save_issue` when the team has that status.
 - **A question.** When nothing answers it, set the issue's status to
@@ -444,7 +444,7 @@ shown for KOR-12:
   or your foreman. When the answer comes back, put the answer on the issue as
   a comment in the words it came in, and set the status back to
   `In Progress`.
-- **After the merge.** In the pull request way, `Fixes KOR-12` moves the
+- **After the merge.** In the pull request way, `Fixes DEF-12` moves the
   issue to Done when the PR merges: check its status reads Done, and set it
   with `save_issue` if not. In the batch way, check the issue's status reads
   Done once the batch moved main, and set it with `save_issue` if not. A parent with no open sub-issue left is set to
@@ -458,7 +458,7 @@ When `project_fact.py --ships` prints `landfall`, the repository's settings
 say it lands through Landfall (`PROJECT_LANDFALL`): you build in the folder
 Landfall gives you and hand the work in by pushing your own work branch to
 GitHub, and Landfall, on the owner's machine, lands it on the shared branch
-on GitHub. Robert, December 12, 2026: "Ohhhh yeah I made a bad decision before this is much better." Every step above holds, with these changes:
+on GitHub. Every step above holds, with these changes:
 
 - **Step 1, a folder from Landfall, not a worktree.** Make no worktree. You
   need only the installed `landfall` program: no server address, no name and

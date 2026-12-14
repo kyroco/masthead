@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Linear issue MAST-36: /setup brings an existing project in line with its architecture doc.
+"""/setup brings an existing project in line with its architecture doc.
 
 Scenario 1: `parts` says when a repository holds no code, so setup asks about a review only
 when there is code to review.
@@ -331,7 +331,7 @@ expect("a sweep reviews code in folders named like build output, and build files
        covered, {"lib/shop/build/release.ex", "lib/shop/target/campaign.ex", "src/doc/render.py",
                  "lib/shop.ex", "CMakeLists.txt", "requirements.txt"})
 
-# Re-verify 2, claim 1 (Robert, November 15: "every tracked .txt counts as code except the licence
+# Re-verify 2, claim 1 ("every tracked .txt counts as code except the licence
 # and notes files left out by name"): a dependency list under any name is reviewed.
 lists = repo({"dev-requirements.txt": 4, "test-requirements.txt": 4, "requirements/base.txt": 6,
               "requirements/production.txt": 3, "deps.txt": 2, "LICENSE.txt": 200, "NOTICE.txt": 20,

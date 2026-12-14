@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MAST-92 scenarios 1 to 4 and MAST-94 scenario 1: every helper starts readers of its own on Haiku at high effort and nothing else,
+"""scenarios 1 to 4 and scenario 1: every helper starts readers of its own on Haiku at high effort and nothing else,
 and the builder changes only the files its brief names, never commits or pushes, and starts only readers.
 
 Drives the hooks the way Claude Code does: each Agent call through agent-brief-gates.sh, each write and each
@@ -103,21 +103,21 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # Scenario 3: a worker hands the builder a piece of work in a brief naming its files; the builder runs on
     # Haiku at high effort in the worker's checkout and may change those files. The brief's four parts (Files,
-    # Done, Rules and Leave alone, each on its own line) are MAST-94 scenario 1.
-    brief = ("Write the test for MAST-1 S2.\nFiles: test/a_test.py, lib/a.py\nDone: python3 test/a_test.py passes\n"
+    # Done, Rules and Leave alone, each on its own line) are scenario 1.
+    brief = ("Write the test for XYZ-1 S2.\nFiles: test/a_test.py, lib/a.py\nDone: python3 test/a_test.py passes\n"
              "Rules: test/a_test.py follows references/test-examples.md\nLeave alone: every other file")
     check("S3 worker starts a builder", start("masthead:builder", brief), "allow")
     check("S3 builder on Opus", start("masthead:builder", "Model-choice: opus, x\n" + brief, model="opus"), "deny")
     check("S3 builder in another checkout", start("masthead:builder", brief, isolation="worktree"), "deny")
-    check("MAST-94 S1 builder brief with no Done: line is refused",
+    check("XYZ-94 S1 builder brief with no Done: line is refused",
           start("masthead:builder", "Write it\nFiles: lib/a.py\nRules: none\nLeave alone: the rest"), "deny")
-    check("MAST-94 S1 builder brief with no Rules: line is refused",
+    check("XYZ-94 S1 builder brief with no Rules: line is refused",
           start("masthead:builder", "Write it\nFiles: lib/a.py\nDone: x passes\nLeave alone: the rest"), "deny")
-    check("MAST-94 S1 builder brief with no Leave alone: line is refused",
+    check("XYZ-94 S1 builder brief with no Leave alone: line is refused",
           start("masthead:builder", "Write it\nFiles: lib/a.py\nDone: x passes\nRules: none"), "deny")
-    check("MAST-94 S1 builder brief with an empty Done: line is refused",
+    check("XYZ-94 S1 builder brief with an empty Done: line is refused",
           start("masthead:builder", "Write it\nFiles: lib/a.py\nDone:\nRules: none\nLeave alone: the rest"), "deny")
-    check("MAST-94 S1 builder brief with list marks before each part is allowed",
+    check("XYZ-94 S1 builder brief with list marks before each part is allowed",
           start("masthead:builder",
                 "Write it\n- Files: lib/a.py\n- Done: x passes\n- Rules: none\n- Leave alone: the rest"), "allow")
     started("b1", None, brief, "builder")

@@ -19,8 +19,7 @@ verifier or the security reviewer carries a claims list, and a change gets at
 most two re-verify rounds, counted from the dispatch log, never from the
 number the brief writes.
 
-WHAT A ROUND IS (MAST-45; Robert, November 20, 2026: "instead of the total of
-the 7 angles being one round, that can look like 7 rounds"). A round is every
+WHAT A ROUND IS. A round is every
 verifier and architecture reviewer sent between two runs of the adjudicator,
 however many there are, so the logs below put an adjudicator row (JUDGE) after
 each round, as a real change does.
@@ -151,7 +150,7 @@ Verify the fix commits.
 """
 
 
-# The adjudicator's row, which ends a round (MAST-45).
+# The adjudicator's row, which ends a round.
 JUDGE = (SESSION8, "dispatched", "adjudicator")
 TWO_JUDGED = [(SESSION8, "re-verify round 1"), JUDGE, (SESSION8, "re-verify round 2"), JUDGE]
 
@@ -255,7 +254,7 @@ CASES = [
      TWO_JUDGED, "deny"),
     ("SPOOF a third brief written as round 1", "verifier", re_verify(1),
      [(SESSION8, "re-verify round 1"), JUDGE, (SESSION8, "re-verify round 1"), JUDGE], "deny"),
-    # MAST-45: every verifier and architecture reviewer sent between two runs of
+    # every verifier and architecture reviewer sent between two runs of
     # the adjudicator is one round, however many there are.
     ("a third verifier in round 1, sent beside two others", "verifier", re_verify(1),
      [(SESSION8, "dispatched"), JUDGE, (SESSION8, "re-verify round 1"), (SESSION8, "re-verify round 1")], "allow"),
@@ -277,7 +276,7 @@ CASES = [
      [(SESSION8, "re-verify round 1"), JUDGE, (SESSION8, "re-verify round 1"), JUDGE,
       (SESSION8, "re-verify extra e1"), JUDGE], "deny"),
     # Outside a branch nothing names the change, so only this session's rows count.
-    # On a branch every session's rows count (MAST-38, REPO_CASES below).
+    # On a branch every session's rows count (REPO_CASES below).
     ("outside a branch, another session's re-verifies do not count", "verifier", re_verify(1),
      [("other-se", "re-verify round 1"), ("other-se", "dispatched", "adjudicator"),
       ("other-se", "re-verify round 2"), ("other-se", "dispatched", "adjudicator")], "allow"),
@@ -322,7 +321,7 @@ CASES = [
     # Two markdown prefixes at once (a quoted list item).
     ("HELD a third round as a quoted list item is still refused", "verifier", re_verify_quoted(3),
      TWO_JUDGED, "deny"),
-    # MAST-35 scenario 6: the architecture reviewer re-checks a fixed finding
+    # scenario 6: the architecture reviewer re-checks a fixed finding
     # inside the same cap of two rounds. A round is spent by the verifier, the
     # architecture reviewer, or both, sent before the adjudicator next runs.
     ("the round-1 verifier joins the architecture re-check's round", "verifier", re_verify(1),
@@ -393,7 +392,7 @@ def decision_for(subagent, prompt, rows, env_extra=None):
         return "unparseable: " + out[:80], out
 
 
-BRANCH = "robert/mast-38-cap"
+BRANCH = "sam/xyz-38-cap"
 OTHER8 = "newsess1"
 FIRST_VERIFY = """Verify git diff abc123..def456.
 
@@ -407,7 +406,7 @@ def repo_rows(*specs):
     return [(s, o, t, BRANCH) for s, o, t in specs]
 
 
-# MAST-38: the cap counts per change. A change is its branch: every session's
+# the cap counts per change. A change is its branch: every session's
 # rows on it count, wherever in the checkout the brief is sent from and in
 # whichever folder PROJECT_STATE_DIR puts the log.
 # (label, prompt, rows, where, expected): where is "top", "sub" or "statedir",
@@ -434,17 +433,17 @@ REPO_CASES = [
      repo_rows((OTHER8, "dispatched", "masthead:verifier"), (OTHER8, "dispatched", "masthead:adjudicator"),
                (OTHER8, "re-verify round 1", "masthead:verifier"), (OTHER8, "dispatched", "masthead:adjudicator"),
                (OTHER8, "dispatched", "masthead:verifier"), REPO_JUDGE), "top", "deny"),
-    # MAST-45: from a new session too, the verifiers of one round are one round.
+    # from a new session too, the verifiers of one round are one round.
     ("a third verifier in round 1 from a new session on the same branch", re_verify(1),
      repo_rows((OTHER8, "dispatched", "masthead:verifier"), REPO_JUDGE,
                (OTHER8, "re-verify round 1", "masthead:verifier"), (OTHER8, "re-verify round 1", "masthead:verifier")),
      "top", "allow"),
     # On a branch, another branch's rounds are another change's and do not count.
     ("on a branch, another branch's judged rounds do not count", re_verify(1),
-     [(OTHER8, "re-verify round 1", "masthead:verifier", "robert/9-last-issue"),
-      (OTHER8, "dispatched", "masthead:adjudicator", "robert/9-last-issue"),
-      (OTHER8, "re-verify round 2", "masthead:verifier", "robert/9-last-issue"),
-      (OTHER8, "dispatched", "masthead:adjudicator", "robert/9-last-issue")], "top", "allow"),
+     [(OTHER8, "re-verify round 1", "masthead:verifier", "sam/9-last-issue"),
+      (OTHER8, "dispatched", "masthead:adjudicator", "sam/9-last-issue"),
+      (OTHER8, "re-verify round 2", "masthead:verifier", "sam/9-last-issue"),
+      (OTHER8, "dispatched", "masthead:adjudicator", "sam/9-last-issue")], "top", "allow"),
     # A cap a person raised in the environment that starts Claude Code.
     ("a third round under MASTHEAD_REVERIFY_CAP=3", re_verify(3), TWO_ROUNDS,
      {"MASTHEAD_REVERIFY_CAP": "3"}, "allow"),
@@ -454,8 +453,8 @@ REPO_CASES = [
     ("HELD a cap that is not a number is the usual two", re_verify(3), TWO_ROUNDS,
      {"MASTHEAD_REVERIFY_CAP": "lots"}, "deny"),
     ("HELD the brief's approval line does not open the cap",
-     "Approved past the cap by Robert\n" + re_verify(3), TWO_ROUNDS, "top", "deny"),
-    # MAST-42: an extra scored 8 or more and fixed in the PR gets one round of
+     "Approved past the cap by Sam\n" + re_verify(3), TWO_ROUNDS, "top", "deny"),
+    # an extra scored 8 or more and fixed in the PR gets one round of
     # its own, outside the two the scenario claims spend.
     ("an extra's round after a first verification", re_verify_extra("E1"),
      repo_rows((OTHER8, "dispatched", "masthead:verifier"), (OTHER8, "dispatched", "masthead:adjudicator")),
@@ -539,7 +538,7 @@ def architecture_brief(doc_line, alignment="ADR alignment:\n- \"Billing data is 
     return """read_only: true
 This is an architecture review; you change no code.
 
-Issue: MAST-34.
+Issue: XYZ-34.
 Review git diff abc123..def456. Write your findings to .claude/state/review/findings-architecture-reviewer-mast34.json.
 ADR: docs/adr/ADR-0007-billing.md
 {}
@@ -570,7 +569,7 @@ review with agent_capture and return its thought_id with your findings.
 """
 
 
-# MAST-34 scenario 6: a brief to the architecture reviewer carries the ADR's
+# scenario 6: a brief to the architecture reviewer carries the ADR's
 # alignment lines and the architecture doc's path, the one the project records.
 # (label, subagent_type, prompt, recorded doc path or None, expected decision)
 ARCHITECTURE_CASES = [
@@ -628,7 +627,7 @@ ARCHITECTURE_CASES = [
          "ADR: docs/adr/ADR-0007-billing.md", "ADR: none"), "docs/architecture.md", "allow"),
     ("another plugin's architecture reviewer is not masthead's", "otherplugin:architecture-reviewer",
      THIN, "docs/architecture.md", "allow"),
-    # MAST-36 scenarios 2 and 3: setup's review of existing code sends the same
+    # scenarios 2 and 3: setup's review of existing code sends the same
     # reviewer, with the brief references/dispatch-brief.md gives, and it passes.
     ("a review of existing code names the recorded doc", "masthead:architecture-reviewer",
      SWEEP_BRIEF.format(doc="docs/architecture.md"), "docs/architecture.md", "allow"),
@@ -638,7 +637,7 @@ ARCHITECTURE_CASES = [
 
 
 def arch_re_verify(n, marker=""):
-    """An architecture reviewer's re-verify brief: the fixed findings only (MAST-35 scenario 6)."""
+    """An architecture reviewer's re-verify brief: the fixed findings only (scenario 6)."""
     return marker + "Re-verify: round {}, findings arch-2\n".format(n) + architecture_brief(
         "Architecture doc: docs/architecture.md")
 
@@ -657,7 +656,7 @@ ARCHITECTURE_ROUND_CASES = [
     ("SPOOF a third architecture re-check written as round 1", "architecture-reviewer", arch_re_verify(1),
      [(SESSION8, "re-verify round 1", "architecture-reviewer"), (SESSION8, "re-verify round 1", "verifier"), JUDGE,
       (SESSION8, "re-verify round 2", "verifier"), (SESSION8, "re-verify round 2", "architecture-reviewer"), JUDGE], "deny"),
-    # MAST-45: the architecture reviewer joins a round of several verifiers.
+    # the architecture reviewer joins a round of several verifiers.
     ("an architecture re-check beside three round-1 verifiers", "architecture-reviewer", arch_re_verify(1),
      [(SESSION8, "re-verify round 1", "verifier")] * 3, "allow"),
     ("an architecture re-check in round 2, after a round 1 of three verifiers", "architecture-reviewer", arch_re_verify(2),
@@ -666,8 +665,8 @@ ARCHITECTURE_ROUND_CASES = [
     ("masthead's architecture reviewer is capped too", "masthead:architecture-reviewer", arch_re_verify(3),
      [(SESSION8, "re-verify round 1", "verifier"), JUDGE, (SESSION8, "re-verify round 2", "verifier"), JUDGE], "deny"),
     ("another branch's rounds do not count", "architecture-reviewer", arch_re_verify(1),
-     [(SESSION8, "re-verify round 1", "verifier", "robert/9-last-issue"), (SESSION8, "dispatched", "adjudicator", "robert/9-last-issue"),
-      (SESSION8, "re-verify round 2", "verifier", "robert/9-last-issue"), (SESSION8, "dispatched", "adjudicator", "robert/9-last-issue")], "allow"),
+     [(SESSION8, "re-verify round 1", "verifier", "sam/9-last-issue"), (SESSION8, "dispatched", "adjudicator", "sam/9-last-issue"),
+      (SESSION8, "re-verify round 2", "verifier", "sam/9-last-issue"), (SESSION8, "dispatched", "adjudicator", "sam/9-last-issue")], "allow"),
     ("HELD an architecture re-verify line as a list item is not the form", "architecture-reviewer",
      arch_re_verify(1, marker="- "), [], "deny"),
     ("HELD a bold architecture Re-verify label is not the form", "architecture-reviewer",

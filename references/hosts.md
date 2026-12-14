@@ -73,7 +73,7 @@ workers it started. Each one adds itself, once, when it starts.
 ## Start a worker
 
 The foreman starts one worker per issue. On Linear, the prompt names the key
-(`/work-on KOR-12 dispatched`) where it says `#<n>`.
+(`/work-on DEF-12 dispatched`) where it says `#<n>`.
 
 - **Desktop app:** the app starts a session only in a turn the person's own
   message began, so start one session per slot in the turn they say go and
@@ -91,7 +91,7 @@ The foreman starts one worker per issue. On Linear, the prompt names the key
 - **Terminal:** from this repo's main checkout, one command line per worker,
   never a loop:
   `claude --bg --model opus --effort <level> --name "<n>-issue" "/work-on #<n> dispatched"`.
-  On Linear the session takes `--name "KOR-12-issue"`. A worker runs on Opus
+  On Linear the session takes `--name "DEF-12-issue"`. A worker runs on Opus
   and never inherits this session's model. Never `-p` or `--print`: headless
   mode has no inbox. Once `ListAgents` shows it, `SendMessage` it that this
   session is its foreman, with `notify_when_idle`, and pass on the person's

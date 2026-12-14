@@ -15,9 +15,8 @@ description: >-
   shape. It reads the code and nothing else: no author's account, no prior
   review. Diagnose-only, and it never edits the target or publishes anything.
 model: opus
-# Opus at high effort. MAST-93 tried medium; in a replay of one change it
-# found 2 of 9 known findings where the run at high found 3 of 3, and Robert,
-# December 13, 2026, ruled: "Put them both back to high".
+# Opus at high effort. tried medium; in a replay of one change it
+# found 2 of 9 known findings where the run at high found 3 of 3.
 effort: high
 # Runaway guard, not a budget, as for the verifier.
 maxTurns: 200

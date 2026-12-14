@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""json_field.py: what the shell gates ask of jq, for a machine without jq (MAST-37).
+"""json_field.py: what the shell gates ask of jq, for a machine without jq.
 
 The gates call jq when it is installed and this file when it is not, so a gate
 refuses the same calls either way instead of letting everything through.
@@ -92,7 +92,7 @@ def read_in():
 
 def write_out(text):
     """UTF-8 out whatever the locale and Python (3.6 has no reconfigure); a lone surrogate, which JSON
-    can carry as \\ud800, is written as that escape rather than stopping the write (MAST-37)."""
+    can carry as \\ud800, is written as that escape rather than stopping the write."""
     sys.stdout.buffer.write(text.encode("utf-8", "backslashreplace"))
     sys.stdout.buffer.flush()
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Linear issue INFRA-283: warn a repository opting in to the batch run about the three things its Gate may key on.
+"""warn a repository opting in to the batch run about the three things its Gate may key on.
 
 Kyroco's first real batch run (run 44591628232, November 19, 2026) went green,
 but its Gate had to change in three ways first (Korium 601448c5):
@@ -15,9 +15,9 @@ the workflow_run helpers, points at each line that keys on one of the three,
 and says what a batch run would miss. Lines already fixed the way Kyroco did
 are not pointed at.
 
-INFRA-285: a batch run now starts on a go, as a workflow_dispatch run on
+a batch run now starts on a go, as a workflow_dispatch run on
 landing. A test for workflow_dispatch is true for it, a test of
-github.workflow_ref is not, and the push arm INFRA-283 advised is never true.
+github.workflow_ref is not, and the push arm advised is never true.
 
 Run from anywhere: python3 hooks/tests/gate-snags-test.py
 """
@@ -145,7 +145,7 @@ jobs:
     needs: [plan-checks]
     uses: ./.github/workflows/gate-plan.yml
 """
-# The batch arm as INFRA-283 and INFRA-285 advised it, before a hotfix had its own pile (INFRA-286).
+# The batch arm as and advised it, before a hotfix had its own pile.
 LANDING_ONLY = AFTER.replace(
     "      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/hotfix'\n"
     "      && endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/hotfix'))\n", "")
@@ -180,9 +180,9 @@ check("S2 snags answers JSON and exits 0", code == 0 and out is not None, err)
 out = out or {}
 found = {(s["workflow"], s["line"], s["kind"]) for s in out.get("snags", [])}
 check("S2 status says there are snags", out.get("status") == "snags", out)
-check("INFRA-285 points at a test of github.workflow_ref in the Gate",
+check("ABC-285 points at a test of github.workflow_ref in the Gate",
       (".github/workflows/gate.yml", 15, "event") in found, found)
-check("INFRA-285 does not point at a test for workflow_dispatch: a batch run is a workflow_dispatch run now",
+check("ABC-285 does not point at a test for workflow_dispatch: a batch run is a workflow_dispatch run now",
       (".github/workflows/gate-plan.yml", 6, "event") not in found, found)
 check("S2 points at github.event.before", (".github/workflows/gate.yml", 12, "base") in found, found)
 check("S2 points at a check named gate", (".github/workflows/gate-plan.yml", 8, "check") in found, found)
@@ -290,21 +290,21 @@ check("S2 a lookup of the Gate's job test is pointed at",
       [(s["workflow"], s["line"]) for s in checks] == [(".github/workflows/notify.yml", 8)], out or err)
 check("S2 its message names the check gate / test", checks and "gate / test" in checks[0]["misses"], checks)
 
-# The push arm INFRA-283 advised is never true once a batch starts on a go (INFRA-285):
+# The push arm advised is never true once a batch starts on a go:
 # a Gate that still has it is pointed at that line, and told what to put there.
 PUSH_ARM = AFTER.replace("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/landing'",
                          "github.event_name == 'push' && github.ref == 'refs/heads/landing'")
 root = repo({".claude/gate.json": STORED, ".github/workflows/gate.yml": PUSH_ARM})
 code, out, err = snags(root)
 pushes = [s for s in (out or {}).get("snags", []) if s["kind"] == "push"]
-check("INFRA-285 the old push arm for a batch run is pointed at, and only that line",
+check("ABC-285 the old push arm for a batch run is pointed at, and only that line",
       [(s["line"], s["kind"]) for s in (out or {}).get("snags", [])] == [(18, "push")], out or err)
-check("INFRA-285 its message says a batch run starts on a go and gives the workflow_dispatch arm",
+check("ABC-285 its message says a batch run starts on a go and gives the workflow_dispatch arm",
       pushes and "says go" in pushes[0]["misses"]
       and "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/landing'" in pushes[0]["misses"],
       pushes)
 
-# INFRA-286 arch-2: a hotfix's run is on refs/heads/hotfix, so a batch arm that matches landing alone misses
+# arch-2: a hotfix's run is on refs/heads/hotfix, so a batch arm that matches landing alone misses
 # it. Snags points at that arm, and the arm it advises matches both piles.
 root = repo({".claude/gate.json": STORED, ".github/workflows/gate.yml": LANDING_ONLY,
              ".github/workflows/gate-plan.yml": PLAN_AFTER, ".github/workflows/retry.yml": RETRY_AFTER})
@@ -321,7 +321,7 @@ plain_push = "name: Gate\non:\n  push:\n    branches: [main]\n  workflow_call:\n
              "    if: github.event_name == 'push'\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"
 root = repo({".claude/gate.json": STORED, ".github/workflows/gate.yml": plain_push})
 code, out, err = snags(root)
-check("INFRA-285 a push test with no landing or starter beside it is not a batch arm",
+check("ABC-285 a push test with no landing or starter beside it is not a batch arm",
       out and [s["kind"] for s in out.get("snags", [])] == ["main-push"], out or err)
 
 # s1-C2: a workflow of the repository that runs on every push runs on each push to landing too,
@@ -361,7 +361,7 @@ check("s1-C2 the snag says each landed change runs it and how to keep it off lan
       lp and "every push to landing" in lp[0]["misses"] and "branches-ignore: [landing]" in lp[0]["misses"], lp)
 
 
-# INFRA-287 S1, the move step: a workflow that runs on a push to main runs again on what the batch run
+# S1, the move step: a workflow that runs on a push to main runs again on what the batch run
 # just proved when the move pushes main. Snags names each one; one kept off main is clear.
 def main_runs(on):
     text = "name: Tests\n" + on + "jobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"
@@ -375,18 +375,18 @@ for label, on, line in (("on: push", "on: push\n", 2),
                         ("a push to main", "on:\n  push:\n    branches: [main]\n", 3),
                         ("a push that ignores only landing", "on:\n  push:\n    branches-ignore: [landing]\n", 3)):
     found, out = main_runs(on)
-    check("INFRA-287 S1 a workflow that runs again when the move pushes main is named ({})".format(label),
+    check("ABC-287 S1 a workflow that runs again when the move pushes main is named ({})".format(label),
           found == [(".github/workflows/tests.yml", line)], out)
 for label, on in (("main ignored", "on:\n  push:\n    branches-ignore: [main]\n"),
                   ("landing only", "on:\n  push:\n    branches: [landing]\n"),
                   ("no push", "on:\n  pull_request:\n")):
     found, out = main_runs(on)
-    check("INFRA-287 S1 a workflow that does not run on a push to main is not named ({})".format(label), found == [], out)
+    check("ABC-287 S1 a workflow that does not run on a push to main is not named ({})".format(label), found == [], out)
 found, out = main_runs("on: push\n")
 mp = [s for s in out.get("snags", []) if s["kind"] == "main-push"] if isinstance(out, dict) else []
-check("INFRA-287 S1 the snag says the move reruns it on proved code and how to keep it off main",
+check("ABC-287 S1 the snag says the move reruns it on proved code and how to keep it off main",
       mp and "just proved" in mp[0]["misses"] and "branches-ignore: [main]" in mp[0]["misses"], mp)
-check("INFRA-287 the starter itself is never named", all(s["workflow"] != ".github/workflows/masthead-batch.yml"
+check("ABC-287 the starter itself is never named", all(s["workflow"] != ".github/workflows/masthead-batch.yml"
                                                          for s in out.get("snags", [])), out)
 
 # A workflow_ref test with no batch arm nearby is still pointed at, even when the

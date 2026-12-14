@@ -84,8 +84,7 @@ as a single-branch cloud clone has not, `--ships` fetches it by name first
 and, when origin has it, adds it to the branches `git fetch origin` brings.
 Anything else, a repository part way through setting it
 up included, prints `pull-request`: that is the pull request way, one
-reviewed PR per issue. Robert, November 19, 2026: "yes
-that's the right recommendation, keep the old way, new way is an option".
+reviewed PR per issue. 
 The one other way in is by hand: when the person has told the foreman to land
 by hand on `landing` before the repository has the batch run, the foreman's
 prompt to you says so, and you follow the batch way's steps whatever
@@ -113,8 +112,7 @@ own facts (its pre-push check, its changelog format) in its `CLAUDE.md` and
    to your branch, turn JIT off (`SET jit = off`), run `ANALYZE`, and run the query's SQL as your code sends
    it (`Repo.to_sql` in Ecto) under `EXPLAIN (ANALYZE, BUFFERS)`. You never
    write or change a query yourself, not even a first draft for the designer
-   to check. Robert, December 12, 2026: "The worker should NEVER write the
-   query, it doesn't know how". When the change needs a query that neither
+   to check. When the change needs a query that neither
    the code nor the issue's `Database design` has, or a query must change (a
    slow-query bug, a query too slow, a review finding, or a foreman or person
    telling you to rewrite one), send a new `database-designer` a brief
@@ -259,7 +257,7 @@ In the pull request way (`--ships` printed `pull-request`):
    `<state>/dispatches.tsv` for this issue whose outcome is not refused;
    `<state>` is the folder `project_fact.py --state-path` prints, the one
    the dispatch record writes to), and
-   `Fixes #<issue>`, or `Fixes <key>`, such as `Fixes KOR-12`, when the
+   `Fixes #<issue>`, or `Fixes <key>`, such as `Fixes DEF-12`, when the
    issue lives in Linear. Never
    commit or push to main: main changes only by merging the reviewed PR once
    its checks are green.
@@ -277,7 +275,7 @@ In the batch way (`--ships` printed `batch`):
 9. Land your commits on the landing branch, `landing`, with no pull request:
    `git push origin HEAD:landing`. Each commit message
    is a short summary that names the issue (`#<issue>`, or its key, such as
-   `KOR-12`). A commit that changes a file under `.github/` or `scripts/ci/`
+   `DEF-12`). A commit that changes a file under `.github/` or `scripts/ci/`
    needs the person's OK first: ask, with the reason for the change, and once
    they say OK in a comment on the issue, add the line
    `CI-change-OK: <link to that comment>` to that commit's message;
@@ -328,10 +326,10 @@ In the batch way (`--ships` printed `batch`):
 In the Landfall way (`--ships` printed `landfall`):
 
 You work in the folder Landfall gave you (`skills/work-on/worker.md`, **On
-Landfall**), and commit there with git as usual. Robert, December 12, 2026: "Ohhhh yeah I made a bad decision before this is much better."
+Landfall**), and commit there with git as usual. 
 
 8. Commit. Each commit message is a short summary that names the issue
-   (`#<issue>`, or its key, such as `KOR-12`): Landfall keeps every commit
+   (`#<issue>`, or its key, such as `DEF-12`): Landfall keeps every commit
    as it is, and the batch go refuses a pile with a commit that names no
    issue. Then run the project's checks through Landfall, once, after the
    fixes of the last verification round are in: `landfall check` runs every

@@ -612,7 +612,7 @@ def main():
     # this writes nowhere then that half of the design has no path to the
     # operator at all and the claim would be false rather than weak.
     #
-    # It used to fall back to getcwd(), which meant a hook invoked from a
+    # It used to fall back to getcwd, which meant a hook invoked from a
     # directory with no .claude/ in it wrote nothing and said nothing. So this
     # case drives it the hard way: no CLAUDE_PROJECT_DIR, and a cwd that is not
     # the project. A copy of the hook in a throwaway tree is what makes the
@@ -724,7 +724,7 @@ def main():
     check("gh api --method DELETE",
           bash_decision("gh api --method DELETE repos/x/y/releases/1"), "deny")
 
-    # INFRA-45, INFRA-373 scenario 7: no session approves a run that waits for a person, its own
+    #, scenario 7: no session approves a run that waits for a person, its own
     # production run included, changes who must approve one, or sets the switch that lets work ship.
     APPROVE = "repos/x/y/actions/runs/42/pending_deployments"
     for label, cmd in (
@@ -760,7 +760,7 @@ def main():
           bash_decision("gh api repos/x/y/actions/variables/GREEN_SHIPS_ITSELF"), "allow")
     check("an ordinary API write is still allowed",
           bash_decision("gh api -X POST repos/x/y/issues/3/comments -f body=done"), "allow")
-    # Other spellings of the same three, which the blind review of INFRA-373 found slipping past.
+    # Other spellings of the same three, which the blind review of found slipping past.
     VARS = "repos/x/y/actions/variables"
     for label, cmd in (
             ("gh variable with the repository named first", "gh variable -R x/y set GREEN_SHIPS_ITSELF --body true"),
@@ -1255,7 +1255,7 @@ def main():
     check("unproven push does not revalidate admission", push_decision("git push origin main"), "allow")
     check("merge does not revalidate admission", push_decision("gh pr merge 123 --squash"), "allow")
 
-    print("\n--- no jq: the irreversible guards still refuse (MAST-37) ---")
+    print("\n--- no jq: the irreversible guards still refuse (XYZ-37) ---")
     # A PATH holding every tool on this one but jq, so the hook meets a machine without it.
     no_jq_bin = tempfile.mkdtemp(prefix="irreversible-no-jq-")
     for folder in os.environ.get("PATH", "").split(os.pathsep):
@@ -1329,7 +1329,7 @@ def main():
         check(label + ": payload with no tool_input",
               run(argv, json.dumps({"tool_name": "Bash"})), "allow")
 
-    # The irreversible gate refuses what it cannot read (MAST-37, project rule 2: a gate never turns itself
+    # The irreversible gate refuses what it cannot read (, project rule 2: a gate never turns itself
     # off silently), with jq and without; only an empty stdin, which carries no call, goes through.
     irr = ["bash", IRREVERSIBLE]
     check("irreversible gate: empty stdin", run(irr, ""), "allow")
@@ -1511,7 +1511,7 @@ def main():
     stranger_out = prime_as(REPO_ROOT, own_pr, "open a PR")
     check("a stranger repo's procedure does not replace the general one",
           "REPO-PR-CLIFF" not in stranger_out, True)
-    # MAST-39 scenario 4: the worker reads the PR steps with `show`, and gets the
+    # scenario 4: the worker reads the PR steps with `show`, and gets the
     # same block the hook injects, the repo's own lead when it has one.
     def show_as(session, cwd, lead):
         return subprocess.run(

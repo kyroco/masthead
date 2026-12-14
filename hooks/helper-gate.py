@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Helper gate (MAST-92): what Masthead's helpers may start, and what the builder may change.
+"""Helper gate: what Masthead's helpers may start, and what the builder may change.
 
 dispatch (PreToolUse Agent, from agent-brief-gates.sh):
 - From inside one of Masthead's helpers, only the reader may be started, on Haiku at high effort, in the same
   checkout. Any other agent is refused, so a helper cannot get around its own limits through another agent.
 - A builder is started on Haiku at high effort, in the worker's own checkout, by a brief with a Files: line
-  naming the files it may change, and Done:, Rules: and Leave alone: lines (MAST-94).
+  naming the files it may change, and Done:, Rules: and Leave alone: lines.
 
 reader (PreToolUse on the web and Korium tools): a reader a helper started uses no tool that helper may not
 use, so a blind reviewer's reader never searches memory or the web. A reader the session itself started passes.
@@ -29,7 +29,7 @@ READER, BUILDER = "reader", "builder"
 AGENTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "agents")
 FILES_LINE = re.compile(r"^\s*(?:[-*]\s*)?files:\s*(.*)$", re.IGNORECASE)
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
-# The parts of a builder brief after its Files: line (MAST-94 S1): what done is, the rules, what to leave alone.
+# The parts of a builder brief after its Files: line (S1): what done is, the rules, what to leave alone.
 BRIEF_PARTS = ("Done", "Rules", "Leave alone")
 
 

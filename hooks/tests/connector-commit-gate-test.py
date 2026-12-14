@@ -23,7 +23,7 @@ def payload(tool, **fields):
     return json.dumps({
         "session_id": "test-connector-commit-gate",
         "tool_name": tool,
-        "tool_input": dict({"owner": "kyroco", "repo": "masthead", "branch": "robert/27-x"}, **fields),
+        "tool_input": dict({"owner": "kyroco", "repo": "masthead", "branch": "sam/27-x"}, **fields),
     })
 
 

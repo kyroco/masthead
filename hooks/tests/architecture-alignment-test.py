@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Linear issue MAST-31: each new ADR says how it applies the architecture doc and which builds it must work in.
+"""each new ADR says how it applies the architecture doc and which builds it must work in.
 
 1. With an architecture doc recorded, a new ADR with no section citing the doc is refused,
    and the refusal says what the section needs.
@@ -10,8 +10,7 @@
 5. With no architecture doc recorded, the gates behave as before.
 6. Opening a pull request whose ADR diverges from the doc is refused unless the same pull
    request edits the doc. An ADR folder outside the repository (a wiki clone) is not held
-   (MAST-48; Robert, November 20, 2026: "just use the local repo as ADR tracking the wiki
-   has been causing a lot of problems").
+.
 
 Run from anywhere: python3 hooks/tests/architecture-alignment-test.py
 """

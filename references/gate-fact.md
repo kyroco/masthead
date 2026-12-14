@@ -1,7 +1,7 @@
 # The stored Gate
 
 How a repository's Gate is run, as Masthead's setup stored it after the
-person's yes (INFRA-268). The batch run (INFRA-270) reads this answer and
+person's yes. The batch run reads this answer and
 never works the Gate out for itself.
 
 ## Where it lives
@@ -24,7 +24,7 @@ after a yes. No repository writes it by hand.
 - `starts`: the ways it can be started on its own, one or both of
   `workflow_call` (another workflow runs it with `uses: ./<workflow>`) and
   `workflow_dispatch` (`gh workflow run <workflow> --ref <branch>`).
-- `documents` (INFRA-287, optional): the paths that hold only documents, as
+- `documents` (optional): the paths that hold only documents, as
   the person agreed in setup (`gate.py documents --store`). Each is a path
   from the top of the repository where `*` stands for any run of characters,
   a `/` included, and `?` for one character; only letters, digits, `. _ - +
@@ -50,6 +50,5 @@ after a yes. No repository writes it by hand.
 ## When nothing is stored
 
 Exit 1, or None, means the repository ships the way it does today: pull
-requests and its own checks, no batch run. Robert, November 19, 2026: "yes
-that's the right recommendation, keep the old way, new way is an option".
+requests and its own checks, no batch run. 
 A reader never guesses the Gate in that case; it says so and stops.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Linear issue MAST-11: Linear to GitHub makes the GitHub project and milestones for a Linear project.
+"""Linear to GitHub makes the GitHub project and milestones for a Linear project.
 
 After the person's yes, `migrate.py structure` makes, on GitHub, one project
 with the Linear project's name and its brief as the README, linked to the
@@ -395,10 +395,10 @@ check("the GitHub project gets the Linear name as it is",
       [p["title"] for p in world(env)["projects"]] == ["Evil\n" + FORGED], world(env)["projects"])
 
 # --- The Linear project's name is read from a file the session writes, never typed into a shell command
-# (Robert, November 4: "yeah fix that", security finding SEC-1).
+# (security finding SEC-1).
 
-Linear.projects = [WEBSITE, FLAT, linear_project("Robert's site; touch PWNED", [], [li("RS-1", "backlog", None)])]
-NAME = "Robert's site; touch PWNED"
+Linear.projects = [WEBSITE, FLAT, linear_project("Sam's site; touch PWNED", [], [li("RS-1", "backlog", None)])]
+NAME = "Sam's site; touch PWNED"
 env, tmp = fake_gh()
 name_file = os.path.join(tmp, "project-name.txt")
 with open(name_file, "w") as handle:
@@ -417,7 +417,7 @@ check("nothing in the name ran", not os.path.exists(os.path.join(tmp, "PWNED")))
 result = subprocess.run([sys.executable, SCRIPT, "read-linear", "--key-env", "MY_LINEAR_KEY", "--project-file",
                          name_file], env=env, capture_output=True, text=True, timeout=60)
 check("read-linear --project-file reads the project named in the file",
-      result.returncode == 0 and 'Linear project "Robert\'s site; touch PWNED"' in result.stdout,
+      result.returncode == 0 and 'Linear project "Sam\'s site; touch PWNED"' in result.stdout,
       result.stdout + result.stderr)
 for name, content in (("a missing name file", None), ("an empty name file", "\n")):
     path = os.path.join(tmp, "name-{}.txt".format(content is None))
@@ -433,7 +433,7 @@ for name, content in (("a missing name file", None), ("an empty name file", "\n"
           result.stdout + result.stderr)
 
 # A name file that is a link is refused, never read through: a repository could ship one pointing at
-# another of the person's files (round 2 fix F1, Robert: "yes").
+# another of the person's files (round 2 fix F1, Sam: "yes").
 target = os.path.join(tmp, "private.txt")
 with open(target, "w") as handle:
     handle.write("PRIVATE-CONTENTS")

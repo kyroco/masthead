@@ -1,26 +1,25 @@
 # The batch run
 
-How a repository's commits on `landing`, or a hotfix's on `hotfix`, reach main (INFRA-270, INFRA-286). In a
+How a repository's commits on `landing`, or a hotfix's on `hotfix`, reach main. In a
 repository that opted in, workers land verified commits on `landing` with no
 pull request. A repository opted in when `project_fact.py --ships` prints
 `batch`: its stored Gate and this starter file are both committed on
-`origin/landing` (INFRA-276). Every other repository ships the pull request
+`origin/landing`. Every other repository ships the pull request
 way and has no batch run. Commits pile up on `landing`, and a push starts
 nothing. When the person says go, one run of the repository's own Gate tests
 the whole pile, together, and main moves to the pile's last commit only when
 the run is green. A hotfix has a pile of its own, `hotfix`, whose run starts
 as soon as it lands (see The hotfix pile).
-Robert, November 18, 2026, agreeing to "One Gate run tests each batch. Green
-moves main forward.": "I agree with 1 and 2".
+: "I agree with 1 and 2".
 
 ## The parts
 
 | Part | Where it lives | What it does |
 |---|---|---|
-| The go | `skills/work-on/batch-go.py`, run by the foreman when the person says go, or with `--hotfix` as soon as a hotfix lands | Checks the pile on `landing` (or `hotfix`) belongs to the issues the go names, brings main in with one merge when main holds work the pile does not, then starts the starter file on that branch, once, unless a run already tested or is testing that commit (INFRA-287) |
-| The starter file | the repository's `.github/workflows/`, written by setup (INFRA-272) from `skills/setup/batch-starter.yml` | Starts only on a go (`workflow_dispatch`), never on a push, keeps one batch running at a time on each pile, and runs the three jobs below |
+| The go | `skills/work-on/batch-go.py`, run by the foreman when the person says go, or with `--hotfix` as soon as a hotfix lands | Checks the pile on `landing` (or `hotfix`) belongs to the issues the go names, brings main in with one merge when main holds work the pile does not, then starts the starter file on that branch, once, unless a run already tested or is testing that commit |
+| The starter file | the repository's `.github/workflows/`, written by setup from `skills/setup/batch-starter.yml` | Starts only on a go (`workflow_dispatch`), never on a push, keeps one batch running at a time on each pile, and runs the three jobs below |
 | `plan` | `kyroco/masthead/.github/workflows/batch-plan.yml` | Stops a run on any branch but `landing` and `hotfix`, a run no go started, or one whose pile moved after the go; reads `.claude/gate.json` at the batch's commit and stops when no Gate is stored or the starter runs another one |
-| `gate` | the repository's own Gate, the workflow `.claude/gate.json` names | Tests the batch's last commit, started with `workflow_call`; skipped when the plan finds the batch changes only documents, or nothing (INFRA-287) |
+| `gate` | the repository's own Gate, the workflow `.claude/gate.json` names | Tests the batch's last commit, started with `workflow_call`; skipped when the plan finds the batch changes only documents, or nothing |
 | `move` | `kyroco/masthead/.github/workflows/batch-move.yml` | When the Gate passed, or was skipped for documents and the move finds that true again, moves main forward to exactly that commit, as the batch App, when it is still on the run's own pile |
 
 GitHub runs only workflow files that live in the repository, so the
@@ -29,8 +28,7 @@ starter calls Masthead's two workflows at `@main`.
 
 ## The go
 
-Robert, November 19, 2026: "Isn't the whole point of this change is to keep
-throwing things on the landing until I say: go to main?" A batch is a
+A batch is a
 milestone ("batch means milestone"), or, where there is no milestone, the
 issues the person names ("and when no milestone exists, then it is a set of
 issues I say: go on to make a push"), and the run starts when the person says
@@ -50,7 +48,7 @@ must belong to a named issue, since the run tests `landing`'s last commit and
 a green run moves main to all of it. A commit of any other issue, or of none,
 stops the go: it names each such commit with its issue, and nothing starts.
 A merge that only joins work the pile already holds belongs to no issue and is
-passed over (MAST-60): a worker made it by merging the landing branch into
+passed over: a worker made it by merging the landing branch into
 its own before pushing, and every commit it joins is checked by itself. The
 go tells such a merge by building it again from its two parents
 (`git merge-tree`) and comparing the files. A merge that differs, because
@@ -64,7 +62,7 @@ the go was for), `issues` (the named issues found on the pile) and `sha`
 The run's event is `workflow_dispatch`, its ref `refs/heads/landing`, and its
 `github.sha` the last commit of `landing` when the go reached GitHub. `plan`
 stops the run when its event is anything but `workflow_dispatch` (an older
-starter, written before INFRA-285, still starts on every push, and each such
+starter, written before, still starts on every push, and each such
 run costs one short plan job that fails, so the Gate and the move are
 skipped, until setup writes the starter again; `batch-go.py` refuses a go
 until then. The plan job fails rather than being skipped on purpose:
@@ -84,9 +82,7 @@ waiting run.
 
 ## The hotfix pile
 
-An urgent fix does not wait for the milestone's go. Robert, November 19,
-2026: "fine, figure out a way to make its own pile. On a hot fix, we land and
-push that fix to main." A hotfix has its own pile, the branch `hotfix` (INFRA-286):
+An urgent fix does not wait for the milestone's go. A hotfix has its own pile, the branch `hotfix`:
 
 1. The person says the issue is a hotfix, and the foreman tells its worker to
    land on `hotfix`. The worker rebases onto what
@@ -115,7 +111,7 @@ together on its own: they change the same lines of a file, or one deletes or
 renames a file the other changes (it gives git's own line for each conflict; a worker merges
 `origin/main` into the pile by hand and lands the merge). It stops too when
 the merge leaves a file under `.github/`
-or `scripts/ci/` unlike both sides, which INFRA-274's push check refuses
+or `scripts/ci/` unlike both sides, which push check refuses
 without the person's OK. A change to the CI checks on one side only is
 already OKed there and passes.
 
@@ -125,11 +121,9 @@ A Gate arm that matches a batch run on `refs/heads/landing` alone does not
 match it, and treats it as a run started by hand on a branch; `gate.py snags`
 points at such an arm (see What the Gate sees in a batch run).
 
-## Never the same code twice (INFRA-287)
+## Never the same code twice
 
-Robert, November 19, 2026: "then fix it so that if there is nothing new,
-DON'T FUCKING TEST AGAIN!" and "Why do we run ANYTHING for a document commit?
-Why?"
+
 
 Before `batch-go.py` starts a run, it reads the batch runs GitHub holds for
 landing's last commit:
@@ -156,7 +150,7 @@ from main, never from the pile, so a pile cannot widen its own exemption, and
 a change under `.github/` or to `.claude/gate.json` always runs the Gate.
 Anything the plan cannot read (main, the list) runs the Gate, as before.
 
-A starter written before INFRA-287 has no skip: its Gate runs on every go.
+A starter written before has no skip: its Gate runs on every go.
 `batch-go.py` says so when the pile is only documents, and setup writes the
 starter again (`batch.py write`).
 
@@ -180,23 +174,21 @@ tests off main is the repository's change to `.github/`.
   top.
 - No Gate stored: `plan` stops with "No Gate is stored in .claude/gate.json,
   so the batch run does not start and main does not move." The Gate and the
-  move never start. Robert, November 19, 2026: "yes that's the right
-  recommendation, keep the old way, new way is an option".
+  move never start. 
 
 The batch run never works the Gate out. It reads the stored answer
 (`references/gate-fact.md`) and checks the starter runs that one; a stored
 Gate that cannot be started with `workflow_call` stops the run too, since the
 starter runs the Gate as a job of its own.
 
-## The count for the person (MAST-59)
+## The count for the person
 
 After main has moved, the move adds one line to the run's summary page when
 the repository has a work graph: how many chapters passed in this batch (every
 outcome check of the chapter done, and not so on main before), and how many
 times an agent waited on the person (the graph's `asked` log entries the batch
 carries). It is written to the summary page only, never to the log, and a
-fault in it fails nothing. Robert, November 30, 2026: "as long as it's a
-report for me, and not something the agents use to adjust or fake, fine". So
+fault in it fails nothing. So
 no agent reads it or works it out. It counts logged questions only; a stop, an
 alarm and a go after a failure are not counted yet.
 
@@ -208,7 +200,7 @@ only after the `gate` job passed in the same run, and that is the decision.
 
 ## What the repository needs
 
-Setup's part (INFRA-272), each after the person's yes, through
+Setup's part, each after the person's yes, through
 `skills/setup/batch.py`: the starter file as `python3 skills/setup/gate.py
 starter` prints it, written to `.github/workflows/masthead-batch.yml`; the
 `landing` branch, made from main through GitHub's API when missing; an
@@ -249,19 +241,19 @@ as the Gate, and stops unless they name the stored Gate and nothing else.
 The Gate runs the same code in a batch run as anywhere else, but what GitHub
 tells it differs. Kyroco's first batch run (run 44591628232, November 19,
 2026, 1:48 to 2:07 PM Eastern) went green only after its Gate changed in
-three ways (INFRA-283). Any Gate that routes by event meets the same three.
+three ways. Any Gate that routes by event meets the same three.
 
 | What the Gate reads | In a batch run | What breaks | Kyroco's fix |
 |---|---|---|---|
-| `github.event_name`, `github.workflow_ref` | `workflow_dispatch`, and the ref of `masthead-batch.yml@refs/heads/landing`, because the starter calls the Gate as a job | A test keyed on `workflow_dispatch` alone is true, but one on `github.workflow_ref` naming the Gate is false; a batch arm keyed on `push` is never true | Match a batch run on all three: event `workflow_dispatch`, `github.ref` `refs/heads/landing`, and `github.workflow_ref` ending in `masthead-batch.yml@refs/heads/landing`; and the same three with `hotfix` for a hotfix's own run (INFRA-286) |
+| `github.event_name`, `github.workflow_ref` | `workflow_dispatch`, and the ref of `masthead-batch.yml@refs/heads/landing`, because the starter calls the Gate as a job | A test keyed on `workflow_dispatch` alone is true, but one on `github.workflow_ref` naming the Gate is false; a batch arm keyed on `push` is never true | Match a batch run on all three: event `workflow_dispatch`, `github.ref` `refs/heads/landing`, and `github.workflow_ref` ending in `masthead-batch.yml@refs/heads/landing`; and the same three with `hotfix` for a hotfix's own run |
 | `github.event.before` | Empty: a go is not a push | A diff from there sees nothing of the batch | Diff a batch run against main, as a run started by hand does |
 | The check's and the run's names | Each check is `gate / <job>`, the starter's job `gate` then the Gate's own job name (Kyroco's verdict job is `gate`, so its check is `gate / gate`); the run is `Masthead batch`, not `Gate` | A script looking for the check by the job's name alone, or a `workflow_run` helper listening to "Gate", sees nothing | Match both names: `workflows: [Gate, Masthead batch]`, and both `gate` and `gate / gate` |
 
-Kyroco's first batch run started on a push, before INFRA-285. The batch arms
+Kyroco's first batch run started on a push, before. The batch arms
 of its plan-check test, part of the `if:` in its `gate.yml` (the whole test
 adds two more conditions), match a batch run started by a go once the last
 arm tests `workflow_dispatch`, not `push`, and a hotfix's run once an arm for
-`hotfix` stands beside it (INFRA-286):
+`hotfix` stands beside it:
 
 ```yaml
 if: >-
@@ -281,10 +273,10 @@ a line with its own fix within four lines counts as fixed: a batch arm naming
 `masthead-batch.yml` beside a `github.workflow_ref` test or `github.event.before`,
 a test for `== 'Masthead batch'` beside a test of the run's name, or
 `gate / <job>` beside a lookup of that job's check. A test for a `push` beside
-`refs/heads/landing` or `masthead-batch` is a batch arm from before INFRA-285
+`refs/heads/landing` or `masthead-batch` is a batch arm from before 
 and is pointed at: it is never true now. A batch arm naming
 `masthead-batch.yml@refs/heads/landing` with no `hotfix` within four lines is
-from before INFRA-286 and is pointed at as `hotfix`: it misses a hotfix's run. And every other workflow of the
+from before and is pointed at as `hotfix`: it misses a hotfix's run. And every other workflow of the
 repository that starts on a push to `landing` (a push trigger with no branch
 filter, or one that takes `landing`) is named as `landing-push`: it runs on
 each landed change and uses minutes outside the batch run, until it is kept

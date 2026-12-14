@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Linear issue MAST-59: the work graph's claims and its guard, the two places a failure hides.
+"""the work graph's claims and its guard, the two places a failure hides.
 
 Each case builds a throwaway repository (a bare "GitHub" remote and one checkout
 per worker), lands a small graph on `landing`, and runs the real
@@ -81,7 +81,7 @@ class World:
         with open(os.path.join(seed, "README.md"), "w") as handle:
             handle.write("A product.\n")
         sh(seed, "git", "add", "README.md")
-        sh(seed, "git", "commit", "--quiet", "-m", "Start (KOR-1)")
+        sh(seed, "git", "commit", "--quiet", "-m", "Start (DEF-1)")
         sh(seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/main")
         sh(seed, "git", "switch", "--quiet", "-c", "landing")
         for item, extra in (
@@ -91,10 +91,10 @@ class World:
                 ("chapter-check", ["--outcome", "--needs", "write-the-summary,pull-out-action-items"])):
             r = graph(seed, "add", "save-the-call", item, "--title", item.replace("-", " "),
                       "--check", "Given a saved call, When {} runs, Then it shows.".format(item),
-                      "--issue", "KOR-12", *extra)
+                      "--issue", "DEF-12", *extra)
             assert r.returncode == 0, r.stdout + r.stderr
         sh(seed, "git", "add", "graph")
-        sh(seed, "git", "commit", "--quiet", "-m", "Set up the graph for save-the-call (KOR-12)")
+        sh(seed, "git", "commit", "--quiet", "-m", "Set up the graph for save-the-call (DEF-12)")
         sh(seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/landing")
         self.seed = seed
 
@@ -150,7 +150,7 @@ def scenario_2_same_item():
         commits = sh(world.root, "git", "--git-dir", world.remote, "log", "--format=%s", "landing").stdout
         check("2: landing holds one claim commit for the item, naming its issue",
               commits.count("Claim write-the-summary") == 1
-              and "Claim write-the-summary for worker-a (KOR-12)" in commits, commits)
+              and "Claim write-the-summary for worker-a (DEF-12)" in commits, commits)
         # The second worker picks another item from the ready list.
         sh(b, "git", "merge", "--quiet", "--ff-only", "origin/landing")
         ready = graph(b, "ready").stdout
@@ -215,7 +215,7 @@ def edit_item(path, name, **fields):
         handle.write("\n")
 
 
-def commit_all(path, message="Work (KOR-12)"):
+def commit_all(path, message="Work (DEF-12)"):
     sh(path, "git", "add", "-A")
     sh(path, "git", "commit", "--quiet", "-m", message)
 
@@ -241,7 +241,7 @@ def scenario_3():
     refused("an outcome check whose mark is taken off is refused",
             lambda w: edit_item(w, "chapter-check", outcome=False), "changes its outcome")
     refused("an item moved to another issue is refused",
-            lambda w: edit_item(w, "write-the-summary", issue="KOR-99"), "changes its issue")
+            lambda w: edit_item(w, "write-the-summary", issue="DEF-99"), "changes its issue")
     refused("a deleted item file is refused",
             lambda w: sh(w, "git", "rm", "--quiet", "graph/save-the-call/write-the-summary.json"), "is gone")
     refused("a renamed item file is refused",
@@ -305,14 +305,14 @@ def scenario_3():
         base = sh(w, "git", "rev-parse", "origin/landing~1").stdout.strip()
         r = graph(w, "add", "save-the-call", "long-calls-time-out", "--title", "Long calls time out",
                   "--check", "Given a three hour call, When it is saved, Then the summary arrives.",
-                  "--issue", "KOR-12", "--found-during", "write-the-summary")
+                  "--issue", "DEF-12", "--found-during", "write-the-summary")
         check("3: work found mid-task is added and linked back", r.returncode == 0, r.stdout + r.stderr)
         assert graph(w, "link", "chapter-check", "--needs", "long-calls-time-out").returncode == 0
         r = graph(w, "done", "write-the-summary", "--note", "The summary keeps the source.")
         check("3: a claimed item is marked done", r.returncode == 0, r.stdout + r.stderr)
         r = graph(w, "done", "pull-out-action-items")
         check("3: an item nobody claimed cannot be marked done", r.returncode == 1, r.stdout)
-        assert graph(w, "drop", "long-calls-time-out", "--reason", "Covered by KOR-40.").returncode == 0
+        assert graph(w, "drop", "long-calls-time-out", "--reason", "Covered by DEF-40.").returncode == 0
         commit_all(w)
         r = graph(w, "guard", "--base", base)
         check("3: claiming, adding, linking, finishing and dropping with a reason all pass the guard",
@@ -320,7 +320,7 @@ def scenario_3():
         log = graph(w, "log", "save-the-call").stdout
         check("3: the progress log tells the story in order",
               "claimed by worker-w" in log and "added while on write-the-summary" in log
-              and "write-the-summary done" in log and "dropped: Covered by KOR-40." in log, log)
+              and "write-the-summary done" in log and "dropped: Covered by DEF-40." in log, log)
         listing = graph(w, "list").stdout
         check("3: a dropped item is still listed, and its need still holds its chapter check",
               "long-calls-time-out\tdropped" in listing and "chapter-check\twaiting" in listing, listing)

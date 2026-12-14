@@ -1443,7 +1443,7 @@ def github_copies(repo):
     """Every issue of repo, open or closed, that a copy from Linear made, by its Linear key: found by its
     hidden line, on an issue the account running this move wrote, the earliest winning. Or stop, since a
     copy not found would be made again. Anyone who can file an issue can write the hidden line, so one on
-    an issue any other account wrote (Robert, November 4: "yes") stops the run before any write, named:
+    an issue any other account wrote stops the run before any write, named:
     taken for the copy, it would get the Linear comments, and finish would cancel the Linear issue."""
     owner, name = repo.split("/", 1)
     me = ((gh_json("api", "user") or {}).get("login") or "").lower()

@@ -84,7 +84,7 @@ It prints `landfall` when the repository's settings say it lands through
 Landfall (`PROJECT_LANDFALL`): the Landfall way, where each worker builds in
 a folder Landfall gives it and hands its work in by pushing its own work
 branch to GitHub, and Landfall, on the owner's machine, lands it on the
-shared branch on GitHub with no line. Robert, December 12, 2026: "Ohhhh yeah I made a bad decision before this is much better." The batch run to main
+shared branch on GitHub with no line. The batch run to main
 stays as it is: a worker's report names its landing commit, and you start
 the batch, accept landings and close issues as **The batch way** below says,
 reading "commits on `landing`" as that landing. A worker needs no address,
@@ -109,9 +109,7 @@ The batch way by hand: when the person tells you to land by hand on
 `landing` before the repository has the batch run, run the batch way anyway.
 Say it in each worker's prompt in the person's words, and that its worker
 follows the batch way's steps whatever `--ships` prints; start the Gate run
-on each batch by hand, as **The batch way** below says. Robert, November 19,
-2026: "by hand is fine, I don't care how we do it, I want to see it done with
-this work, and I want this whole milestone list to go as one shot." Never
+on each batch by hand, as **The batch way** below says. Never
 choose it yourself: without the person's word, a repository whose `--ships`
 prints `pull-request` ships the pull request way.
 
@@ -194,8 +192,7 @@ batch way it waits only until you accept that blocker's landing: a worker
 starts its branch from `landing`, which already holds the blocker's commits,
 so no batch run has to move main first. Only the person starts a batch run,
 so never ask the person for a go to unblock an issue in a run they handed
-you (Robert, November 24, 2026: "Why do I need to get anything on main and
-not pile them on landing.").
+you.
 
 ## While they work
 
@@ -327,7 +324,7 @@ run of the repo's Gate on the batch, never by a worker and never by you. You que
 on GitHub: no pull request, no merge queue, no merge. Landed work piles up on
 `landing`, and a push starts no run. The run starts only when the person says
 go: for a milestone, or, where no milestone exists, for the issues they name
-(Robert, November 19, 2026: "batch means milestone", "and when no milestone
+("and when no milestone
 exists, then it is a set of issues I say: go on to make a push", "I can say go
 when I want."). Never start one on your own. On a go, read the milestone's
 issues from the tracker, or take the ones named, and start the run at once:
@@ -337,7 +334,7 @@ issues from the tracker, or take the ones named, and start the run at once:
 
 It starts nothing while `landing` holds a commit of an issue the go does not
 name, and names each one: show the person its lines and ask whether to name
-those issues too. It never has the same commit tested twice (INFRA-287): a run
+those issues too. It never has the same commit tested twice: a run
 already going on that commit starts nothing, a run whose Gate passed there and
 whose move failed gets only its move run again, and a run already red there
 starts nothing and points at reading the red run below. A pile of only documents runs
@@ -345,9 +342,7 @@ no Gate. Say what it printed. In a repository without the batch run, where the p
 told you to land by hand, start the Gate run by hand on `landing` on the go
 instead, and move main to `landing` only when it is green.
 
-A hotfix has its own pile, the branch `hotfix`, and does not wait for a go
-(Robert, November 19, 2026: "fine, figure out a way to make its own pile. On
-a hot fix, we land and push that fix to main."). An issue is a hotfix only
+A hotfix has its own pile, the branch `hotfix`, and does not wait for a go. An issue is a hotfix only
 when the person calls it one. Tell its worker in its prompt that the issue is
 a hotfix and lands on `hotfix`, not on `landing` (**Opening a PR**, step 9).
 Accept its landing as any other, on `origin/hotfix`, and start its run at
@@ -397,8 +392,7 @@ it is loaded, as **Which tool makes the call** in the github-issues skill
 says.
 
 After each batch run ends, green or red, tell the person its billed GitHub
-minutes in one line (Robert, December 3, 2026, replacing his December 2
-ruling: "my yes now replaces dec 2 ruling"). GitHub bills each job on its own
+minutes in one line (ruling: "my yes now replaces dec 2 ruling"). GitHub bills each job on its own
 hosted runners rounded up to a whole minute; this prints each job and the
 total:
 
@@ -419,7 +413,7 @@ When a batch goes red, read the red run, with its id:
 It starts nothing on GitHub and pushes nothing. It prints each failed job,
 the error lines from that job's log, and the pile's commits grouped by issue
 with the files each one touched. Nothing runs on GitHub while you look for
-the bad change (Robert, December 3, 2026: "zero git hub runs"), and no test
+the bad change, and no test
 is run twice to see whether it changes ("agents end up running something
 50-100 times for no good reason"). Then:
 
@@ -438,13 +432,11 @@ is run twice to see whether it changes ("agents end up running something
 
 A red that looks like a machine fault (a runner with no Chrome, a refused
 image download, timeouts with no test named) is read the same way: find its
-cause, and rerun nothing on GitHub. Robert, December 3, 2026: "we still don't
-know why those failures happened". A hotfix's red run is read the same way,
+cause, and rerun nothing on GitHub. A hotfix's red run is read the same way,
 and its fix lands on top on `hotfix`.
 
 The bad change stays on the pile and its worker fixes it on top, and main
-does not move until a later go runs green. Robert, November 19, 2026, on only
-naming the bad change: "so why are you asking me?" A bad change whose commits
+does not move until a later go runs green. naming the bad change: "so why are you asking me?" A bad change whose commits
 name no issue goes to the person with what you found.
 
 When you name a change, write one block for that change's issue: the
@@ -452,9 +444,7 @@ message for its worker, with the record at its end: the red run, the failed
 check and its error lines, the commits you named, and the test you ran with
 its result each time. A change that fails only together with an earlier one
 is the later one's, and its message tells its worker to own the fix end to end, to read the earlier issue and every comment
-on it first, and to comment on both issues once its fix lands. Robert,
-November 19, 2026: "it is its job to figure out what needs to be fixed and
-fix it, and not say: welp not my commit sorry, moving on". A worker's fix on top
+on it first, and to comment on both issues once its fix lands. A worker's fix on top
 that is still red goes back the same way. Hand it back:
 
 1. Never set the issue Done. Set it back to In Progress (`set-status.sh`).
@@ -501,8 +491,7 @@ holds, with these changes. This is the batch way only.
   refuse a landing that edits one or deletes an item's file.
 - **No count to agree.** Do not ask how many workers. Run as many as
   `graph.py ready` lists items, and start more whenever a landing makes more
-  ready. Robert, November 30, 2026: "I could care less if you run 100 agents
-  at a time."
+  ready. 
 - **Start a worker.** Its prompt says `/work-on item <chapter> dispatched`
   in place of an issue. Name no item: each worker claims for itself, and git
   settles two that reach for the same one. You write no claim.
@@ -553,9 +542,9 @@ When `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --tracker` prints
 `linear`, the project and its issues live in Linear, and every issue, project
 and status call goes through the Linear connector, as the `linear-issues`
 skill says. Pull requests, CI, the merge queue and the decision records stay
-on GitHub. Every section above holds, with these changes, shown for KOR-12:
+on GitHub. Every section above holds, with these changes, shown for 
 
-- **Naming.** Say "KOR-12", never a `#` number.
+- **Naming.** Say "", never a `#` number.
 - **Understand the work.** Read the project description with `get_project`
   with `query` the project name, in place of the project README: it is the
   brief. Find the issues with `list_issues` with `project` the project name,
@@ -568,7 +557,7 @@ on GitHub. Every section above holds, with these changes, shown for KOR-12:
   question or a decision, in place of the `needs-decision` label.
 - **Start a worker.** Set the status with `save_issue` with `id` the key and
   `state` `In Progress`, never `set-status.sh`, which knows only GitHub
-  projects. The worker's prompt says `/work-on KOR-12 dispatched`, and its
+  projects. The worker's prompt says `/work-on DEF-12 dispatched`, and its
   session is named as `hosts.md` says.
 - **A worker's question.** The worker puts the answer on the issue and sets
   it back to `In Progress` itself (`worker.md`, On Linear), so the `haiku`

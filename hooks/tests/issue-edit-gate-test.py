@@ -14,8 +14,8 @@ allows mean anything.
 A stub `gh` on PATH answers `gh issue view` with a saved body per issue
 number (21 and 22; any other reference fails as real gh would), and logs its
 arguments, so no network is touched. The checkout is a throwaway git
-repository whose user.name is "Robert Sfeir", so the user's first name is
-Robert.
+repository whose user.name is "Sam Rivera", so the user's first name is
+Sam.
 """
 import json
 import os
@@ -28,9 +28,9 @@ HOOK = os.environ.get("ISSUE_EDIT_GATE") or os.path.join(os.path.dirname(HERE), 
 
 OLD = """## Why
 
-Nothing shows the status today. Robert said "one thing should get me account statuses".
+Nothing shows the status today. Sam said "one thing should get me account statuses".
 
-**Robert, October 20, 2026:**
+**Sam, October 20, 2026:**
 - "the code shouldn't know who to call to read and who to update"
 
 ## Scenarios
@@ -49,7 +49,7 @@ None open.
 
 OLD_22 = """## Why
 
-Robert said "a second issue keeps its own line".
+Sam said "a second issue keeps its own line".
 """
 
 STUB = r"""#!/bin/sh
@@ -136,8 +136,8 @@ def main():
         fh.write(STUB)
     os.chmod(stub, 0o755)
     subprocess.run(["git", "init", "-q", tmp], check=True)
-    subprocess.run(["git", "-C", tmp, "config", "user.name", "Robert Sfeir"], check=True)
-    subprocess.run(["git", "-C", tmp, "config", "user.email", "robert@example.com"], check=True)
+    subprocess.run(["git", "-C", tmp, "config", "user.name", "Sam Rivera"], check=True)
+    subprocess.run(["git", "-C", tmp, "config", "user.email", "sam@example.com"], check=True)
     outside = tempfile.mkdtemp(prefix="issue-edit-gate-outside-")
 
     def body(name, text, refs="21"):
@@ -146,13 +146,13 @@ def main():
             fh.write(text)
         return "gh issue edit {} --body-file {}".format(refs, name)
 
-    drop_said = OLD.replace('Robert said "one thing should get me account statuses".', "Robert said nothing.")
+    drop_said = OLD.replace('Sam said "one thing should get me account statuses".', "Sam said nothing.")
     drop_bullet = OLD.replace('- "the code shouldn\'t know who to call to read and who to update"\n', "")
     drop_the_user = OLD.replace('; the user: "it\'s basic abstraction concepts"', "")
     swap_adr = OLD.replace('"No code checks a plan\'s name"', '"a plan is its settings, never its name"')
     drop_foo = OLD.replace('named "Foo"', "named Foo")
-    rewrapped = OLD.replace('Robert said "one thing should get me account statuses".',
-                            'Robert said "one thing should get me\naccount statuses".')
+    rewrapped = OLD.replace('Sam said "one thing should get me account statuses".',
+                            'Sam said "one thing should get me\naccount statuses".')
     curly = OLD.replace('"one thing should get me account statuses"', "“one thing should get me account statuses”")
     with_question = OLD.replace("None open.", "- [NEEDS CLARIFICATION: which plans show the line?]")
     bare_marker = OLD.replace("None open.", "- [NEEDS CLARIFICATION] which format?")
@@ -165,15 +165,15 @@ def main():
     prose_marker = OLD.replace("None open.", "No [NEEDS CLARIFICATION] lines remain.")
     with_table = OLD.replace("None open.", "| plan | shows |\n|---|---|\n| Free | yes |")
     inch = OLD.replace("None open.", '- The sign-in page shows a 27" banner today.\n'
-                       '- Robert said "keep the banner under the title".\n'
-                       '- Robert said "show the plan name in bold".')
+                       '- Sam said "keep the banner under the title".\n'
+                       '- Sam said "show the plan name in bold".')
     inch_reworded = inch.replace('"keep the banner under the title"', '"move the banner"')
     inch_first_bullet = inch.replace('27" banner today', 'the banner on every page')
-    heading_plain = OLD.replace("None open.", '**Robert, October 20:**\n"Ship CSV export before PDF"')
+    heading_plain = OLD.replace("None open.", '**Sam, October 20:**\n"Ship CSV export before PDF"')
     heading_plain_dropped = heading_plain.replace('\n"Ship CSV export before PDF"', "")
     not_speaking = OLD.replace("None open.", 'The user wants "CSV export before PDF".')
     not_speaking_dropped = not_speaking.replace('The user wants "CSV export before PDF".', "Nothing.")
-    short_ruling = OLD.replace("None open.", 'Robert: "Drop it".')
+    short_ruling = OLD.replace("None open.", 'Sam: "Drop it".')
     answered = OLD.replace("None open.", '- [NEEDS CLARIFICATION: does the user see the line before sign-in?; looked in: ADR-0170 Decision 12, README rule 3, Korium "sign-in status line"]')
     labeled = OLD.replace("None open.", 'Given the user is signed in, When the page loads, Then they see "Your plan is active".')
     relabeled = labeled.replace('"Your plan is active"', '"Your plan is live"')
@@ -247,7 +247,7 @@ def main():
         ("record mode never refuses", None, "allow", dict(no_gh, raw=edit(drop_said), mode="record")),
     ]
 
-    # The same edits through the Linear connector (MAST-4). Linear has no gh,
+    # The same edits through the Linear connector. Linear has no gh,
     # so the old description is always the one this session last read with
     # get_issue or wrote with save_issue.
     save = "mcp__Linear__save_issue"
@@ -259,67 +259,67 @@ def main():
             payload["tool_response"] = response
         return json.dumps(payload)
 
-    def issue(description, key="MAST-4", uuid="bb43ac5c-4ef8-4cbc-a6cb-60bcf3bfbb25"):
+    def issue(description, key="XYZ-4", uuid="bb43ac5c-4ef8-4cbc-a6cb-60bcf3bfbb25"):
         return as_text({"id": key, "uuid": uuid, "title": "t", "description": description})
 
-    got_4 = linear(get, id="MAST-4", response=issue(OLD))
-    got_4_lower = linear(get, id="mast-4", response=issue(OLD))
+    got_4 = linear(get, id="XYZ-4", response=issue(OLD))
+    got_4_lower = linear(get, id="xyz-4", response=issue(OLD))
     got_4_by_uuid = linear(get, id="bb43ac5c-4ef8-4cbc-a6cb-60bcf3bfbb25", response=issue(OLD))
-    got_4_list = linear(get, id="MAST-4", response=[{"type": "text", "text": json.dumps(
-        {"id": "MAST-4", "uuid": "bb43ac5c-4ef8-4cbc-a6cb-60bcf3bfbb25", "description": OLD})}])
-    got_5 = linear(get, id="MAST-5", response=issue(OLD, key="MAST-5", uuid="0000"))
-    got_4_other_session = linear(get, session="another-session", id="MAST-4", response=issue(OLD))
-    saved_4 = linear(save, id="MAST-4", description=OLD, response=issue(OLD))
-    saved_4_status = linear(save, id="MAST-4", state="Todo", response=issue(OLD))
+    got_4_list = linear(get, id="XYZ-4", response=[{"type": "text", "text": json.dumps(
+        {"id": "XYZ-4", "uuid": "bb43ac5c-4ef8-4cbc-a6cb-60bcf3bfbb25", "description": OLD})}])
+    got_5 = linear(get, id="XYZ-5", response=issue(OLD, key="XYZ-5", uuid="0000"))
+    got_4_other_session = linear(get, session="another-session", id="XYZ-4", response=issue(OLD))
+    saved_4 = linear(save, id="XYZ-4", description=OLD, response=issue(OLD))
+    saved_4_status = linear(save, id="XYZ-4", state="Todo", response=issue(OLD))
     created_6 = linear(save, team="Masthead", title="t", description=OLD,
-                       response=issue(OLD, key="MAST-6", uuid="1111"))
-    said = 'Robert said "one thing should get me account statuses".'
+                       response=issue(OLD, key="XYZ-6", uuid="1111"))
+    said = 'Sam said "one thing should get me account statuses".'
     bullet = '- "the code shouldn\'t know who to call to read and who to update"\n'
 
-    tag = '<issue id="9f1c" href="https://linear.app/kyroco/issue/KYR-1/x">KYR-1</issue>'
-    keyed_plain = OLD.replace("None open.", 'Robert said "fix it the way KYR-1 did".')
-    keyed_tagged = keyed_plain.replace("KYR-1", tag)
-    got_keyed = linear(get, id="MAST-4", response=issue(keyed_tagged))
-    got_null = linear(get, id="MAST-4", response=as_text({"id": "MAST-4", "uuid": "u", "description": None}))
-    got_missing = linear(get, id="MAST-4", response=as_text({"id": "MAST-4", "uuid": "u", "title": "t"}))
-    got_fields = linear(get, id="MAST-4", fields=["id", "title"],
-                        response=as_text({"id": "MAST-4", "title": "t"}))
+    tag = '<issue id="9f1c" href="https://linear.app/kyroco/issue/GHI-1/x">GHI-1</issue>'
+    keyed_plain = OLD.replace("None open.", 'Sam said "fix it the way GHI-1 did".')
+    keyed_tagged = keyed_plain.replace("GHI-1", tag)
+    got_keyed = linear(get, id="XYZ-4", response=issue(keyed_tagged))
+    got_null = linear(get, id="XYZ-4", response=as_text({"id": "XYZ-4", "uuid": "u", "description": None}))
+    got_missing = linear(get, id="XYZ-4", response=as_text({"id": "XYZ-4", "uuid": "u", "title": "t"}))
+    got_fields = linear(get, id="XYZ-4", fields=["id", "title"],
+                        response=as_text({"id": "XYZ-4", "title": "t"}))
 
     def patched(*ops):
-        return linear(save, id="MAST-4", patch=list(ops))
+        return linear(save, id="XYZ-4", patch=list(ops))
 
     linear_cases = [
         # DENY: a new description that drops the user's line.
         ("linear: description drops a quote the session read", None, "deny",
-         {"raw": linear(save, id="MAST-4", description=drop_said), "records": [got_4]}),
+         {"raw": linear(save, id="XYZ-4", description=drop_said), "records": [got_4]}),
         ("linear: description drops a quote bullet", None, "deny",
-         {"raw": linear(save, id="MAST-4", description=drop_bullet), "records": [got_4]}),
+         {"raw": linear(save, id="XYZ-4", description=drop_bullet), "records": [got_4]}),
         ("linear: read answered as a list of blocks", None, "deny",
-         {"raw": linear(save, id="MAST-4", description=drop_said), "records": [got_4_list]}),
+         {"raw": linear(save, id="XYZ-4", description=drop_said), "records": [got_4_list]}),
         ("linear: drops a quote the session last saved", None, "deny",
-         {"raw": linear(save, id="MAST-4", description=drop_said), "records": [saved_4]}),
+         {"raw": linear(save, id="XYZ-4", description=drop_said), "records": [saved_4]}),
         ("linear: read by key, edited by uuid", None, "deny",
          {"raw": linear(save, id="bb43ac5c-4ef8-4cbc-a6cb-60bcf3bfbb25", description=drop_said),
           "records": [got_4]}),
         ("linear: read by uuid, edited by key", None, "deny",
-         {"raw": linear(save, id="MAST-4", description=drop_said), "records": [got_4_by_uuid]}),
+         {"raw": linear(save, id="XYZ-4", description=drop_said), "records": [got_4_by_uuid]}),
         ("linear: read in lower case, edited by key", None, "deny",
-         {"raw": linear(save, id="MAST-4", description=drop_said), "records": [got_4_lower]}),
+         {"raw": linear(save, id="XYZ-4", description=drop_said), "records": [got_4_lower]}),
         ("linear: drops a quote of an issue this session created", None, "deny",
-         {"raw": linear(save, id="MAST-6", description=drop_said), "records": [created_6]}),
+         {"raw": linear(save, id="XYZ-6", description=drop_said), "records": [created_6]}),
         ("linear: description adds a question without looked in", None, "deny",
-         {"raw": linear(save, id="MAST-4", description=with_question), "records": [got_4]}),
+         {"raw": linear(save, id="XYZ-4", description=with_question), "records": [got_4]}),
         # DENY: the issue has not been read in this session.
-        ("linear: nothing read", None, "deny", {"raw": linear(save, id="MAST-4", description=OLD)}),
+        ("linear: nothing read", None, "deny", {"raw": linear(save, id="XYZ-4", description=OLD)}),
         ("linear: only another issue read", None, "deny",
-         {"raw": linear(save, id="MAST-4", description=OLD), "records": [got_5]}),
+         {"raw": linear(save, id="XYZ-4", description=OLD), "records": [got_5]}),
         ("linear: read in another session", None, "deny",
-         {"raw": linear(save, id="MAST-4", description=OLD), "records": [got_4_other_session]}),
+         {"raw": linear(save, id="XYZ-4", description=OLD), "records": [got_4_other_session]}),
         ("linear: patch with nothing read", None, "deny",
          {"raw": patched({"op": "append", "text": "\nmore"})}),
         # DENY: a patch that removes the user's line.
         ("linear: patch replaces the quote", None, "deny",
-         {"raw": patched({"op": "replace", "old_string": said, "new_string": "Robert said nothing."}),
+         {"raw": patched({"op": "replace", "old_string": said, "new_string": "Sam said nothing."}),
           "records": [got_4]}),
         ("linear: patch deletes the quote bullet", None, "deny",
          {"raw": patched({"op": "replace", "old_string": bullet, "new_string": ""}), "records": [got_4]}),
@@ -335,13 +335,13 @@ def main():
           "records": [got_4]}),
         # ALLOW: the user's lines survive, or the call changes no description.
         ("linear: description keeps every line", None, "allow",
-         {"raw": linear(save, id="MAST-4", description=OLD + "\nMore.\n"), "records": [got_4]}),
+         {"raw": linear(save, id="XYZ-4", description=OLD + "\nMore.\n"), "records": [got_4]}),
         ("linear: description with a sourced question", None, "allow",
-         {"raw": linear(save, id="MAST-4", description=full_looked), "records": [got_4]}),
+         {"raw": linear(save, id="XYZ-4", description=full_looked), "records": [got_4]}),
         # On Linear the project description is the brief, so a question names
-        # its rule in place of a README rule (MAST-5 review S2-1).
+        # its rule in place of a README rule (review S2-1).
         ("linear: question naming a project description rule", None, "allow",
-         {"raw": linear(save, id="MAST-4", description=project_looked), "records": [got_4]}),
+         {"raw": linear(save, id="XYZ-4", description=project_looked), "records": [got_4]}),
         ("question naming a project description rule", body("project-looked.md", project_looked), "allow"),
         ("question naming neither README nor project description", body("neither-looked.md", neither_looked), "deny"),
         ("linear: patch that keeps the quote", None, "allow",
@@ -352,39 +352,39 @@ def main():
                          {"op": "append", "text": "End.\n"}),
           "records": [got_4]}),
         ("linear: status only, nothing read", None, "allow",
-         {"raw": linear(save, id="MAST-4", state="In Progress")}),
+         {"raw": linear(save, id="XYZ-4", state="In Progress")}),
         ("linear: label, link and blocker only", None, "allow",
-         {"raw": linear(save, id="MAST-4", addLabels=["Bug"], blockedBy=["MAST-3"],
+         {"raw": linear(save, id="XYZ-4", addLabels=["Bug"], blockedBy=["XYZ-3"],
                         links=[{"url": "https://example.com", "title": "x"}])}),
-        ("linear: title only", None, "allow", {"raw": linear(save, id="MAST-4", title="New")}),
+        ("linear: title only", None, "allow", {"raw": linear(save, id="XYZ-4", title="New")}),
         ("linear: create", None, "allow",
          {"raw": linear(save, team="Masthead", title="t", description=drop_said)}),
         ("linear: get_issue itself", None, "allow", {"raw": got_4}),
         ("linear: record mode never refuses", None, "allow",
-         {"raw": linear(save, id="MAST-4", description=drop_said), "mode": "record"}),
+         {"raw": linear(save, id="XYZ-4", description=drop_said), "mode": "record"}),
         ("linear: a status save keeps the read", None, "deny",
-         {"raw": linear(save, id="MAST-4", description=drop_said), "records": [got_4, saved_4_status]}),
+         {"raw": linear(save, id="XYZ-4", description=drop_said), "records": [got_4, saved_4_status]}),
         # Linear answers with each issue key wrapped in a tag of its own (review F-S1).
         ("linear: quote naming an issue, key sent plain", None, "allow",
-         {"raw": linear(save, id="MAST-4", description=keyed_plain), "records": [got_keyed]}),
+         {"raw": linear(save, id="XYZ-4", description=keyed_plain), "records": [got_keyed]}),
         ("linear: quote naming an issue, tag sent back", None, "allow",
-         {"raw": linear(save, id="MAST-4", description=keyed_tagged), "records": [got_keyed]}),
+         {"raw": linear(save, id="XYZ-4", description=keyed_tagged), "records": [got_keyed]}),
         ("linear: quote naming an issue, dropped", None, "deny",
-         {"raw": linear(save, id="MAST-4", description=OLD), "records": [got_keyed]}),
+         {"raw": linear(save, id="XYZ-4", description=OLD), "records": [got_keyed]}),
         ("linear: patch with a plain key on a tagged read", None, "allow",
-         {"raw": patched({"op": "replace", "old_string": "KYR-1 did", "new_string": "KYR-1 did it"}),
+         {"raw": patched({"op": "replace", "old_string": "GHI-1 did", "new_string": "GHI-1 did it"}),
           "records": [got_keyed]}),
         # A title-only issue has no description to lose (review F-S2).
         ("linear: read of an issue with a null description", None, "allow",
-         {"raw": linear(save, id="MAST-4", description="## Why\n"), "records": [got_null]}),
+         {"raw": linear(save, id="XYZ-4", description="## Why\n"), "records": [got_null]}),
         ("linear: read of an issue with no description field", None, "allow",
-         {"raw": linear(save, id="MAST-4", description="## Why\n"), "records": [got_missing]}),
+         {"raw": linear(save, id="XYZ-4", description="## Why\n"), "records": [got_missing]}),
         ("linear: a save answered without the description keeps the read", None, "deny",
-         {"raw": linear(save, id="MAST-4", description=drop_said),
-          "records": [got_4, linear(save, id="MAST-4", state="Done",
-                                    response=as_text({"id": "MAST-4", "uuid": "u", "title": "t"}))]}),
+         {"raw": linear(save, id="XYZ-4", description=drop_said),
+          "records": [got_4, linear(save, id="XYZ-4", state="Done",
+                                    response=as_text({"id": "XYZ-4", "uuid": "u", "title": "t"}))]}),
         ("linear: read that asked for fields without the description", None, "deny",
-         {"raw": linear(save, id="MAST-4", description="## Why\n"), "records": [got_fields]}),
+         {"raw": linear(save, id="XYZ-4", description="## Why\n"), "records": [got_fields]}),
     ]
 
     cases = [
@@ -410,7 +410,7 @@ def main():
         ("question without looked in", body("question.md", with_question), "deny"),
         ("bare marker used as a question", body("bare-marker.md", bare_marker), "deny"),
         ("question naming only two of the three", body("half-looked.md", half_looked), "deny"),
-        # Korium off (MAST-37): there is no Korium to search, so the question names the other two.
+        # Korium off: there is no Korium to search, so the question names the other two.
         ("korium off: the record and README rule are enough", body("half-looked.md", half_looked), "allow",
          {"env_extra": {"CLAUDE_PLUGIN_OPTION_KORIUM": "false"}}),
         ("korium off by MASTHEAD_KORIUM: the same", body("half-looked.md", half_looked), "allow",

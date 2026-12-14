@@ -1,14 +1,14 @@
-# Masthead's batch run, last part: move main to a green batch (INFRA-270).
+# Masthead's batch run, last part: move main to a green batch.
 #
 # A repository's starter file (skills/setup/batch-starter.yml) calls this only
 # after its Gate passed on the batch's last commit. It moves main to exactly
 # that commit, forward only, as the GitHub App the main ruleset lets through
-# (Robert, November 19, 2026: "app route confirmed"; proven in INFRA-256). It
+# (proven in). It
 # never moves main when the Gate did not pass, when the commit is not on the
-# pile's branch (`landing`, or `hotfix` for a hotfix's own pile, INFRA-286), or
+# pile's branch (`landing`, or `hotfix` for a hotfix's own pile), or
 # when main holds a commit the batch does not.
 #
-# The one move without a Gate run (INFRA-287): the plan found the batch changes
+# The one move without a Gate run: the plan found the batch changes
 # only documents since main, or nothing, and skipped the Gate. The move then
 # checks that again itself, with main's own list of document paths, before it
 # moves main.
@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     # The App key lives in this environment, which only `landing` and `hotfix` may use, and
     # GitHub hands its secrets only to a job that names it: this one, not the
-    # repository's Gate, which the starter calls with `secrets: inherit` (INFRA-272).
+    # repository's Gate, which the starter calls with `secrets: inherit`.
     environment: masthead-batch
     permissions:
       contents: read
@@ -55,7 +55,7 @@ jobs:
         with:
           app-id: ${{ secrets.BATCH_APP_ID }}
           private-key: ${{ secrets.BATCH_APP_PRIVATE_KEY }}
-      # A plain git fetch, because actions/checkout cannot fetch a repository in git's SHA-256 format (MAST-79).
+      # A plain git fetch, because actions/checkout cannot fetch a repository in git's SHA-256 format.
       - name: Fetch the batch's .claude
         id: checkout
         if: inputs.gate-result == 'success' || (inputs.gate-result == 'skipped' && inputs.proof == 'documents')
@@ -137,7 +137,7 @@ jobs:
             return 0
           }
           # documents-only: end.
-          # The Gate passed, or the plan skipped it because the batch changes only documents (INFRA-287),
+          # The Gate passed, or the plan skipped it because the batch changes only documents,
           # which is checked again below, against main as this step reads it, before main moves.
           documents=""
           if [ "$GATE_RESULT" = "skipped" ] && [ "${PROOF:-}" = "documents" ]; then
@@ -145,7 +145,7 @@ jobs:
           elif [ "$GATE_RESULT" != "success" ]; then
             stop "The Gate ended '$GATE_RESULT' on $SHA, so main does not move."
           fi
-          # The milestone pile on landing, or a hotfix's own pile on hotfix (INFRA-286).
+          # The milestone pile on landing, or a hotfix's own pile on hotfix.
           case "${GITHUB_REF:-}" in
             refs/heads/landing | refs/heads/hotfix) branch="${GITHUB_REF#refs/heads/}" ;;
             *) stop "The batch run moves main only from the landing or hotfix branch, and this run is on ${GITHUB_REF:-no branch}. Main does not move." ;;
@@ -153,7 +153,7 @@ jobs:
           case "$SHA" in
             *[!0-9a-f]* | "") stop "'$SHA' is not a full commit id, so main does not move." ;;
           esac
-          # 40 characters in git's SHA-1 format, 64 in its SHA-256 format (MAST-79).
+          # 40 characters in git's SHA-1 format, 64 in its SHA-256 format.
           [ "${#SHA}" -eq 40 ] || [ "${#SHA}" -eq 64 ] || stop "'$SHA' is not a full commit id, so main does not move."
           git fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main "+refs/heads/$branch:refs/remotes/origin/$branch" ||
             stop "Could not read main and $branch from GitHub, so main does not move."
@@ -165,7 +165,7 @@ jobs:
             printf 'Main is already at %s; nothing to move.\n' "$SHA" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
             exit 0
           fi
-          # The two piles run apart (INFRA-286), so the other one can reach main while this batch runs.
+          # The two piles run apart, so the other one can reach main while this batch runs.
           # The Gate passed on code that lacks what main now holds: it is retested, never blamed (s2-J1).
           git merge-base --is-ancestor "$main" "$SHA" ||
             stop "Main moved to $main while this batch ran, and holds work batch $SHA was not tested with (most often the other pile, landing or hotfix, reached main first), so moving it would drop work. Main does not move. Nothing in this batch is to blame: give the same go again. It brings main in with one merge and tests the two together, or, when it cannot make or push that merge on its own, it stops and says to merge by hand first."
@@ -181,7 +181,7 @@ jobs:
           # A plain push, never forced: git refuses it unless main is still behind the batch.
           git push --quiet origin "$SHA:refs/heads/main" || stop "GitHub refused the move of main to $SHA, so main has not moved."
           printf 'Main is now at %s.\n' "$SHA" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
-          # The autonomy report (MAST-59): chapters passed per time an agent needed Robert. It is for Robert
+          # The autonomy report: chapters passed per time an agent needed the owner. It is for the owner
           # only, so it goes to this run's summary page and never to the log, and nothing reads it back.
           # Main has already moved: a fault in here says nothing and fails nothing.
           passed_at() { # passed_at REF CHAPTER: 0 when the chapter has an outcome check and every one is done.
@@ -203,7 +203,7 @@ jobs:
               if passed_at "$SHA" "$chapter" && ! passed_at "$main" "$chapter"; then passed=$((passed + 1)); fi
             done
             {
-              printf '\nAutonomy, for Robert only: %s chapter(s) passed in this batch, and an agent waited on you %s time(s).' "$passed" "$asked"
+              printf '\nAutonomy, for the owner only: %s chapter(s) passed in this batch, and an agent waited on you %s time(s).' "$passed" "$asked"
               if [ "$asked" -gt 0 ]; then
                 printf ' That is %s chapter(s) passed per time.\n' "$(awk -v p="$passed" -v a="$asked" 'BEGIN { printf "%.1f", p / a }')"
               else

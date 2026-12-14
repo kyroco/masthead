@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      # Validate only when a plugin file changed since main, so Claude Code is not installed on every run (MAST-73).
+      # Validate only when a plugin file changed since main, so Claude Code is not installed on every run.
       - name: Did a plugin file change?
         id: changed
         run: |

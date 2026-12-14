@@ -310,7 +310,7 @@ For each open Linear issue it makes one GitHub issue:
   in Linear and when, in Eastern, because the copy is posted as the person
   running the move:
 
-      Written in Linear by Robert Sfeir, November 3, 2026, 1:27 PM Eastern.
+      Written in Linear by Sam Rivera, November 3, 2026, 1:27 PM Eastern.
 
 - In the milestone its Linear milestone became, `<project>: <n>. <name>`, and
   in the GitHub project. An issue with no milestone is in the project with no

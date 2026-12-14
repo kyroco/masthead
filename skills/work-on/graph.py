@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The work graph: the agents' own map of the work, kept in the repository (MAST-59).
+"""The work graph: the agents' own map of the work, kept in the repository.
 
-Robert, November 30, 2026: "this needs to go in the plan, this is great". One
+One
 small file per item, named for the work, in a folder per chapter. It lands with
 the code, so the graph and the code always agree. Korium holds the why behind
 each item; the graph holds only where the work stands.
@@ -14,7 +14,7 @@ An item is one thing a person can do end to end, with the check that proves it,
 small enough for one session:
 
     {"chapter": "rgro-save-the-call", "title": "Pull out action items",
-     "check": "every action item names its owner", "issue": "KOR-12",
+     "check": "every action item names its owner", "issue": "",
      "needs": ["save-from-the-ai-tool"], "status": "claimed"}
 
 Statuses: ready, claimed, waiting, done, dropped. An item with a need that is
@@ -51,16 +51,15 @@ If git refuses the push, someone pushed first: when they took this item the
 claim is lost (exit 3) and the worker picks another, otherwise the claim is
 made again on the new tip. Source: Anthropic's post on the C compiler built by
 parallel agents, where each agent claimed a task by committing one small named
-file and git refused the second claimer (Korium 1efef783; Robert: "yep").
+file and git refused the second claimer.
 
-The guard is what keeps passing from being redefined (Robert's decision of
-December 2, 2026, Korium 7fc1d185): agents add, split and link items freely,
+The guard is what keeps passing from being redefined: agents add, split and link items freely,
 but compared with <base>, no item file, log entry or claim is gone, no item's
 check, chapter, issue or outcome mark has changed, and an outcome check is
 never dropped. The push gate runs it on every push, and the go runs it on the
 pile before a batch starts.
 
-Landing takes turns (MAST-62). In the first run through the graph, twenty
+Landing takes turns. In the first run through the graph, twenty
 workers lost six finished test runs because the pile moved under them, and the
 foreman ordered the landings by hand. Two things replace that. First, a commit
 that changes only the graph's files (a claim, a turn, a question, a done mark
@@ -71,7 +70,7 @@ to land: one log entry pushed onto the pile, as a claim is. The line is the
 claimed items whose last such entry says turn, in the order those entries
 reached the pile, which is git's order and nobody's clock. An item gets in
 line only once the project's push check passed on the worker's commit on top
-of the pile's newest commit (MAST-75), so a worker's own mistakes are found
+of the pile's newest commit, so a worker's own mistakes are found
 before the line. A worker rebases when `turn` says the turn is its own, and
 tests again only when code moved, so nobody lands code under it meanwhile;
 `turn-check` is how the push gate refuses a landing that marks an item done
@@ -115,7 +114,7 @@ FIXED = ("chapter", "check", "issue", "outcome")
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
 PILES = ("landing", "hotfix")
 PUSH_CHECK_FACT = "PROJECT_PUSH_CHECK"
-# The one line a push check writes, in the checkout's own git folder, when its tests pass (MAST-75).
+# The one line a push check writes, in the checkout's own git folder, when its tests pass.
 TESTED_RECORD = "masthead-push-check-passed"
 CLAIM_TRIES = 5
 LOST = 3
@@ -614,7 +613,7 @@ def main_base(root):
 
 
 def remember_tested(root, base):
-    """Note that the push check passed on HEAD's tree: the line a project's push check writes (MAST-75)."""
+    """Note that the push check passed on HEAD's tree: the line a project's push check writes."""
     path = project_fact.git_state_path(root, TESTED_RECORD)
     tree = git("rev-parse", "--verify", "-q", "HEAD^{tree}", check=False, cwd=root).stdout.strip()
     if path and tree:
@@ -667,7 +666,7 @@ def cmd_carries(args):
 def practice(root, pile, name):
     """An item gets in line only when the project's push check passed on HEAD on top of the pile's newest
     commit, by its own --check or by the carry rule, so the worker's own mistakes are found before the line
-    and not in its turn (MAST-75). A project that names no push check has none to run."""
+    and not in its turn. A project that names no push check has none to run."""
     if not project_fact.fact(PUSH_CHECK_FACT, None, root):
         return
     script = project_fact.fact_path(PUSH_CHECK_FACT, None, root)

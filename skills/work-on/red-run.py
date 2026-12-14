@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Read a red batch run, so the foreman can find the change that turned it red (MAST-66).
+"""Read a red batch run, so the foreman can find the change that turned it red.
 
 The foreman runs this by hand, from a checkout of the repository:
 
     python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/red-run.py <red run id>
 
-It only reads. It starts nothing on GitHub (Robert, December 3, 2026: "zero git
-hub runs"), and it pushes nothing to landing or main. It prints:
+It only reads. It starts nothing on GitHub, and it pushes nothing to landing or main. It prints:
 
 - each failed job of the run, with its failed step;
 - the error lines from that job's log;
@@ -32,7 +31,7 @@ NO_ISSUE = "none found"
 RED = ("failure", "timed_out", "startup_failure")
 
 # A log line that says what failed: an error marker, a failed test or check, a count of failures above
-# zero, or the exit line. Kept narrow, so the real error is not buried (MAST-68).
+# zero, or the exit line. Kept narrow, so the real error is not buried.
 FAILED_LINE = re.compile(
     r"##\[error\]|\bFAIL(ED|URE)?\b|\bnot ok\b|[✗✕✘]|"
     r"^\s*(E\s+)?(\*\* \(|Traceback|panicked|\w*(Error|Exception)\b|error(\[\w+\])?:)|"
@@ -82,12 +81,12 @@ def issue_of(sha, root, any_key=False):
     """The issue a commit belongs to, from its message: the Linear key or GitHub number it names.
 
     A "Fixes KEY" or "refs KEY" line names the issue outright; then the subject, then the rest.
-    Within a line the last key wins: a subject names its own issue at the end, "(INFRA-422)",
-    and may name another one earlier ("Undo part of INFRA-421 ...").
+    Within a line the last key wins: a subject names its own issue at the end, "",
+    and may name another one earlier ("Undo part of  ...").
 
     any_key takes any Linear key or GitHub number, whatever the repository's settings say: the
     reader only groups the pile with it, and a checkout this session does not trust reads as
-    GitHub, which put every Kyroco commit under "none found" (MAST-68)."""
+    GitHub, which put every Kyroco commit under "none found"."""
     lines = git("log", "-1", "--format=%B", sha).stdout.splitlines()
     ordered = [l for l in lines if re.match(r"\s*(fixes|closes|resolves|refs)\b", l, re.I)] + lines
     if any_key:

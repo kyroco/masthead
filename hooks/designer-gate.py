@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Database designer gate (MAST-84): the designer runs its shell only in a design or an evaluation, never in a review.
+"""Database designer gate: the designer runs its shell only in a design or an evaluation, never in a review.
 
 dispatch (PreToolUse Agent, from agent-brief-gates.sh): reads the job a database-designer brief opens with
 (Design:, Review: or Evaluate:) and records it for the session, and refuses a brief that opens with none. Anyone may send any of them: a worker asks
@@ -42,8 +42,8 @@ def is_designer(name):
 def runs_more(command):
     """True when the shell would run more than one plain command.
 
-    SQL inside quotes may hold ; < > | freely; outside quotes they start another command. Inside double
-    quotes the shell still runs $( ) and backticks.
+    SQL inside quotes may hold; < > | freely; outside quotes they start another command. Inside double
+    quotes the shell still runs $ and backticks.
     """
     quote, i = "", 0
     while i < len(command):
@@ -122,7 +122,7 @@ def shell(data):
     except Exception:
         pass
     if job not in RUNS:
-        deny("In a review the database designer runs no database program (MAST-84): it reads the design from "
+        deny("In a review the database designer runs no database program: it reads the design from "
              "the issue and the worker's measurements from the brief. Only a brief that opens Design: or "
              "Evaluate: lets it run psql, pg_restore, createdb or dropdb: a Model-choice line first if there is "
              "one, then the job opener. A designer resumed with another message keeps the job of the brief it "
@@ -130,7 +130,7 @@ def shell(data):
              "gives, and put what it does not give under Not checked.")
     if runs_more(command):
         deny("The database designer runs one database program at a time, with nothing chained, piped or "
-             "redirected (MAST-84). Run each database command on its own.")
+             "redirected. Run each database command on its own.")
 
 
 def main():

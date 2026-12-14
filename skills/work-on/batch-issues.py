@@ -1,22 +1,21 @@
 #!/usr/bin/env python3
-"""Which issues a batch run carried to main (INFRA-263, INFRA-288).
+"""Which issues a batch run carried to main.
 
 The foreman runs this by hand, from a checkout of the repository. It only reads:
 it queues nothing, opens nothing and changes nothing on GitHub or in git
-(Robert, November 18, 2026, on "No pull request and no Gate run per issue":
-"I agree with 1 and 2").
+("I agree with 1 and 2").
 
     python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/batch-issues.py merged <run id> [--since <commit>]
 
   Reads one batch run on `landing`, or on `hotfix`, a hotfix's own pile
-  (INFRA-286). When it is green and main has reached its commit, it lists each
+. When it is green and main has reached its commit, it lists each
   issue the batch carried to main: those are merged, and the foreman closes them
   and sets them Done. The batch is the commits after the last earlier green
   batch run on either pile, or after `--since`, up to the run's commit. A merge
   that brought main into the pile carries no issue of its own: what it brought
   was merged by its own run.
 
-A red batch takes nothing off landing (INFRA-288): the foreman reads it with
+A red batch takes nothing off landing: the foreman reads it with
 red-run.py, names the bad change and hands it back to its worker, who fixes it
 on top. So every issue a green batch carries, the named one and its fix
 included, is merged.
@@ -36,7 +35,7 @@ _spec.loader.exec_module(bc)
 project_fact = bc.project_fact
 
 MAIN_REF = "refs/remotes/{}/{}".format(bc.REMOTE, bc.MAIN)
-# The piles a batch run moves main from: the milestone pile and a hotfix's own pile (INFRA-286).
+# The piles a batch run moves main from: the milestone pile and a hotfix's own pile.
 PILES = (bc.LANDING, "hotfix")
 
 say = bc.say
@@ -62,7 +61,7 @@ def fetch():
 def commits(spec):
     """[(sha, message)] for the commits `spec` names (a range or a ref), oldest first. Merges are left
     out: workers rebase, so a merge on a pile only brings main in, and what it brings was merged by the
-    run that moved main there (INFRA-286)."""
+    run that moved main there."""
     out = git("log", "--reverse", "--no-merges", "--format=%H%x1f%B%x1e", spec).stdout
     found = []
     for entry in out.split("\x1e"):
@@ -80,7 +79,7 @@ RUN_FIELDS = "databaseId,status,conclusion,headSha,headBranch,url,workflowName,c
 def earlier_green(run):
     """The commit of the newest earlier green batch run of the same workflow, on either pile, that is
     an ancestor of this run's commit, or None. A hotfix's green run counts, so a later batch that brought
-    main in does not carry the hotfix again (INFRA-286)."""
+    main in does not carry the hotfix again."""
     listed = []
     for pile in PILES:
         listed += bc.gh_json("run", "list", "--workflow", run.get("workflowName") or "", "--branch", pile,

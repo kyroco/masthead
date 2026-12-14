@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Linear issue MAST-15: the migration skill copies open GitHub issues into Linear.
+"""the migration skill copies open GitHub issues into Linear.
 
 After the person's yes, `migrate.py copy` makes one Linear project with the
 GitHub project's name, each GitHub milestone a milestone inside it, and each
@@ -577,7 +577,7 @@ check("closing one same-titled issue and editing the other leaves each copy and 
       [(i["description"], comments_on(store, i)) for i in store.issues])
 
 # A copy whose hidden line is gone is not matched: the issue is imported a second time
-# (Robert, November 3: "if the issue number is not there just import a second time").
+#.
 Linear.store = store = Store()
 env22, _ = fake_gh(world_for(LOGIN))
 run(env22, plan=plan)
@@ -628,7 +628,7 @@ check("and its comment lands on its own copy, never on the quoting issue's",
       and all(comments_on(store, s) == [] for s in by_title(store, "Sneaky")),
       [(i["title"], comments_on(store, i)) for i in store.issues])
 
-# --- MAST-16: parent, sub-issue and blocked-by links between the copies hold as on GitHub
+# --- parent, sub-issue and blocked-by links between the copies hold as on GitHub
 # (Project description, Rule 3: "A wait on another issue is Linear's blocked-by link, not a status").
 
 LINKED = [
@@ -791,7 +791,7 @@ code, out, err = run(env, plan=save_plan(tmp))
 check("a team with no Needs Human status is refused before any write",
       code != 0 and not store.writes, out + err)
 
-# --- MAST-17: when the migration finishes, each migrated GitHub issue is closed as not planned, nothing is
+# --- when the migration finishes, each migrated GitHub issue is closed as not planned, nothing is
 # deleted, and nothing ties it to its Linear copy; the check counts issues and comments on both sides and
 # lists every image.
 
@@ -901,8 +901,8 @@ code, out, err = finish(envf, plan=planf)
 check("finish fails when a copy does not match", code != 0, out + err)
 check("only the issue whose copy matches is closed", closed_numbers(envf) == [5], closes(envf))
 
-# Closed only when the copy holds the same title and body too, so closing never loses text (Robert,
-# November 3, on MAST-17: "yes this is good enough"). Issue 3 has no comments, so only its text can tell.
+# Closed only when the copy holds the same title and body too, so closing never loses text (Sam,
+# November 3, on "yes this is good enough"). Issue 3 has no comments, so only its text can tell.
 Linear.store = store = Store()
 envx, _ = fake_gh(world_for(WITH_IMAGES))
 run(envx, plan=planf)
@@ -947,8 +947,8 @@ run(envr, "--issues", "5", plan=planf)
 code, out, err = finish(envr, "--issues", "5", plan=planf)
 check("a close GitHub refuses fails the run", code != 0, out + err)
 
-# --- MAST-18: several GitHub projects of one repository moved to one Linear team, each into its own
-# Linear project (Robert, November 3: "A project in Github is a project in Linear").
+# --- several GitHub projects of one repository moved to one Linear team, each into its own
+# Linear project.
 
 def world_of(projects):
     """A world with several GitHub projects of acme/site, {number: (title, issues)}. An issue listed under

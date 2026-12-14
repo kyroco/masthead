@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""MAST-48: one repo_root() decides which repository a hook or a skill is about, Masthead wide.
+"""one repo_root decides which repository a hook or a skill is about, Masthead wide.
 
 The folder Claude Code starts in, the workspace, is often not a repository: a Project thread starts in
-/home/user, which holds the clone, and Robert starts the CLI in ~/projects, which holds his repositories.
+/home/user, which holds the clone, and a person may start the CLI in ~/projects, which holds their repositories.
 Before this, a hook trusted only the workspace itself, so there it read every fact as its default and the
 push gate printed "not this session's repository" and ran no check.
 
-repo_root(path, cwd), Robert's design of November 20, 2026:
-1. a file path: the checkout that holds it;
+repo_root(path, cwd), 1. a file path: the checkout that holds it;
 2. otherwise the checkout that holds the shell's folder;
 3. the workspace itself, when it holds exactly one repository;
 4. otherwise the repository is unclear, and Masthead says so in one line.
@@ -227,7 +226,7 @@ def main():
     finally:
         shutil.rmtree(tmp)
 
-    # A workspace that holds several repositories: Robert's ~/projects.
+    # A workspace that holds several repositories, such as ~/projects.
     tmp = fresh()
     try:
         projects = os.path.join(tmp, "projects")

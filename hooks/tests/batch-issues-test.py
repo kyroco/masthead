@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Linear issues INFRA-263 and INFRA-288: the foreman queues nothing, and a red batch's bad change stays on landing.
+"""The foreman queues nothing, and a red batch's bad change stays on landing.
 
 Each case builds a throwaway repository (a bare "GitHub" remote and a checkout),
 lands commits on `landing`, turns a batch red, fixes it on top, and runs the
 real skills/work-on/batch-issues.py as the foreman would. gh is the stand-in
 hooks/tests/fake-gh.py, which logs every call.
 
-INFRA-263 scenario 1: reading a landing and a batch run queues nothing and
+scenario 1: reading a landing and a batch run queues nothing and
 opens nothing: the script makes no gh call but reading runs.
-INFRA-288 scenario 3: a red run counts nothing as merged and main stays where it
+scenario 3: a red run counts nothing as merged and main stays where it
 was, until a later run is green with the fix on top.
-INFRA-263 scenario 3: a commit that reached main in a green batch counts as
+scenario 3: a commit that reached main in a green batch counts as
 merged when the foreman reads that run: the named change and its fix included,
-since nothing was taken off landing (INFRA-288 scenario 1).
-INFRA-263 scenario 4: a repository whose issues live on GitHub works the same way.
+since nothing was taken off landing (scenario 1).
+scenario 4: a repository whose issues live on GitHub works the same way.
 
 Run from anywhere: python3 hooks/tests/batch-issues-test.py
 """
@@ -92,7 +92,7 @@ class Repo:
         for key, value in (("user.name", "Test"), ("user.email", "test@example.com"), ("commit.gpgsign", "false")):
             git(self.work, "config", key, value)
         git(self.work, "switch", "--quiet", "-c", "main")
-        env = {"ISSUE_TRACKER": "linear", "LINEAR_TEAM_KEY": "INFRA"} if linear else {}
+        env = {"ISSUE_TRACKER": "linear", "LINEAR_TEAM_KEY": "ABC"} if linear else {}
         self.write(".claude/settings.json", json.dumps({"env": env}))
         self.write(GATE, GATE_WORKFLOW)
         self.write(".claude/gate.json", json.dumps({"workflow": GATE, "starts": ["workflow_call", "workflow_dispatch"]}))
@@ -200,9 +200,9 @@ def only_reads(calls):
 # ---- A red batch, its change named, then fixed on top ---------------------------
 
 r = Repo()
-a = r.land({"a": "1\n"}, "Add a (INFRA-11)")
-b = r.land({"breaks": "x\n"}, "Add the part that breaks the tests\n\nFixes INFRA-12")
-c = r.land({"c": "3\n"}, "Add c (INFRA-13)")
+a = r.land({"a": "1\n"}, "Add a (ABC-11)")
+b = r.land({"breaks": "x\n"}, "Add the part that breaks the tests\n\nFixes ABC-12")
+c = r.land({"c": "3\n"}, "Add c (ABC-13)")
 red_tip = r.landing()
 red = r.batch_run(green=False)
 check("288 s1 the named change is still on landing, at the same tip", r.landing() == red_tip)
@@ -217,24 +217,24 @@ git(r.work, "pull", "--quiet", "--rebase", "origin", "landing")
 os.remove(os.path.join(r.work, "breaks"))
 r.write("b", "fixed\n")
 git(r.work, "add", "-A")
-git(r.work, "commit", "--quiet", "-m", "Fix the part that broke the tests (INFRA-12)")
+git(r.work, "commit", "--quiet", "-m", "Fix the part that broke the tests (ABC-12)")
 git(r.work, "push", "--quiet", "origin", "landing")
 green = r.batch_run(green=True)
 out, calls = r.foreman("merged", green, "--since", r.base)
 check("263 s3 a green run reached by main ends well", out.returncode == 0, out.stdout + out.stderr)
 check("288 s3 263 s3 the green run with the fix on top carries every issue to main, the named one included",
-      merged_line(out.stdout) == ["INFRA-11", "INFRA-12", "INFRA-13"], out.stdout)
+      merged_line(out.stdout) == ["ABC-11", "ABC-12", "ABC-13"], out.stdout)
 check("263 s1 reading a green run only reads, and queues nothing", only_reads(calls), calls)
 
 # The next green run finds where its batch starts from the earlier green run.
-r.land({"d": "4\n"}, "Add d (INFRA-14)")
+r.land({"d": "4\n"}, "Add d (ABC-14)")
 again = r.batch_run(green=True)
 out, calls = r.foreman("merged", again)
 check("263 s3 the next green run finds where its batch starts, and counts no issue twice",
-      out.returncode == 0 and merged_line(out.stdout) == ["INFRA-14"], out.stdout + out.stderr)
+      out.returncode == 0 and merged_line(out.stdout) == ["ABC-14"], out.stdout + out.stderr)
 
 # A green run main has not reached: nothing is merged yet.
-r.land({"e": "5\n"}, "Add e (INFRA-15)")
+r.land({"e": "5\n"}, "Add e (ABC-15)")
 pending = r.batch_run(green=True)
 git(r.remote, "update-ref", "refs/heads/main", git(r.remote, "rev-parse", "refs/heads/landing~1"))
 out, calls = r.foreman("merged", pending)
@@ -242,7 +242,7 @@ check("263 s3 a green run main has not reached counts nothing as merged",
       out.returncode == 1 and merged_line(out.stdout) is None, out.stdout)
 r.done()
 
-# ---- INFRA-263 scenario 4: a repository whose issues live on GitHub ---------------
+# ---- scenario 4: a repository whose issues live on GitHub ---------------
 
 r = Repo(linear=False)
 r.land({"a": "1\n"}, "Add a (#31)")
@@ -261,46 +261,46 @@ r.done()
 
 # arch-2: an issue whose own work is a revert of an ordinary commit counts as merged.
 r = Repo()
-old = r.land({"a": "1\n"}, "Add a (INFRA-50)")
+old = r.land({"a": "1\n"}, "Add a (ABC-50)")
 r.batch_run(green=True)
 mark = r.landing()
 git(r.work, "revert", "--no-edit", old)
-git(r.work, "commit", "--quiet", "--amend", "-m", "Take a out again (INFRA-51)\n\nThis reverts commit {}.".format(old))
+git(r.work, "commit", "--quiet", "--amend", "-m", "Take a out again (ABC-51)\n\nThis reverts commit {}.".format(old))
 git(r.work, "push", "--quiet", "origin", "landing")
 green = r.batch_run(green=True)
 out, _ = r.foreman("merged", green, "--since", mark)
 check("arch-2 an issue whose own work is a revert of an ordinary commit counts as merged",
-      merged_line(out.stdout) == ["INFRA-51"], out.stdout)
+      merged_line(out.stdout) == ["ABC-51"], out.stdout)
 r.done()
 
-# ---- INFRA-286 arch-1: a hotfix's own run is read like any batch run ----------------
+# ---- arch-1: a hotfix's own run is read like any batch run ----------------
 # After a green hotfix run, the foreman reads it to close the hotfix's issue. A later milestone batch that
 # brought main in with one merge carries only its own issues: the hotfix was merged by its own run.
 r = Repo()
-r.land({"a": "1\n"}, "Add a (INFRA-11)")
+r.land({"a": "1\n"}, "Add a (ABC-11)")
 r.batch_run(green=True)
 git(r.work, "fetch", "--quiet", "origin")
 git(r.work, "switch", "--quiet", "--detach", "origin/main")
 r.write("hot", "fixed\n")
 git(r.work, "add", "-A")
-git(r.work, "commit", "--quiet", "-m", "Stop the sign-in page crashing (INFRA-290)")
+git(r.work, "commit", "--quiet", "-m", "Stop the sign-in page crashing (ABC-290)")
 git(r.work, "push", "--quiet", "origin", "HEAD:refs/heads/hotfix")
 hot = git(r.work, "rev-parse", "HEAD")
 hot_run = r.batch_run(green=True, branch="hotfix")
 out, calls = r.foreman("merged", hot_run)
 check("286 arch-1 a green hotfix run is read, not refused as off landing", out.returncode == 0, out.stdout + out.stderr)
-check("286 arch-1 it lists the hotfix's issue as merged, and only that", merged_line(out.stdout) == ["INFRA-290"],
+check("286 arch-1 it lists the hotfix's issue as merged, and only that", merged_line(out.stdout) == ["ABC-290"],
       out.stdout)
 git(r.work, "switch", "--quiet", "landing")
-r.land({"c": "3\n"}, "Add c (INFRA-13)")
+r.land({"c": "3\n"}, "Add c (ABC-13)")
 pile = r.landing()
 tree = git(r.work, "merge-tree", "--write-tree", pile, hot).split()[0]
-merge = git(r.work, "commit-tree", tree, "-p", pile, "-p", hot, "-m", "Bring main into landing for the go (INFRA-290)")
+merge = git(r.work, "commit-tree", tree, "-p", pile, "-p", hot, "-m", "Bring main into landing for the go (ABC-290)")
 git(r.work, "push", "--quiet", "origin", merge + ":refs/heads/landing")
 later = r.batch_run(green=True)
 out, _ = r.foreman("merged", later)
 check("286 arch-1 the later milestone batch lists only its own issue, not the hotfix again",
-      merged_line(out.stdout) == ["INFRA-13"], out.stdout)
+      merged_line(out.stdout) == ["ABC-13"], out.stdout)
 r.done()
 
 # ---- Usage ---------------------------------------------------------------------
@@ -313,7 +313,7 @@ check("a run id that is not a number is refused", out.returncode == 2, out.stdou
 out, _ = r.foreman("returned")
 check("288 returned is gone: nothing is ever dropped, so nothing waits to come back",
       out.returncode == 2, out.stdout)
-r.land({"a": "1\n"}, "Add a (INFRA-41)")
+r.land({"a": "1\n"}, "Add a (ABC-41)")
 first_green = r.batch_run(green=True)
 out, _ = r.foreman("merged", first_green)
 check("the first green batch with no --since stops and asks for it",

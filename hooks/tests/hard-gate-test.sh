@@ -18,7 +18,7 @@ GATE="$(cd "$(dirname "$0")/.." && pwd)/hard-gate.sh"
 [ -f "$GATE" ] || { echo "FAIL: no hard-gate.sh at $GATE" >&2; exit 1; }
 
 # The runner's own GIT_ variables never reach the gate under test: a Claude Code
-# cloud machine sets several (MAST-52), and each case below sets exactly the ones
+# cloud machine sets several, and each case below sets exactly the ones
 # it is about.
 while IFS= read -r name; do unset "$name"; done < <(compgen -e | grep '^GIT_')
 
@@ -78,8 +78,8 @@ newrepo() {
 echo "1. outside a git repo, with no repository in the workspace, the gate refuses: which repository is unclear"
 mkdir -p "$TMP/nogit"
 run_gate "$TMP/nogit"
-ok "$STATUS" "2" "no git repo, none in the workspace: refused, never passed unchecked (MAST-48)"
-# arch-5 (Robert, November 20, 2026: "fix it"): in a workspace that holds several repositories, a command that
+ok "$STATUS" "2" "no git repo, none in the workspace: refused, never passed unchecked (XYZ-48)"
+# arch-5: in a workspace that holds several repositories, a command that
 # only mentions a push is not refused. A real push or pull request there still is.
 mkdir -p "$TMP/multi"
 newrepo multi/a >/dev/null
@@ -447,7 +447,7 @@ run_gate "$d" "git branch -d old && git push"
 ok "$STATUS" "2" "a -d on another command does not excuse the push after it"
 run_gate "$d" "git push -d origin old && git push origin HEAD"
 ok "$STATUS" "2" "a deletion beside a real push does not excuse the real push"
-# MAST-78 scenario 3: a worker in a project that lands through Landfall hands its work in with
+# scenario 3: a worker in a project that lands through Landfall hands its work in with
 # landfall done, which pushes nothing, so the failing receipt does not refuse it.
 echo '{"env": {"PROJECT_PUSH_CHECK": "scripts/local-tests.sh", "PROJECT_LANDFALL": "on"}}' > "$d/.claude/settings.json"
 run_gate "$d" "landfall check"
@@ -490,7 +490,7 @@ ok "$STATUS" "2" "pushing another commit to a new name is refused"
 run_gate "$d" "git push --all origin"
 ok "$STATUS" "2" "pushing every branch is refused"
 
-echo "28b. INFRA-260: a worker lands on the landing branch, gated by the same receipt"
+echo "28b. ABC-260: a worker lands on the landing branch, gated by the same receipt"
 # Step 9 of Opening a PR lands HEAD with `git push origin HEAD:landing`. That
 # push is read as a push of HEAD, so it needs the receipt like any other.
 run_gate "$d" "git push origin HEAD:landing"
@@ -505,7 +505,7 @@ ok "$STATUS" "2" "landing HEAD is refused when the check has not passed on it"
 run_gate "$d" "git fetch origin landing && git rebase origin/landing && git push origin HEAD:landing"
 ok "$STATUS" "2" "a rebase and push in one command line is refused the same way"
 echo 0 > "$d/scripts/code"
-# INFRA-260 round 1, F2: the hook runs once, before the line runs, so a receipt
+# round 1, F2: the hook runs once, before the line runs, so a receipt
 # that passes for HEAD now says nothing about the commit a rebase, commit, pull
 # or reset earlier in the same line makes. That line is refused even when the
 # check passes, and the refusal says to run the step on its own first.
@@ -565,7 +565,7 @@ ok "$STATUS" "2" "the same with a second refspec and a space after the redirect"
 run_gate "$d" "git push origin $cur 2>x"
 ok "$STATUS" "0" "a plain digit right against a redirect is still a file number"
 # Round 1 finding F8: a push whose words are split by a line continuation, or by
-# a ; or | inside quotes, is one push to the shell, and the branch it names counts.
+# a; or | inside quotes, is one push to the shell, and the branch it names counts.
 run_gate "$d" "git push \\
   origin other"
 ok "$STATUS" "2" "a push of another branch carried over two lines is refused"
@@ -597,7 +597,7 @@ echo "30. every command that names create-pr.sh is gated, a read of it included"
 # The gate has always taken any command that names the file for a run of it, so
 # `sed -n 1,30p scripts/kyroco/create-pr.sh | grep '^#'` runs the whole gate
 # (265 seconds for one worker, measured 2026-11-11). A rule that told a read
-# from a run was built in this change and taken out again on Robert's decision
+# from a run was built in this change and taken out again
 # of 2026-11-11, "Drop the read rule": each of three review rounds found a way
 # to run the script past it. These are the reads that rule let through and
 # every way around it the rounds found. All of them are gated.
@@ -971,9 +971,9 @@ for setting in "GIT_DIR=$d/.git" "GIT_WORK_TREE=$d" "GIT_INDEX_FILE=$d/.git/inde
     "GIT_CONFIG_GLOBAL=/dev/null" "GIT_CONFIG_PARAMETERS='core.worktree'='/elsewhere'" "GIT_A_NAME_NOBODY_KNOWS=1"; do
   stale_refused "${setting%%=*} in the gate's environment switches the reuse off" "$d" "" "$setting"
 done
-# A Claude Code cloud machine passes 4 git settings in the environment (MAST-52):
+# A Claude Code cloud machine passes 4 git settings in the environment:
 # the proxy's certificates, and 3 config entries that move nothing the checks read.
-# Robert, 2026-11-22: accept GIT_SSL_CAINFO, and GIT_CONFIG_* only when every key
+# accept GIT_SSL_CAINFO, and GIT_CONFIG_* only when every key
 # is credential.interactive or url.*.insteadOf.
 cloud=(GIT_SSL_CAINFO=/root/.ccr/ca-bundle.crt GIT_CONFIG_COUNT=3
   GIT_CONFIG_KEY_0=credential.interactive GIT_CONFIG_VALUE_0=false
@@ -1066,15 +1066,15 @@ printf 'defmodule A do\nend\n' > "$d/lib/a.ex"
 run_counted "$d"
 stale_refused "a checkout with no origin/main runs the slow checks every time" "$d"
 
-echo "33m. MAST-62: a commit that differs from the remembered one only in work-graph files keeps the pass"
+echo "33m. XYZ-62: a commit that differs from the remembered one only in work-graph files keeps the pass"
 # A claim or another graph-only landing moves the branch under a worker, and the
 # worker rebases: the commit is new, and the files the slow checks read are not.
 quick_repo graph-carry
 stale_refused "the first push of a commit runs the Elixir rung" "$d"
 mkdir -p "$d/graph/claims" "$d/graph/save-the-call/log"
 echo "worker-b" > "$d/graph/claims/write-the-summary.txt"
-echo '{"chapter": "save-the-call", "title": "T", "check": "Then it shows.", "issue": "KOR-12", "status": "claimed"}' > "$d/graph/save-the-call/write-the-summary.json"
-git_in add -A && git_in commit -qm "Claim write-the-summary for worker-b (KOR-12)"
+echo '{"chapter": "save-the-call", "title": "T", "check": "Then it shows.", "issue": "DEF-12", "status": "claimed"}' > "$d/graph/save-the-call/write-the-summary.json"
+git_in add -A && git_in commit -qm "Claim write-the-summary for worker-b (DEF-12)"
 allowed_reuse "the earlier record stands for the next push too, since only a real run writes one" "$d"
 printf 'defmodule A do\n  def a, do: 1\nend\n' > "$d/lib/a.ex"
 git_in add -A && git_in commit -qm "a code change with the graph"
@@ -1110,7 +1110,7 @@ echo 'lines: [' > "$d/bad.yaml"
 run_gate "$d"
 ok "$STATUS" "0" "the old setting does not stop a push"
 
-echo "25. a push check the branch does not carry refuses the push (MAST-37)"
+echo "25. a push check the branch does not carry refuses the push (XYZ-37)"
 # The main checkout's settings name the check, but the script is untracked there, so a worktree's
 # branch has no copy. The rung used to return early when the file was missing, so the push went
 # through untested.
@@ -1134,12 +1134,12 @@ ok "$STATUS" "2" "a named push check missing from the main checkout is refused t
 run_gate "$TMP/pushcheck-side"
 ok "$STATUS" "2" "a clean worktree with no origin/main is still refused when its branch lacks the push check"
 
-echo "40. INFRA-274: a change to the CI checks needs the person's OK before it is pushed"
-# Robert, November 19, 2026: "any time we add a lane to CI I want to know why" and
+echo "40. ABC-274: a change to the CI checks needs the person's OK before it is pushed"
+# and
 # "I want it caught before it hits github". His OK is his words in a comment on the
 # issue, and the commit carries a line pointing to that comment. These repos name
 # no push check, as a repository other than Kyroco may not (scenario 4).
-OKLINE="CI-change-OK: https://linear.app/kyroco/issue/INFRA-274/x#comment-40b88778"
+OKLINE="CI-change-OK: https://linear.app/kyroco/issue/ABC-274/x#comment-40b88778"
 ci_repo() {
   d="$(newrepo "$1")"
   ( cd "$d" && mkdir -p .github/workflows scripts/ci && echo 'on: push' > .github/workflows/gate.yml \
@@ -1148,26 +1148,26 @@ ci_repo() {
   printf '%s' "$d"
 }
 d="$(ci_repo ci-workflow)"
-( cd "$d" && echo 'jobs: {}' >> .github/workflows/gate.yml && git commit -qam "Add a lane (INFRA-1)" ) >/dev/null 2>&1
+( cd "$d" && echo 'jobs: {}' >> .github/workflows/gate.yml && git commit -qam "Add a lane (ABC-1)" ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"
 ok "$STATUS" "2" "a commit that changes a workflow, with no OK, is refused"
 run_gate "$d" "git push -u origin HEAD"
 ok "$STATUS" "2" "the same commit pushed to any branch is refused too"
 
 d="$(ci_repo ci-script)"
-( cd "$d" && echo 'echo more' >> scripts/ci/run.sh && git commit -qam "Change a CI script (INFRA-1)" ) >/dev/null 2>&1
+( cd "$d" && echo 'echo more' >> scripts/ci/run.sh && git commit -qam "Change a CI script (ABC-1)" ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"
 ok "$STATUS" "2" "a commit that changes scripts/ci/, with no OK, is refused"
 
 d="$(ci_repo ci-ok)"
 ( cd "$d" && echo 'jobs: {}' >> .github/workflows/gate.yml \
-    && git commit -qam "Add a lane (INFRA-1)" -m "$OKLINE" ) >/dev/null 2>&1
+    && git commit -qam "Add a lane (ABC-1)" -m "$OKLINE" ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"
 ok "$STATUS" "0" "the same commit with a line pointing to the OK comment goes through"
 
 d="$(ci_repo ci-ok-not-a-comment)"
 ( cd "$d" && echo 'jobs: {}' >> .github/workflows/gate.yml \
-    && git commit -qam "Add a lane (INFRA-1)" -m "CI-change-OK: https://linear.app/kyroco/issue/INFRA-274/x" ) >/dev/null 2>&1
+    && git commit -qam "Add a lane (ABC-1)" -m "CI-change-OK: https://linear.app/kyroco/issue/ABC-274/x" ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"
 ok "$STATUS" "2" "a line that points to the issue, not to a comment on it, is refused"
 
@@ -1179,56 +1179,56 @@ ok "$STATUS" "0" "a line pointing to a GitHub issue comment goes through"
 
 d="$(ci_repo ci-other)"
 ( cd "$d" && echo more >> README.md && mkdir -p docs/.github && echo x > docs/.github/note.md \
-    && git add -A && git commit -qm "Change the docs (INFRA-1)" ) >/dev/null 2>&1
+    && git add -A && git commit -qm "Change the docs (ABC-1)" ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"
 ok "$STATUS" "0" "a commit that touches neither path goes through"
 
 d="$(ci_repo ci-each)"
-( cd "$d" && echo 'jobs: {}' >> .github/workflows/gate.yml && git commit -qam "Add a lane (INFRA-1)" \
-    && echo 'echo more' >> scripts/ci/run.sh && git commit -qam "Change a CI script (INFRA-1)" -m "$OKLINE" ) >/dev/null 2>&1
+( cd "$d" && echo 'jobs: {}' >> .github/workflows/gate.yml && git commit -qam "Add a lane (ABC-1)" \
+    && echo 'echo more' >> scripts/ci/run.sh && git commit -qam "Change a CI script (ABC-1)" -m "$OKLINE" ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"
 ok "$STATUS" "2" "each commit needs its own OK: a later commit's line does not cover an earlier one"
 
 d="$(ci_repo ci-already-sent)"
-( cd "$d" && echo 'jobs: {}' >> .github/workflows/gate.yml && git commit -qam "Add a lane (INFRA-1)" \
-    && git update-ref refs/remotes/origin/landing HEAD && echo more >> README.md && git commit -qam "Docs (INFRA-2)" ) >/dev/null 2>&1
+( cd "$d" && echo 'jobs: {}' >> .github/workflows/gate.yml && git commit -qam "Add a lane (ABC-1)" \
+    && git update-ref refs/remotes/origin/landing HEAD && echo more >> README.md && git commit -qam "Docs (ABC-2)" ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"
 ok "$STATUS" "0" "a CI commit origin already has is not this push's business"
 
 d="$(ci_repo ci-moved-out)"
-( cd "$d" && git mv .github/workflows/gate.yml gate.yml && git commit -qm "Move the workflow out (INFRA-1)" ) >/dev/null 2>&1
+( cd "$d" && git mv .github/workflows/gate.yml gate.yml && git commit -qm "Move the workflow out (ABC-1)" ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"
 ok "$STATUS" "2" "moving a workflow out of .github/ is a change to it"
 
 d="$(ci_repo ci-deleted)"
-( cd "$d" && git rm -q scripts/ci/run.sh && git commit -qm "Drop a CI script (INFRA-1)" ) >/dev/null 2>&1
+( cd "$d" && git rm -q scripts/ci/run.sh && git commit -qm "Drop a CI script (ABC-1)" ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"
 ok "$STATUS" "2" "deleting a CI script is a change to it"
 
 d="$(ci_repo ci-other-branch)"
-( cd "$d" && git checkout -qb side && echo 'jobs: {}' >> .github/workflows/gate.yml && git commit -qam "Add a lane (INFRA-1)" \
+( cd "$d" && git checkout -qb side && echo 'jobs: {}' >> .github/workflows/gate.yml && git commit -qam "Add a lane (ABC-1)" \
     && git checkout -q - ) >/dev/null 2>&1
 run_gate "$d" "git push origin side:landing"
 ok "$STATUS" "2" "pushing another branch's CI commit is refused the same way"
 run_gate "$d" "git push origin --delete side"
 ok "$STATUS" "0" "deleting a remote branch sends no commit, so it goes through"
 
-echo "40g. MAST-59: a push that changes what passing means in the work graph is refused"
+echo "40g. XYZ-59: a push that changes what passing means in the work graph is refused"
 # Scenario 3: an agent that edits a check, or deletes an item's file, is refused when it tries to land that.
 GRAPH_PY="$(dirname "$GATE")/../skills/work-on/graph.py"
 graph_repo() {
   d="$(newrepo "$1")"
   ( cd "$d" && echo base > README.md && git add -A && git commit -qm base \
       && python3 "$GRAPH_PY" add save-the-call write-the-summary --title "Write the summary" \
-           --check "Given a saved call, When it ends, Then a summary shows." --issue KOR-12 \
+           --check "Given a saved call, When it ends, Then a summary shows." --issue DEF-12 \
       && python3 "$GRAPH_PY" add save-the-call chapter-check --title "Chapter check" --outcome \
-           --check "Given a saved call, Then the summary names its source." --issue KOR-12 --needs write-the-summary \
-      && git add -A && git commit -qm "Set up the graph (KOR-12)" \
+           --check "Given a saved call, Then the summary names its source." --issue DEF-12 --needs write-the-summary \
+      && git add -A && git commit -qm "Set up the graph (DEF-12)" \
       && git update-ref refs/remotes/origin/main HEAD && git update-ref refs/remotes/origin/landing HEAD ) >/dev/null 2>&1
   printf '%s' "$d"
 }
 d="$(graph_repo graph-delete)"
-( cd "$d" && git rm -q graph/save-the-call/write-the-summary.json && git commit -qm "Drop the file (KOR-12)" ) >/dev/null 2>&1
+( cd "$d" && git rm -q graph/save-the-call/write-the-summary.json && git commit -qm "Drop the file (DEF-12)" ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"
 ok "$STATUS" "2" "a commit that deletes an item's file is refused"
 run_gate "$d" "git push -u origin HEAD"
@@ -1236,25 +1236,25 @@ ok "$STATUS" "2" "and it is refused on a push to any branch"
 
 d="$(graph_repo graph-outcome)"
 ( cd "$d" && sed -i.bak 's/names its source/exists/' graph/save-the-call/chapter-check.json \
-    && rm -f graph/save-the-call/*.bak && git commit -qam "Ease the chapter check (KOR-12)" ) >/dev/null 2>&1
+    && rm -f graph/save-the-call/*.bak && git commit -qam "Ease the chapter check (DEF-12)" ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"
 ok "$STATUS" "2" "a commit that edits a chapter's outcome check is refused"
 
 d="$(graph_repo graph-allowed)"
 ( cd "$d" && python3 "$GRAPH_PY" add save-the-call long-calls-time-out --title "Long calls time out" \
-      --check "Given a three hour call, Then the summary arrives." --issue KOR-12 --found-during write-the-summary \
-    && python3 "$GRAPH_PY" drop long-calls-time-out --reason "Covered by KOR-40." \
-    && git add -A && git commit -qm "Add and drop found work (KOR-12)" ) >/dev/null 2>&1
+      --check "Given a three hour call, Then the summary arrives." --issue DEF-12 --found-during write-the-summary \
+    && python3 "$GRAPH_PY" drop long-calls-time-out --reason "Covered by DEF-40." \
+    && git add -A && git commit -qm "Add and drop found work (DEF-12)" ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"
 ok "$STATUS" "0" "adding an item and dropping one with a reason goes through"
 
 d="$(graph_repo graph-landed)"
-( cd "$d" && git rm -q graph/save-the-call/write-the-summary.json && git commit -qm "Drop the file (KOR-12)" \
-    && git update-ref refs/remotes/origin/landing HEAD && echo more >> README.md && git commit -qam "Docs (KOR-13)" ) >/dev/null 2>&1
+( cd "$d" && git rm -q graph/save-the-call/write-the-summary.json && git commit -qm "Drop the file (DEF-12)" \
+    && git update-ref refs/remotes/origin/landing HEAD && echo more >> README.md && git commit -qam "Docs (DEF-13)" ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"
 ok "$STATUS" "0" "what landing already holds is not this push's business"
 
-echo "40b. INFRA-274 round 1: the check reads what each push sends"
+echo "40b. ABC-274 round 1: the check reads what each push sends"
 # F1: a commit made in the same line as the push.
 d="$(ci_repo ci-commit-and-push)"
 echo 'jobs: {}' >> "$d/.github/workflows/gate.yml"
@@ -1306,11 +1306,11 @@ ok "$STATUS" "0" "merging main's approved CI change into a branch asks for no se
 # F7: the OK line copied with the indent the refusal prints it with.
 d="$(ci_repo ci-ok-indented)"
 ( cd "$d" && echo 'jobs: {}' >> .github/workflows/gate.yml \
-    && git commit -qam "Add a lane (INFRA-1)" -m "  $OKLINE" ) >/dev/null 2>&1
+    && git commit -qam "Add a lane (ABC-1)" -m "  $OKLINE" ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"
 ok "$STATUS" "0" "the OK line copied with its indent still counts"
 
-echo "40c. INFRA-274 round 2: a push the check cannot read in full reads every branch"
+echo "40c. ABC-274 round 2: a push the check cannot read in full reads every branch"
 # F1: a source written through the shell, and a glob.
 d="$(ci_repo ci-shell-source)"
 ( cd "$d" && echo 'jobs: {}' >> .github/workflows/gate.yml && git commit -qam "Add a lane" ) >/dev/null 2>&1
@@ -1340,7 +1340,7 @@ ok "$STATUS" "2" "a rebase onto a branch holding an unsent CI commit, then a pus
 run_gate "$d" "git checkout side && git push origin HEAD:landing"
 ok "$STATUS" "2" "a checkout of a branch holding an unsent CI commit, then a push, is refused"
 
-echo "40d. INFRA-274 after round 2: a line that makes a commit from origin's, or repoints a branch, before the push"
+echo "40d. ABC-274 after round 2: a line that makes a commit from origin's, or repoints a branch, before the push"
 # F1: a revert or cherry-pick of a CI commit origin already holds.
 d="$(ci_repo ci-revert-sent)"
 ( cd "$d" && echo 'jobs: {}' >> .github/workflows/gate.yml && git commit -qam "Add a lane" -m "$OKLINE" \

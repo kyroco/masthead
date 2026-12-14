@@ -17,7 +17,7 @@ payload="$(cat 2>/dev/null || echo '{}')"
 
 field() { printf '%s' "$payload" | jq -r "$1" 2>/dev/null || echo ""; }
 # With no jq, json_field.py reads a plain path such as '.tool_input.prompt // ""', so the gates that read
-# only plain paths (the brief check among them) hold the same (MAST-37). Any other filter reads as empty.
+# only plain paths (the brief check among them) hold the same. Any other filter reads as empty.
 if ! command -v jq >/dev/null 2>&1; then
   _json_field="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd -P)/json_field.py"
   field() { printf '%s' "$payload" | python3 -I "$_json_field" "$1" 2>/dev/null || echo ""; }
@@ -58,11 +58,11 @@ sid="${sid//[^A-Za-z0-9_-]/}"
 [ -n "$sid" ] || sid="nosession"
 umask 077
 # The session's folder under the user's private state root, from project_fact.py, the one place that finds
-# it and checks it (0700, ours, no symlink; MAST-38). With no trusted folder every mode stands aside.
+# it and checks it (0700, ours, no symlink). With no trusted folder every mode stands aside.
 dir="$(python3 -I "$hook_dir/project_fact.py" --private-dir claude-engram "$sid" 2>/dev/null | head -1)"
 if [ -z "$dir" ] || [ ! -d "$dir" ]; then
   # No folder: python3 did not run, project_fact.py is missing, or the private root is not ours. The brief
-  # check refuses; every other gate says it is off; the marks have nothing to say (MAST-38, round 0, A5).
+  # check refuses; every other gate says it is off; the marks have nothing to say (round 0, A5).
   why="no private state folder could be found (python3 did not run hooks/project_fact.py, or the state root is a symlink or not yours)"
   case "$mode" in
     gate-verify-brief)
@@ -89,7 +89,7 @@ deny_tool() {
   }'
 }
 
-# A Stop or PostToolUse block carrying the reason; json_field.py writes it when jq is missing (MAST-37).
+# A Stop or PostToolUse block carrying the reason; json_field.py writes it when jq is missing.
 block_decision() {
   if ! command -v jq >/dev/null 2>&1; then
     python3 -I "$_json_field" --block "$1"
@@ -222,7 +222,7 @@ print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permiss
     [ -n "$claimed" ] || exit 0
     [ -n "$(field '.tool_input.captured_by // ""')" ] && exit 0
 
-    # The name to file under is the bare agent name: masthead:verifier files as verifier (Robert, 2026-10-29: "just verifier"), since Korium refuses a colon.
+    # The name to file under is the bare agent name: masthead:verifier files as verifier, since Korium refuses a colon.
     a="$(printf '%s' "${acting##*:}" | tr 'A-Z' 'a-z')"
     c="$(printf '%s' "${claimed##*:}" | tr 'A-Z' 'a-z')"
     # Korium's own source_agent pattern; a name it would refuse is refused here, with the name that passes both.
@@ -252,10 +252,9 @@ print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permiss
     # The round cap, on a verifier's and an architecture reviewer's brief. A
     # change gets at most two re-verify rounds. A round is every verifier and
     # every architecture reviewer (re-checking the architecture findings a fix
-    # addressed, MAST-35 scenario 6) sent between two runs of the adjudicator,
+    # addressed, scenario 6) sent between two runs of the adjudicator,
     # however many there are: a worker sends one verifier per scenario in one
-    # message, and they are one round (MAST-45; Robert, November 20, 2026:
-    # "instead of the total of the 7 angles being one round, that can look like
+    # message, and they are one round (    # "instead of the total of the 7 angles being one round, that can look like
     # 7 rounds"). The first of them opens the round and the adjudicator's next
     # row ends it, so a dispatch sent before the adjudicator runs joins the
     # open round, and one sent after it opens the next. The security reviewer
@@ -264,7 +263,7 @@ print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permiss
     # was declined has spent its round. The dispatch log decides; the number
     # in the brief is never counted. A verifier re-checking the fix of one
     # extra scored 8 or more ("Re-verify: extra <name>") spends no round: that
-    # extra gets one round of its own, and a second for it is refused (MAST-42).
+    # extra gets one round of its own, and a second for it is refused.
     # A branch gets no more extra rounds than the cap, so a made-up name buys
     # no round past it. The name ends in a letter or digit, so "E1." is E1.
     reverify_cap() {
@@ -290,7 +289,7 @@ print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permiss
         reasons="${reasons}Re-verify rule: this brief's re-verify line is not in the one form the check reads, so it would run uncounted; $REVERIFY_FORM. Then retry."
         return 0
       fi
-      # A change is its branch (MAST-38): every session's rows on it count, and the log is the checkout's one log
+      # A change is its branch: every session's rows on it count, and the log is the checkout's one log
       # at the top (project_fact.py --state-path, the folder dispatch-record-gate.sh writes to). Outside a branch,
       # where nothing names the change, only this session's rows count.
       log_root="$(field '.cwd // ""')"
@@ -321,9 +320,9 @@ print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permiss
         # before the column existed and counts for its own session. Only this plugin's agents count: the bare
         # name, or a masthead: name whose last part is the agent. A refused row ran nothing. After the
         # adjudicator has judged a verification, a verifier or architecture reviewer that ran with no Re-verify
-        # line is in a round all the same (MAST-38 scenario 3). The rows are read in the order they were
+        # line is in a round all the same (scenario 3). The rows are read in the order they were
         # written: the first counted row after an adjudicator's row opens a round, and every counted row up to
-        # the adjudicator's next row is in it (MAST-45).
+        # the adjudicator's next row is in it.
         counts="$(awk -F'\t' -v s="$session8" -v b="$branch" -v want="$n" '
           function mine(t, name,   parts, k) { k = split(t, parts, ":"); return t == name || (parts[1] == "masthead" && parts[k] == name) }
           NR == 1 { next }
@@ -377,7 +376,7 @@ print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permiss
       fi
     }
 
-    # The architecture reviewer (MAST-34 scenario 6): no claims list, but the ADR's alignment lines and the architecture doc the project records, each in one exact form.
+    # The architecture reviewer (scenario 6): no claims list, but the ADR's alignment lines and the architecture doc the project records, each in one exact form.
     if [ "$(agent_type)" = architecture-reviewer ]; then
       ALIGN_FORM="the form is a line that is exactly 'ADR alignment:' at column zero, and the next non-blank line is a bullet starting '- ' of at least four words quoting the ADR's lines on how it applies the architecture doc, one bullet each; when the issue builds no ADR, that line reads 'ADR alignment: none, <why>' with the reason in at least three words"
       align_state="$(printf '%s' "$prompt" | awk '
@@ -469,7 +468,7 @@ print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permiss
 "
         reasons="${reasons}Architecture review brief rule: the brief names the architecture doc the reviewer holds the change to, and the check reads one exact form; $DOC_FORM. Then retry."
       fi
-      # On a re-verify round it re-checks only the architecture findings a fix addressed, inside the cap (MAST-35 scenario 6).
+      # On a re-verify round it re-checks only the architecture findings a fix addressed, inside the cap (scenario 6).
       reverify_cap architecture-reviewer
       [ -n "$reasons" ] && deny_tool "$reasons"
       exit 0

@@ -135,7 +135,7 @@ Capture the run in Korium with `agent_capture` and give its id.
 
 When `project_fact.py --tracker` prints `linear`, every step above holds
 with these changes, each call made through the Linear connector as the
-`linear-issues` skill says. An issue is named by its key, such as `KOR-12`.
+`linear-issues` skill says. An issue is named by its key, such as `DEF-12`.
 
 - **Step 1.** The work is a Linear project or a list of keys: find the
   project's open issues with `list_issues` with `project` the project name.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MAST-88 scenarios 1 to 5: a code search the Korium index can answer is answered from it, and runs otherwise.
+"""scenarios 1 to 5: a code search the Korium index can answer is answered from it, and runs otherwise.
 
 Drives code-search-answer.py through run.sh the way Claude Code does, with a stand-in korium-cli that knows
 one name, lookup_user. Run from anywhere: python3 hooks/tests/code-search-answer-test.py

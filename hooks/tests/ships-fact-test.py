@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Linear issue INFRA-276: a repository that has not opted in to the batch run keeps the pull request way.
+"""a repository that has not opted in to the batch run keeps the pull request way.
 
 `project_fact.py --ships` is the one fact a session reads to tell which way a
 change reaches main. It prints `batch` only when the batch run's two committed
 files, the stored Gate (.claude/gate.json) and the starter file
 (.github/workflows/masthead-batch.yml), are both on `origin/landing`, as plain
 files, with the Gate naming a workflow that is there too. Anything else prints
-`pull-request`: the way Masthead 0.3.1 ships. Robert, November 19, 2026: "yes
-that's the right recommendation, keep the old way, new way is an option".
+`pull-request`: the way Masthead 0.3.1 ships. 
 
 Scenario 1: a repository with no batch setup ships the pull request way.
 Scenario 2: a repository that opted in ships the batch way.
@@ -192,7 +191,7 @@ base, work = repo(landing=linked)
 made.append(base)
 expect("s4 gate is a symlink", ships(work), (0, "pull-request"))
 
-# Round 1, arch-2: the Gate's workflow is checked by the same rule gate() uses, a plain
+# Round 1, arch-2: the Gate's workflow is checked by the same rule gate uses, a plain
 # file at any size. A Gate workflow between 64 KiB and 1 MiB, which setup stores and
 # locks main to, is still the batch way.
 big = dict(OPTED_IN)
@@ -205,7 +204,7 @@ base, work = repo(landing=big)
 made.append(base)
 expect("arch-2 a Gate workflow near 1 MiB", ships(work), (0, "batch"))
 
-# MAST-54: a cloud thread clones shallow and single-branch (`git clone --depth 1`), so origin/landing
+# a cloud thread clones shallow and single-branch (`git clone --depth 1`), so origin/landing
 # was never fetched. A ref this checkout never fetched says nothing about the remote: --ships fetches
 # landing by name, then decides.
 def cloned(base, name, *flags):
@@ -222,11 +221,11 @@ def is_shallow(path):
 base, _ = repo(landing=OPTED_IN)
 made.append(base)
 shallow = cloned(base, "shallow", "--depth", "1")
-expect("mast-54 s1 shallow clone has no origin/landing yet",
+expect("xyz-54 s1 shallow clone has no origin/landing yet",
        subprocess.run(["git", "-C", shallow, "rev-parse", "-q", "--verify", "refs/remotes/origin/landing"],
                       capture_output=True).returncode, 1)
-expect("mast-54 s1 shallow clone of an opted-in repository", ships(shallow), (0, "batch"))
-expect("mast-54 s1 asked again", ships(shallow), (0, "batch"))
+expect("xyz-54 s1 shallow clone of an opted-in repository", ships(shallow), (0, "batch"))
+expect("xyz-54 s1 asked again", ships(shallow), (0, "batch"))
 # Round 1, arch-1: once --ships answered batch, the clone tracks landing, so the batch way's own plain
 # `git fetch origin` keeps origin/landing current when another worker lands after the first answer.
 base, _ = repo(landing=OPTED_IN)
@@ -241,38 +240,38 @@ git(pusher, "commit", "-q", "-m", "later")
 git(pusher, "push", "-q", "origin", "HEAD:landing")
 newest = git(pusher, "rev-parse", "HEAD").strip()
 git(shallow, "fetch", "-q", "origin")
-expect("mast-54 arch-1 plain fetch moves origin/landing",
+expect("xyz-54 arch-1 plain fetch moves origin/landing",
        git(shallow, "rev-parse", "refs/remotes/origin/landing").strip(), newest)
 # Scenario 2: no landing branch on the remote: the pull request way, as before.
 base, _ = repo()
 made.append(base)
 shallow = cloned(base, "shallow", "--depth", "1")
-expect("mast-54 s2 shallow clone, no landing on the remote", ships(shallow), (0, "pull-request"))
+expect("xyz-54 s2 shallow clone, no landing on the remote", ships(shallow), (0, "pull-request"))
 # The clone's fetch is left as it was: a plain `git fetch origin` still works.
-expect("mast-54 s2 plain fetch still works",
+expect("xyz-54 s2 plain fetch still works",
        subprocess.run(["git", "-C", shallow, "fetch", "-q", "origin"], capture_output=True).returncode, 0)
-expect("mast-54 s2 fetch config untouched",
+expect("xyz-54 s2 fetch config untouched",
        git(shallow, "config", "--get-all", "remote.origin.fetch").split(), ["+refs/heads/main:refs/remotes/origin/main"])
 # A landing with nothing of the batch run on it is still the pull request way.
 base, _ = repo(landing={"notes.txt": "hand run\n"})
 made.append(base)
 shallow = cloned(base, "shallow", "--depth", "1")
-expect("mast-54 s2 shallow clone, landing without batch files", ships(shallow), (0, "pull-request"))
+expect("xyz-54 s2 shallow clone, landing without batch files", ships(shallow), (0, "pull-request"))
 # Scenario 3: a full clone answers as before, from landing as last fetched: no fetch is made for it.
 # Round 1 fix (verifier s3): a full single-branch clone that never fetched landing still answers the
-# pull request way, as it did before MAST-54, and is left untouched.
+# pull request way, as it did before, and is left untouched.
 base, _ = repo(landing=OPTED_IN)
 made.append(base)
 full = cloned(base, "full")
-expect("mast-54 s3 full clone", ships(full), (0, "batch"))
+expect("xyz-54 s3 full clone", ships(full), (0, "batch"))
 single = cloned(base, "single", "--single-branch", "--no-tags")
-expect("mast-54 s3 full single-branch clone answers as before", ships(single), (0, "pull-request"))
-expect("mast-54 s3 full single-branch clone fetched nothing",
+expect("xyz-54 s3 full single-branch clone answers as before", ships(single), (0, "pull-request"))
+expect("xyz-54 s3 full single-branch clone fetched nothing",
        subprocess.run(["git", "-C", single, "rev-parse", "-q", "--verify", "refs/remotes/origin/landing"],
                       capture_output=True).returncode, 1)
-expect("mast-54 s3 full single-branch clone stays full", is_shallow(single), "false")
+expect("xyz-54 s3 full single-branch clone stays full", is_shallow(single), "false")
 
-# MAST-78, MAST-89: a repository whose settings say it lands through Landfall ("on", with no server address)
+#, a repository whose settings say it lands through Landfall ("on", with no server address)
 # lands through it, and the folder Landfall's helper gives an agent (~/landfall/<its work branch, with each /
 # made ->, outside the workspace) reads that repository's facts.
 def fact_in(cwd, project, home, *args):
@@ -283,42 +282,42 @@ def fact_in(cwd, project, home, *args):
 
 LANDFALL_SETTINGS = json.dumps({"env": {"PROJECT_LANDFALL": "on",
                                         "ISSUE_TRACKER": "linear", "LINEAR_TEAM_KEY": "MAST"}})
-# MAST-89 S1: the settings say on, even with the batch run set up: the Landfall way, with no address to give.
+# S1: the settings say on, even with the batch run set up: the Landfall way, with no address to give.
 base, work = repo(landing=OPTED_IN)
 made.append(base)
 write(work, ".claude/settings.json", LANDFALL_SETTINGS)
 home = os.path.join(base, "home")
-expect("MAST-89 S1 ships", fact_in(work, work, home, "--ships"), (0, "landfall"))
+expect("XYZ-89 S1 ships", fact_in(work, work, home, "--ships"), (0, "landfall"))
 # The agent's folder is a checkout of the shared branch at ~/landfall/<work branch>.
 folder = os.path.join(home, "landfall", "claude-project-thread-ada")
 git(base, "clone", "-q", os.path.join(base, "origin"), folder)
-expect("mast-78 s1 the folder ships the Landfall way", fact_in(folder, work, home, "--ships"), (0, "landfall"))
-expect("mast-78 s1 the folder reads the repository's tracker", fact_in(folder, work, home, "--tracker"), (0, "linear"))
+expect("xyz-78 s1 the folder ships the Landfall way", fact_in(folder, work, home, "--ships"), (0, "landfall"))
+expect("xyz-78 s1 the folder reads the repository's tracker", fact_in(folder, work, home, "--tracker"), (0, "linear"))
 os.makedirs(os.path.join(folder, "deep"))
-expect("mast-78 s1 from a folder inside it", fact_in(os.path.join(folder, "deep"), work, home, "--linear-team"),
+expect("xyz-78 s1 from a folder inside it", fact_in(os.path.join(folder, "deep"), work, home, "--linear-team"),
        (0, "MAST"))
 # The folder holds branch content, so its own settings never supply a fact, as in a worktree.
 write(folder, ".claude/settings.json", json.dumps({"env": {"ISSUE_TRACKER": "github"}}))
-expect("mast-78 s1 the folder's own settings are not read", fact_in(folder, work, home, "--tracker"), (0, "linear"))
+expect("xyz-78 s1 the folder's own settings are not read", fact_in(folder, work, home, "--tracker"), (0, "linear"))
 # Round 1 F1: a worker started in a worktree (the desktop app's use_worktree) has that worktree as its
 # workspace; its Landfall folder still reads the repository's facts.
 tree = os.path.join(base, "tree")
 git(work, "worktree", "add", "-q", "-b", "side", tree)
-expect("mast-78 f1 the folder of a worker in a worktree ships the Landfall way",
+expect("xyz-78 f1 the folder of a worker in a worktree ships the Landfall way",
        fact_in(folder, tree, home, "--ships"), (0, "landfall"))
-expect("mast-78 f1 and reads the repository's tracker", fact_in(folder, tree, home, "--tracker"), (0, "linear"))
-# MAST-89 S3: a repository that does not land through Landfall, with the switch written off, works as it does today.
+expect("xyz-78 f1 and reads the repository's tracker", fact_in(folder, tree, home, "--tracker"), (0, "linear"))
+# S3: a repository that does not land through Landfall, with the switch written off, works as it does today.
 base, work = repo(landing=OPTED_IN)
 made.append(base)
 write(work, ".claude/settings.json", json.dumps({"env": {"ISSUE_TRACKER": "linear", "PROJECT_LANDFALL": "off"}}))
 home = os.path.join(base, "home")
-expect("MAST-89 S3 ships as before", fact_in(work, work, home, "--ships"), (0, "batch"))
+expect("XYZ-89 S3 ships as before", fact_in(work, work, home, "--ships"), (0, "batch"))
 folder = os.path.join(home, "landfall", "ada")
 git(base, "clone", "-q", os.path.join(base, "origin"), folder)
-expect("mast-78 s5 a clone at ~/landfall reads no facts", fact_in(folder, work, home, "--tracker"), (0, "github"))
+expect("xyz-78 s5 a clone at ~/landfall reads no facts", fact_in(folder, work, home, "--tracker"), (0, "github"))
 
 # Outside a git repository, with none in the workspace: which repository is unclear, so the skill stops and
-# prints nothing (MAST-48, repo_root step 4).
+# prints nothing (repo_root step 4).
 plain = os.path.realpath(tempfile.mkdtemp(prefix="ships-plain-"))
 made.append(plain)
 expect("outside a repository", ships(plain), (2, ""))

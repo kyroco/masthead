@@ -2,7 +2,7 @@
 """PreToolUse gate: in a repository that opted in with ADR_DIR, refuse a new ADR short of the shape in adr_shape.py, or an Edit that removes one of its sections.
 
 Where the project also recorded an architecture doc, it refuses opening a pull request whose
-ADR diverges from the doc while the pull request leaves the doc unchanged (MAST-31).
+ADR diverges from the doc while the pull request leaves the doc unchanged.
 """
 import json
 import os
@@ -156,7 +156,7 @@ def main():
             after = edited(path, old, new, bool(ti.get("replace_all")))
             # Where an architecture doc is recorded, a new record is checked whole, as the Edit
             # would leave it, so an empty Write followed by Edits is held like a Write. Without a
-            # doc the gate stays as it was (MAST-31 scenario 5). A committed one keeps its sections,
+            # doc the gate stays as it was (scenario 5). A committed one keeps its sections,
             # and the alignment section it is left with, where it has one, is checked whole.
             if after is not None and adr_shape.architecture_doc(root) and adr_shape.committed(path) is None:
                 reasons = adr_shape.missing(after, root=root)

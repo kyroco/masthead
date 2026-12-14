@@ -101,8 +101,7 @@ Where the GitHub connector is loaded (its tools show as
 label and project calls through it: typed calls, structured answers, and no
 shell for a permission check or a fence to refuse. Where it is not, use `gh`;
 a Mac with only `gh` signed in works as before. The standard install is the
-claude.ai GitHub connector, and the user sets it up on a new Mac (Robert,
-October 29, 2026, on issue #27: "yes this is a claude plugin"; who installs
+claude.ai GitHub connector, and the user sets it up on a new Mac (who installs
 it: "the user"). Three things stay off the connector, whichever is loaded:
 
 - **Commits and pushes go through git.** `push_files`,

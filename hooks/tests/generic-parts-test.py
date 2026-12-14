@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MAST-40: Masthead's generic parts hold no repository to Kyroco's own setup.
+"""Masthead's generic parts hold no repository to Kyroco's own setup.
 
 1. A repository that named no ADR folder is held by no ADR gate.
 2. A repository that opted in is asked for the same sections by both ADR gates.
@@ -23,7 +23,7 @@ PRIME = os.path.join(HOOKS, "prime-context.py")
 PROTOCOL = os.path.join(HOOKS, "engram-protocol.sh")
 
 # The one section list both gates must ask for, in order (hooks/adr_shape.py SECTIONS):
-# the union of the two lists the gates asked for before MAST-40.
+# the union of the two lists the gates asked for before.
 SHAPE = ["Status", "Principle Alignment", "Context", "Options Considered", "Decision",
          "Rationale", "Acceptance Criteria", "You Are Done When", "Falsifiability"]
 
@@ -172,7 +172,7 @@ for command in ('echo x > "docs/adr/ADR-0009 new one.md"',
           "through the shell" in sections_gate(repo, "Bash", {"command": command}), True)
 
 # A folder named with a leading "~", in a wiki clone outside the repository, as Kyroco named it:
-# "ADR_DIR": "~/projects/kyroco.wiki/ADR". Decision records must live in the repository (MAST-48; Robert,
+# "ADR_DIR": "~/projects/kyroco.wiki/ADR". Decision records must live in the repository (Sam,
 # November 20, 2026: "just use the local repo as ADR tracking the wiki has been causing a lot of problems").
 # No gate checks such a folder, and the session is told so once, in one line, at its start.
 home = os.path.join(T, "tilde-home")
@@ -209,7 +209,7 @@ check("a ~ folder outside the repository: the session is told once, in one line,
       len(start.splitlines()) == 1 and "ADR_DIR" in start and "must live in the repository" in start, True)
 
 # A folder named by a relative path that leaves the repository, such as a wiki clone beside it:
-# "ADR_DIR": "../wiki/ADR". It is outside the repository the same as a "~" folder (MAST-53).
+# "ADR_DIR": "../wiki/ADR". It is outside the repository the same as a "~" folder.
 side = os.path.join(T, "beside")
 os.makedirs(os.path.join(side, "wiki", "ADR"))
 repo = make_repo(os.path.join("beside", "opted-in-dotdot"), {"ADR_DIR": "../wiki/ADR"})
@@ -232,8 +232,8 @@ start = subprocess.run([sys.executable, PRIME, "session-start"],
 check("a ../ folder outside the repository: the session is told once, in one line, that records must live in it",
       len(start.splitlines()) == 1 and "ADR_DIR" in start and "must live in the repository" in start, True)
 
-# A session started in a workspace of several repositories, as Robert's ~/projects, where one of them names
-# an ADR folder outside itself: the session is told at its start, naming that repository (MAST-53).
+# A session started in a workspace of several repositories, as a ~/projects folder, where one of them names
+# an ADR folder outside itself: the session is told at its start, naming that repository.
 space = os.path.join(T, "space")
 os.makedirs(space)
 make_repo(os.path.join("space", "plain"))
