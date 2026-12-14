@@ -17,7 +17,8 @@ eval, `GH_REPO=`), a `$(...)` or backticks around it, a shell keyword, a `cd`
 or any other command in the same call, which could change the file or the
 repository after the gate read them (issue #23). Comment and blank lines
 around the edit are fine. An edit that sends no body is not checked, wherever
-it sits. The gate guards against an agent dropping a line by accident, like
+it sits, and neither is text that only quotes an edit, such as a commit
+message or an echo (MAST-109). The gate guards against an agent dropping a line by accident, like
 the other gates; it does not resist a session set on getting past it.
 
 A line quoted as the user's is a double-quoted span of three or more words on
@@ -166,17 +167,35 @@ def is_operator(token):
     return bool(token) and all(c in OPERATORS for c in token)
 
 
-def edit_args(text):
-    """The edit's own arguments: its line up to the first shell operator."""
-    tokens = shell_tokens(text)
+def edit_spans(command):
+    """Each gh issue edit the shell would run: its own arguments (its line up
+    to the first shell operator) and whether its line holds a heredoc or a
+    here-string. `gh issue edit` counts only as three words of the command,
+    never inside quoted text such as a commit message or an echo."""
+    tokens = shell_tokens(command)
     if tokens is None:
-        return words_of(text)
-    args = []
-    for token in tokens:
-        if is_operator(token):
-            break
-        args.append(token)
-    return args
+        # Quotes that do not close: read every mention, so no edit slips by.
+        spans = []
+        for match in EDIT.finditer(command):
+            line_end = command.find("\n", match.end())
+            line = command[match.end():] if line_end < 0 else command[match.end():line_end]
+            spans.append((words_of(command[match.end():]), "<<" in line))
+        return spans
+    spans = []
+    for i in range(len(tokens) - 2):
+        if tokens[i].lstrip("`") != "gh" or tokens[i + 1:i + 3] != ["issue", "edit"]:
+            continue
+        j = i + 3
+        args = []
+        while j < len(tokens) and not is_operator(tokens[j]):
+            args.append(tokens[j])
+            j += 1
+        heredoc = False
+        while j < len(tokens) and "\n" not in tokens[j]:
+            heredoc = heredoc or (is_operator(tokens[j]) and "<<" in tokens[j])
+            j += 1
+        spans.append((args, heredoc))
+    return spans
 
 
 def alone(command):
@@ -234,19 +253,17 @@ def checkout_root(cwd):
 
 
 def edits_in(command, cwd):
-    """Every gh issue edit in the command: (refs, repo, body, problem). The
-    arguments run to the first shell operator, across a backslash line end or
-    a line break inside quotes, as the shell reads them."""
+    """Every gh issue edit in the command that sends a body: (refs, repo,
+    body, problem). The arguments run to the first shell operator, across a
+    backslash line end or a line break inside quotes, as the shell reads them."""
     found = []
     root = None
-    for match in EDIT.finditer(command):
-        line_end = command.find("\n", match.end())
-        args = command[match.end():] if line_end < 0 else command[match.end():line_end]
-        refs, repo, (how, value) = parse_edit(edit_args(command[match.end():]))
-        if "<<" in args:
-            found.append((refs, repo, None, "the body comes from a heredoc or a here-string"))
-            continue
+    for args, heredoc in edit_spans(command):
+        refs, repo, (how, value) = parse_edit(args)
         if how is None:
+            continue
+        if heredoc:
+            found.append((refs, repo, None, "the body comes from a heredoc or a here-string"))
             continue
         body, problem = None, None
         if how == "text":
