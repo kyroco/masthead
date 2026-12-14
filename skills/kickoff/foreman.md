@@ -354,12 +354,16 @@ these steps, word for word, and nothing else:
 2. Read the log: which test or check failed, and on which line.
 3. Point at the issue whose commits touched the failing test or the files it
    reads.
-4. Run that one test once, on the Mac or a cloud machine, on the pile as it
-   stands; then once more with the suspect issue's commits taken out. That
-   is two versions of the code, each run once. With several suspects, take
-   one issue out at a time. Never run a test twice on the same code, and
-   rerun nothing on GitHub ("agents end up running something 50-100 times
-   for no good reason").
+4. Work in a new worktree, never in the checkout you were started in:
+   `git fetch origin landing`, then `git worktree add --detach <a new
+   folder> origin/landing`. There, run that one test once, on the Mac or a
+   cloud machine, on the pile as it stands; then take the suspect issue's
+   commits out with `git revert --no-edit <its commits>` and run it once
+   more. That is two versions of the code, each run once. With several
+   suspects, take one issue out at a time. Never run a test twice on the
+   same code, push nothing, and rerun nothing on GitHub ("agents end up
+   running something 50-100 times for no good reason"). When you are done,
+   remove it with `git worktree remove --force <that folder>`.
 5. When it passes on the pile as it stands, stop: read the test and the code
    it touches for a cause, and report what you found.
 6. When it fails, find out why ("if the test fails on the mac, we look at
@@ -375,8 +379,9 @@ and its fix lands on top on `hotfix`. When the agent reports that the test
 passes on the pile, tell the person what it found.
 
 The bad change stays on the pile and its worker fixes it on top, and main
-does not move until a later go runs green. naming the bad change: "so why are you asking me?" A bad change whose commits
-name no issue goes to the person with what you found.
+does not move until a later go runs green. Hand the bad change to its
+worker without asking the person. A bad change whose commits name no issue
+goes to the person with what you found.
 
 When the agent names a change, the block it returns is the message for that
 change's issue's worker, with the record at its end: the red run, the failed
