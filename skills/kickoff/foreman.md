@@ -356,7 +356,8 @@ these steps, word for word, and nothing else:
    `git fetch origin landing`, then `git worktree add --detach <a new
    folder> origin/landing`. There, run that one test once, on the Mac or a
    cloud machine, on the pile as it stands; then take the suspect issue's
-   commits out with `git revert --no-edit <its commits>` and run it once
+   commits out with `git revert --no-edit <its commits, newest first>`
+   (oldest first stops on a conflict) and run it once
    more. That is two versions of the code, each run once. With several
    suspects, take one issue out at a time. Never run a test twice on the
    same code, push nothing, and rerun nothing on GitHub: a run repeated on
