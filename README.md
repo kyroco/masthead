@@ -102,7 +102,7 @@ their pull request closes, for the length of a run.
 | **Session** | One conversation with Claude Code. In the cloud it is called a **thread**. |
 | **Foreman** | The session that runs a milestone or a list of issues. You start it with `/kickoff`. It plans, starts workers, and brings you questions. It writes no code and runs no tests. |
 | **Worker** | A session that does one piece of work: it writes the code and its tests, proves it, has it reviewed, and lands it or opens its pull request. It runs `/work-on` for that one piece. A worker the foreman starts runs it on its own. |
-| **Reviewers** | Helper agents that check a worker's finished change without seeing its notes: two **reviewers** on every change, and a **security reviewer** or the **database designer** when the change calls for one. |
+| **Reviewers** | Helper agents that check a worker's finished change: two **reviewers** on every change, who never see the worker's notes, and a **security reviewer** or the **database designer** when the change calls for one. |
 | **Scenario** | One line of "Given this, When that, Then this is true" in an issue. Each one needs a test that proves it. |
 | **Check** (or hook) | A small script Claude Code runs before or after an action. It lets the action through or refuses it with a reason. |
 | **Milestone** | A set of issues that is useful to a customer together. |
@@ -181,9 +181,11 @@ batch way anyway and starts each test run by hand.
 | Database designer | When the change adds or changes a migration, or alters a table or an index | Does it keep to the measured table design? |
 | Security reviewer | When the change touches permissions, secrets or input from outside, or your security rules call for it | Does it break your repository's security rules? |
 
-The reviewers see the code, never the worker's notes, and score each finding
-from 1 to 10 for what a customer would see or lose. None of them can edit files
-with Claude's editing tools. When both are done, the first reviewer merges the
+The two reviewers see the code, never the worker's notes, and score each
+finding from 1 to 10 for what a customer would see or lose. The database
+designer also reads the worker's reason for each difference from the design.
+Neither it nor the security reviewer scores. None of them can edit files with
+Claude's editing tools. When both are done, the first reviewer merges the
 two lists: the same fault on the same line becomes one item, found by both. The
 worker then answers every item:
 
@@ -421,9 +423,10 @@ one says no, and when it does, it says why and what to do instead. A few of them
 - No landing push, hotfix push or pull request goes out while a review item the
   reviewer still upholds has neither a fix nor the foreman's ruling.
 - No force push, hard reset or other step that throws work away.
-- Reviewers cannot edit files with Claude's editing tools, and their shells may
-  only read: a command that writes, changes git or reaches beyond this machine is
-  refused.
+- Reviewers cannot edit files with Claude's editing tools, and their shells
+  refuse a typed command that writes, changes git or reaches beyond this machine.
+  They can still run your tests and scripts, which the check does not look
+  inside.
 - No issue edit drops a line quoted as yours.
 
 **What Masthead never sends.** There is no telemetry. The only data Masthead itself
