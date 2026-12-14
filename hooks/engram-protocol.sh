@@ -160,10 +160,10 @@ case "$mode" in
     ;;
 
   gate-edit)
-    [ -f "$dir/searched" ] || deny_tool "Korium memory protocol: search Korium before changing files. Run the korium MCP server's agent_search tool (mcp__korium__agent_search, or mcp__claude_ai_korium__agent_search if your client reaches it through the hosted connector) with 1-2 focused queries (the feature, the files you are touching, the subsystem) and fold prior decisions and lessons into your approach. This is the first file change this session."
-
-    # Operator off switch.
+    # Operator off switch, read before any refusal so it turns off the first one too.
     case "${MASTHEAD_SEARCH_GATE:-}" in off|0|false|no) exit 0 ;; esac
+
+    [ -f "$dir/searched" ] || deny_tool "Korium memory protocol: search Korium before changing files. Run the korium MCP server's agent_search tool (mcp__korium__agent_search, or mcp__claude_ai_korium__agent_search if your client reaches it through the hosted connector) with 1-2 focused queries (the feature, the files you are touching, the subsystem) and fold prior decisions and lessons into your approach. This is the first file change this session."
 
     # No record of searches (an older session or a failed write): allow.
     [ -s "$dir/searches.tsv" ] || exit 0
