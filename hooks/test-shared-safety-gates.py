@@ -74,34 +74,26 @@ def main():
     check("an ordinary search query", domain_decision("WebSearch", {"query": "ecto preload nested assoc"}), "allow")
     check("domain gate: malformed JSON", run([sys.executable, DOMAIN], "{not json at all"), "allow")
 
-    print("\n--- the Stop gate cannot hold the session ---")
+    # MAST-106 S1: every Stop hook Claude Code runs, read from hooks.json, lets a main session finish a
+    # reply when it changed files and saved nothing to Korium.
     stop_tmp = tempfile.mkdtemp()
-    stop_env = dict(os.environ, TMPDIR=stop_tmp)
+    stop_env = dict(os.environ, TMPDIR=stop_tmp, CLAUDE_PLUGIN_ROOT=os.path.dirname(HOOKS))
     stop_env.pop("CLAUDE_PROJECT_DIR", None)
     stop_cwd = tempfile.mkdtemp()
-    stop_payload = json.dumps({"session_id": "stop-budget", "hook_event_name": "Stop",
-                               "cwd": stop_cwd,
-                               "last_assistant_message": "All eight passed."})
-
-    def stop_once():
-        out = subprocess.run(["bash", PROTOCOL, "gate-stop"], input=stop_payload,
-                             capture_output=True, text=True, check=False,
-                             env=stop_env).stdout.strip()
-        return json.loads(out).get("decision") if out else "allow"
-
-    # A session that changed files and captured nothing. The worst case there is.
-    subprocess.run(["bash", PROTOCOL, "mark-edit"],
-                   input=json.dumps({"session_id": "stop-budget"}),
+    subprocess.run(["bash", PROTOCOL, "mark-edit"], input=json.dumps({"session_id": "stop-none"}),
                    capture_output=True, text=True, check=False, env=stop_env)
-    turns = []
-    for _ in range(8):
-        turns.append(stop_once())
-        if turns[-1] != "block":
-            break
-    for i, decision in enumerate(turns, 1):
-        print("      turn {}: gate-stop {}".format(i, decision))
-    check("it refuses a session that captured nothing", turns[0], "block")
-    check("and then lets the session end", turns[-1] != "block", True)
+    with open(os.path.join(HOOKS, "hooks.json"), encoding="utf-8") as f:
+        stop_hooks = [h["command"] for entry in json.load(f)["hooks"]["Stop"] for h in entry["hooks"]]
+    stop_payload = json.dumps({"session_id": "stop-none", "hook_event_name": "Stop", "cwd": stop_cwd,
+                               "last_assistant_message": "Should I raise the effort level first?"})
+    held = []
+    for command in stop_hooks:
+        result = subprocess.run(command, shell=True, input=stop_payload, capture_output=True, text=True,
+                                check=False, env=stop_env, cwd=stop_cwd)
+        out = result.stdout.strip()
+        if result.returncode == 2 or (out.startswith("{") and json.loads(out).get("decision") == "block"):
+            held.append(command)
+    check("MAST-106 S1: a main session that saved nothing finishes a reply unrefused", held, [])
 
     # A search has to land, and be about the work.
     KTMP = tempfile.mkdtemp()
@@ -135,6 +127,7 @@ def main():
         for query, result_count in searches:
             kgate("mark-search", search_payload(sid, query, result_count))
 
+    check("MAST-106 S2: a first edit before any Korium search is refused", edit_gate("k-none"), "deny")
     searched("k-hit", [("heredoc strip hook gate bypass", 8)])
     check("a search that returned something", edit_gate("k-hit"), "allow")
     searched("k-zero", [("heredoc gate", 0)])
@@ -182,7 +175,7 @@ def main():
           json.loads(out)["hookSpecificOutput"]["permissionDecision"] if out else "no answer", "deny")
     check("no jq: 2,000 characters goes through", "deny" in sized_raw("x" * 2000, no_jq), False)
 
-    # The stop gates and the capture reports.
+    # The helper finish check and the capture reports.
     nojq_state = tempfile.mkdtemp(prefix="stop-no-jq-")
     nojq_env = dict(os.environ, PATH=NO_JQ, TMPDIR=nojq_state)
     nojq_env.pop("CLAUDE_PROJECT_DIR", None)
@@ -206,7 +199,7 @@ def main():
     def capture_response(body):
         return [{"type": "text", "text": json.dumps(body)}]
 
-    mode = "gate-stop"
+    mode = "gate-substop"
     sid = "nojq-" + mode
     first = protocol_raw(mode, {"session_id": sid})
     check(f"no jq: {mode} refuses a session that captured nothing", stop_decision(first), "block")
@@ -216,13 +209,13 @@ def main():
     protocol_raw("mark-capture", {"session_id": "nojq-stored", "tool_name": "mcp__korium__agent_capture",
                                   "tool_response": capture_response({"thought_id": "t-1"})})
     check("no jq: a stored capture is read, so the stop gate stands aside",
-          stop_decision(protocol_raw("gate-stop", {"session_id": "nojq-stored"})), "allow")
+          stop_decision(protocol_raw("gate-substop", {"session_id": "nojq-stored"})), "allow")
 
     quota = protocol_raw("mark-capture", {
         "session_id": "nojq-quota", "tool_name": "mcp__korium__agent_capture",
         "tool_response": capture_response({"status": "rejected", "class": "quota"})})
     check("no jq: and the stop gate then stands aside, since it cannot capture",
-          stop_decision(protocol_raw("gate-stop", {"session_id": "nojq-quota"})), "allow")
+          stop_decision(protocol_raw("gate-substop", {"session_id": "nojq-quota"})), "allow")
 
     check("a subagent that saved nothing is blocked once",
           stop_decision(protocol_raw("gate-substop", {"session_id": "sub-none"}, jq_env)), "block")

@@ -7,8 +7,8 @@
 #   gate-edit         refuses the first edit until a Korium search ran
 #   gate-verify-brief  refuses a verifier or security-reviewer brief with no claims list, a third re-verify round, and an architecture-reviewer brief without the ADR alignment lines or the architecture doc the project records
 #   gate-capture      refuses a capture over 2,000 characters, a decision with no decider or no word on what it replaces, and a subagent capture filed under another agent's name
-#   gate-stop, gate-substop  refuse one finish with no capture
-# Every refusal happens once per session, then stands down. MASTHEAD_<NAME>_GATE=off in the operator's environment switches a gate off.
+#   gate-substop      refuses one helper finish with no capture
+# The helper finish check refuses once per session, then stands down; every other gate refuses each time. MASTHEAD_<NAME>_GATE=off in the operator's environment switches a gate off.
 
 set -uo pipefail
 
@@ -67,7 +67,7 @@ if [ -z "$dir" ] || [ ! -d "$dir" ]; then
   case "$mode" in
     gate-verify-brief)
       printf '{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "The brief check cannot run: %s, so it cannot count re-verify rounds, and the dispatch is refused rather than sent unchecked. Fix that, then send it again."}}\n' "$why" ;;
-    gate-stop|gate-substop)
+    gate-substop)
       printf '{"systemMessage": "Masthead: the Korium capture check is off this session: %s."}\n' "$why" ;;
     gate-*)
       printf '{"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": "Masthead: the %s gate is off: %s."}}\n' "$mode" "$why" ;;
@@ -98,7 +98,8 @@ block_decision() {
   jq -n --arg r "$1" '{decision: "block", reason: $r}'
 }
 
-# Block once, then stand down (see FAIL-OPEN above).
+# Block once, then stand down, so a short Korium outage cannot trap a helper at its finish. When Korium
+# production is down, work stops and waits for the person rather than going on without it.
 block_stop() {
   local once="$dir/stop-blocked-$2"
   [ -f "$once" ] && exit 0
@@ -153,7 +154,7 @@ case "$mode" in
         report_refusal "Korium refused that capture and nothing was stored. Read the reason in the tool response: it names what to change. A payload refused for size can be saved by splitting it into smaller memories, so fix it and capture again rather than dropping the thought."
         ;;
       unknown)
-        # No capture recorded; gate-stop handles it.
+        # No capture recorded; gate-substop handles it.
         :
         ;;
     esac
@@ -524,16 +525,9 @@ print("true" if supersedes or replaces_none else "false")' 2>/dev/null)"
     exit 0
     ;;
 
-  gate-stop)
-    # gate-stop: refuse one finish when the session captured nothing; the main session is not exempt.
-    [ -f "$dir/captured" ] && exit 0
-    # A session refused for quota cannot capture; stand aside.
-    [ -f "$dir/refused-unfixable" ] && exit 0
-    block_stop "Korium memory protocol: this session captured nothing to Korium. Before finishing, call agent_capture (mcp__korium__agent_capture, or mcp__claude_ai_korium__agent_capture through the hosted connector): the non-obvious decisions and their why, any gotcha or reversal worth the next session knowing, and one summary thought (thought_type handoff or reflection) covering what was done, the key decisions, and the open threads. A session that decided things and wrote no code still has all of that. If nothing durable happened, capture that and say why. If Korium production is unreachable, retry once; if it fails again, stop and tell the user in plain chat instead of continuing on local evidence: fixing the connection is the user's call. This gate refuses only once." "main"
-    ;;
-
   gate-substop)
-    # gate-substop: the same for a subagent, whether or not it wrote files.
+    # gate-substop: refuse one finish when a subagent saved nothing, whether or not it wrote files. The main
+    # session's finish is not checked (MAST-106): Claude Code runs Stop after every reply, so it forced filler saves.
     [ -f "$dir/captured" ] && exit 0
     [ -f "$dir/refused-unfixable" ] && exit 0
     block_stop "Korium memory protocol: this subagent is returning without writing to Korium. What you report back to your caller IS the capture: call agent_capture (mcp__korium__agent_capture, or mcp__claude_ai_korium__agent_capture through the hosted connector) with your findings, then return the thought_id it gives you so the caller can read the full text back. If nothing durable happened, capture that and say why, which is itself worth knowing. This gate refuses only once." "sub"

@@ -143,8 +143,8 @@ evidence just to make the entry short.
 Write it in your own words, as a summary. Never paste in raw file contents, user
 data, credentials, or anything a customer wrote.
 
-If nothing durable happened, capture that and say why. The stop gates refuse a
-finish with no capture.
+A helper's finish check refuses, once, a helper that saved nothing. The main
+session's finish is not checked.
 
 ## Changing your mind
 
