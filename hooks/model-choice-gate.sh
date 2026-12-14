@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# model-choice-gate.sh - PreToolUse Agent: refuse a dispatch that would run on Opus unless the brief's first line is `Model-choice: opus, <why>`.
+# model-choice-gate.sh - PreToolUse Agent: refuse a dispatch that would run on Opus unless the brief's first line is `Model-choice: opus, <why>`, and refuse Explore unless it runs on Haiku at high effort.
 # Reads tool-call JSON on stdin, prints one deny decision as JSON or nothing, and always exits 0.
 
 set -uo pipefail
@@ -23,8 +23,17 @@ fi
 TYPE="$(field '.tool_input.subagent_type // ""')"
 MODEL="$(field '.tool_input.model // ""' | tr '[:upper:]' '[:lower:]')"
 PROMPT="$(field '.tool_input.prompt // ""')"
+EFFORT="$(field '.tool_input.effort // ""' | tr '[:upper:]' '[:lower:]')"
 
 [ "$TYPE" = "fork" ] && exit 0
+
+# Explore runs on this session's model (Opus) unless the call names one, so it starts only on Haiku at high effort (MAST-96).
+# This sits before the Model-choice line is read, so that line cannot let Explore through.
+if [ "$TYPE" = "Explore" ]; then
+  if [[ "$MODEL" == *haiku* && "$EFFORT" == "high" ]]; then exit 0; fi
+  deny_json "Explore runs on this session's model (Opus) unless the call names one, and Masthead lets it start only on Haiku at high effort; set model \"haiku\" and effort \"high\" on the Agent call, or send a masthead:reader, which runs on Haiku at high effort."
+  exit 0
+fi
 
 # The model a plain-named agent's own file sets, project folder first.
 agent_file_model() {
