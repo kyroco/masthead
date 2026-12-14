@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PreToolUse hook that lets the verifier, security-reviewer and architecture-reviewer agents write only their own review file or the review scratch folder, and denies every other write; fails closed."""
+"""PreToolUse hook that lets the reviewer, security-reviewer and architecture-reviewer agents write only their own review file or the review scratch folder, and denies every other write; fails closed."""
 
 import json
 import os
@@ -7,12 +7,12 @@ import re
 import sys
 
 FILES = {
-    "verifier": re.compile(r"findings-verifier-[a-z0-9][a-z0-9-]*\.json"),
+    "reviewer": re.compile(r"findings-reviewer-[a-z0-9][a-z0-9-]*\.json"),
     "security-reviewer": re.compile(r"findings-security-reviewer(-[a-z0-9][a-z0-9-]*)?\.json"),
     "architecture-reviewer": re.compile(r"findings-architecture-reviewer(-[a-z0-9][a-z0-9-]*)?\.json"),
 }
 WANT = {
-    "verifier": "findings-verifier-<claim>-<name>.json",
+    "reviewer": "findings-reviewer-<name>.json",
     "security-reviewer": "findings-security-reviewer-<name>.json",
     "architecture-reviewer": "findings-architecture-reviewer-<name>.json",
 }
@@ -46,7 +46,7 @@ def governing_agent(payload, pattern):
         value = payload.get(field)
         if not isinstance(value, str) or not value:
             continue
-        # A masthead: name is ours when any of its parts names a verifier, so a subfolder of agents/ cannot hide one;
+        # A masthead: name is ours when any of its parts names a review agent, so a subfolder of agents/ cannot hide one;
         # the last such part is the agent, since Claude Code puts the folders first.
         parts = value[len(PLUGIN_PREFIX):].split(":") if value.startswith(PLUGIN_PREFIX) else [value]
         for part in reversed(parts):
@@ -128,7 +128,7 @@ def check(payload, agent):
     if folder is None:
         deny(f"{agent} may write only {review}/{WANT[agent]}, or anything under "
              f"{review}/{SCRATCH}/, in the checkout under review, and this call writes "
-             f"{path or '(no path)'}. A verifier never edits the code it judges or another verifier's "
+             f"{path or '(no path)'}. A reviewer never edits the code it judges or another reviewer's "
              f"file; a small file of your own (a probe script, a test file) goes under "
              f"{review}/{SCRATCH}/, never a copy of the tree. If this is the file your dispatch names and it "
              "was still refused, put the findings in your final reply and say the write was refused.")
@@ -138,7 +138,7 @@ def main():
     try:
         payload = json.loads(sys.stdin.read())
     except ValueError:
-        deny("the tool call did not parse, so it cannot be shown to come from anyone but a verifier.")
+        deny("the tool call did not parse, so it cannot be shown to come from anyone but a reviewer.")
     if not isinstance(payload, dict) or payload.get("tool_name") not in TOOLS:
         return
     try:

@@ -134,38 +134,6 @@
         ]
       },
       {
-        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" helper-gate.py write",
-            "onFailure": "block"
-          }
-        ]
-      },
-      {
-        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" lead-gate.py write",
-            "timeout": 10,
-            "statusMessage": "Checking the issue lead handed this code to a builder",
-            "onFailure": "block"
-          }
-        ]
-      },
-      {
-        "matcher": "Skill",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" lead-gate.py lead",
-            "timeout": 10
-          }
-        ]
-      },
-      {
         "matcher": "WebFetch|WebSearch|SendMessage|mcp__.*",
         "hooks": [
           {
@@ -416,16 +384,6 @@
             "timeout": 10
           }
         ]
-      },
-      {
-        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" lead-gate.py done",
-            "timeout": 10
-          }
-        ]
       }
     ],
     "Stop": [
@@ -491,15 +449,6 @@
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" prime-context.py user-prompt",
             "timeout": 10,
             "statusMessage": "Checking for a cliff"
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" lead-gate.py lead",
-            "timeout": 10
           }
         ]
       }

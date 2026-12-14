@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # dispatch-record-gate.sh: PreToolUse Agent hook that appends each dispatch's model, outcome and branch to the repo's dispatches.tsv; it never refuses and always exits 0.
 # The model is the one the agent runs on: the call's (as the model option filled it in, MAST-116), else the agent file's.
-# The outcome is dispatched, refused (agent-brief-gates.sh passes --refused when a check refused), or re-verify round N for a brief with a line that begins exactly "Re-verify: round N"; gate-verify-brief counts the rounds these rows make on the checkout's branch, a round being every verifier and architecture reviewer row between two adjudicator rows. The row is written before the agent runs, so a dispatch that dies or is declined still has its row.
+# The outcome is dispatched, or refused when agent-brief-gates.sh passes --refused because a check refused. The row is written before the agent runs, so a dispatch that dies or is declined still has its row.
 
 set -uo pipefail
 
@@ -34,7 +34,7 @@ SID="$(field '.session_id // "nosession"' || echo nosession)"
 ROOT="$(field '.cwd // empty' || true)"
 [ -n "$ROOT" ] || ROOT="${CLAUDE_PROJECT_DIR:-$PWD}"
 # The checkout's state folder, from its top: the folder PROJECT_STATE_DIR names, .claude/state when it names
-# none. gate-verify-brief and the worker's count read the same path. With no answer, nothing is recorded.
+# none. With no answer, nothing is recorded.
 RECORD_DIR="$(python3 -I "$HERE/project_fact.py" --root "$ROOT" --state-path 2>/dev/null | head -1)"
 [ -n "$RECORD_DIR" ] || exit 0
 RECORD="$RECORD_DIR/dispatches.tsv"
@@ -55,7 +55,7 @@ record() {
   return 0
 }
 
-# The checkout's branch, so a reused session's next issue starts its own count; "-" outside a branch.
+# The checkout's branch, so each issue's rows can be told apart; "-" outside a branch.
 BRANCH="$(git -C "$ROOT" branch --show-current 2>/dev/null || true)"
 [ -n "$BRANCH" ] || BRANCH="-"
 
@@ -81,34 +81,9 @@ elif [ "$MODEL" = "(inherited)" ]; then
   [ -n "$FROM_FILE" ] && MODEL="$FROM_FILE (agent file)"
 fi
 
-# The outcome: refused when the wrapper says so, else a re-verify round read from the brief, else dispatched.
-OUTCOME=""
+# The outcome: refused when the wrapper says so, else dispatched.
+OUTCOME="dispatched"
 [ -n "$REFUSED" ] && OUTCOME="refused"
-if [ -z "$OUTCOME" ]; then
-  # One exact form, the same one gate-verify-brief reads: a line that begins "Re-verify: round N" (or, for one extra's own round, "Re-verify: extra <name>") at column zero. Any other spelling is not a re-verify (the gate refuses it before it runs).
-  OUTCOME="$(printf '%s' "$PROMPT" | awk '
-    {
-      line = $0
-      sub(/\r$/, "", line)
-      if (match(line, /^Re-verify: round [0-9]+/)) {
-        n = substr(line, 18, RLENGTH - 17)
-        print "re-verify round " n
-        exit
-      }
-      if (match(line, /^Re-verify: extra [A-Za-z0-9]([A-Za-z0-9_.-]*[A-Za-z0-9])?/)) {
-        print "re-verify extra " tolower(substr(line, 18, RLENGTH - 17))
-        exit
-      }
-    }')"
-  # A cap a person raised in the environment that starts Claude Code shows on the row.
-  case "$OUTCOME" in
-    "re-verify round "*)
-      case "${MASTHEAD_REVERIFY_CAP:-}" in
-        ''|*[!0-9]*) ;;
-        *) [ "$MASTHEAD_REVERIFY_CAP" -gt 2 ] 2>/dev/null && OUTCOME="$OUTCOME (cap raised to $MASTHEAD_REVERIFY_CAP)" ;;
-      esac ;;
-  esac
-fi
 # The reason column is kept so older rows still line up; nothing is recorded in it now.
-record "${OUTCOME:-dispatched}" "-"
+record "$OUTCOME" "-"
 exit 0

@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Every helper starts readers of its own on Haiku at high effort and nothing else,
-and the builder changes only the files its brief names.
+"""Every helper starts readers of its own on Haiku at high effort and nothing else.
 
-Drives the hooks the way Claude Code does: each Agent call through agent-brief-gates.sh, each write and each
+Drives the hooks the way Claude Code does: each Agent call through agent-brief-gates.sh, each
 reader's tool call through run.sh, each shell command through shell-read-only.py, with a helper's run kept
 beside the session transcript as Claude Code keeps it. Run from anywhere: python3 hooks/tests/helper-gate-test.py
 """
@@ -60,7 +59,7 @@ with tempfile.TemporaryDirectory() as tmp:
         return hook(["bash", str(HOOKS / "agent-brief-gates.sh")], call("Agent", tool_input, agent))
 
     def use(tool, agent, agent_id, tool_input=None):
-        return hook(["bash", str(HOOKS / "run.sh"), "helper-gate.py", "write" if tool in ("Write", "Edit", "MultiEdit") else "reader"],
+        return hook(["bash", str(HOOKS / "run.sh"), "helper-gate.py", "reader"],
                     call(tool, tool_input or {}, agent, agent_id))
 
     def shell(command, agent):
@@ -89,33 +88,8 @@ with tempfile.TemporaryDirectory() as tmp:
     started("rs", None, "Read lib/", "reader")
     check("S2 the session's own reader searches memory", use("mcp__korium__agent_search", "reader", "rs"), "allow")
 
-    # Scenario 3: a worker hands the builder a piece of work in a brief naming its files (Files, Done, Rules
-    # and Leave alone, each on its own line), and the builder may change those files.
-    brief = ("Write the test for ACM-1 S2.\nFiles: test/a_test.py, lib/a.py\nDone: python3 test/a_test.py passes\n"
-             "Rules: test/a_test.py follows references/test-examples.md\nLeave alone: every other file")
-    check("S3 worker starts a builder", start("masthead:builder", brief), "allow")
-    check("S3 builder on Opus", start("masthead:builder", brief, model="opus"), "deny")
-    check("S3 builder brief with no Done: line",
-          start("masthead:builder", "Write it\nFiles: lib/a.py\nRules: none\nLeave alone: the rest"), "deny")
-    check("S3 builder brief with list marks before each part",
-          start("masthead:builder",
-                "Write it\n- Files: lib/a.py\n- Done: x passes\n- Rules: none\n- Leave alone: the rest"), "allow")
-    started("b1", None, brief, "builder")
-    check("S3 builder writes a named file",
-          use("Write", "builder", "b1", {"file_path": os.path.join(repo, "test", "a_test.py"), "content": "x"}),
-          "allow")
-    started("b2", None, "Fix the bug in (lib/c.py).\nFiles: `lib/c.py`, (lib/d.py).", "builder")
-    check("S3 builder writes a file its brief names in brackets at the end of a sentence",
-          use("Write", "builder", "b2", {"file_path": os.path.join(repo, "lib", "d.py"), "content": "x"}), "allow")
-
-    # Scenario 4: the builder is refused a file the worker did not name, and any write when its brief cannot be read.
-    check("S4 builder writes another file",
-          use("Write", "builder", "b1", {"file_path": os.path.join(repo, "lib", "b.py"), "content": "x"}), "deny")
-    check("S4 builder writes with no brief it can read",
-          use("Write", "builder", "nobrief", {"file_path": os.path.join(repo, "lib", "a.py"), "content": "x"}),
-          "deny")
 
 if failed:
     print("\n".join(failed))
     sys.exit(1)
-print(f"ok: {passed} checks: helpers start only Haiku readers, the builder changes only its named files")
+print(f"ok: {passed} checks: helpers start only Haiku readers")

@@ -590,9 +590,49 @@ gate_landing_turn() {
   return "$failed"
 }
 
+# A landing waits on what the reviewer still upholds (MAST-118). After its one re-check the reviewer writes
+# findings-reviewer-<name>.json in the checkout's review folder, {"upheld": [{"n": 3, ...}]}. A push to landing
+# or hotfix, or a pull request, is refused until each upheld item has a line in a commit message on the
+# branch: "Finding-fixed: <name> <n>" on its fix, or "Finding-ruled: <name> <n> <link to the ruling>" for the
+# foreman's ruling. Like the CI-change-OK line, the line is trusted, so this catches a mistake, not a lie.
+gate_upheld_findings() {
+  local review out dests
+  # The early exit below runs before _DESTS is set, so the destinations are read here when it is not.
+  dests="${_DESTS:-$(python3 -c "$_CMD_READER" "$_CMD" "" dests 2>/dev/null)}"
+  case "$_CMD" in
+    *"pr create"*|*create-pr*) ;;
+    *) printf '%s\n' "$dests" | grep -qxE 'landing|hotfix' || return 0 ;;
+  esac
+  review="$(project_fact "$TOP" --state-path)/review"
+  [ -d "$review" ] || return 0
+  out="$( { if [ -n "$BASE" ]; then git log --format=%B "$BASE..HEAD"; else git log --format=%B HEAD; fi; } 2>/dev/null \
+    | python3 -c 'import glob, json, os, re, sys
+lines = sys.stdin.read().splitlines()
+open_items = []
+for path in sorted(glob.glob(os.path.join(sys.argv[1], "findings-reviewer-*.json"))):
+    name = os.path.basename(path)[len("findings-reviewer-"):-len(".json")]
+    try:
+        with open(path, encoding="utf-8") as f:
+            upheld = json.load(f).get("upheld") or []
+        numbers = [str(item["n"]).strip() for item in upheld]
+    except Exception as err:
+        print("the reviewer'"'"'s findings file %s could not be read (%s), so what it upholds is unknown. Have the reviewer write it again." % (path, err))
+        continue
+    for n in numbers:
+        fixed = re.compile(r"^\s*Finding-fixed:\s*%s\s+%s\s*$" % (re.escape(name), re.escape(n)))
+        ruled = re.compile(r"^\s*Finding-ruled:\s*%s\s+%s\s+https?://\S+\s*$" % (re.escape(name), re.escape(n)))
+        if not any(fixed.match(l) or ruled.match(l) for l in lines):
+            open_items.append("%s %s" % (name, n))
+if open_items:
+    print("the reviewer still upholds " + ", ".join(open_items) + " after its re-check, with no fix commit and no foreman'"'"'s ruling on this branch. Fix each one and put \"Finding-fixed: <name> <n>\" in the fix commit'"'"'s message, or send it to the foreman and, once it rules, put \"Finding-ruled: <name> <n> <link to the comment that holds the ruling>\" in a commit'"'"'s message.")' "$review")"
+  [ -z "$out" ] && return 0
+  printf '%s\n' "$out" | sed 's/^/BLOCK: /' >&2
+  return 1
+}
+
 # With no origin/main an empty list does not mean nothing new is pushed, so the receipt rung still runs.
 if [ -z "$CHANGED" ] && [ -n "$BASE" ]; then
-  gate_ci_change && gate_work_graph && exit 0
+  gate_ci_change && gate_work_graph && gate_upheld_findings && exit 0
   echo "" >&2
   echo "Nothing was pushed. Fix the failures above and push again; the gate re-runs on the branch." >&2
   exit 2
@@ -1063,6 +1103,7 @@ gate_local_tests
 gate_ci_change || fail=1
 gate_work_graph || fail=1
 gate_landing_turn || fail=1
+gate_upheld_findings || fail=1
 [ -n "$SECRETSCAN" ] && gate_secrets
 if [ "$fail" -ne 0 ]; then
   echo "" >&2

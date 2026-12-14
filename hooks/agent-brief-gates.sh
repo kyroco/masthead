@@ -8,11 +8,11 @@ INPUT="$(cat 2>/dev/null || true)"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd -P)" || HERE="$(dirname "$0")"
 
-# The brief check and the dispatch record find the dispatch log through project_fact.py, so python3 must run,
+# The brief check and the dispatch record find their folders through project_fact.py, so python3 must run,
 # jq or not (round 0, A5). The macOS stub with no Command Line Tools is found and reads nothing. A missing
 # project_fact.py is the brief check's own refusal: it cannot find its folder.
 if ! python3 -I -c 'import json' >/dev/null 2>&1; then
-  printf '%s\n' '{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "python3 does not run, so the brief checks on the Agent tool cannot find the dispatch log or count re-verify rounds, and the dispatch is refused rather than sent unchecked. Install python3 (on macOS: xcode-select --install) and send it again."}}'
+  printf '%s\n' '{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "python3 does not run, so the brief checks on the Agent tool cannot find the dispatch log, and the dispatch is refused rather than sent unchecked. Install python3 (on macOS: xcode-select --install) and send it again."}}'
   exit 0
 fi
 
@@ -115,9 +115,9 @@ esac
 collect "gate-verify-brief"     bash "$PROTOCOL" gate-verify-brief
 # The database designer's job (Design:, Review: or Evaluate:) is recorded for its shell gate, and a worker's Evaluate: is refused.
 collect "designer-gate"         python3 "$HERE/designer-gate.py" dispatch
-# A helper starts only readers, on Haiku at high effort, and a builder brief names the files it may change.
+# A helper starts only readers, on Haiku at high effort.
 collect "helper-gate"           python3 "$HERE/helper-gate.py" dispatch
-# The record runs last so it can say whether the dispatch went through: a refused dispatch is recorded as refused and never counts as a re-verify round or an agent run.
+# The record runs last so it can say whether the dispatch went through: a refused dispatch is recorded as refused.
 if [ -n "$HAVE_JQ" ]; then
   REFUSED_COUNT="$(printf '%s' "$REFUSALS" | jq -r 'length' 2>/dev/null || echo 0)"
 else

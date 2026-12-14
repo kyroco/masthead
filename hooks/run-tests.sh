@@ -141,7 +141,7 @@ suites_in_order() {
 run "install options"         "hooks/commit-attribution-gate.py hooks/untrusted-domain-deny.py $ENGRAM" \
   bash "$here/tests/run-sh-test.sh"
 run "brief gates"             "hooks/helper-gate.py $ENGRAM" python3 "$here/test-brief-gates.py"
-run "shared safety gates"     "hooks/untrusted-domain-deny.py hooks/helper-gate.py agents/verifier.md $ENGRAM" python3 "$here/test-shared-safety-gates.py"
+run "shared safety gates"     "hooks/untrusted-domain-deny.py hooks/helper-gate.py agents/reviewer.md agents/security-reviewer.md $ENGRAM" python3 "$here/test-shared-safety-gates.py"
 run "commit attribution"      "hooks/commit-attribution-gate.py" python3 "$here/test-commit-attribution-gate.py"
 run "model choice"            "hooks/helper-gate.py hooks/hooks.json hooks/run.sh $ENGRAM" bash "$here/tests/model-choice-gate-test.sh"
 run "read-only shell"         "$SHELL_SCOPE" python3 "$here/tests/shell-read-only-test.py"
@@ -172,7 +172,6 @@ run "batch issues"            "skills/work-on/batch-issues.py skills/work-on/red
 run "work graph"              "skills/work-on/graph.py" python3 "$here/tests/work-graph-test.py"
 run "landing turns"           "$PUSH" python3 "$here/tests/landing-turns-test.py"
 run "helper gate"             "hooks/helper-gate.py agents/*.md $ENGRAM $SHELL_SCOPE" python3 "$here/tests/helper-gate-test.py"
-run "lead gate"               "hooks/lead-gate.py hooks/helper-gate.py $ENGRAM" python3 "$here/tests/lead-gate-test.py"
 run "state folder"            "hooks/run.sh hooks/project_fact.py hooks/skill-review-gate.py hooks/commit-attribution-gate.py" python3 "$here/tests/state-folder-test.py"
 run "architecture alignment"  "$ADR" python3 "$here/tests/architecture-alignment-test.py"
 run "architecture review"     "skills/setup/architecture-sweep.py skills/setup/architecture-doc.py" \
