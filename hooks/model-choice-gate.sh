@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# model-choice-gate.sh - PreToolUse Agent: refuse a dispatch that would run on Opus unless the brief's first line is `Model-choice: opus, <why>`, and refuse Explore unless it runs on Haiku at high effort.
+# model-choice-gate.sh - PreToolUse Agent, Edit, Write and NotebookEdit: refuse any of them in a session at low effort and an agent sent at low effort; then, for the Agent tool, refuse a dispatch that would run on Opus unless the brief's first line is `Model-choice: opus, <why>`, and refuse Explore unless it runs on Haiku at high effort.
 # Reads tool-call JSON on stdin, prints one deny decision as JSON or nothing, and always exits 0.
 
 set -uo pipefail
-
-case "${MASTHEAD_MODEL_GATE:-}" in off|0|false|no) exit 0 ;; esac
 
 INPUT="$(cat 2>/dev/null || true)"
 [ -n "$INPUT" ] || exit 0
@@ -18,7 +16,23 @@ else
   deny_json() { python3 -I "$HERE/json_field.py" --deny "$1"; }
 fi
 
+# Nothing in Masthead runs at low effort, so this rule holds whatever the model switches say. Claude Code sends
+# the session's level (an agent's own, inside one) as effort.level, and the same level as CLAUDE_EFFORT.
+SESSION_EFFORT="$(field '.effort.level // empty' | tr '[:upper:]' '[:lower:]')"
+[ -n "$SESSION_EFFORT" ] || SESSION_EFFORT="$(printf '%s' "${CLAUDE_EFFORT:-}" | tr '[:upper:]' '[:lower:]')"
+if [ "$SESSION_EFFORT" = "low" ]; then
+  deny_json "Nothing in Masthead runs at low effort, and this session is at low, so its edits and the agents it sends are refused. Ask the person to raise it with /effort medium (or higher), then try again."
+  exit 0
+fi
+
 [ "$(field '.tool_name // empty')" = "Agent" ] || exit 0
+
+if [ "$(field '.tool_input.effort // ""' | tr '[:upper:]' '[:lower:]')" = "low" ]; then
+  deny_json "Nothing in Masthead runs at low effort, and this agent is sent with effort \"low\". Send it at medium or above, or with no effort so its own setting holds."
+  exit 0
+fi
+
+case "${MASTHEAD_MODEL_GATE:-}" in off|0|false|no) exit 0 ;; esac
 
 TYPE="$(field '.tool_input.subagent_type // ""')"
 MODEL="$(field '.tool_input.model // ""' | tr '[:upper:]' '[:lower:]')"
@@ -38,10 +52,12 @@ fi
 # With the haiku_default option off, the wrapper passes --explore-only, so only the Explore rule above applies.
 [ "${1:-}" = "--explore-only" ] && exit 0
 
-# The model a plain-named agent's own file sets, project folder first.
+# The model a plain-named agent's own file sets, in the order Claude Code picks the file: the project
+# folder, then the person's own ~/.claude/agents, then the plugin's.
 agent_file_model() {
   case "$1" in ''|*[!A-Za-z0-9_-]*) return 0 ;; esac
   local file="${CLAUDE_PROJECT_DIR:-$PWD}/.claude/agents/$1.md"
+  [ -r "$file" ] || file="${HOME:-}/.claude/agents/$1.md"
   [ -r "$file" ] || file="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)}/agents/$1.md"
   [ -r "$file" ] || return 0
   tr -d '\r' < "$file" 2>/dev/null | awk '

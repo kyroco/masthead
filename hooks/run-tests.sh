@@ -12,13 +12,13 @@
 # runs nothing. A change to a SHARED file below, or to any file no suite names, runs every suite, so a
 # gap in this list never leaves a change untested.
 #
-# CLAUDE_PROJECT_DIR and MASTHEAD_WORKSPACE are unset so the calling repository cannot make a hook stand
+# CLAUDE_PROJECT_DIR, MASTHEAD_WORKSPACE and CLAUDE_EFFORT are unset so the calling session cannot make a hook stand
 # down or point a suite at the real repository. A suite that exits 77 was skipped: its last line
 # says why, and it is not a failure.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 top="$(cd "$here/.." && pwd -P)"
-unset CLAUDE_PROJECT_DIR MASTHEAD_WORKSPACE
+unset CLAUDE_PROJECT_DIR MASTHEAD_WORKSPACE CLAUDE_EFFORT
 set -f # the file patterns below are matched with case, never expanded against a folder
 
 # Files many suites read through other hooks: a change to one runs everything.
@@ -129,7 +129,7 @@ run "install options"         "hooks/commit-attribution-gate.py hooks/untrusted-
 run "brief gates"             "hooks/helper-gate.py $ENGRAM" python3 "$here/test-brief-gates.py"
 run "shared safety gates"     "hooks/untrusted-domain-deny.py hooks/helper-gate.py agents/verifier.md $ENGRAM" python3 "$here/test-shared-safety-gates.py"
 run "commit attribution"      "hooks/commit-attribution-gate.py" python3 "$here/test-commit-attribution-gate.py"
-run "model choice"            "hooks/helper-gate.py $ENGRAM" bash "$here/tests/model-choice-gate-test.sh"
+run "model choice"            "hooks/helper-gate.py hooks/hooks.json hooks/run.sh $ENGRAM" bash "$here/tests/model-choice-gate-test.sh"
 run "read-only shell"         "$SHELL_SCOPE" python3 "$here/tests/shell-read-only-test.py"
 run "database designer gate"  "hooks/helper-gate.py $ENGRAM" python3 "$here/tests/designer-gate-test.py"
 run "code search answer"      "hooks/code-search-answer.py" python3 "$here/tests/code-search-answer-test.py"

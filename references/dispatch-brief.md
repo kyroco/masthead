@@ -369,7 +369,12 @@ call is checked whatever the agent. The built-in Explore agent is the one
 exception to the line: it starts only with `model: "haiku"` and
 `effort: "high"` on the call, and is refused otherwise, since it runs on this
 session's model when the call names none. That Explore rule holds with the
-model option off too.
+model option off too, and so does the low-effort rule: nothing in Masthead
+runs at low effort, so an agent sent with `effort: "low"` is refused, and a
+session at low effort has its edits and dispatches refused until the person
+raises it with `/effort`. An agent's file is looked for in the project's
+`.claude/agents`, then `~/.claude/agents`, then the plugin's, the order Claude
+Code uses.
 
 **`gate-verify-brief` checks briefs to `verifier`, `security-reviewer` and
 `architecture-reviewer` only.** The architecture reviewer's brief needs its
