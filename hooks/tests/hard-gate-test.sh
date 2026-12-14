@@ -419,9 +419,9 @@ d="$(upheld_repo upheld-wrong-name)"
 run_gate "$d" "git push origin HEAD:landing"
 ok "$STATUS" "2" "lines naming another review's findings settle nothing here"
 d="$(upheld_repo upheld-bad-bytes)"
-( cd "$d" && git commit -q --allow-empty -m "$(printf 'Notes \377 (ABC-1)')" ) >/dev/null 2>&1
+( cd "$d" && git commit -q --allow-empty -m "$(printf 'Notes \377 (ABC-1)')" && git config i18n.logOutputEncoding ISO-8859-1 ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"
-ok "$STATUS" "2" "a commit message that is not UTF-8 does not let an upheld finding through"
+ok "$STATUS" "2" "a commit message git prints that is not UTF-8 does not let an upheld finding through"
 
 echo "41. MAST-107: a push of another branch from a clean checkout at origin/main is checked"
 d="$(newrepo mast107-check)"
