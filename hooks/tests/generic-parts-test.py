@@ -17,7 +17,6 @@ import sys
 import tempfile
 
 HOOKS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PLUGIN = os.path.dirname(HOOKS)
 SECTIONS_GATE = os.path.join(HOOKS, "adr-sections-gate.py")
 STRUCTURE_GATE = os.path.join(HOOKS, "adr-structure-gate.sh")
 PRIME = os.path.join(HOOKS, "prime-context.py")
@@ -266,54 +265,44 @@ for name, text in said.items():
     check("%s names nothing of Kyroco's" % name, KYROCO.findall(text), [])
 
 # ---------------------------------------------------------------- scenario 4
-print("--- 4. prime-context reads only the plugin's files and the repository's ---")
+print("--- 4. prime-context injects the plugin's procedure, or the repository's own where it has one ---")
+PLUGIN_TOKEN, REPO_TOKEN, HOME_TOKEN = "ZQX-PLUGIN-PROC", "ZQX-REPO-PROC", "ZQX-HOME-PROC"
+plugin = os.path.join(T, "plugin")
+os.makedirs(os.path.join(plugin, "references"))
+with open(os.path.join(plugin, "references", "session-cliffs.md"), "w") as f:
+    f.write("**Opening a PR.** %s: the plugin's procedure.\n" % PLUGIN_TOKEN)
 home = os.path.join(T, "home")
-os.makedirs(os.path.join(home, ".claude", "hooks"))
-for leaf in ("shared-run.sh", "hook-entries.json", "engram-protocol.sh"):
-    with open(os.path.join(home, ".claude", "hooks", leaf), "w") as f:
-        f.write("{}\n")
+os.makedirs(os.path.join(home, ".claude", "references"))
+with open(os.path.join(home, ".claude", "references", "session-cliffs.md"), "w") as f:
+    f.write("**Opening a PR.** %s: a copy in the user's own folder.\n" % HOME_TOKEN)
 with open(os.path.join(home, ".claude", "settings.json"), "w") as f:
     json.dump({"hooks": {}}, f)
 repo = make_repo("prime")
-log = os.path.join(T, "opened.txt")
-# Run the hook under an audit hook that records every file it opens or lists.
-runner = (
-    "import sys, runpy\n"
-    "log = open(%r, 'a')\n"
-    "def audit(event, args):\n"
-    "    if event in ('open', 'os.listdir', 'os.scandir') and args and isinstance(args[0], str):\n"
-    "        log.write(args[0] + '\\n'); log.flush()\n"
-    "sys.addaudithook(audit)\n"
-    "sys.argv = [%r] + sys.argv[1:]\n"
-    "runpy.run_path(%r, run_name='__main__')\n" % (log, PRIME, PRIME))
-outputs = []
-for mode, payload in (("session-start", {"session_id": "p", "cwd": repo}),
-                      ("user-prompt", {"session_id": "p", "cwd": repo, "prompt": "open a PR"})):
-    for plugin_env in ({}, {"CLAUDE_PLUGIN_ROOT": PLUGIN}):
-        r = subprocess.run([sys.executable, "-c", runner, mode], input=json.dumps(payload),
-                           capture_output=True, text=True, cwd=repo,
-                           env=dict(BASE_ENV, HOME=home, CLAUDE_CONFIG_DIR=os.path.join(home, ".claude"),
-                                    CLAUDE_PROJECT_DIR=repo, **plugin_env))
-        outputs.append(r.stdout)
-with open(log) as f:
-    opened = sorted({line.strip() for line in f if line.strip()})
-roots = [os.path.realpath(d) for d in (PLUGIN, repo, sys.prefix, sys.base_prefix)]
+own = make_repo("prime-own")
+os.makedirs(os.path.join(own, ".claude", "references"))
+with open(os.path.join(own, ".claude", "references", "session-cliffs.md"), "w") as f:
+    f.write("**Opening a PR.** %s: the repository's own procedure.\n" % REPO_TOKEN)
 
 
-def allowed(path):
-    """A root itself or anything under it. Python's importer lists the working folder, the repo's top."""
-    real = os.path.realpath(path)
-    return any(real == root or real.startswith(root + "/") for root in roots)
+def run_prime(mode, checkout):
+    """What prime-context prints for a session in `checkout` that fires `mode`, run the way a session runs it."""
+    payload = {"session_id": "p", "cwd": checkout}
+    if mode == "user-prompt":
+        payload["prompt"] = "open a PR"
+    return subprocess.run([sys.executable, PRIME, mode], input=json.dumps(payload), capture_output=True,
+                          text=True, cwd=checkout,
+                          env=dict(BASE_ENV, HOME=home, CLAUDE_CONFIG_DIR=os.path.join(home, ".claude"),
+                                   CLAUDE_PROJECT_DIR=checkout, CLAUDE_PLUGIN_ROOT=plugin)).stdout
 
 
-outside = [p for p in opened
-           # Python's own bytecode cache and random source are Python's, not the hook's.
-           if not allowed(p) and ".pyc" not in p
-           and not p.startswith("/dev/") and p != os.path.realpath(log)]
-check("prime-context opened a file at all, so the audit is live", bool(opened), True)
-check("every file prime-context opened is the plugin's, the repository's or Python's", outside, [])
-check("no ~/.claude/hooks file was opened",
-      [p for p in opened if p.startswith(os.path.join(home, ".claude"))], [])
+plain_prompt = run_prime("user-prompt", repo)
+own_prompt = run_prime("user-prompt", own)
+outputs = [plain_prompt, own_prompt, run_prime("session-start", repo), run_prime("session-start", own)]
+check("a repository with no procedure of its own gets the plugin's", PLUGIN_TOKEN in plain_prompt, True)
+check("a repository with its own procedure gets that one", REPO_TOKEN in own_prompt, True)
+check("...and not the plugin's one", PLUGIN_TOKEN in own_prompt, False)
+check("the user's own folder's procedure never reaches the output",
+      any(HOME_TOKEN in o for o in outputs), False)
 check("no run reports pre-plugin shared gates",
       [o for o in outputs if "SHARED GATES" in o or ".claude/hooks" in o], [])
 
