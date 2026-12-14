@@ -414,7 +414,11 @@ ok "$STATUS" "2" "a fix commit for one finding leaves the other one refusing"
 ( cd "$d" && git commit -q --allow-empty -m "Record the foreman's ruling (ABC-1)" -m "$RULED" ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"
 ok "$STATUS" "0" "a fix commit for one and the foreman's ruling on the other let the landing through"
-( cd "$d" && git update-ref refs/remotes/origin/landing HEAD && git update-ref refs/remotes/origin/main HEAD \
+( cd "$d" && git update-ref refs/remotes/origin/landing HEAD && git checkout -qb hot "$(git rev-list --max-parents=0 HEAD)" \
+    && echo hot >> README.md && git commit -qam "Hotfix (ABC-3)" ) >/dev/null 2>&1
+run_gate "$d" "git push origin HEAD:hotfix"
+ok "$STATUS" "0" "MAST-119: findings an earlier issue settled on landing do not hold up a hotfix from the same checkout, branched from main"
+( cd "$d" && git checkout -q - && git update-ref refs/remotes/origin/main HEAD \
     && echo next >> README.md && git commit -qam "Next issue (ABC-2)" ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"
 ok "$STATUS" "0" "MAST-119 S1: findings an earlier issue settled, now on main, do not hold up the next landing from the same checkout"
