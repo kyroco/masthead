@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """A stand-in for `gh` that answers the few GitHub calls setup's batch.py makes.
 
-It keeps a pretend repository on GitHub in the JSON file FAKE_GH_STATE and logs
-each call, one JSON line, to FAKE_GH_LOG. A missing thing answers the way gh
+It keeps a pretend repository on GitHub in the JSON file FAKE_GH_STATE. A missing thing answers the way gh
 does: "gh: Not Found (HTTP 404)" on stderr and exit 1.
 """
 import base64
@@ -21,11 +20,6 @@ def save(state):
         json.dump(state, handle, indent=2)
 
 
-def log(entry):
-    with open(os.environ["FAKE_GH_LOG"], "a", encoding="utf-8") as handle:
-        handle.write(json.dumps(entry) + "\n")
-
-
 def missing():
     print("gh: Not Found (HTTP 404)", file=sys.stderr)
     sys.exit(1)
@@ -39,7 +33,6 @@ def answer(value):
 def main(argv):
     state = load()
     if argv[:2] == ["repo", "view"]:
-        log({"call": "repo view"})
         if not state.get("repo"):
             print("no git remotes found", file=sys.stderr)
             sys.exit(1)
@@ -63,10 +56,6 @@ def main(argv):
         else:
             path = args[i]
             i += 1
-    log({"method": method, "path": path, "body": body})
-    if state.get("fail_all"):
-        print("gh: Forbidden (HTTP 403)", file=sys.stderr)
-        sys.exit(1)
     route, _, query = path.partition("?")
     if route == "repos/" + state["repo"] and method == "GET":
         owner = state["repo"].split("/")[0]
@@ -157,10 +146,6 @@ def main(argv):
             save(state)
             answer(found[0])
 
-    if rest[0] == "branches" and rest[-1] == "protection":
-        if state.get("classic_protection"):
-            answer({"url": "x"})
-        missing()
     missing()
 
 

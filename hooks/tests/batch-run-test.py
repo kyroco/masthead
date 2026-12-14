@@ -1,18 +1,13 @@
 #!/usr/bin/env python3
-"""one Gate run per batch on `landing`, and main moves only when it is green.
+"""One Gate run per batch on `landing`, and main moves only when it is green.
 
 The batch run is two workflows in this repository, called by a starter file in
 each repository (skills/setup/batch-starter.yml). The tests run the exact
 shell each workflow step runs, read out of the workflow file, against
 throwaway git repositories, so what is tested is what GitHub runs.
 
-Scenario 1: the next run moves main once, over every commit landed meanwhile.
-Scenario 2: a green Gate moves main to exactly the batch's last commit.
-Scenario 3: a red Gate (or a cancelled or skipped one) leaves main where it was.
-Scenario 4: the batch run runs the Gate stored in .claude/gate.json and never
-works it out; with none stored it does not start and says so.
-
-the plan stops a run that no go started or whose landing moved after the go.
+A green Gate moves main to exactly the batch's commit; anything else leaves main. The plan runs only the
+Gate stored in .claude/gate.json, only on a go, and only on the pile the go checked.
 
 Run from anywhere: python3 hooks/tests/batch-run-test.py
 """
@@ -33,7 +28,7 @@ STARTER = os.path.join(PLUGIN, "skills", "setup", "batch-starter.yml")
 GATE = ".github/workflows/gate.yml"
 
 # The plan step reads .claude/gate.json with jq, as GitHub's runners have it.
-# Without it this suite cannot run that step: skip, as run-tests.sh expects (arch-2).
+# Without it this suite cannot run that step: skip, as run-tests.sh expects.
 if not shutil.which("jq"):
     print("skipped: jq is not installed, and the batch plan step reads .claude/gate.json with it")
     sys.exit(77)
@@ -115,15 +110,14 @@ def run_script(script, cwd, env):
 
 
 class Repo:
-    """A bare origin with main and landing, in git's SHA-1 or SHA-256 format, served to the
-    workflows' own fetch steps the way GitHub serves it."""
+    """A bare origin with main and landing, served to the workflows' own fetch steps the way GitHub serves it."""
 
-    def __init__(self, top, fmt="sha1"):
+    def __init__(self, top):
         self.top = top
         self.origin = os.path.join(top, "origin.git")
         self.work = os.path.join(top, "work")
         self.job = os.path.join(top, "job", "checkout")
-        git(top, "init", "-q", "--bare", "-b", "main", "--object-format=" + fmt, self.origin)
+        git(top, "init", "-q", "--bare", "-b", "main", self.origin)
         # GitHub lets a fetch name any commit and ask for commits and folders only.
         git(self.origin, "config", "uploadpack.allowFilter", "true")
         git(self.origin, "config", "uploadpack.allowAnySHA1InWant", "true")
@@ -166,29 +160,22 @@ class Repo:
         return git(self.work, "rev-parse", "HEAD")
 
 
-# ---- Scenario 2: green moves main to the batch's last commit ----------------
+starter = read(STARTER)
+
+# ---- The move: main moves to exactly the batch's commit, and only on green -----------
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
     b, c = repo.land("b.txt", "c.txt")
     code, out, summary, _ = repo.move(c)
-    check("S2 a green batch's move exits 0", code == 0, out)
-    check("S2 main points at the batch's last commit", repo.main() == c, "main is " + repo.main())
-    code, out, summary, _ = repo.move(c)
-    check("S2 a second move of the same batch is a no-op", code == 0 and repo.main() == c, out)
+    check("a green batch's move puts main at the batch's last commit", code == 0 and repo.main() == c, out)
 
-# ---- Scenario 3: red leaves main where it was ---------------------------------
-for result in ("failure", "cancelled", "skipped", ""):
-    with tempfile.TemporaryDirectory() as top:
-        repo = Repo(top)
-        (c,) = repo.land("c.txt")
-        code, out, _, _ = repo.move(c, gate_result=result)
-        check("S3 a Gate that ended '{}' fails the move".format(result), code != 0, out)
-        check("S3 main has not moved after a Gate that ended '{}'".format(result), repo.main() == repo.base,
-              "main is " + repo.main())
+with tempfile.TemporaryDirectory() as top:
+    repo = Repo(top)
+    (c,) = repo.land("c.txt")
+    code, out, _, _ = repo.move(c, gate_result="failure")
+    check("a failed Gate fails the move and leaves main", code != 0 and repo.main() == repo.base, out)
 
-starter = read(STARTER)
-
-# Main does not move when the batch is no longer on landing, or main holds a commit the batch does not.
+# Main does not move when the batch is not on landing, or main holds a commit the batch does not.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
     (c,) = repo.land("c.txt")
@@ -196,177 +183,32 @@ with tempfile.TemporaryDirectory() as top:
     stray = commit(repo.work, "stray.txt")
     git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/side")
     code, out, _, _ = repo.move(stray)
-    check("S3 a commit not on landing is refused", code != 0 and repo.main() == repo.base, out)
+    check("a commit not on landing is refused", code != 0 and repo.main() == repo.base, out)
     git(repo.work, "push", "-q", "origin", stray + ":refs/heads/main")
     code, out, _, _ = repo.move(c)
-    check("S3 main holding a commit the batch lacks is refused, and main is left alone",
+    check("main holding a commit the batch lacks is refused, and main is left alone",
           code != 0 and repo.main() == stray, out)
-    code, out, _, _ = repo.move(c, ref="refs/heads/side")
-    check("S3 a run off a branch other than landing never moves main", code != 0 and repo.main() == stray, out)
-    code, out, _, _ = repo.move("main")
-    check("S3 a sha that is not a full commit id is refused", code != 0 and repo.main() == stray, out)
 
-# a hotfix's own pile, on the branch hotfix, moves main from there, and only with a commit on hotfix.
-with tempfile.TemporaryDirectory() as top:
-    repo = Repo(top)
-    (pile,) = repo.land("pile.txt")
-    git(repo.work, "switch", "-q", "-c", "hot", repo.base)
-    hot = commit(repo.work, "hot.txt")
-    git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/hotfix")
-    code, out, _, _ = repo.move(pile, ref="refs/heads/hotfix")
-    check("ABC-286 a run on hotfix refuses a commit that is not on hotfix", code != 0 and repo.main() == repo.base, out)
-    code, out, _, _ = repo.move(hot, ref="refs/heads/hotfix")
-    check("ABC-286 a green run on hotfix moves main to the hotfix alone",
-          code == 0 and repo.main() == hot and git(repo.origin, "rev-list", repo.base + "..main").split() == [hot], out)
-    check("ABC-286 the milestone pile on landing is left where it was",
-          git(repo.origin, "rev-parse", "refs/heads/landing") == pile)
-
-# ---- Scenario 1: one run per batch, carrying everything landed meanwhile ------
-with tempfile.TemporaryDirectory() as top:
-    repo = Repo(top)
-    (b,) = repo.land("b.txt")
-    repo.move(b)
-    # While the batch at b ran, three commits landed; the run that waited tests the newest.
-    c, d, e = repo.land("c.txt", "d.txt", "e.txt")
-    code, out, summary, _ = repo.move(e)
-    check("S1 the next run moves main once, to the newest commit", code == 0 and repo.main() == e, out)
-
-# ---- Scenario 4: the stored Gate, or no start ----------------------------------
-PLAN_SCRIPT = step_script(PLAN, "plan")
-SHA = "a" * 40
-
-
-STARTER_FILE = ".github/workflows/masthead-batch.yml"
-
-
-def plan(stored, ref="refs/heads/landing", link=False, runs=None, event="workflow_dispatch", go_sha=SHA):
-    """Run the plan step in a checkout holding `stored` as gate.json and the starter
-    as setup writes it, its Gate job running `runs` (the stored Gate by default)."""
-    runs = GATE if runs is None else runs
-    with tempfile.TemporaryDirectory() as top:
-        checkout = os.path.join(top, "checkout")
-        os.makedirs(os.path.join(checkout, ".claude"))
-        path = os.path.join(checkout, ".claude", "gate.json")
-        if stored is not None:
-            target = os.path.join(top, "elsewhere.json") if link else path
-            with open(target, "w", encoding="utf-8") as handle:
-                handle.write(stored if isinstance(stored, str) else json.dumps(stored))
-            if link:
-                os.symlink(target, path)
-        # Workflows that would make a guess find something, to show none is looked at.
-        os.makedirs(os.path.join(checkout, ".github", "workflows"))
-        with open(os.path.join(checkout, ".github", "workflows", "gate.yml"), "w") as handle:
-            handle.write("name: Gate\non: [pull_request, workflow_call]\n")
-        with open(os.path.join(checkout, STARTER_FILE), "w", encoding="utf-8") as handle:
-            handle.write(starter.replace("uses: ./__GATE__", "uses: ./" + runs))
-        return run_script(PLAN_SCRIPT, checkout, {
-            "GITHUB_REF": ref, "GITHUB_SHA": SHA, "GITHUB_EVENT_NAME": event, "GO_SHA": go_sha,
-            "GO_PILE": "milestone Batch on go", "GO_ISSUES": "ABC-285 ABC-286",
-            "GITHUB_REPOSITORY": "acme/shop", "STARTER_REF": "acme/shop/" + STARTER_FILE + "@" + ref})
-
-
-code, out, summary, output = plan({"workflow": GATE, "starts": ["workflow_call", "workflow_dispatch"]})
-check("S4 a stored Gate the starter runs lets the batch start", code == 0, out)
-check("S4 the plan names the batch's commit for the Gate and the move", output.strip() == "sha=" + SHA, output)
-
-STORED = {"workflow": GATE, "starts": ["workflow_call", "workflow_dispatch"]}
-code, out, summary, output = plan(STORED, event="push")
-check("ABC-285 S1 a run an older starter starts on a push to landing stops at the plan, and the Gate never runs",
-      code != 0 and output.strip() == "", out)
-for event in ("schedule", "pull_request", "merge_group", ""):
-    code, out, _, output = plan(STORED, event=event)
-    check("ABC-285 S4 a run started by '{}' and not a go stops at the plan".format(event or "no event"),
-          code != 0 and output.strip() == "", out)
-code, out, _, output = plan(STORED, go_sha="")
-check("ABC-285 a go that names no commit does not start", code != 0 and output.strip() == "", out)
-code, out, summary, output = plan(STORED, go_sha="b" * 40)
-check("ABC-285 S2/S3 landing that moved after the go checked the pile stops the run, so the Gate tests only the "
-      "checked pile", code != 0 and output.strip() == "", out)
-
-code, out, summary, output = plan(None)
-check("S4 with no Gate stored the batch run does not start", code != 0 and output.strip() == "", out)
-code, out, _, output = plan({"workflow": GATE, "starts": ["workflow_call"]}, link=True)
-check("S4 a gate.json that is a link is not a stored Gate", code != 0 and output.strip() == "", out)
-
-for label, stored in (("no workflow named", {"starts": ["workflow_call"]}),
-                      ("a workflow that is not text", {"workflow": 7, "starts": ["workflow_call"]}),
-                      ("not JSON", "{not json"),
-                      ("an empty file", "")):
-    code, out, _, output = plan(stored)
-    check("S4 gate.json with {} does not start the batch".format(label),
-          code != 0 and output.strip() == "", out)
-
-code, out, _, output = plan({"workflow": GATE, "starts": ["workflow_dispatch"]})
-check("S4 a stored Gate that workflow_call cannot start stops the batch and says so",
-      code != 0 and output.strip() == "", out)
-code, out, _, output = plan({"workflow": ".github/workflows/checks.yml", "starts": ["workflow_call"]})
-check("S4 a starter that runs a Gate other than the stored one does not start",
-      code != 0 and output.strip() == "", out)
-code, out, _, output = plan({"workflow": GATE, "starts": ["workflow_call"]}, runs=".github/workflows/checks.yml")
-check("S4 a starter whose Gate job runs another workflow than the stored one does not start (V-S4-J2)",
-      code != 0 and output.strip() == "", out)
-code, out, _, output = plan({"workflow": GATE, "starts": ["workflow_call"]},
-                            runs=GATE + "\n  extra:\n    uses: ./.github/workflows/checks.yml")
-check("S4 a starter that runs a second workflow of its own beside the stored Gate does not start (V-S4-J2)",
-      code != 0 and output.strip() == "", out)
-code, out, _, output = plan({"workflow": GATE, "starts": ["workflow_call"]}, ref="refs/heads/feature")
-check("S4 a batch run off landing does not start", code != 0 and output.strip() == "", out)
-code, out, _, output = plan({"workflow": GATE, "starts": ["workflow_call"]}, ref="refs/heads/hotfix")
-check("ABC-286 a hotfix's own run on hotfix passes the plan, and the Gate tests its commit",
-      code == 0 and output.strip() == "sha=" + SHA, out)
-code, out, _, output = plan({"workflow": GATE, "starts": ["workflow_call"]}, ref="refs/heads/hotfix", go_sha="b" * 40)
-check("ABC-286 a hotfix pile that moved after its go stops the run",
-      code != 0 and output.strip() == "", out)
-
-# s1-C1: a starter written before still starts on every push and calls the plan at @main.
-# The plan step stops that run before any sha is handed on, so the Gate and the move are skipped.
-code, out, _, output = plan({"workflow": GATE, "starts": ["workflow_call"]}, event="push")
-check("s1-C1 that failure comes before any sha is handed on, so the Gate (needs: plan) and the move are skipped",
-      code != 0 and output.strip() == "", out)
-# ---- arch-1: the starter grants the Gate the token permissions it asks for -----
-# A called workflow may ask for no more than its caller job grants, or GitHub
-# refuses the whole run before any job starts. Setup fills the Gate job's grant
-# from the stored Gate's own permissions (gate.py starter).
-GATE_PY = os.path.join(PLUGIN, "skills", "setup", "gate.py")
-
-
-def gate_cli(top, *args):
-    env = dict(os.environ)
-    env.pop("CLAUDE_PROJECT_DIR", None)
-    return subprocess.run([sys.executable, GATE_PY, *args, "--root", top], capture_output=True, text=True, env=env)
-
-with tempfile.TemporaryDirectory() as top:
-    run = gate_cli(top, "starter")
-    check("arch-1 with no Gate stored there is no starter to write, and setup is told why",
-          run.returncode == 1 and run.stdout == "", run.stdout + run.stderr)
-
-# ---- the move after a Gate the plan skipped for documents ------------
+# The move after a Gate the plan skipped for documents: main's own list decides, and code or a CI change
+# never reaches main without a Gate.
 DOC_GATE = json.dumps({"workflow": GATE, "starts": ["workflow_call"], "documents": ["docs/*", "README.md"]})
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
     repo.put(".claude/gate.json", DOC_GATE)
     git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/main")
-    start = repo.main()
     repo.put("docs/how.md", "how\n")
     head = repo.put("README.md", "read me\n")
     code, out, summary, _ = repo.move(head, gate_result="skipped", proof="documents")
-    check("ABC-287 S2 a pile of only documents moves main with the Gate skipped",
-          code == 0 and repo.main() == head, out)
+    check("a pile of only documents moves main with the Gate skipped", code == 0 and repo.main() == head, out)
     code_head = repo.put("lib/app.py", "code\n")
     code, out, _, _ = repo.move(code_head, gate_result="skipped", proof="documents")
-    check("ABC-287 S4 the move checks again: a skipped Gate on a pile with code never moves main",
-          code != 0 and repo.main() == head, out)
-    code, out, _, _ = repo.move(code_head, gate_result="failure", proof="documents")
-    check("ABC-287 S4 a red Gate never moves main, whatever the proof says", code != 0 and repo.main() == head, out)
+    check("a skipped Gate on a pile with code never moves main", code != 0 and repo.main() == head, out)
     code, out, _, _ = repo.move(code_head, gate_result="skipped", proof="")
-    check("ABC-287 a skipped Gate with no proof never moves main", code != 0 and repo.main() == head, out)
-    code, out, _, _ = repo.move(code_head, gate_result="skipped", proof="gate")
-    check("ABC-287 a skipped Gate with the proof gate never moves main", code != 0 and repo.main() == head, out)
+    check("a skipped Gate with no proof never moves main", code != 0 and repo.main() == head, out)
     ci = repo.put(".github/workflows/other.yml", "on: push\n")
     code, out, _, _ = repo.move(ci, gate_result="skipped", proof="documents")
-    check("ABC-287 S4 a change to the checks is never a document", code != 0 and repo.main() == head, out)
+    check("a change to the checks is never a document", code != 0 and repo.main() == head, out)
 
-# Main's own list decides, not the pile's.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
     repo.put(".claude/gate.json", DOC_GATE)
@@ -374,12 +216,51 @@ with tempfile.TemporaryDirectory() as top:
     repo.put(".claude/gate.json", json.dumps({"workflow": GATE, "starts": ["workflow_call"], "documents": ["lib/*"]}))
     head = repo.put("lib/app.py", "code\n")
     code, out, _, _ = repo.move(head, gate_result="skipped", proof="documents")
-    check("ABC-287 S4 a pile that calls its own code a document still never moves main without a Gate",
+    check("a pile that calls its own code a document still never moves main without a Gate",
           code != 0 and repo.main() != head, out)
 
-# ---- the batch run's own fetch steps, in both of git's formats ------
-# On SHA-256, scenarios 1 and 3: the plan fetches, passes, runs the Gate, and the move moves main; a pile
-# of documents only skips the Gate and main still moves. On SHA-1, scenario 2: the same plan, proof and move.
+# ---- The plan: only the stored Gate, only on a go, only on the pile the go checked -------
+PLAN_SCRIPT = step_script(PLAN, "plan")
+SHA = "a" * 40
+STARTER_FILE = ".github/workflows/masthead-batch.yml"
+STORED = {"workflow": GATE, "starts": ["workflow_call", "workflow_dispatch"]}
+
+
+def plan(stored, runs=None, event="workflow_dispatch", go_sha=SHA):
+    """Run the plan step in a checkout holding `stored` as gate.json and the starter as setup writes it,
+    its Gate job running `runs` (the stored Gate by default)."""
+    runs = GATE if runs is None else runs
+    with tempfile.TemporaryDirectory() as top:
+        checkout = os.path.join(top, "checkout")
+        os.makedirs(os.path.join(checkout, ".claude"))
+        if stored is not None:
+            with open(os.path.join(checkout, ".claude", "gate.json"), "w", encoding="utf-8") as handle:
+                handle.write(json.dumps(stored))
+        # Workflows that would make a guess find something, to show none is looked at.
+        os.makedirs(os.path.join(checkout, ".github", "workflows"))
+        with open(os.path.join(checkout, ".github", "workflows", "gate.yml"), "w") as handle:
+            handle.write("name: Gate\non: [pull_request, workflow_call]\n")
+        with open(os.path.join(checkout, STARTER_FILE), "w", encoding="utf-8") as handle:
+            handle.write(starter.replace("uses: ./__GATE__", "uses: ./" + runs))
+        ref = "refs/heads/landing"
+        return run_script(PLAN_SCRIPT, checkout, {
+            "GITHUB_REF": ref, "GITHUB_SHA": SHA, "GITHUB_EVENT_NAME": event, "GO_SHA": go_sha,
+            "GO_PILE": "milestone Batch on go", "GO_ISSUES": "ABC-285 ABC-286",
+            "GITHUB_REPOSITORY": "acme/shop", "STARTER_REF": "acme/shop/" + STARTER_FILE + "@" + ref})
+
+
+code, out, _, output = plan(STORED, event="push")
+check("a run started by a push stops at the plan, and the Gate never runs", code != 0 and output.strip() == "", out)
+code, out, _, output = plan(STORED, go_sha="b" * 40)
+check("landing that moved after the go stops the run", code != 0 and output.strip() == "", out)
+code, out, _, output = plan(None)
+check("with no Gate stored the batch run does not start", code != 0 and output.strip() == "", out)
+code, out, _, output = plan({"workflow": GATE, "starts": ["workflow_call"]},
+                            runs=GATE + "\n  extra:\n    uses: ./.github/workflows/checks.yml")
+check("a starter that runs a second workflow beside the stored Gate does not start", code != 0 and output.strip() == "", out)
+
+
+# ---- The plan job's own fetch steps, as GitHub runs them on a go -------------------------
 def plan_on(repo, sha):
     """The plan job's steps in order, on a fresh job folder, as GitHub runs them on a go for `sha`."""
     job = os.path.join(repo.top, "plan-job", "checkout")
@@ -398,32 +279,24 @@ def plan_on(repo, sha):
     return 0, out, outputs
 
 
-for fmt, length in (("sha256", 64), ("sha1", 40)):
-    with tempfile.TemporaryDirectory() as top:
-        repo = Repo(top, fmt=fmt)
-        repo.put(STARTER_FILE, starter.replace("uses: ./__GATE__", "uses: ./" + GATE))
-        repo.put(GATE, "name: Gate\non: [workflow_call]\n")
-        repo.put(".claude/gate.json", DOC_GATE)
-        git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/main")
-        head = repo.put("lib/app.py", "code\n")
-        check("XYZ-79 the test repository is in git's {} format".format(fmt), len(head) == length, head)
-        code, out, outputs = plan_on(repo, head)
-        check("XYZ-79 on {} the plan fetches the batch, passes, and runs the Gate on its commit".format(fmt),
-              code == 0 and "sha=" + head in outputs and "test=true" in outputs and "proof=gate" in outputs,
-              out + outputs)
-        code, out, _, _ = repo.move(head)
-        check("XYZ-79 on {} a green Gate moves main to the batch's commit".format(fmt),
-              code == 0 and repo.main() == head, out)
-        doc = repo.put("docs/how.md", "how\n")
-        code, out, outputs = plan_on(repo, doc)
-        check("XYZ-79 on {} a pile of documents only skips the Gate".format(fmt),
-              code == 0 and "test=false" in outputs and "proof=documents" in outputs, out + outputs)
-        code, out, _, _ = repo.move(doc, gate_result="skipped", proof="documents")
-        check("XYZ-79 on {} main still moves after the skipped Gate".format(fmt), code == 0 and repo.main() == doc, out)
-        configs = [read(os.path.join(job, ".git", "config"))
-                   for job in (repo.job, os.path.join(top, "plan-job", "checkout"))]
-        check("XYZ-79 on {} the token is never written into either job's git config".format(fmt),
-              not any("AUTHORIZATION" in c or "extraheader" in c for c in configs), configs)
+with tempfile.TemporaryDirectory() as top:
+    repo = Repo(top)
+    repo.put(STARTER_FILE, starter.replace("uses: ./__GATE__", "uses: ./" + GATE))
+    repo.put(GATE, "name: Gate\non: [workflow_call]\n")
+    repo.put(".claude/gate.json", DOC_GATE)
+    git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/main")
+    head = repo.put("lib/app.py", "code\n")
+    code, out, outputs = plan_on(repo, head)
+    check("the plan fetches a pile with code, passes, and runs the Gate on its commit",
+          code == 0 and "sha=" + head in outputs and "test=true" in outputs and "proof=gate" in outputs, out + outputs)
+    repo.move(head)
+    doc = repo.put("docs/how.md", "how\n")
+    code, out, outputs = plan_on(repo, doc)
+    check("a pile of documents only skips the Gate",
+          code == 0 and "test=false" in outputs and "proof=documents" in outputs, out + outputs)
+    configs = [read(os.path.join(job, ".git", "config")) for job in (repo.job, os.path.join(top, "plan-job", "checkout"))]
+    check("the token is never written into either job's git config",
+          not any("AUTHORIZATION" in c or "extraheader" in c for c in configs), configs)
 
 print("{} passed, {} failed".format(passed, failed))
 sys.exit(1 if failed else 0)

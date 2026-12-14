@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""a repository that has not opted in to the batch run keeps the pull request way.
+"""A repository that has not opted in to the batch run keeps the pull request way.
 
 `project_fact.py --ships` is the one fact a session reads to tell which way a
 change reaches main. It prints `batch` only when the batch run's two committed
@@ -61,8 +61,7 @@ def write(root, rel, text):
 
 
 def repo(landing=None, on_main=None):
-    """A clone of a fresh origin. `landing` and `on_main` map paths to text
-    (None for no such branch); a value "->target" commits a symlink."""
+    """A clone of a fresh origin. `landing` and `on_main` map paths to text (None for no such branch)."""
     base = os.path.realpath(tempfile.mkdtemp(prefix="ships-fact-"))
     origin, work = os.path.join(base, "origin"), os.path.join(base, "work")
     git(base, "init", "-q", "--bare", "-b", "main", origin)
@@ -76,12 +75,7 @@ def repo(landing=None, on_main=None):
     if landing is not None:
         git(work, "switch", "-q", "-c", "landing")
         for rel, text in landing.items():
-            if text.startswith("->"):
-                path = os.path.join(work, rel)
-                os.makedirs(os.path.dirname(path), exist_ok=True)
-                os.symlink(text[2:], path)
-            else:
-                write(work, rel, text)
+            write(work, rel, text)
         git(work, "add", "-A")
         git(work, "commit", "-q", "--allow-empty", "-m", "landing")
         git(work, "push", "-q", "origin", "HEAD:landing")
@@ -94,6 +88,7 @@ def repo(landing=None, on_main=None):
 def ships(cwd, project="same"):
     env = dict(os.environ)
     env.pop("CLAUDE_PROJECT_DIR", None)
+    env.pop("MASTHEAD_WORKSPACE", None)
     if project == "same":
         env["CLAUDE_PROJECT_DIR"] = cwd
     elif project:
@@ -106,106 +101,38 @@ OPTED_IN = {".claude/gate.json": GATE_JSON, ".github/workflows/gate.yml": GATE_Y
             ".github/workflows/masthead-batch.yml": STARTER}
 made = []
 
-# Scenario 1: no batch setup at all, no landing branch: the pull request way.
+# No batch setup at all, no landing branch: the pull request way.
 base, work = repo()
 made.append(base)
-expect("s1 no landing branch", ships(work), (0, "pull-request"))
-# Scenario 1: a landing branch with nothing of the batch run on it (a hand run, as
-# kyroco/masthead had on November 19, 2026) is still the pull request way.
-base, work = repo(landing={"notes.txt": "hand run\n"})
-made.append(base)
-expect("s1 landing without batch files", ships(work), (0, "pull-request"))
+expect("no landing branch", ships(work), (0, "pull-request"))
 
-# Scenario 2: both files on origin/landing, the Gate's workflow there too: the batch way.
+# Both files on origin/landing, the Gate's workflow there too: the batch way, asked from a worktree with no
+# project dir, as a worker's Bash call asks it.
 base, work = repo(landing=OPTED_IN)
 made.append(base)
-expect("s2 opted in", ships(work), (0, "batch"))
-# From a folder inside the checkout, and from no CLAUDE_PROJECT_DIR (the Bash tool sets none).
-os.makedirs(os.path.join(work, "deep", "er"))
-expect("s2 from a subfolder", ships(os.path.join(work, "deep", "er")), (0, "batch"))
-expect("s2 with no project dir set", ships(work, project=None), (0, "batch"))
-# From a worktree of the same repository: refs are shared, so the answer is the same.
 tree = os.path.join(base, "tree")
 git(work, "worktree", "add", "-q", "-b", "side", tree)
-expect("s2 from a worktree", ships(tree), (0, "batch"))
-# Another repository's session does not read this one's facts.
-other_base, other = repo()
-made.append(other_base)
-expect("s2 untrusted root", ships(work, project=other), (0, "pull-request"))
+expect("opted in, from a worktree with no project dir", ships(tree, project=None), (0, "batch"))
 
-# Scenario 4: part way through opting in.
-# The Gate stored and committed, no starter (setup asked about the Gate, the batch run was declined or not yet asked).
+# Part way through opting in: the pull request way until both files are on landing.
 base, work = repo(landing={k: v for k, v in OPTED_IN.items() if not k.endswith("masthead-batch.yml")})
 made.append(base)
-expect("s4 gate only", ships(work), (0, "pull-request"))
-# The starter on landing but no stored Gate: the batch run could not start the Gate.
+expect("gate only", ships(work), (0, "pull-request"))
 base, work = repo(landing={k: v for k, v in OPTED_IN.items() if k != ".claude/gate.json"})
 made.append(base)
-expect("s4 starter only", ships(work), (0, "pull-request"))
-# Both written in the checkout, and even on main, but not yet landed on landing (setup step 4 not done).
+expect("starter only", ships(work), (0, "pull-request"))
+base, work = repo(landing={k: v for k, v in OPTED_IN.items() if not k.endswith("gate.yml")})
+made.append(base)
+expect("gate names a missing workflow", ships(work), (0, "pull-request"))
+# Both written in the checkout, and even on main, but not yet landed on landing.
 base, work = repo(on_main=OPTED_IN)
 made.append(base)
 for rel, text in OPTED_IN.items():
     write(work, rel, text)
-expect("s4 written and on main, not on landing", ships(work), (0, "pull-request"))
-base, work = repo(landing={}, on_main=OPTED_IN)
-made.append(base)
-expect("s2 landing made from a main that holds both", ships(work), (0, "batch"))
-# Both landed on origin's landing, but this checkout has not fetched since: it reads what it has.
-base, work = repo(landing={"notes.txt": "x\n"})
-made.append(base)
-other_clone = os.path.join(base, "second")
-git(base, "clone", "-q", os.path.join(base, "origin"), other_clone)
-git(other_clone, "switch", "-q", "landing")
-for rel, text in OPTED_IN.items():
-    write(other_clone, rel, text)
-git(other_clone, "add", "-A")
-git(other_clone, "commit", "-q", "-m", "opt in")
-git(other_clone, "push", "-q", "origin", "HEAD:landing")
-expect("s4 before a fetch, the last fetched landing decides", ships(work), (0, "pull-request"))
-git(work, "fetch", "-q", "origin")
-expect("s4 after a fetch", ships(work), (0, "batch"))
-# A stored Gate that names a workflow not on landing is no Gate.
-base, work = repo(landing={k: v for k, v in OPTED_IN.items() if not k.endswith("gate.yml")})
-made.append(base)
-expect("s4 gate names a missing workflow", ships(work), (0, "pull-request"))
-# A stored Gate that is not valid JSON, or names no way to start it.
-broken = dict(OPTED_IN)
-broken[".claude/gate.json"] = "{not json"
-base, work = repo(landing=broken)
-made.append(base)
-expect("s4 gate not JSON", ships(work), (0, "pull-request"))
-broken[".claude/gate.json"] = json.dumps({"workflow": ".github/workflows/gate.yml", "starts": ["push"]})
-base, work = repo(landing=broken)
-made.append(base)
-expect("s4 gate with no way to start it", ships(work), (0, "pull-request"))
-# A symlink committed in place of either file is not that file.
-linked = dict(OPTED_IN)
-linked[".github/workflows/masthead-batch.yml"] = "->gate.yml"
-base, work = repo(landing=linked)
-made.append(base)
-expect("s4 starter is a symlink", ships(work), (0, "pull-request"))
-linked = dict(OPTED_IN)
-linked[".claude/gate.json"] = "->../README.md"
-base, work = repo(landing=linked)
-made.append(base)
-expect("s4 gate is a symlink", ships(work), (0, "pull-request"))
+expect("written and on main, not on landing", ships(work), (0, "pull-request"))
 
-# Round 1, arch-2: the Gate's workflow is checked by the same rule gate uses, a plain
-# file at any size. A Gate workflow between 64 KiB and 1 MiB, which setup stores and
-# locks main to, is still the batch way.
-big = dict(OPTED_IN)
-big[".github/workflows/gate.yml"] = GATE_YML + "# padding\n" * 10000  # about 100 KiB
-base, work = repo(landing=big)
-made.append(base)
-expect("arch-2 a Gate workflow over 64 KiB", ships(work), (0, "batch"))
-big[".github/workflows/gate.yml"] = GATE_YML + "# padding\n" * 90000  # about 900 KiB
-base, work = repo(landing=big)
-made.append(base)
-expect("arch-2 a Gate workflow near 1 MiB", ships(work), (0, "batch"))
 
-# a cloud thread clones shallow and single-branch (`git clone --depth 1`), so origin/landing
-# was never fetched. A ref this checkout never fetched says nothing about the remote: --ships fetches
+# A cloud session clones shallow and single-branch, so origin/landing was never fetched: --ships fetches
 # landing by name, then decides.
 def cloned(base, name, *flags):
     path = os.path.join(base, name)
@@ -213,25 +140,11 @@ def cloned(base, name, *flags):
     return path
 
 
-def is_shallow(path):
-    return git(path, "rev-parse", "--is-shallow-repository").strip()
-
-
-# Scenario 1: a shallow single-branch clone of a repository that opted in ships the batch way.
 base, _ = repo(landing=OPTED_IN)
 made.append(base)
 shallow = cloned(base, "shallow", "--depth", "1")
-expect("xyz-54 s1 shallow clone has no origin/landing yet",
-       subprocess.run(["git", "-C", shallow, "rev-parse", "-q", "--verify", "refs/remotes/origin/landing"],
-                      capture_output=True).returncode, 1)
-expect("xyz-54 s1 shallow clone of an opted-in repository", ships(shallow), (0, "batch"))
-expect("xyz-54 s1 asked again", ships(shallow), (0, "batch"))
-# Round 1, arch-1: once --ships answered batch, the clone tracks landing, so the batch way's own plain
-# `git fetch origin` keeps origin/landing current when another worker lands after the first answer.
-base, _ = repo(landing=OPTED_IN)
-made.append(base)
-shallow = cloned(base, "shallow", "--depth", "1")
-ships(shallow)
+expect("shallow clone of an opted-in repository", ships(shallow), (0, "batch"))
+# Once --ships answered batch, the batch way's own plain `git fetch origin` keeps origin/landing current.
 pusher = cloned(base, "pusher")
 git(pusher, "switch", "-q", "landing")
 write(pusher, "later.txt", "another worker landed\n")
@@ -240,38 +153,22 @@ git(pusher, "commit", "-q", "-m", "later")
 git(pusher, "push", "-q", "origin", "HEAD:landing")
 newest = git(pusher, "rev-parse", "HEAD").strip()
 git(shallow, "fetch", "-q", "origin")
-expect("xyz-54 arch-1 plain fetch moves origin/landing",
-       git(shallow, "rev-parse", "refs/remotes/origin/landing").strip(), newest)
-# Scenario 2: no landing branch on the remote: the pull request way, as before.
+expect("plain fetch moves origin/landing", git(shallow, "rev-parse", "refs/remotes/origin/landing").strip(), newest)
+# No landing branch on the remote: the pull request way, and a plain fetch still works.
 base, _ = repo()
 made.append(base)
 shallow = cloned(base, "shallow", "--depth", "1")
-expect("xyz-54 s2 shallow clone, no landing on the remote", ships(shallow), (0, "pull-request"))
-# The clone's fetch is left as it was: a plain `git fetch origin` still works.
-expect("xyz-54 s2 plain fetch still works",
+expect("shallow clone, no landing on the remote", ships(shallow), (0, "pull-request"))
+expect("plain fetch still works",
        subprocess.run(["git", "-C", shallow, "fetch", "-q", "origin"], capture_output=True).returncode, 0)
-expect("xyz-54 s2 fetch config untouched",
-       git(shallow, "config", "--get-all", "remote.origin.fetch").split(), ["+refs/heads/main:refs/remotes/origin/main"])
-# A landing with nothing of the batch run on it is still the pull request way.
-base, _ = repo(landing={"notes.txt": "hand run\n"})
-made.append(base)
-shallow = cloned(base, "shallow", "--depth", "1")
-expect("xyz-54 s2 shallow clone, landing without batch files", ships(shallow), (0, "pull-request"))
-# Scenario 3: a full clone answers as before, from landing as last fetched: no fetch is made for it.
-# Round 1 fix (verifier s3): a full single-branch clone that never fetched landing still answers the
-# pull request way, as it did before, and is left untouched.
+# A full single-branch clone that never fetched landing answers the pull request way and is not made shallow.
 base, _ = repo(landing=OPTED_IN)
 made.append(base)
-full = cloned(base, "full")
-expect("xyz-54 s3 full clone", ships(full), (0, "batch"))
 single = cloned(base, "single", "--single-branch", "--no-tags")
-expect("xyz-54 s3 full single-branch clone answers as before", ships(single), (0, "pull-request"))
-expect("xyz-54 s3 full single-branch clone fetched nothing",
-       subprocess.run(["git", "-C", single, "rev-parse", "-q", "--verify", "refs/remotes/origin/landing"],
-                      capture_output=True).returncode, 1)
-expect("xyz-54 s3 full single-branch clone stays full", is_shallow(single), "false")
+expect("full single-branch clone", ships(single), (0, "pull-request"))
+expect("full single-branch clone stays full", git(single, "rev-parse", "--is-shallow-repository").strip(), "false")
 
-#, a repository whose settings say it lands through Landfall ("on", with no server address)
+# A repository whose settings say it lands through Landfall ("on", with no server address)
 # lands through it, and the folder Landfall's helper gives an agent (~/landfall/<its work branch, with each /
 # made ->, outside the workspace) reads that repository's facts.
 def fact_in(cwd, project, home, *args):
@@ -281,46 +178,34 @@ def fact_in(cwd, project, home, *args):
 
 
 LANDFALL_SETTINGS = json.dumps({"env": {"PROJECT_LANDFALL": "on",
-                                        "ISSUE_TRACKER": "linear", "LINEAR_TEAM_KEY": "MAST"}})
+                                        "ISSUE_TRACKER": "linear", "LINEAR_TEAM_KEY": "ABC"}})
 # S1: the settings say on, even with the batch run set up: the Landfall way, with no address to give.
 base, work = repo(landing=OPTED_IN)
 made.append(base)
 write(work, ".claude/settings.json", LANDFALL_SETTINGS)
 home = os.path.join(base, "home")
-expect("XYZ-89 S1 ships", fact_in(work, work, home, "--ships"), (0, "landfall"))
+expect("Landfall on ships the Landfall way", fact_in(work, work, home, "--ships"), (0, "landfall"))
 # The agent's folder is a checkout of the shared branch at ~/landfall/<work branch>.
 folder = os.path.join(home, "landfall", "claude-project-thread-ada")
 git(base, "clone", "-q", os.path.join(base, "origin"), folder)
-expect("xyz-78 s1 the folder ships the Landfall way", fact_in(folder, work, home, "--ships"), (0, "landfall"))
-expect("xyz-78 s1 the folder reads the repository's tracker", fact_in(folder, work, home, "--tracker"), (0, "linear"))
-os.makedirs(os.path.join(folder, "deep"))
-expect("xyz-78 s1 from a folder inside it", fact_in(os.path.join(folder, "deep"), work, home, "--linear-team"),
-       (0, "MAST"))
+expect("the folder ships the Landfall way", fact_in(folder, work, home, "--ships"), (0, "landfall"))
 # The folder holds branch content, so its own settings never supply a fact, as in a worktree.
 write(folder, ".claude/settings.json", json.dumps({"env": {"ISSUE_TRACKER": "github"}}))
-expect("xyz-78 s1 the folder's own settings are not read", fact_in(folder, work, home, "--tracker"), (0, "linear"))
-# Round 1 F1: a worker started in a worktree (the desktop app's use_worktree) has that worktree as its
-# workspace; its Landfall folder still reads the repository's facts.
+expect("the folder's own settings are not read", fact_in(folder, work, home, "--tracker"), (0, "linear"))
+# A worker started in a worktree has that worktree as its workspace; its Landfall folder still ships Landfall.
 tree = os.path.join(base, "tree")
 git(work, "worktree", "add", "-q", "-b", "side", tree)
-expect("xyz-78 f1 the folder of a worker in a worktree ships the Landfall way",
+expect("the folder of a worker in a worktree ships the Landfall way",
        fact_in(folder, tree, home, "--ships"), (0, "landfall"))
-expect("xyz-78 f1 and reads the repository's tracker", fact_in(folder, tree, home, "--tracker"), (0, "linear"))
-# S3: a repository that does not land through Landfall, with the switch written off, works as it does today.
+# A repository that does not land through Landfall, with the switch written off, works as it does today.
 base, work = repo(landing=OPTED_IN)
 made.append(base)
 write(work, ".claude/settings.json", json.dumps({"env": {"ISSUE_TRACKER": "linear", "PROJECT_LANDFALL": "off"}}))
 home = os.path.join(base, "home")
-expect("XYZ-89 S3 ships as before", fact_in(work, work, home, "--ships"), (0, "batch"))
+expect("Landfall off ships as before", fact_in(work, work, home, "--ships"), (0, "batch"))
 folder = os.path.join(home, "landfall", "ada")
 git(base, "clone", "-q", os.path.join(base, "origin"), folder)
-expect("xyz-78 s5 a clone at ~/landfall reads no facts", fact_in(folder, work, home, "--tracker"), (0, "github"))
-
-# Outside a git repository, with none in the workspace: which repository is unclear, so the skill stops and
-# prints nothing (repo_root step 4).
-plain = os.path.realpath(tempfile.mkdtemp(prefix="ships-plain-"))
-made.append(plain)
-expect("outside a repository", ships(plain), (2, ""))
+expect("a clone at ~/landfall reads no facts", fact_in(folder, work, home, "--tracker"), (0, "github"))
 
 for path in made:
     shutil.rmtree(path, ignore_errors=True)

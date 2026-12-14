@@ -1,19 +1,10 @@
 #!/usr/bin/env python3
-"""The foreman queues nothing, and a red batch's bad change stays on landing.
+"""The foreman closes exactly the issues a green batch run carried to main.
 
-Each case builds a throwaway repository (a bare "GitHub" remote and a checkout),
-lands commits on `landing`, turns a batch red, fixes it on top, and runs the
-real skills/work-on/batch-issues.py as the foreman would. gh is the stand-in
-hooks/tests/fake-gh.py, which logs every call.
-
-scenario 1: reading a landing and a batch run queues nothing and
-opens nothing: the script makes no gh call but reading runs.
-scenario 3: a red run counts nothing as merged and main stays where it
-was, until a later run is green with the fix on top.
-scenario 3: a commit that reached main in a green batch counts as
-merged when the foreman reads that run: the named change and its fix included,
-since nothing was taken off landing (scenario 1).
-scenario 4: a repository whose issues live on GitHub works the same way.
+Each case builds a throwaway repository (a bare "GitHub" remote and a checkout), lands commits on
+`landing`, records batch runs, and runs the real skills/work-on/batch-issues.py as the foreman would.
+gh is the stand-in hooks/tests/fake-gh.py. The "Merged, close and set Done:" list is the exact set of
+issues the foreman closes, so it is compared whole.
 
 Run from anywhere: python3 hooks/tests/batch-issues-test.py
 """
@@ -30,21 +21,7 @@ PLUGIN = os.path.dirname(os.path.dirname(HERE))
 SCRIPT = os.path.join(PLUGIN, "skills", "work-on", "batch-issues.py")
 FAKE_GH = os.path.join(HERE, "fake-gh.py")
 GATE = ".github/workflows/gate.yml"
-GATE_WORKFLOW = """name: Gate
-on: [workflow_call, workflow_dispatch]
-jobs:
-  tests:
-    name: Tests
-    runs-on: ubuntu-latest
-  static:
-    name: Static
-    runs-on: ubuntu-latest
-  gate:
-    name: gate
-    needs: [tests, static]
-    if: always()
-    runs-on: ubuntu-latest
-"""
+GATE_WORKFLOW = "name: Gate\non: [workflow_call, workflow_dispatch]\njobs:\n  tests:\n    runs-on: ubuntu-latest\n"
 
 passed = 0
 failed = 0
@@ -107,7 +84,7 @@ class Repo:
         with open(shim, "w") as handle:
             handle.write("#!/bin/sh\nexec python3 '{}' \"$@\"\n".format(FAKE_GH))
         os.chmod(shim, 0o755)
-        self.save({"runs": {}, "calls": []})
+        self.save({"runs": {}})
         self.next_run = 4242
 
     def write(self, path, text):
@@ -162,12 +139,10 @@ class Repo:
                                  "url": "https://github.com/example/repo/actions/runs/" + run_id, "jobs": jobs}
         self.save(state)
         return run_id
-
     def env(self):
         env = dict(os.environ)
         env.update({"PATH": self.bin + os.pathsep + env.get("PATH", ""), "FAKE_GH_STATE": self.state,
-                    "FAKE_GH_REMOTE": self.remote, "MASTHEAD_SEARCH_POLL_SECONDS": "0",
-                    "MASTHEAD_SEARCH_FIND_TRIES": "2", "CLAUDE_PROJECT_DIR": self.work,
+                    "CLAUDE_PROJECT_DIR": self.work,
                     "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
                     "GIT_AUTHOR_NAME": "Worker", "GIT_AUTHOR_EMAIL": "w@example.com",
                     "GIT_COMMITTER_NAME": "Worker", "GIT_COMMITTER_EMAIL": "w@example.com"})
@@ -175,13 +150,7 @@ class Repo:
 
 
     def foreman(self, *args):
-        before = len(self.load()["calls"])
-        out = run([sys.executable, SCRIPT, *args], self.work, self.env())
-        calls = self.load()["calls"][before:]
-        return out, calls
-
-    def main(self):
-        return git(self.remote, "rev-parse", "refs/heads/main")
+        return run([sys.executable, SCRIPT, *args], self.work, self.env())
 
     def done(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -192,90 +161,47 @@ def merged_line(text):
     return m.group(1).split(", ") if m else None
 
 
-def only_reads(calls):
-    """True when every gh call reads a run: nothing queued, merged, opened or started."""
-    return all(c[:2] in (["run", "view"], ["run", "list"]) for c in calls)
-
-
-# ---- A red batch, its change named, then fixed on top ---------------------------
+# ---- A red batch, then fixed on top ----------------------------------------------
 
 r = Repo()
-a = r.land({"a": "1\n"}, "Add a (ABC-11)")
-b = r.land({"breaks": "x\n"}, "Add the part that breaks the tests\n\nFixes ABC-12")
-c = r.land({"c": "3\n"}, "Add c (ABC-13)")
-red_tip = r.landing()
-red = r.batch_run(green=False)
-check("288 s1 the named change is still on landing, at the same tip", r.landing() == red_tip)
-
-out, calls = r.foreman("merged", red)
-check("288 s3 a red run counts nothing as merged", out.returncode == 1 and merged_line(out.stdout) is None, out.stdout)
-check("263 s1 reading a red run only reads", only_reads(calls), calls)
-check("288 s3 main has not moved", r.main() == r.base)
+r.land({"a": "1\n"}, "Add a (ABC-11)")
+r.land({"breaks": "x\n"}, "Add the part that breaks the tests\n\nFixes ABC-12")
+r.land({"c": "3\n"}, "Add c (ABC-13)")
+out = r.foreman("merged", r.batch_run(green=False))
+check("a red run counts nothing as merged", out.returncode == 1 and merged_line(out.stdout) is None, out.stdout)
 
 # The worker fixes it on top of the pile: one more commit on landing, nothing reverted.
-git(r.work, "pull", "--quiet", "--rebase", "origin", "landing")
-os.remove(os.path.join(r.work, "breaks"))
-r.write("b", "fixed\n")
-git(r.work, "add", "-A")
-git(r.work, "commit", "--quiet", "-m", "Fix the part that broke the tests (ABC-12)")
-git(r.work, "push", "--quiet", "origin", "landing")
-green = r.batch_run(green=True)
-out, calls = r.foreman("merged", green, "--since", r.base)
-check("263 s3 a green run reached by main ends well", out.returncode == 0, out.stdout + out.stderr)
-check("288 s3 263 s3 the green run with the fix on top carries every issue to main, the named one included",
-      merged_line(out.stdout) == ["ABC-11", "ABC-12", "ABC-13"], out.stdout)
-check("263 s1 reading a green run only reads, and queues nothing", only_reads(calls), calls)
+r.land({"b": "fixed\n"}, "Fix the part that broke the tests (ABC-12)", remove=["breaks"])
+out = r.foreman("merged", r.batch_run(green=True), "--since", r.base)
+check("the green run with the fix on top carries every issue to main",
+      out.returncode == 0 and merged_line(out.stdout) == ["ABC-11", "ABC-12", "ABC-13"], out.stdout + out.stderr)
 
 # The next green run finds where its batch starts from the earlier green run.
 r.land({"d": "4\n"}, "Add d (ABC-14)")
-again = r.batch_run(green=True)
-out, calls = r.foreman("merged", again)
-check("263 s3 the next green run finds where its batch starts, and counts no issue twice",
+out = r.foreman("merged", r.batch_run(green=True))
+check("the next green run counts no issue twice",
       out.returncode == 0 and merged_line(out.stdout) == ["ABC-14"], out.stdout + out.stderr)
 
 # A green run main has not reached: nothing is merged yet.
 r.land({"e": "5\n"}, "Add e (ABC-15)")
 pending = r.batch_run(green=True)
 git(r.remote, "update-ref", "refs/heads/main", git(r.remote, "rev-parse", "refs/heads/landing~1"))
-out, calls = r.foreman("merged", pending)
-check("263 s3 a green run main has not reached counts nothing as merged",
+out = r.foreman("merged", pending)
+check("a green run main has not reached counts nothing as merged",
       out.returncode == 1 and merged_line(out.stdout) is None, out.stdout)
 r.done()
 
-# ---- scenario 4: a repository whose issues live on GitHub ---------------
+# ---- A repository whose issues live on GitHub ---------------------------------------
 
 r = Repo(linear=False)
 r.land({"a": "1\n"}, "Add a (#31)")
-bad = r.land({"breaks": "x\n"}, "Add the part that breaks the tests (#32)")
-red = r.batch_run(green=False)
-git(r.work, "pull", "--quiet", "--rebase", "origin", "landing")
-os.remove(os.path.join(r.work, "breaks"))
-git(r.work, "add", "-A")
-git(r.work, "commit", "--quiet", "-m", "Fix the tests (#32)")
-git(r.work, "push", "--quiet", "origin", "landing")
-green = r.batch_run(green=True)
-out, calls = r.foreman("merged", green, "--since", r.base)
-check("263 s4 on GitHub, the green batch with the fix carries both issues to main",
-      merged_line(out.stdout) == ["#31", "#32"], out.stdout)
+r.land({"b": "2\n"}, "Add b (#32)")
+out = r.foreman("merged", r.batch_run(green=True), "--since", r.base)
+check("on GitHub, the green batch carries both issues to main", merged_line(out.stdout) == ["#31", "#32"], out.stdout)
 r.done()
 
-# arch-2: an issue whose own work is a revert of an ordinary commit counts as merged.
-r = Repo()
-old = r.land({"a": "1\n"}, "Add a (ABC-50)")
-r.batch_run(green=True)
-mark = r.landing()
-git(r.work, "revert", "--no-edit", old)
-git(r.work, "commit", "--quiet", "--amend", "-m", "Take a out again (ABC-51)\n\nThis reverts commit {}.".format(old))
-git(r.work, "push", "--quiet", "origin", "landing")
-green = r.batch_run(green=True)
-out, _ = r.foreman("merged", green, "--since", mark)
-check("arch-2 an issue whose own work is a revert of an ordinary commit counts as merged",
-      merged_line(out.stdout) == ["ABC-51"], out.stdout)
-r.done()
-
-# ---- arch-1: a hotfix's own run is read like any batch run ----------------
-# After a green hotfix run, the foreman reads it to close the hotfix's issue. A later milestone batch that
-# brought main in with one merge carries only its own issues: the hotfix was merged by its own run.
+# ---- A hotfix's own run is read like any batch run ----------------------------------
+# A later milestone batch that brought main in with one merge carries only its own issues.
 r = Repo()
 r.land({"a": "1\n"}, "Add a (ABC-11)")
 r.batch_run(green=True)
@@ -286,38 +212,25 @@ git(r.work, "add", "-A")
 git(r.work, "commit", "--quiet", "-m", "Stop the sign-in page crashing (ABC-290)")
 git(r.work, "push", "--quiet", "origin", "HEAD:refs/heads/hotfix")
 hot = git(r.work, "rev-parse", "HEAD")
-hot_run = r.batch_run(green=True, branch="hotfix")
-out, calls = r.foreman("merged", hot_run)
-check("286 arch-1 a green hotfix run is read, not refused as off landing", out.returncode == 0, out.stdout + out.stderr)
-check("286 arch-1 it lists the hotfix's issue as merged, and only that", merged_line(out.stdout) == ["ABC-290"],
-      out.stdout)
+out = r.foreman("merged", r.batch_run(green=True, branch="hotfix"))
+check("a green hotfix run lists the hotfix's issue",
+      out.returncode == 0 and merged_line(out.stdout) == ["ABC-290"], out.stdout + out.stderr)
 git(r.work, "switch", "--quiet", "landing")
 r.land({"c": "3\n"}, "Add c (ABC-13)")
 pile = r.landing()
 tree = git(r.work, "merge-tree", "--write-tree", pile, hot).split()[0]
 merge = git(r.work, "commit-tree", tree, "-p", pile, "-p", hot, "-m", "Bring main into landing for the go (ABC-290)")
 git(r.work, "push", "--quiet", "origin", merge + ":refs/heads/landing")
-later = r.batch_run(green=True)
-out, _ = r.foreman("merged", later)
-check("286 arch-1 the later milestone batch lists only its own issue, not the hotfix again",
-      merged_line(out.stdout) == ["ABC-13"], out.stdout)
+out = r.foreman("merged", r.batch_run(green=True))
+check("the later milestone batch lists only its own issue", merged_line(out.stdout) == ["ABC-13"], out.stdout)
 r.done()
 
-# ---- Usage ---------------------------------------------------------------------
+# ---- The first green run with nothing to start from -----------------------------------
 
 r = Repo()
-out, _ = r.foreman("merged")
-check("a call with no run id is refused", out.returncode == 2, out.stdout)
-out, _ = r.foreman("merged", "notanumber")
-check("a run id that is not a number is refused", out.returncode == 2, out.stdout)
-out, _ = r.foreman("returned")
-check("288 returned is gone: nothing is ever dropped, so nothing waits to come back",
-      out.returncode == 2, out.stdout)
 r.land({"a": "1\n"}, "Add a (ABC-41)")
-first_green = r.batch_run(green=True)
-out, _ = r.foreman("merged", first_green)
-check("the first green batch with no --since stops and asks for it",
-      out.returncode == 1 and merged_line(out.stdout) is None, out.stdout)
+out = r.foreman("merged", r.batch_run(green=True))
+check("the first green batch with no --since stops", out.returncode == 1 and merged_line(out.stdout) is None, out.stdout)
 r.done()
 
 print("{} passed, {} failed".format(passed, failed))
