@@ -281,6 +281,28 @@ def main():
                        capture_output=True, text=True, check=False, env=env)
         return d
 
+    # The PreToolUse hooks Claude Code runs for a tool: each hooks.json entry whose matcher fully matches the
+    # tool's name, and each hook in it, run as its command runs it through run.sh.
+    WIRED_PRE = json.load(open(os.path.join(HOOKS, "hooks.json")))["hooks"].get("PreToolUse", [])
+
+    def refused_by_wiring(payload):
+        # "deny" when any hook Claude Code would run for this payload denies it, else "allow".
+        for entry in WIRED_PRE:
+            if not re.fullmatch(entry.get("matcher", ""), payload["tool_name"]):
+                continue
+            for hook in entry.get("hooks", []):
+                found = re.search(r'run\.sh" ([A-Za-z0-9_.-]+\.(?:py|sh))(?: ([A-Za-z0-9_-]+))?',
+                                  hook.get("command", ""))
+                if not found:
+                    continue
+                script = os.path.join(HOOKS, found.group(1))
+                argv = (["bash", script] if script.endswith(".sh") else [sys.executable, script])
+                if found.group(2):
+                    argv.append(found.group(2))
+                if run(argv, json.dumps(payload), env={"TMPDIR": KTMP + "/"}) == "deny":
+                    return "deny"
+        return "allow"
+
     print("\n--- hook state is private and a session id cannot leave it ---")
     ESC = tempfile.mkdtemp()
     ESC_TMP = os.path.join(ESC, "a", "b")
@@ -313,11 +335,12 @@ def main():
     check("the operator's search escape",
           edit_gate("k-off", {"MASTHEAD_SEARCH_GATE": "off"}), "allow")
 
-    def stop_gate(mode, sid, agent_type=None):
+    def stop_gate(mode, sid, agent_type=None, **extra):
         # The hook's answer to a finish: "block" when it refuses, "allow" when it lets the session end.
         payload = {"session_id": sid, "cwd": KCWD}
         if agent_type:
             payload["agent_type"] = agent_type
+        payload.update(extra)
         out = kgate_raw(mode, payload).strip()
         return json.loads(out).get("decision", "allow") if out else "allow"
 
@@ -330,20 +353,23 @@ def main():
     kstate("k-cap", [("capture gate", 3)])
 
     print("\n--- a capture is filed under the name that made it ---")
-    # MAST-103 S1: a session that never searched saves no memory, not even a complete decision.
+    # MAST-103 S1: a session that never searched saves no memory, not even a complete decision, through any Korium save tool.
     kstate("k-s1")
-    s1_memory = kgate("gate-capture", {"session_id": "k-s1", "cwd": KCWD,
-                                       "tool_name": "mcp__korium__agent_capture",
-                                       "tool_input": {"source_agent": "main", "content": "x",
-                                                      "thought_type": "insight", "importance": 0.6}})
-    s1_decision = kgate("gate-capture", {"session_id": "k-s1", "cwd": KCWD,
-                                         "tool_name": "mcp__korium__agent_capture",
-                                         "tool_input": {"source_agent": "main", "content": "x",
-                                                        "thought_type": "decision", "importance": 0.6,
-                                                        "decided_by": {"name": "sam"},
-                                                        "metadata": {"replaces": "none"}}})
-    check("MAST-103 S1: a session that never searched is refused a memory and a decision",
-          [s1_memory, s1_decision], ["deny", "deny"])
+    s1_memory = refused_by_wiring({"session_id": "k-s1", "cwd": KCWD,
+                                   "tool_name": "mcp__korium__agent_capture",
+                                   "tool_input": {"source_agent": "main", "content": "x",
+                                                  "thought_type": "insight", "importance": 0.6}})
+    s1_decision = refused_by_wiring({"session_id": "k-s1", "cwd": KCWD,
+                                     "tool_name": "mcp__korium__agent_capture",
+                                     "tool_input": {"source_agent": "main", "content": "x",
+                                                    "thought_type": "decision", "importance": 0.6,
+                                                    "decided_by": {"name": "sam"},
+                                                    "metadata": {"replaces": "none"}}})
+    s1_bulk = refused_by_wiring({"session_id": "k-s1", "cwd": KCWD,
+                                 "tool_name": "mcp__korium__korium_hydrate",
+                                 "tool_input": {"thoughts": [{"content": "x", "thought_type": "insight"}]}})
+    check("MAST-103 S1: a session that never searched is refused a memory, a decision and a bulk save",
+          [s1_memory, s1_decision, s1_bulk], ["deny", "deny", "deny"])
 
     # source_agent is the one field that answers who decided this.
     # MEASURED on 1434 real captures from 2026-08-20: this refuses 0 of them when
@@ -391,7 +417,8 @@ def main():
           cap_gate("masthead:reader", "masthead-reader"), "deny")
 
     # MAST-103 S6: each blind reviewer's capture is refused even in a searched session, and its finish is let end
-    # even in a session that never searched and never saved.
+    # even in a session that never searched and never saved, and so is a reader that reviewer started.
+    S6_RUNS = tempfile.mkdtemp(prefix="s6-runs-")
     s6 = []
     for name in ("verifier", "adjudicator", "security-reviewer", "architecture-reviewer", "database-designer"):
         capture = kgate("gate-capture", {"session_id": "k-cap", "cwd": KCWD,
@@ -401,9 +428,20 @@ def main():
                                                         "thought_type": "insight", "importance": 0.6}})
         kstate(f"k-s6-{name}")
         finish = stop_gate("gate-substop", f"k-s6-{name}", f"masthead:{name}")
-        s6.append((capture, finish))
-    check("MAST-103 S6: each blind reviewer's capture is refused and its finish is let end",
-          s6, [("deny", "allow")] * 5)
+        # The reviewer's run and the reader it started, kept as Claude Code keeps a helper's run.
+        transcript = os.path.join(S6_RUNS, name + ".jsonl")
+        runs = os.path.join(S6_RUNS, name, "subagents")
+        os.makedirs(runs, exist_ok=True)
+        reviewer_id, reader_id = "rev-" + name, "reader-" + name
+        with open(os.path.join(runs, "agent-" + reviewer_id + ".meta.json"), "w") as fh:
+            json.dump({"agentType": "masthead:" + name}, fh)
+        with open(os.path.join(runs, "agent-" + reader_id + ".meta.json"), "w") as fh:
+            json.dump({"agentType": "masthead:reader", "parentAgentId": reviewer_id}, fh)
+        reader_finish = stop_gate("gate-substop", f"k-s6-{name}", "masthead:reader",
+                                  agent_id=reader_id, transcript_path=transcript)
+        s6.append((capture, finish, reader_finish))
+    check("MAST-103 S6: each blind reviewer's capture is refused, and its finish and its reader's finish are let end",
+          s6, [("deny", "allow", "allow")] * 5)
 
     print("\n--- a capture is short enough to be one memory ---")
     # Issue #63: a 7,339 character verdict took 12.5 seconds to embed and blocked
@@ -561,9 +599,14 @@ def main():
                            ("a supersedes link among others",
                             {"relations": [{"target_id": "abc", "relation_type": "supports"},
                                            {"target_id": "def", "relation_type": "supersedes"}]})):
-            tag = "MAST-103 S3: " if (who is None and name == "one supersedes link") else ""
-            check(f"{tag}{label}: a decider and {name} goes through",
-                  decision(who, {**DECIDER, **sent}), "allow")
+            if who is None and name == "one supersedes link":
+                # MAST-103 S3: the decision with a supersedes link goes through with jq and with no jq.
+                check("MAST-103 S3: a decider and one supersedes link goes through, with jq and without",
+                      [decision(None, {**DECIDER, **sent}), decision(None, {**DECIDER, **sent}, no_jq)],
+                      ["allow", "allow"])
+            else:
+                check(f"{label}: a decider and {name} goes through",
+                      decision(who, {**DECIDER, **sent}), "allow")
 
     # Only a decision is asked: every other type behaves as it did.
     for kind in ("preference", "lesson", "rejection", "drift", "correction", "insight",
@@ -713,7 +756,7 @@ def main():
           "could not be run at all" in lonely_reason, True)
     check("and every missing check is named",
           "refused by 5 of the 5 brief checks" in lonely_reason, True)
-    for tree in (lonely, FAN_TMP, FAN_CWD, FAN_USER, KTMP, KCWD, stop_tmp, stop_cwd):
+    for tree in (lonely, FAN_TMP, FAN_CWD, FAN_USER, KTMP, KCWD, stop_tmp, stop_cwd, S6_RUNS):
         shutil.rmtree(tree, ignore_errors=True)
 
     print("\n--- every hook in hooks.json runs through run.sh and names a file that is here ---")
