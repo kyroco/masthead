@@ -535,17 +535,18 @@ with tempfile.TemporaryDirectory() as top:
     repo.answer({"run list": [{"databaseId": 4242, "headSha": red, "status": "completed", "conclusion": "failure",
                                "createdAt": "2026-11-19T21:00:00Z"}],
                  "run view 4242": {"jobs": [job("plan / plan", "success"), job("gate / tests", "failure"),
-                                            job("gate / lint", "success"), job("move", "skipped")]}})
+                                            job("gate / tests (macos)", "cancelled"), job("gate / lint", "success"),
+                                            job("move", "skipped")]}})
     repo.land("Fix the go script (ABC-285)")
     code, out = repo.go("ABC-285")
     runs = dispatches(repo.calls())
     sent = repo.inputs(runs[-1]) if runs else {}
     with tempfile.TemporaryDirectory() as other:
         plain = Repo(other)
-        check("a go after a red run sends the red commit and its failed jobs, and the Gate gets both "
+        check("a go after a red run sends the red commit and its failed or cancelled jobs, and the Gate gets both "
               "only when it takes them",
               code == 0 and len(runs) == 1 and sent.get("since") == red
-              and json.loads(sent.get("rerun") or "null") == ["gate / tests"]
+              and json.loads(sent.get("rerun") or "null") == ["gate / tests", "gate / tests (macos)"]
               and gate_gets(repo) == {"since", "rerun"} and gate_gets(plain) == set(),
               (out, repo.calls(), gate_gets(repo), gate_gets(plain)))
 
