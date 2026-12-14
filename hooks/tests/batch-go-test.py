@@ -23,9 +23,26 @@ PLUGIN = os.path.dirname(os.path.dirname(HERE))
 GO = os.path.join(PLUGIN, "skills", "work-on", "batch-go.py")
 PLAN = os.path.join(PLUGIN, ".github", "workflows", "batch-plan.yml")
 MOVE = os.path.join(PLUGIN, ".github", "workflows", "batch-move.yml")
-STARTER_TEMPLATE = os.path.join(PLUGIN, "skills", "setup", "batch-starter.yml")
+GATE_PY = os.path.join(PLUGIN, "skills", "setup", "gate.py")
 GATE = ".github/workflows/gate.yml"
 STARTER = ".github/workflows/masthead-batch.yml"
+PLAIN_GATE = "name: Gate\non: [workflow_call, workflow_dispatch]\njobs:\n  gate:\n    runs-on: ubuntu-latest\n"
+# A Gate that reruns only what failed after a red batch, as Korium's does: it takes the red run's commit and jobs.
+RERUN_GATE = """name: Gate
+on:
+  workflow_call:
+    inputs:
+      since:
+        type: string
+        default: ""
+      rerun:
+        type: string
+        default: ""
+  workflow_dispatch:
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+"""
 
 OLD_STARTER = """name: Masthead batch
 on:
@@ -109,7 +126,7 @@ def run_step(script, cwd, env):
 class Repo:
     """A bare remote opted in to the batch run, a checkout of it, and a gh that logs each call."""
 
-    def __init__(self, top, linear=True, opted_in=True, starter=None, gh_fails=""):
+    def __init__(self, top, linear=True, opted_in=True, starter=None, gh_fails="", gate=PLAIN_GATE):
         self.top = top
         self.remote = os.path.join(top, "remote.git")
         self.work = os.path.join(top, "work")
@@ -120,13 +137,14 @@ class Repo:
         git(self.work, "switch", "-q", "-c", "main")
         env = {"ISSUE_TRACKER": "linear", "LINEAR_TEAM_KEY": "ABC"} if linear else {}
         self.write(".claude/settings.json", json.dumps({"env": env}))
-        self.write(GATE, "name: Gate\non: [workflow_call, workflow_dispatch]\njobs:\n  gate:\n    runs-on: ubuntu-latest\n")
+        self.write(GATE, gate)
         self.write(".claude/gate.json", json.dumps({"workflow": GATE, "starts": ["workflow_call", "workflow_dispatch"]}))
         if starter is not None:
             self.write(STARTER, starter)
         elif opted_in:
-            self.write(STARTER, read(STARTER_TEMPLATE).replace("__GATE_PERMISSIONS__", "{ contents: read }")
-                       .replace("__GATE__", GATE))
+            # The starter exactly as setup writes it for this Gate.
+            self.write(STARTER, subprocess.run([sys.executable, GATE_PY, "starter", "--root", self.work], env=ENV,
+                                               capture_output=True, text=True, check=True).stdout)
         git(self.work, "add", "-A")
         git(self.work, "commit", "-q", "-m", "Base")
         git(self.work, "push", "-q", "origin", "HEAD:refs/heads/main", "HEAD:refs/heads/landing")
@@ -493,6 +511,43 @@ with tempfile.TemporaryDirectory() as top:
     earlier_run(repo, head, [job("plan / plan", "success"), job("gate / tests", "failure"), job("move", "skipped")])
     code, out = repo.go("ABC-285")
     check("a commit a run already tested red starts nothing", code != 0 and dispatches(repo.calls()) == [], out)
+
+def gate_gets(repo):
+    """The inputs the starter setup wrote hands the Gate job (its `with:` keys)."""
+    lines = read(os.path.join(repo.work, STARTER)).splitlines()
+    start = lines.index("  gate:")
+    names, under = set(), False
+    for line in lines[start + 1:]:
+        if line.strip() and not line.startswith("    "):
+            break
+        if line.startswith("    ") and not line.startswith("     "):
+            under = line.strip() == "with:"
+        elif under and line.strip() and not line.strip().startswith("#"):
+            names.add(line.strip().split(":", 1)[0])
+    return names
+
+
+# A go after a red run names the red run's commit and the jobs that failed in it, and the starter hands both
+# to a Gate that takes them, so it reruns only those and what the fix touched (MAST-113).
+with tempfile.TemporaryDirectory() as top:
+    repo = Repo(top, gate=RERUN_GATE)
+    red = repo.land("Add the go script (ABC-285)")
+    repo.answer({"run list": [{"databaseId": 4242, "headSha": red, "status": "completed", "conclusion": "failure",
+                               "createdAt": "2026-11-19T21:00:00Z"}],
+                 "run view 4242": {"jobs": [job("plan / plan", "success"), job("gate / tests", "failure"),
+                                            job("gate / lint", "success"), job("move", "skipped")]}})
+    repo.land("Fix the go script (ABC-285)")
+    code, out = repo.go("ABC-285")
+    runs = dispatches(repo.calls())
+    sent = repo.inputs(runs[-1]) if runs else {}
+    with tempfile.TemporaryDirectory() as other:
+        plain = Repo(other)
+        check("a go after a red run sends the red commit and its failed jobs, and the Gate gets both "
+              "only when it takes them",
+              code == 0 and len(runs) == 1 and sent.get("since") == red
+              and json.loads(sent.get("rerun") or "null") == ["gate / tests"]
+              and gate_gets(repo) == {"since", "rerun"} and gate_gets(plain) == set(),
+              (out, repo.calls(), gate_gets(repo), gate_gets(plain)))
 
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
