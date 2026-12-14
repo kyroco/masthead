@@ -55,6 +55,11 @@ jobs:
     # What the Gate's jobs ask of the token; a called workflow may ask no more than this.
     permissions: { contents: read, packages: read }
     uses: ./.github/workflows/tests.yml
+    # A go after a red batch reruns only what failed and what the fix touched. Setup keeps
+    # these lines only when the Gate takes since and rerun as workflow_call inputs.
+    with:
+      since: ${{ inputs.since }}
+      rerun: ${{ inputs.rerun }}
     secrets: inherit
   move:
     needs: [plan, gate]

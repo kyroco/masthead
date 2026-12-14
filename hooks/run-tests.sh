@@ -47,6 +47,20 @@ case "${1:-}" in
   *) echo "usage: bash hooks/run-tests.sh [--since REF]" >&2; exit 2 ;;
 esac
 
+# After a red batch run (MAST-113), the Gate sets GATE_SINCE to the red run's commit, GATE_RERUN to the jobs that
+# failed or were cancelled there (a JSON list), and GATE_JOB to this job's name. A job that passed there retests
+# only what changed since that commit; a job on the list, or a list that cannot be read, runs as before.
+if [ "$since" = origin/main ] && [ "${GITHUB_ACTIONS:-}" = true ] && [ -n "${GATE_SINCE:-}" ] && [ -n "${GATE_JOB:-}" ] \
+   && printf '%s' "$GATE_SINCE" | grep -qE '^[0-9a-f]{40}$' \
+   && python3 -c 'import json, sys
+names = json.loads(sys.argv[1])
+sys.exit(1 if not isinstance(names, list) or any(str(n).split(" / ")[-1] == sys.argv[2] for n in names) else 0)' \
+        "${GATE_RERUN:-}" "$GATE_JOB" 2>/dev/null \
+   && git -C "$top" fetch --quiet --no-tags --depth=1 origin "$GATE_SINCE" 2>/dev/null; then
+  echo "$GATE_JOB passed on the red run's commit, so only what changed since it runs."
+  since="$GATE_SINCE"
+fi
+
 # changed: the files that differ from $since, one per line, or "all" when that cannot be read.
 changed=""
 if [ -n "$since" ]; then

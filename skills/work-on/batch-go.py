@@ -535,7 +535,9 @@ def after_red(head, branch):
     found, error = gh_json("run", "view", str(last.get("databaseId")), "--json", "jobs")
     if error or not isinstance(found, dict) or verdict(found.get("jobs")) != "red":
         return {}
-    failed = [job.get("name") for job in found.get("jobs") or [] if job.get("conclusion") in RED and job.get("name")]
+    # A cancelled job never finished, as when a matrix stops its twins after one fails, so it reruns too.
+    failed = [job.get("name") for job in found.get("jobs") or []
+              if job.get("conclusion") in RED + ("cancelled",) and job.get("name")]
     return {"since": since, "rerun": json.dumps(failed)}
 
 
