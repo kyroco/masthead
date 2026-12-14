@@ -173,9 +173,9 @@ def main():
         with open(os.path.join(a, ".claude", "settings.json"), "w") as handle:
             json.dump({"env": {"PROJECT_STATE_DIR": ".acme", "ADR_DIR": "docs/adr"}}, handle)
         os.makedirs(os.path.join(a, ".acme", "review"))
-        expect("two repos, fence: a verifier writes A's own review folder",
+        expect("two repos, fence: a reviewer writes A's own review folder",
                hook(env, "review-write-fence.py",
-                    write(os.path.join(a, ".acme", "review", "findings-verifier-x.json"), projects, "verifier"),
+                    write(os.path.join(a, ".acme", "review", "findings-reviewer-x.json"), projects, "reviewer"),
                     projects), "allow")
         os.makedirs(os.path.join(a, "src"))
         with open(os.path.join(a, ".acme", "scope.json"), "w") as handle:

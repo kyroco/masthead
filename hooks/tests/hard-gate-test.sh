@@ -390,6 +390,35 @@ d="$(newrepo graph-delete)"
 run_gate "$d" "git push origin HEAD:landing"
 ok "$STATUS" "2" "a commit that deletes an item's file is refused"
 
+echo "14. MAST-118 S6: a landing waits on each finding the reviewer still upholds after its re-check"
+RULED="Finding-ruled: abc-1-1 5 https://linear.app/acme/issue/ABC-1/x#comment-40b88778"
+upheld_repo() {
+  d="$(newrepo "$1")"
+  ( cd "$d" && mkdir -p .claude/state/review && echo '.claude/state/' > .gitignore && echo base > README.md \
+      && git add -A && git commit -qm base && git update-ref refs/remotes/origin/main HEAD \
+      && git update-ref refs/remotes/origin/landing HEAD && echo change >> README.md && git commit -qam "Change (ABC-1)" \
+      && printf '{"upheld": [{"n": 2, "at": "README.md:2"}, {"n": 5, "at": "README.md:1"}]}\n' \
+           > .claude/state/review/findings-reviewer-abc-1-1.json ) >/dev/null 2>&1
+  printf '%s' "$d"
+}
+d="$(upheld_repo upheld-open)"
+run_gate "$d" "git push origin HEAD:landing"
+ok "$STATUS" "2" "a landing with two upheld findings and no fix or ruling is refused"
+run_gate "$d" "gh pr create --fill"
+ok "$STATUS" "2" "a pull request with an upheld finding unsettled is refused"
+run_gate "$d" "git push -u origin HEAD"
+ok "$STATUS" "0" "a push of the worker's own branch is no landing, and goes through"
+( cd "$d" && echo fix >> README.md && git commit -qam "Fix the second finding (ABC-1)" -m "Finding-fixed: abc-1-1 2" ) >/dev/null 2>&1
+run_gate "$d" "git push origin HEAD:landing"
+ok "$STATUS" "2" "a fix commit for one finding leaves the other one refusing"
+( cd "$d" && git commit -q --allow-empty -m "Record the foreman's ruling (ABC-1)" -m "$RULED" ) >/dev/null 2>&1
+run_gate "$d" "git push origin HEAD:landing"
+ok "$STATUS" "0" "a fix commit for one and the foreman's ruling on the other let the landing through"
+d="$(upheld_repo upheld-wrong-name)"
+( cd "$d" && git commit -q --allow-empty -m "Fixes (ABC-1)" -m "Finding-fixed: abc-1-2 2" -m "Finding-ruled: abc-1-2 5 https://x/y#comment-1" ) >/dev/null 2>&1
+run_gate "$d" "git push origin HEAD:landing"
+ok "$STATUS" "2" "lines naming another review's findings settle nothing here"
+
 echo "41. MAST-107: a push of another branch from a clean checkout at origin/main is checked"
 d="$(newrepo mast107-check)"
 ( cd "$d" && mkdir -p .claude scripts && echo '{"env": {"PROJECT_PUSH_CHECK": "scripts/local-tests.sh"}}' > .claude/settings.json \

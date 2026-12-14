@@ -66,24 +66,24 @@ with tempfile.TemporaryDirectory() as tmp:
     def shell(command, agent):
         return hook(["python3", str(HOOKS / "shell-read-only.py")], call("Bash", {"command": command}, agent))
 
-    started("averifier", None, "Do the job\nFiles: lib/a.py", "verifier")
+    started("areviewer", None, "Review git diff abc..def", "reviewer")
 
     # Scenario 1: a helper starts readers of its own, on Haiku at high effort: the reader's own settings
     # hold, since no model may be sent over them.
-    check("S1 a helper starts a reader", start("masthead:reader", agent="verifier"), "allow")
+    check("S1 a helper starts a reader", start("masthead:reader", agent="reviewer"), "allow")
     check("S1 a helper starts a reader on Opus",
-          start("masthead:reader", "Read it", agent="verifier", model="opus"), "deny")
+          start("masthead:reader", "Read it", agent="reviewer", model="opus"), "deny")
 
     # Scenario 2: a helper is refused any other agent and a Claude Code session from its shell, and a reader
-    # it starts cannot carry it past its own limits: a blind verifier's reader searches no memory.
+    # it starts cannot carry it past its own limits: a blind reviewer's reader searches no memory.
     check("S2 a helper starts a whole Claude Code session from its shell",
-          shell("claude -p 'review it' --agent general-purpose", "verifier"), "deny")
-    check("S2 a helper starts a verifier",
-          start("masthead:verifier", "Read it", agent="verifier"), "deny")
-    check("S2 a helper starts a reader not named masthead:", start("reader", "Read it", agent="verifier"), "deny")
-    started("rv", "averifier", "Read lib/", "reader")
-    check("S2 verifier's reader searches memory", use("mcp__korium__agent_search", "reader", "rv"), "deny")
-    check("S2 verifier's reader asks the code index", use("mcp__korium__code_locate", "reader", "rv"), "allow")
+          shell("claude -p 'review it' --agent general-purpose", "reviewer"), "deny")
+    check("S2 a helper starts a reviewer",
+          start("masthead:reviewer", "Read it", agent="reviewer"), "deny")
+    check("S2 a helper starts a reader not named masthead:", start("reader", "Read it", agent="reviewer"), "deny")
+    started("rv", "areviewer", "Read lib/", "reader")
+    check("S2 reviewer's reader searches memory", use("mcp__korium__agent_search", "reader", "rv"), "deny")
+    check("S2 reviewer's reader asks the code index", use("mcp__korium__code_locate", "reader", "rv"), "allow")
     started("rvv", "rv", "Read lib/a", "reader")
     check("S2 its reader's reader searches memory", use("mcp__korium__agent_search", "reader", "rvv"), "deny")
     started("rs", None, "Read lib/", "reader")

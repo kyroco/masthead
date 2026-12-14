@@ -11,7 +11,7 @@ HOOK = pathlib.Path(__file__).resolve().parents[1] / "shell-read-only.py"
 passed, failed = 0, []
 
 
-def decide(command, agent="masthead:verifier"):
+def decide(command, agent="masthead:reviewer"):
     payload = {"tool_name": "Bash", "tool_input": {"command": command}}
     if agent:
         payload["agent_type"] = agent
@@ -20,7 +20,7 @@ def decide(command, agent="masthead:verifier"):
     return "deny" if '"deny"' in out else "allow"
 
 
-def expect(want, command, agent="masthead:verifier"):
+def expect(want, command, agent="masthead:reviewer"):
     global passed
     got = decide(command, agent)
     if got == want:

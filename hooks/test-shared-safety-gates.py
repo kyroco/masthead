@@ -188,7 +188,7 @@ def main():
             "session_id": "finish-" + agent_id, "hook_event_name": "SubagentStop"}))
         return json.loads(out).get("decision") if out.strip() else "allow"
 
-    reviewers = [("masthead:verifier", "v1", None), ("masthead:adjudicator", "j1", None),
+    reviewers = [("masthead:reviewer", "v1", None), ("masthead:adjudicator", "j1", None),
                  ("masthead:security-reviewer", "s1", None), ("masthead:architecture-reviewer", "a1", None),
                  ("masthead:database-designer", "r1", "Review: migration 0042")]
     check("MAST-103 S6: a blind reviewer's save is refused and its finish with no save is not",
@@ -313,9 +313,9 @@ def main():
                               input=json.dumps({"session_id": "brief-fan", "cwd": FAN_CWD, "tool_name": "Agent",
                                                 "tool_input": tool_input})).stdout.strip()
 
-    # A verifier brief with no claims list, sent at low effort: two checks refuse.
+    # A security reviewer brief with no claims list, sent at low effort: two checks refuse.
     TWO_PROBLEMS = "Verify this diff and report what you find."
-    out = fan_out(TWO_PROBLEMS, subagent="verifier", model="opus", effort="low")
+    out = fan_out(TWO_PROBLEMS, subagent="security-reviewer", model="opus", effort="low")
     try:
         one = (out.count('"hookSpecificOutput"'), json.loads(out)["hookSpecificOutput"]["permissionDecision"])
     except ValueError:
@@ -323,11 +323,11 @@ def main():
     check("a brief two checks refuse gets one readable deny", one, (1, "deny"))
     check("a brief with nothing wrong is allowed", fan_out("read_only: true\nList every hook file."), "")
     FAN_NO_JQ = no_jq_path("brief-no-jq-")
-    check("no jq: a verifier brief with no claims list is refused",
-          '"deny"' in fan_out(TWO_PROBLEMS, subagent="verifier", path=FAN_NO_JQ), True)
-    check("no jq: a verifier brief with its claims and no model goes through",
+    check("no jq: a security reviewer brief with no claims list is refused",
+          '"deny"' in fan_out(TWO_PROBLEMS, subagent="security-reviewer", path=FAN_NO_JQ), True)
+    check("no jq: a security reviewer brief with its claims and no model goes through",
           fan_out("Verify git diff abc123..def456.\n\nClaims:\n- the refusal sentence names the month\n",
-                  subagent="verifier", model=None, path=FAN_NO_JQ), "")
+                  subagent="security-reviewer", model=None, path=FAN_NO_JQ), "")
 
     for tree in (RUNS, FAN_TMP, FAN_CWD, FAN_USER, FAN_NO_JQ, NO_JQ, KTMP, KCWD, stop_tmp, stop_cwd, nojq_state, jq_state):
         shutil.rmtree(tree, ignore_errors=True)
