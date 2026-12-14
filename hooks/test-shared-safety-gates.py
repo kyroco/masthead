@@ -219,17 +219,6 @@ def main():
     KTMP = tempfile.mkdtemp()
     KCWD = tempfile.mkdtemp()
 
-    def kstate(sid, rows=None, searched=True):
-        d = os.path.join(KTMP, "masthead-{}".format(os.getuid()), "claude-engram", sid)
-        shutil.rmtree(d, ignore_errors=True)
-        os.makedirs(d, exist_ok=True)
-        if searched:
-            open(os.path.join(d, "searched"), "w").close()
-        if rows is not None:
-            open(os.path.join(d, "searches.tsv"), "w").write(
-                "".join("{}\t{}\n".format(n, q) for n, q in rows))
-        return d
-
     def kgate(mode, payload, env=None):
         merged = {"TMPDIR": KTMP + "/"}
         merged.update(env or {})
@@ -250,6 +239,35 @@ def main():
                                    "tool_input": {"file_path": "/tmp/x",
                                                   "content": "y"}}, env)
 
+    def search_payload(sid, query, result_count):
+        # A PostToolUse payload for one korium agent_search, shaped as Claude Code sends it.
+        body = json.dumps({"result_count": result_count})
+        return {"session_id": sid, "cwd": KCWD, "tool_name": "mcp__korium__agent_search",
+                "tool_input": {"query": query, "limit": 5},
+                "tool_response": [{"type": "text", "text": body}]}
+
+    def kstate(sid, searches=()):
+        # The session's state is built by the mark-search hook, one search at a time,
+        # so the gate reads exactly what a session would have written.
+        d = os.path.join(KTMP, "masthead-{}".format(os.getuid()), "claude-engram", sid)
+        shutil.rmtree(d, ignore_errors=True)
+        for query, result_count in searches:
+            kgate("mark-search", search_payload(sid, query, result_count))
+        return d
+
+    def kstate_unrecorded(sid):
+        # A search whose record could not be written. The hook makes its marker, then
+        # its append to the record fails, because the file-size limit is zero. The
+        # shell ignores that signal first, so the hook reports the failure and goes on.
+        d = kstate(sid)
+        env = dict(os.environ, TMPDIR=KTMP + "/")
+        env.pop("CLAUDE_PROJECT_DIR", None)
+        wrapper = 'trap "" XFSZ; ulimit -f 0; exec bash "$1" mark-search'
+        subprocess.run(["bash", "-c", wrapper, "hook", PROTOCOL],
+                       input=json.dumps(search_payload(sid, "unrecorded", 3)),
+                       capture_output=True, text=True, check=False, env=env)
+        return d
+
     print("\n--- hook state is private and a session id cannot leave it ---")
     ESC = tempfile.mkdtemp()
     ESC_TMP = os.path.join(ESC, "a", "b")
@@ -269,16 +287,16 @@ def main():
                    sorted({m for p, m in modes.items() if os.path.isfile(os.path.join(ESC_TMP, p))})),
           "0o700 0o600")
     shutil.rmtree(ESC, ignore_errors=True)
-    kstate("k-hit", [("8", "heredoc strip hook gate bypass")])
+    kstate("k-hit", [("heredoc strip hook gate bypass", 8)])
     check("a search that returned something", edit_gate("k-hit"), "allow")
-    kstate("k-zero", [("0", "heredoc gate")])
+    kstate("k-zero", [("heredoc gate", 0)])
     check("returned nothing, tried one wording", edit_gate("k-zero"), "deny")
-    kstate("k-zero2", [("0", "heredoc gate"), ("0", "irreversible awk strip")])
+    kstate("k-zero2", [("heredoc gate", 0), ("irreversible awk strip", 0)])
     check("returned nothing twice, two wordings is evidence",
           edit_gate("k-zero2"), "allow")
-    kstate("k-old", None)
+    kstate_unrecorded("k-old")
     check("no record of what was searched allows", edit_gate("k-old"), "allow")
-    kstate("k-off", [("0", "x")])
+    kstate("k-off", [("x", 0)])
     check("the operator's search escape",
           edit_gate("k-off", {"MASTHEAD_SEARCH_GATE": "off"}), "allow")
 
