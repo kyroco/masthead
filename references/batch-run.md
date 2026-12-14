@@ -176,10 +176,10 @@ tests off main is the repository's change to `.github/`.
   run, and if it is ever made to run it refuses anything but a Gate that
   passed, or one skipped with `proof: documents` that it finds true again.
   Main stays where it was.
-  The foreman then reads the red run (`red-run.py <run>`, which starts
-  nothing on GitHub), finds the change that turned the batch red as
-  `foreman.md` says, and takes nothing off landing; its worker fixes it on
-  top.
+  The foreman then has one Haiku agent read the red run (`red-run.py <run>`,
+  which starts nothing on GitHub) and find the change that turned the batch
+  red, as `foreman.md` says, and runs no test itself. Nothing comes off
+  landing; the change's worker fixes it on top.
 - No Gate stored: `plan` stops with "No Gate is stored in .claude/gate.json,
   so the batch run does not start and main does not move." The Gate and the
   move never start. 
