@@ -26,7 +26,7 @@ it, never for a gate.
 
 ## The reviewer's brief
 
-Two `reviewer`s get the same brief, in one message, so they review side by
+Two `masthead-reviewer`s get the same brief, in one message, so they review side by
 side and blind. It gives the issue and what the change is held to, and
 nothing of your account of the change: no claims, no did-not-prove list, no
 summary.
@@ -43,7 +43,7 @@ Principles: <the file that holds the project's principles, such as CLAUDE.md>.
 Mockup: <the mockup pages the ADR or the issue names>, or "none".
 Who uses this: <the README's opening paragraph, quoted>.
 Measured: <each query the database designer measured, with its answer>, or "none".
-Findings file for your re-check: <state>/review/findings-reviewer-<name>.json, where <state> is the
+Findings file for your re-check: <state>/review/findings-masthead-reviewer-<name>.json, where <state> is the
 folder `project_fact.py --state-path` prints and <name> is the issue's key in lowercase with the
 number of this review of it, such as xyz-34-1. Write the real path, never the placeholder.
 

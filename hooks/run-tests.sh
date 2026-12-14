@@ -141,7 +141,7 @@ suites_in_order() {
 run "install options"         "hooks/commit-attribution-gate.py hooks/untrusted-domain-deny.py $ENGRAM" \
   bash "$here/tests/run-sh-test.sh"
 run "brief gates"             "hooks/helper-gate.py $ENGRAM" python3 "$here/test-brief-gates.py"
-run "shared safety gates"     "hooks/untrusted-domain-deny.py hooks/helper-gate.py agents/reviewer.md agents/security-reviewer.md $ENGRAM" python3 "$here/test-shared-safety-gates.py"
+run "shared safety gates"     "hooks/untrusted-domain-deny.py hooks/helper-gate.py agents/masthead-reviewer.md agents/security-reviewer.md $ENGRAM" python3 "$here/test-shared-safety-gates.py"
 run "commit attribution"      "hooks/commit-attribution-gate.py" python3 "$here/test-commit-attribution-gate.py"
 run "model choice"            "hooks/helper-gate.py hooks/hooks.json hooks/run.sh $ENGRAM" bash "$here/tests/model-choice-gate-test.sh"
 run "read-only shell"         "$SHELL_SCOPE" python3 "$here/tests/shell-read-only-test.py"

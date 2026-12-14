@@ -591,12 +591,12 @@ gate_landing_turn() {
 }
 
 # A landing waits on what the reviewer still upholds (MAST-118). After its one re-check the reviewer writes
-# findings-reviewer-<name>.json in the checkout's review folder, {"upheld": [{"n": 3, ...}]}. A push to landing
+# findings-masthead-reviewer-<name>.json in the checkout's review folder, {"upheld": [{"n": 3, ...}]}. A push to landing
 # or hotfix, or a pull request, is refused until each upheld item has a line in a commit message on the
 # branch: "Finding-fixed: <name> <n>" on its fix, or "Finding-ruled: <name> <n> <link to the ruling>" for the
 # foreman's ruling. Like the CI-change-OK line, the line is trusted, so this catches a mistake, not a lie.
 gate_upheld_findings() {
-  local review out dests
+  local review out dests rc
   # The early exit below runs before _DESTS is set, so the destinations are read here when it is not.
   dests="${_DESTS:-$(python3 -c "$_CMD_READER" "$_CMD" "" dests 2>/dev/null)}"
   case "$_CMD" in
@@ -607,10 +607,10 @@ gate_upheld_findings() {
   [ -d "$review" ] || return 0
   out="$( { if [ -n "$BASE" ]; then git log --format=%B "$BASE..HEAD"; else git log --format=%B HEAD; fi; } 2>/dev/null \
     | python3 -c 'import glob, json, os, re, sys
-lines = sys.stdin.read().splitlines()
+lines = sys.stdin.buffer.read().decode("utf-8", "replace").splitlines()
 open_items = []
-for path in sorted(glob.glob(os.path.join(sys.argv[1], "findings-reviewer-*.json"))):
-    name = os.path.basename(path)[len("findings-reviewer-"):-len(".json")]
+for path in sorted(glob.glob(os.path.join(sys.argv[1], "findings-masthead-reviewer-*.json"))):
+    name = os.path.basename(path)[len("findings-masthead-reviewer-"):-len(".json")]
     try:
         with open(path, encoding="utf-8") as f:
             upheld = json.load(f).get("upheld") or []
@@ -625,6 +625,9 @@ for path in sorted(glob.glob(os.path.join(sys.argv[1], "findings-reviewer-*.json
             open_items.append("%s %s" % (name, n))
 if open_items:
     print("the reviewer still upholds " + ", ".join(open_items) + " after its re-check, with no fix commit and no foreman'"'"'s ruling on this branch. Fix each one and put \"Finding-fixed: <name> <n>\" in the fix commit'"'"'s message, or send it to the foreman and, once it rules, put \"Finding-ruled: <name> <n> <link to the comment that holds the ruling>\" in a commit'"'"'s message.")' "$review")"
+  rc=$?
+  # A crash prints nothing, and nothing printed must not read as nothing upheld.
+  [ "$rc" -ne 0 ] && [ -z "$out" ] && out="the reviewer's findings in $review could not be checked against this branch's commit messages, so the landing waits. Run the push again; if it is refused the same way, tell the foreman."
   [ -z "$out" ] && return 0
   printf '%s\n' "$out" | sed 's/^/BLOCK: /' >&2
   return 1

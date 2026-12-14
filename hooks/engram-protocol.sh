@@ -32,13 +32,13 @@ response_text() {
   fi
 }
 
-# The dispatched agent: Claude Code sends this plugin's reviewer as masthead:reviewer, or masthead:<folder>:reviewer for one in a subfolder of agents/, so a masthead: name is matched on the part after the last colon. Another plugin's agent keeps its prefix, so it is never taken for ours.
+# The dispatched agent: Claude Code sends this plugin's reviewer as masthead:masthead-reviewer, or masthead:<folder>:masthead-reviewer for one in a subfolder of agents/, so a masthead: name is matched on the part after the last colon. Another plugin's agent keeps its prefix, so it is never taken for ours.
 # The masthead: namespace is trusted as this plugin's identity. A fork also named masthead would pass as ours, but reading the name from .claude-plugin/plugin.json would not tell it apart either, since a fork's plugin.json says masthead too.
 # Of a masthead: name's parts, the last one naming a masthead agent is the agent, as in the fences; else the last part.
 agent_type() {
   local t; t="$(field '.tool_input.subagent_type // ""')"
   case "$t" in
-    masthead:*) printf '%s' "${t#masthead:}" | awk -F: '{ for (i = NF; i >= 1; i--) if ($i ~ /^(reviewer|security-reviewer|architecture-reviewer|adjudicator|diagnoser|reader)$/) { printf "%s", $i; exit } printf "%s", $NF }' ;;
+    masthead:*) printf '%s' "${t#masthead:}" | awk -F: '{ for (i = NF; i >= 1; i--) if ($i ~ /^(masthead-reviewer|security-reviewer|architecture-reviewer|adjudicator|diagnoser|reader)$/) { printf "%s", $i; exit } printf "%s", $NF }' ;;
     *) printf '%s' "$t" ;;
   esac
 }

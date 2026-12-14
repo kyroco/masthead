@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PreToolUse hook that lets the reviewer, security-reviewer and architecture-reviewer agents write only their own review file or the review scratch folder, and denies every other write; fails closed."""
+"""PreToolUse hook that lets the masthead-reviewer, security-reviewer and architecture-reviewer agents write only their own review file or the review scratch folder, and denies every other write; fails closed."""
 
 import json
 import os
@@ -7,12 +7,12 @@ import re
 import sys
 
 FILES = {
-    "reviewer": re.compile(r"findings-reviewer-[a-z0-9][a-z0-9-]*\.json"),
+    "masthead-reviewer": re.compile(r"findings-masthead-reviewer-[a-z0-9][a-z0-9-]*\.json"),
     "security-reviewer": re.compile(r"findings-security-reviewer(-[a-z0-9][a-z0-9-]*)?\.json"),
     "architecture-reviewer": re.compile(r"findings-architecture-reviewer(-[a-z0-9][a-z0-9-]*)?\.json"),
 }
 WANT = {
-    "reviewer": "findings-reviewer-<name>.json",
+    "masthead-reviewer": "findings-masthead-reviewer-<name>.json",
     "security-reviewer": "findings-security-reviewer-<name>.json",
     "architecture-reviewer": "findings-architecture-reviewer-<name>.json",
 }

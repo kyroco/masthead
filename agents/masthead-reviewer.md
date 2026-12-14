@@ -1,5 +1,5 @@
 ---
-name: reviewer
+name: masthead-reviewer
 description: >-
   Reviews one finished change, alone: scenario by scenario, then design, queries and tests, and scores each
   finding from 1 to 10. A worker sends two side by side, each blind to the other. Resumed, the one told to

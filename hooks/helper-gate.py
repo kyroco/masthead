@@ -21,11 +21,11 @@ import os
 import re
 import sys
 
-HELPERS = ("reviewer", "security-reviewer", "architecture-reviewer", "adjudicator", "diagnoser", "reader",
+HELPERS = ("masthead-reviewer", "security-reviewer", "architecture-reviewer", "adjudicator", "diagnoser", "reader",
            "database-designer")
 READER, DESIGNER = "reader", "database-designer"
 # The blind reviewers: they judge a change from the code alone and save nothing to Korium (MAST-103 S6).
-BLIND = ("reviewer", "security-reviewer", "architecture-reviewer", "adjudicator")
+BLIND = ("masthead-reviewer", "security-reviewer", "architecture-reviewer", "adjudicator")
 AGENTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "agents")
 
 

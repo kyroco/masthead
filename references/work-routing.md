@@ -9,7 +9,7 @@ A fresh helper starts blank. Spawn one only for one of these three reasons.
 
 **A blind context.** A reviewer must not see the author's reasoning, and a
 diagnoser must not see anyone's theory of the bug. That cannot be arranged inside
-the window that already holds them. Use `reviewer`, `security-reviewer` or
+the window that already holds them. Use `masthead-reviewer`, `security-reviewer` or
 `diagnoser`.
 
 **A narrower tool grant.** Work that should run without Write, Edit or the
@@ -44,7 +44,7 @@ reads them.
 
 ## Review
 
-Send two `reviewer`s on every change, side by side. Send `security-reviewer` when the change touches authorization, secrets,
+Send two `masthead-reviewer`s on every change, side by side. Send `security-reviewer` when the change touches authorization, secrets,
 untrusted input or privilege, or when the repo's own security conventions say
 to. The PR steps are **Opening a PR** in
 `references/session-cliffs.md`.

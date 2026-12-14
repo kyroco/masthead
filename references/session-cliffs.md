@@ -110,7 +110,7 @@ format) in its `CLAUDE.md` and `docs/conventions/`.
    snapshot. It measures each on the large copy with JIT off, gives the time
    for each caller and checks the rows; put in the better version it writes
    for any query that needs one. Measuring is the designer's, never yours.
-2. Send two `reviewer`s in one message, so they review side by side and
+2. Send two `masthead-reviewer`s in one message, so they review side by side and
    blind, each with the same brief, as `references/dispatch-brief.md` (**The
    reviewer's brief**) says, and nothing of your account. Each reviews the
    change scenario by scenario, then design, queries and tests, and scores
@@ -160,7 +160,7 @@ format) in its `CLAUDE.md` and `docs/conventions/`.
    finding. There is no second re-check. Fix each item still upheld that you
    now agree with, and put `Finding-fixed: <name> <n>` in the fix commit's
    message (`<name>` is the part of the findings file's name after
-   `findings-reviewer-`). Send each one you still dispute to the foreman (to
+   `findings-masthead-reviewer-`). Send each one you still dispute to the foreman (to
    the user when there is none) with the reviewer's path and your line; the
    foreman decides or asks the user, and puts its ruling on the issue as a
    comment. Then put `Finding-ruled: <name> <n> <link to that comment>` in a
