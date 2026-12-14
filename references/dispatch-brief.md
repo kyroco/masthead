@@ -43,9 +43,9 @@ Principles: <the file that holds the project's principles, such as CLAUDE.md>.
 Mockup: <the mockup pages the ADR or the issue names>, or "none".
 Who uses this: <the README's opening paragraph, quoted>.
 Measured: <each query the database designer measured, with its answer>, or "none".
-Findings file for your re-check: <state>/review/findings-masthead-reviewer-<name>.json, where <state> is the
-folder `project_fact.py --state-path` prints and <name> is the issue's key in lowercase with the
-number of this review of it, such as xyz-34-1. Write the real path, never the placeholder.
+Findings file for your re-check: <state>/review/findings-masthead-reviewer-<name>.json, where <state> is
+the folder `project_fact.py --state-path` prints and <name> is the issue's key in lowercase with the
+short head commit this review reads, such as xyz-34-3f9a2c1. Write the real path, never the placeholder.
 
 Use code_locate with repo "<repo value>" and branch "<branch>" before
 reading code.
