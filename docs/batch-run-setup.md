@@ -33,9 +33,9 @@ How a batch goes:
    not name, and says which.
 3. The foreman starts one Gate run on the pile.
 4. Green: main moves to the pile.
-5. Red: the foreman reads the run's log and finds the bad change on your Mac or a
-   cloud machine. It starts nothing on GitHub. That change's worker fixes it on
-   top.
+5. Red: the foreman has one Haiku agent read the run's log and find the bad
+   change on your Mac or a cloud machine. It starts nothing on GitHub. That
+   change's worker fixes it on top.
 
 Nothing is tested twice:
 

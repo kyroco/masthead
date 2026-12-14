@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Read a red batch run, so the foreman can find the change that turned it red.
+"""Read a red batch run, so the foreman's red-batch agent can find the change that turned it red.
 
-The foreman runs this by hand, from a checkout of the repository:
+The red-batch agent the foreman sends runs this from a checkout of the repository:
 
     python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/red-run.py <red run id>
 
@@ -12,7 +12,7 @@ It only reads. It starts nothing on GitHub, and it pushes nothing to landing or 
 - the pile's commits (main to the run's commit), grouped by issue, with the
   files each issue touched.
 
-What the foreman does with it is in foreman.md, **When a batch goes red**.
+What the agent and the foreman do with it is in foreman.md, **The batch way**, from "When a batch goes red".
 """
 import json
 import os
