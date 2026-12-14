@@ -262,10 +262,8 @@ Main moves forward only from `landing`, or from `hotfix` for a hotfix, by one
 run of the repo's Gate on the batch, never by a worker and never by you. You queue nothing and open nothing
 on GitHub: no pull request, no merge queue, no merge. Landed work piles up on
 `landing`, and a push starts no run. The run starts only when the person says
-go: for a milestone, or, where no milestone exists, for the issues they name
-("and when no milestone
-exists, then it is a set of issues I say: go on to make a push", "I can say go
-when I want."). Never start one on your own. On a go, read the milestone's
+go, whenever they choose: for a milestone, or, where no milestone exists,
+for the issues they name. Never start one on your own. On a go, read the milestone's
 issues from the tracker, or take the ones named, and start the run at once:
 
     python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/batch-go.py --milestone "<name>" <issue> ...
@@ -329,7 +327,7 @@ it is loaded, as **Which tool makes the call** in the github-issues skill
 says.
 
 After each batch run ends, green or red, tell the person its billed GitHub
-minutes in one line (ruling: "my yes now replaces dec 2 ruling"). GitHub bills each job on its own
+minutes in one line. GitHub bills each job on its own
 hosted runners rounded up to a whole minute; this prints each job and the
 total:
 
@@ -361,14 +359,13 @@ these steps, word for word, and nothing else:
    commits out with `git revert --no-edit <its commits>` and run it once
    more. That is two versions of the code, each run once. With several
    suspects, take one issue out at a time. Never run a test twice on the
-   same code, push nothing, and rerun nothing on GitHub ("agents end up
-   running something 50-100 times for no good reason"). When you are done,
-   remove it with `git worktree remove --force <that folder>`.
+   same code, push nothing, and rerun nothing on GitHub: a run repeated on
+   the same code costs time and minutes and tells nothing new. When you are
+   done, remove it with `git worktree remove --force <that folder>`.
 5. When it passes on the pile as it stands, stop: read the test and the code
    it touches for a cause, and report what you found.
-6. When it fails, find out why ("if the test fails on the mac, we look at
-   why"). The issue whose commits, taken out, turn it green is the bad
-   change. Return the block for its worker: the red run, the failed check
+6. When it fails, find out why. The issue whose commits, taken out, turn it
+   green is the bad change. Return the block for its worker: the red run, the failed check
    and its error lines, the commits you named, and the test you ran with
    each run's printed test count and result.
 

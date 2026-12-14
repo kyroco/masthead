@@ -533,8 +533,8 @@ CHANGED="$( {
   git status --porcelain --untracked-files=all 2>/dev/null | awk '{print $NF}'
 } | sort -u | sed "s|^|$TOP/|")"
 
-# A change to the CI checks waits for the person's OK. "any time we add
-# a lane to CI I want to know why" and "I want it caught before it hits github". Each commit the push sends
+# A change to the CI checks waits for the person's OK: every new CI lane needs a reason, and a change is
+# caught before it reaches GitHub. Each commit the push sends
 # that touches .github/ or scripts/ci/ must carry a CI-change-OK line pointing to the comment that holds the
 # OK; ci_change_ok.py says how it reads them. It runs in every repository, push check named or not, and before
 # the early exit below, since a push can send commits that change nothing against origin/main (another branch).
@@ -552,7 +552,7 @@ gate_ci_change() {
 
 # The work graph is held still on every push. agents add,
 # split and link items freely, an item is never deleted, only marked dropped with a reason, and the checks
-# stay fixed, "so an agent cannot make work pass by changing what passing means". graph.py guard says what it
+# stay fixed, so an agent cannot make work pass by changing what passing means. graph.py guard says what it
 # reads. The base is where this branch left landing, or main when origin has no landing, so only what this
 # push adds is read; a repository with no graph folder passes at once.
 gate_work_graph() {

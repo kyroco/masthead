@@ -2,8 +2,7 @@
 """Which issues a batch run carried to main.
 
 The foreman runs this by hand, from a checkout of the repository. It only reads:
-it queues nothing, opens nothing and changes nothing on GitHub or in git
-("I agree with 1 and 2").
+it queues nothing, opens nothing and changes nothing on GitHub or in git.
 
     python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/batch-issues.py merged <run id> [--since <commit>]
 

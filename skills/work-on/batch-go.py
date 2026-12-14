@@ -2,10 +2,8 @@
 """Start one batch run when the person says go, and a hotfix's run as soon as it lands.
 
 Commits pile up on `landing` with no run at all; a push starts nothing. The
-batch run starts only when the person says go, for a milestone or, where no
-milestone exists, for a set of issues they name. "batch means milestone", "and when no
-milestone exists, then it is a set of issues I say: go on to make a push",
-and "I can say go when I want."
+batch run starts only when the person says go, whenever they choose, for a
+milestone or, where no milestone exists, for a set of issues they name.
 
 The foreman runs this from a checkout of the repository the moment the person
 says go:

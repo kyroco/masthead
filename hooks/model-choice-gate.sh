@@ -65,7 +65,7 @@ agent_file_field() {
 }
 
 # An agent that names no model, and whose file names none, would run on this session's model and effort. It
-# runs on Opus at medium instead (Robert, December 14, 2026: "no it should fill in opus medium"). A model named
+# runs on Opus at medium instead. A model named
 # on the call or in the agent's file holds as it is, and so does an effort either one names. The built-in
 # helpers with a model of their own (claude-code-guide, statusline-setup, web-fetch) and other plugins' agents
 # are left alone. The allow counts only when no other agent-start check refuses: agent-brief-gates.sh passes it

@@ -8,8 +8,8 @@ description: >-
   foreman settle findings. Diagnose-only: it never edits the code it judges.
 model: opus
 # Opus at high effort: its placement is final and no later step re-checks
-# it. tried medium; in a replay of three changes one adjudicator at
-# medium threw out a real finding, and # "Put them both back to high".
+# it. Medium was tried; in a replay of three changes one adjudicator at
+# medium threw out a real finding, so it went back to high.
 effort: high
 maxTurns: 200
 # ToolSearch is listed because the two Korium tools are deferred: an agent

@@ -57,9 +57,6 @@ before it:
    stops are done? If yes, CD by issue.
 3. Not CD only when neither works, and the reason says why.
 
-"if you can't do it that way, then I'd do it by
-issue and send out", and "I want it to think of it this way".
-
 **Before a milestone starts**, whoever plans it writes two answers and the
 roadmap on it, in the milestone's description (`save_milestone`), each
 answer with its reasons:

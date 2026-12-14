@@ -10,7 +10,6 @@ nothing. When the person says go, one run of the repository's own Gate tests
 the whole pile, together, and main moves to the pile's last commit only when
 the run is green. A hotfix has a pile of its own, `hotfix`, whose run starts
 as soon as it lands (see The hotfix pile).
-: "I agree with 1 and 2".
 
 ## The parts
 
@@ -29,10 +28,8 @@ starter calls Masthead's two workflows at `@main`.
 ## The go
 
 A batch is a
-milestone ("batch means milestone"), or, where there is no milestone, the
-issues the person names ("and when no milestone exists, then it is a set of
-issues I say: go on to make a push"), and the run starts when the person says
-so ("I can say go when I want."). The starter has no push and no schedule
+milestone, or, where there is no milestone, the issues the person names, and
+the run starts whenever the person says go. The starter has no push and no schedule
 trigger, so the pile costs no GitHub minutes until the go.
 
 When the person says go, the foreman reads the milestone's issues from the
