@@ -40,7 +40,7 @@ agent_file_model() {
 
 if [ -z "$MODEL" ]; then
   case "$TYPE" in
-    Explore|claude-code-guide|statusline-setup|*:*) exit 0 ;;
+    claude-code-guide|statusline-setup|*:*) exit 0 ;;
   esac
   [ -n "$(agent_file_model "$TYPE")" ] && exit 0
   MODEL="inherited"
