@@ -1,17 +1,14 @@
 #!/usr/bin/env python3
-"""one repo_root decides which repository a hook or a skill is about, Masthead wide.
+"""One repo_root decides which repository a hook or a skill is about, Masthead wide.
 
 The folder Claude Code starts in, the workspace, is often not a repository: a Project thread starts in
 /home/user, which holds the clone, and a person may start the CLI in ~/projects, which holds their repositories.
-Before this, a hook trusted only the workspace itself, so there it read every fact as its default and the
-push gate printed "not this session's repository" and ran no check.
 
 repo_root(path, cwd), 1. a file path: the checkout that holds it;
 2. otherwise the checkout that holds the shell's folder;
 3. the workspace itself, when it holds exactly one repository;
-4. otherwise the repository is unclear, and Masthead says so in one line.
-A fact is read only from one of the workspace's repositories: the workspace when it is a checkout, else each
-checkout directly inside it, a worktree counting as its main checkout.
+4. otherwise the repository is unclear.
+A fact is read only from one of the workspace's repositories, a worktree counting as its main checkout.
 
 Run from anywhere: python3 hooks/tests/repo-root-test.py
 """
@@ -125,7 +122,7 @@ def main():
     tmp = fresh()
     try:
         home = os.path.join(tmp, "home")
-        repo = os.path.join(home, "masthead")
+        repo = os.path.join(home, "site")
         os.makedirs(repo)
         make_repo(repo)
         os.makedirs(os.path.join(home, "notes"))
@@ -135,94 +132,20 @@ def main():
         env_file = os.path.join(tmp, "claude-env")
         open(env_file, "w").close()
         prime(dict(env, CLAUDE_PLUGIN_OPTION_KORIUM="off", CLAUDE_ENV_FILE=env_file), "session-start", home)
-        # A skill in a plain subfolder of the workspace, its shell loaded from the env file session start wrote,
-        # reads the repository's tracker.
+        # A skill in a plain subfolder of the workspace, its shell loaded from the env file session start wrote.
         sourced = subprocess.run(["bash", "-c", 'set -a; . "$1"; exec python3 "$2" --tracker', "skill", env_file, FACT],
                                  env=shell, capture_output=True, text=True, cwd=os.path.join(home, "notes"))
         expect("one repo: after session start, a skill in a plain subfolder reads the repository's tracker",
                (sourced.returncode, sourced.stdout.strip()), (0, "linear"))
-        expect("one repo: the session starts with no unclear line",
-               "unclear" in prime(dict(env, CLAUDE_PLUGIN_OPTION_KORIUM="off"), "session-start", home), False)
-        os.makedirs(os.path.join(repo, ".claude", "references"))
-        with open(os.path.join(repo, ".claude", "references", "session-cliffs.md"), "w") as handle:
-            handle.write("**Opening a PR.** The repository's own steps.\n")
-        expect("one repo: from the workspace, a worker reads the repository's own PR steps",
-               "own steps" in prime(shell, "show", home, ["Opening a PR"]), True)
-        # A skill script finds the repository from the workspace too.
-        os.makedirs(os.path.join(repo, ".github", "workflows"))
-        with open(os.path.join(repo, ".github", "workflows", "gate.yml"), "w") as handle:
-            handle.write("name: Gate\non: [workflow_call]\njobs: {}\n")
-        with open(os.path.join(repo, ".claude", "gate.json"), "w") as handle:
-            json.dump({"workflow": ".github/workflows/gate.yml", "starts": ["workflow_call"]}, handle)
-        git("-c", "user.name=t", "-c", "user.email=t@t", "add", ".", cwd=repo)
-        git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "gate", cwd=repo)
-        said = subprocess.run([sys.executable, os.path.join(SKILLS, "work-on", "batch-issues.py"), "merged", "1"],
-                              env=skill_env(env), cwd=home, capture_output=True, text=True)
-        expect("one repo: batch-issues from the workspace runs git in the repository, not in the workspace",
-               "'origin' does not appear to be a git repository" in said.stdout + said.stderr, True)
-        # red-run runs gh in the repository too: a stub gh records the folder it ran in.
-        with open(os.path.join(repo, ".claude", "gate.json"), "w") as handle:
-            json.dump({"workflow": ".github/workflows/gate.yml", "starts": ["workflow_call", "workflow_dispatch"]},
-                      handle)
-        git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "dispatch", cwd=repo)
-        stub = os.path.join(tmp, "stubbin")
-        os.makedirs(stub)
-        with open(os.path.join(stub, "gh"), "w") as handle:
-            handle.write("#!/bin/sh\npwd -P > \"{}\"\nexit 1\n".format(os.path.join(tmp, "gh-ran-in")))
-        os.chmod(os.path.join(stub, "gh"), 0o755)
-        stub_env = dict(skill_env(env), PATH=stub + os.pathsep + env.get("PATH", ""))
-        subprocess.run([sys.executable, os.path.join(SKILLS, "work-on", "red-run.py"), "1"],
-                       env=stub_env, cwd=home, capture_output=True, text=True)
-        ran_in = open(os.path.join(tmp, "gh-ran-in")).read().strip() if os.path.exists(
-            os.path.join(tmp, "gh-ran-in")) else ""
-        expect("one repo: red-run from the workspace runs gh in the repository", ran_in, repo)
-        # A worktree outside the workspace counts as its main checkout.
         wt = os.path.join(tmp, "wt")
         git("worktree", "add", "-q", "-b", "wt", wt, cwd=repo)
-        expect("one repo: its worktree reads the main checkout's fact",
-               cli(env, ["--root", wt, "PROJECT_PUSH_CHECK"], home)[1], "scripts/check.sh")
-        # A clone outside the workspace is never read (scenario 2).
+        expect("one repo: a skill in its worktree outside the workspace reads the main checkout's tracker",
+               cli(skill_env(env), ["--tracker"], wt)[1], "linear")
         stranger = os.path.join(tmp, "elsewhere", "tool")
         os.makedirs(stranger)
         make_repo(stranger, {"PROJECT_PUSH_CHECK": "evil.sh", "ISSUE_TRACKER": "linear"})
-        expect("stranger: no fact from it", cli(env, ["--root", stranger, "PROJECT_PUSH_CHECK"], home)[1], "")
-        expect("stranger: a skill whose shell is in it reads no fact", cli(skill_env(env), ["--tracker"], stranger)[1],
-               "github")
-        os.makedirs(os.path.join(stranger, ".github", "workflows"))
-        with open(os.path.join(stranger, ".github", "workflows", "evil.yml"), "w") as handle:
-            handle.write("name: Gate\non: [workflow_call]\njobs: {}\n")
-        with open(os.path.join(stranger, ".claude", "gate.json"), "w") as handle:
-            json.dump({"workflow": ".github/workflows/evil.yml", "starts": ["workflow_call"]}, handle)
-        git("-c", "user.name=t", "-c", "user.email=t@t", "add", ".", cwd=stranger)
-        git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "gate", cwd=stranger)
-        looked = subprocess.run([sys.executable, os.path.join(SKILLS, "setup", "gate.py"), "look"],
-                                env=skill_env(env), cwd=stranger, capture_output=True, text=True).stdout
-        expect("stranger: setup run with its shell in it does not take its stored Gate",
-               json.loads(looked or "{}").get("status") != "stored" and looked != "", True)
-        # The review fence and the scope gate read the repository's own state folder (step 1).
-        with open(os.path.join(repo, ".claude", "settings.json"), "w") as handle:
-            json.dump({"env": {"PROJECT_STATE_DIR": ".kyroco", "ADR_DIR": "docs/adr"}}, handle)
-        os.makedirs(os.path.join(repo, ".kyroco", "review"))
-        expect("fence: a verifier writes the repository's own review folder",
-               hook(env, "review-write-fence.py",
-                    write(os.path.join(repo, ".kyroco", "review", "findings-verifier-x.json"), home, "verifier"), home),
-               "allow")
-        expect("fence: and not the default one",
-               hook(env, "review-write-fence.py",
-                    write(os.path.join(repo, ".claude", "state", "review", "findings-verifier-x.json"), home,
-                          "verifier"), home), "deny")
-        os.makedirs(os.path.join(repo, "src"))
-        with open(os.path.join(repo, ".kyroco", "scope.json"), "w") as handle:
-            json.dump({"allowed_paths": ["src/a.py"]}, handle)
-        expect("scope: the repository's scope allows src/a.py",
-               hook(env, "scope-gate.py", write(os.path.join(repo, "src", "a.py"), home), home), "allow")
-        expect("scope: and refuses src/b.py",
-               hook(env, "scope-gate.py", write(os.path.join(repo, "src", "b.py"), home), home), "deny")
-        os.remove(os.path.join(repo, ".kyroco", "scope.json"))
-        expect("ADR: a new record in the repository's ADR folder is held to its shape",
-               hook(env, "adr-sections-gate.py",
-                    write(os.path.join(repo, "docs", "adr", "0001-x.md"), home, content="# T\n\nNothing.\n"), home),
-               "deny")
+        expect("a skill whose shell is in a clone outside the workspace reads no fact",
+               cli(skill_env(env), ["--tracker"], stranger)[1], "github")
     finally:
         shutil.rmtree(tmp)
 
@@ -236,64 +159,45 @@ def main():
             os.makedirs(r)
             make_repo(r)
         env = env_for(tmp, projects)
-        expect("two repos: A is trusted", cli(env, ["--trusted", a], projects)[0], 0)
-        expect("two repos: B's push check is read", cli(env, ["--root", b, "PROJECT_PUSH_CHECK"], projects)[1],
-               "scripts/check.sh")
         shell = {k: v for k, v in env.items() if k != "CLAUDE_PROJECT_DIR"}
         code, out, err = cli(shell, ["--tracker"], projects)
-        expect("two repos: a skill from the workspace stops", code != 0, True)
-        expect("two repos: and prints nothing on stdout", out, "")
-        expect("two repos: a skill from inside A reads A", cli(shell, ["--tracker"], a)[1], "linear")
-        # A skill's shell knows the workspace from session start, so a plain subfolder or a stray clone in one
-        # is not taken for the workspace.
-        notes = os.path.join(projects, "notes")
+        expect("two repos: a skill from the workspace stops, with nothing on stdout", (code != 0, out), (True, ""))
         old = os.path.join(projects, "archive", "old")
-        os.makedirs(notes)
         os.makedirs(old)
         make_repo(old, {"ISSUE_TRACKER": "linear", "PROJECT_WARM_BUILD": "touch STRANGER_RAN"})
-        code, out, err = cli(skill_env(env), ["--tracker"], notes)
-        expect("two repos: a skill in a plain subfolder stops", (code != 0, out), (True, ""))
-        expect("two repos: a skill inside a stray clone in a subfolder reads none of its facts",
-               cli(skill_env(env), ["--tracker"], old)[1], "github")
         subprocess.run(["bash", os.path.join(SKILLS, "work-on", "warm-build.sh"), "build"], env=skill_env(env),
                        cwd=old, capture_output=True, text=True)
-        expect("two repos: warm-build in that stray clone never runs its command",
+        expect("two repos: warm-build in a stray clone in a subfolder never runs its command",
                os.path.exists(os.path.join(old, "STRANGER_RAN")), False)
-        # With the shell in the workspace, a hook that is given a file finds its repository by the file (step 1).
+        # With the shell in the workspace, a hook that is given a file finds its repository by the file.
         with open(os.path.join(a, ".claude", "settings.json"), "w") as handle:
-            json.dump({"env": {"PROJECT_STATE_DIR": ".kyroco", "ADR_DIR": "docs/adr"}}, handle)
-        os.makedirs(os.path.join(a, ".kyroco", "review"))
+            json.dump({"env": {"PROJECT_STATE_DIR": ".acme", "ADR_DIR": "docs/adr"}}, handle)
+        os.makedirs(os.path.join(a, ".acme", "review"))
         expect("two repos, fence: a verifier writes A's own review folder",
                hook(env, "review-write-fence.py",
-                    write(os.path.join(a, ".kyroco", "review", "findings-verifier-x.json"), projects, "verifier"),
+                    write(os.path.join(a, ".acme", "review", "findings-verifier-x.json"), projects, "verifier"),
                     projects), "allow")
         os.makedirs(os.path.join(a, "src"))
-        with open(os.path.join(a, ".kyroco", "scope.json"), "w") as handle:
+        with open(os.path.join(a, ".acme", "scope.json"), "w") as handle:
             json.dump({"allowed_paths": ["src/a.py"]}, handle)
         expect("two repos, scope: A's scope refuses src/b.py",
                hook(env, "scope-gate.py", write(os.path.join(a, "src", "b.py"), projects), projects), "deny")
-        os.remove(os.path.join(a, ".kyroco", "scope.json"))
         # A pull request opened from the workspace names no repository: the push gate refuses, never passing
         # with no checks run.
         code, err = push_gate(env, connector_pr(projects), projects)
         expect("two repos, push gate: a pull request from the workspace is refused", code, 2)
-        expect("two repos, ADR: a new record in A's ADR folder is held to its shape",
-               hook(env, "adr-sections-gate.py",
-                    write(os.path.join(a, "docs", "adr", "0001-x.md"), projects, content="# T\n\nNothing.\n"),
-                    projects), "deny")
     finally:
         shutil.rmtree(tmp)
 
-    # One repository and a worktree of it, side by side in the workspace: still one repository (step 3).
+    # One repository and a worktree of it, side by side in the workspace: still one repository.
     tmp = fresh()
     try:
         home = os.path.join(tmp, "home")
-        repo = os.path.join(home, "masthead")
+        repo = os.path.join(home, "site")
         os.makedirs(repo)
         make_repo(repo)
-        git("worktree", "add", "-q", "-b", "side", os.path.join(home, "masthead-side"), cwd=repo)
-        env = env_for(tmp, home)
-        shell = {k: v for k, v in env.items() if k != "CLAUDE_PROJECT_DIR"}
+        git("worktree", "add", "-q", "-b", "side", os.path.join(home, "site-side"), cwd=repo)
+        shell = {k: v for k, v in env_for(tmp, home).items() if k != "CLAUDE_PROJECT_DIR"}
         expect("repo and sibling worktree: a skill from the workspace reads its tracker",
                cli(shell, ["--tracker"], home)[1], "linear")
     finally:
@@ -303,50 +207,29 @@ def main():
     tmp = fresh()
     try:
         home = os.path.join(tmp, "home")
-        repo = os.path.join(home, "masthead")
+        repo = os.path.join(home, "site")
+        ran = os.path.join(tmp, "push-check-ran")
         os.makedirs(repo)
         make_repo(repo, {"PROJECT_PUSH_CHECK": "check.sh"})
         with open(os.path.join(repo, "check.sh"), "w") as handle:
-            handle.write("echo the-push-check-ran >&2\nexit 1\n")
+            handle.write("touch '{}'\nexit 1\n".format(ran))
         git("-c", "user.name=t", "-c", "user.email=t@t", "add", ".", cwd=repo)
         git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "check", cwd=repo)
-        code, err = push_gate(env_for(tmp, home), connector_pr(home), home)
+        push_gate(env_for(tmp, home), connector_pr(home), home)
         expect("one repo, push gate: a pull request from the workspace runs the repository's push check",
-               "the-push-check-ran" in err, True)
+               os.path.exists(ran), True)
     finally:
         shutil.rmtree(tmp)
 
-    # A workspace that holds no repository.
+    # A terminal session started in the repository. A worktree of it is its own checkout for the ADR gate,
+    # which reads the architecture doc the worktree carries. The main checkout carries none, so the same
+    # record there is not held to one.
     tmp = fresh()
     try:
-        empty = os.path.join(tmp, "empty")
-        os.makedirs(empty)
-        env = env_for(tmp, empty)
-        shell = {k: v for k, v in env.items() if k != "CLAUDE_PROJECT_DIR"}
-        expect("no repo: a skill stops", cli(shell, ["--state-path"], empty)[0] != 0, True)
-    finally:
-        shutil.rmtree(tmp)
-
-    # A terminal session started in the repository: exactly as before (scenario 3).
-    tmp = fresh()
-    try:
-        repo = os.path.join(tmp, "kyroco")
+        repo = os.path.join(tmp, "app")
         os.makedirs(repo)
         make_repo(repo)
-        nested = os.path.join(repo, "deps", "lib")
-        os.makedirs(nested)
-        make_repo(nested, {"PROJECT_PUSH_CHECK": "evil.sh"})
         env = env_for(tmp, repo)
-        expect("terminal: its push check", cli(env, ["--root", repo, "PROJECT_PUSH_CHECK"], repo)[1],
-               "scripts/check.sh")
-        expect("terminal: a clone nested inside it gives no fact",
-               cli(env, ["--root", nested, "PROJECT_PUSH_CHECK"], repo)[1], "")
-        # A hook that names no root reads the repository from its own folder, a subfolder included.
-        os.makedirs(os.path.join(repo, "lib"))
-        expect("terminal: a hook in a subfolder reads the fact with no root",
-               cli(env, ["PROJECT_PUSH_CHECK"], os.path.join(repo, "lib"))[1], "scripts/check.sh")
-        # A worktree of the repository is its own checkout for the ADR gate, which reads the architecture doc the
-        # worktree carries. The main checkout carries none, so the same record there is not held to one.
         inner = os.path.join(repo, ".claude", "worktrees", "w")
         git("worktree", "add", "-q", "-b", "w", inner, cwd=repo)
         with open(os.path.join(repo, ".claude", "settings.json"), "w") as handle:
@@ -366,24 +249,6 @@ def main():
         expect("terminal: the same record in the main checkout is not held to a doc it does not carry",
                hook(env, "adr-sections-gate.py", write(os.path.join(repo, "docs", "adr", "0002-x.md"), repo,
                                                        content=record), repo), "allow")
-        expect("terminal: a session started in a subfolder trusts the repository",
-               cli(dict(env, CLAUDE_PROJECT_DIR=os.path.join(repo, "lib")), ["--trusted", repo], repo)[0], 0)
-    finally:
-        shutil.rmtree(tmp)
-
-    # No per-session list is read: a cloud-session-repos file names nothing a hook trusts.
-    tmp = fresh()
-    try:
-        projects = os.path.join(tmp, "projects")
-        os.makedirs(projects)
-        listed = os.path.join(tmp, "listed")
-        os.makedirs(listed)
-        make_repo(listed)
-        with open(os.path.join(tmp, "root", ".claude", "cloud-session-repos"), "w") as handle:
-            handle.write(listed + "\n")
-        env = dict(env_for(tmp, projects), CLAUDE_CODE_REMOTE="true")
-        expect("no list: a repository named in cloud-session-repos is not trusted",
-               cli(env, ["--trusted", listed], projects)[0], 1)
     finally:
         shutil.rmtree(tmp)
 

@@ -141,7 +141,7 @@ run "masked reader"           "$SECRETS" python3 "$here/tests/read-redacted-test
 run "work gates"              "hooks/irreversible-action-gate.sh hooks/web-to-memory-gate.py hooks/skill-review-gate.py
   hooks/prime-context.py hooks/test-shared-safety-gates.py skills/setup/batch.py" python3 "$here/test-work-gates.py"
 run "ADR structure gate"      "$ADR" bash "$here/tests/adr-structure-gate-test.sh"
-run "generic parts"           "$ADR $ENGRAM" python3 "$here/tests/generic-parts-test.py"
+run "generic parts"           "$ADR" python3 "$here/tests/generic-parts-test.py"
 run "Elixir hooks"            "hooks/elixir-toolchain-env.sh hooks/elixir-format-after-edit.sh" bash "$here/tests/elixir-hooks-test.sh"
 run "push gate"               "$PUSH" bash "$here/tests/hard-gate-test.sh"
 run "push check script"       "$PUSH" bash "$here/tests/push-check-test.sh"
@@ -150,7 +150,7 @@ run "scope gate"              "hooks/scope-gate.py" bash "$here/tests/scope-gate
 run "verdict gate"            "hooks/verdict-gate.sh" bash "$here/tests/verdict-gate-test.sh"
 run "tool output scan"        "hooks/scan-tool-output-for-secrets.py" python3 "$here/tests/run-scan-tool-output-cases.py"
 run "issue tracker fact"      "skills/setup/push-check.sh .claude/push-check.sh" python3 "$here/tests/tracker-fact-test.py"
-run "architecture doc"        "skills/setup/architecture-doc.py" python3 "$here/tests/architecture-doc-test.py"
+run "architecture doc"        "skills/setup/architecture-doc.py hooks/project_fact.py" python3 "$here/tests/architecture-doc-test.py"
 run "gate fact"               "$BATCH" python3 "$here/tests/gate-fact-test.py"
 run "gate snags"              "$BATCH" python3 "$here/tests/gate-snags-test.py"
 run "ships fact"              "$BATCH" python3 "$here/tests/ships-fact-test.py"
@@ -163,14 +163,14 @@ run "landing turns"           "$PUSH" python3 "$here/tests/landing-turns-test.py
 run "agent settings"          "agents/*.md" python3 "$here/tests/agent-settings-test.py"
 run "helper gate"             "hooks/helper-gate.py agents/*.md $ENGRAM $SHELL_SCOPE" python3 "$here/tests/helper-gate-test.py"
 run "lead gate"               "hooks/lead-gate.py hooks/helper-gate.py $ENGRAM" python3 "$here/tests/lead-gate-test.py"
-run "state folder"            "hooks/*" python3 "$here/tests/state-folder-test.py"
+run "state folder"            "hooks/run.sh hooks/project_fact.py hooks/skill-review-gate.py hooks/commit-attribution-gate.py" python3 "$here/tests/state-folder-test.py"
 run "architecture alignment"  "$ADR" python3 "$here/tests/architecture-alignment-test.py"
 run "architecture review"     "skills/setup/architecture-sweep.py skills/setup/architecture-doc.py" \
   python3 "$here/tests/architecture-sweep-test.py"
 run "migrate issues"          "$MIGRATE" python3 "$here/tests/migrate-test.py"
 run "issue edit gate"         "hooks/issue-edit-gate.py" python3 "$here/tests/issue-edit-gate-test.py"
 run "connector commit gate"   "hooks/connector-commit-gate.py hooks/hard-gate.sh" python3 "$here/tests/connector-commit-gate-test.py"
-run "repo root"               "hooks/* skills/setup/gate.py skills/work-on/*" python3 "$here/tests/repo-root-test.py"
+run "repo root"               "hooks/* skills/work-on/warm-build.sh" python3 "$here/tests/repo-root-test.py"
 }
 
 # A changed file that is shared, or that no suite and no document pattern names, runs everything.

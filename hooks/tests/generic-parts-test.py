@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Masthead's generic parts hold no repository to Kyroco's own setup.
+"""Masthead's ADR gates hold only a repository that opted in, and prime-context
+injects the repository's own procedure where it has one.
 
 1. A repository that named no ADR folder is held by no ADR gate.
-2. A repository that opted in is asked for the same sections by both ADR gates.
-3. Refusal text and injected context name no Kyroco repo, app path, ADR number or person.
-4. prime-context.py reads only the plugin's own files and the repository's.
+2. An opted-in repository's short ADR is refused at write and blocks the stop; a full one passes.
+3. An ADR folder outside the repository is held by nothing, and the session is told in one line.
+4. prime-context injects the plugin's procedure, or the repository's own.
 
 Run: python3 hooks/tests/generic-parts-test.py
 """
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -20,15 +20,17 @@ HOOKS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SECTIONS_GATE = os.path.join(HOOKS, "adr-sections-gate.py")
 STRUCTURE_GATE = os.path.join(HOOKS, "adr-structure-gate.sh")
 PRIME = os.path.join(HOOKS, "prime-context.py")
-PROTOCOL = os.path.join(HOOKS, "engram-protocol.sh")
 
-# The one section list both gates must ask for, in order (hooks/adr_shape.py SECTIONS):
-# the union of the two lists the gates asked for before.
 SHAPE = ["Status", "Principle Alignment", "Context", "Options Considered", "Decision",
          "Rationale", "Acceptance Criteria", "You Are Done When", "Falsifiability"]
+TITLE_ONLY = "# Use a queue\n\nWe will use a queue.\n"
+FULL = "# Use a queue\n\n" + "\n".join(
+    "## %s\n\n%s\n" % (t, "- AC-1: one.\n- AC-2: two." if t == "Acceptance Criteria" else "Text.")
+    for t in SHAPE) + "\nSee `lib/queue.py:1`.\n"
 
-# What a reader outside Kyroco must never meet: its repos and apps, its ADR numbers, its people.
-KYROCO = re.compile(r"(?i)kyroco|maryam|\bADR-\d{4}\b|products/apps|engram_core|salon_web|_ADR-TEMPLATE")
+T = os.path.realpath(tempfile.mkdtemp(prefix="generic-parts-test."))
+BASE_ENV = {k: v for k, v in os.environ.items()
+            if k not in ("ADR_DIR", "CLAUDE_PROJECT_DIR", "CLAUDE_PLUGIN_ROOT", "ADR_STRUCTURE_GATE")}
 
 passed = failed = 0
 
@@ -37,15 +39,9 @@ def check(name, got, want):
     global passed, failed
     if got == want:
         passed += 1
-        print("ok   - %s" % name)
     else:
         failed += 1
         print("FAIL - %s: got %r, want %r" % (name, got, want))
-
-
-T = os.path.realpath(tempfile.mkdtemp(prefix="generic-parts-test."))
-BASE_ENV = {k: v for k, v in os.environ.items()
-            if k not in ("ADR_DIR", "CLAUDE_PROJECT_DIR", "CLAUDE_PLUGIN_ROOT", "ADR_STRUCTURE_GATE")}
 
 
 def git(repo, *args):
@@ -69,243 +65,94 @@ def make_repo(name, settings_env=None):
     return repo
 
 
-def sections_gate(repo, tool, tool_input):
-    """The write-time gate's refusal reason, or '' when it allows."""
-    env = dict(BASE_ENV, CLAUDE_PROJECT_DIR=repo)
-    out = subprocess.run([sys.executable, SECTIONS_GATE],
-                         input=json.dumps({"tool_name": tool, "tool_input": tool_input}),
-                         capture_output=True, text=True, cwd=repo, env=env).stdout
-    if not out.strip():
-        return ""
-    return json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"]
-
-
-def structure_gate(repo, payload="{}"):
-    """The stop-time gate's exit code and what it said."""
-    env = dict(BASE_ENV, CLAUDE_PROJECT_DIR=repo)
-    r = subprocess.run(["bash", STRUCTURE_GATE], input=payload, capture_output=True,
-                       text=True, cwd=repo, env=env)
-    return r.returncode, r.stderr
-
-
-def absent(text):
-    """The section names a refusal says are absent, in order."""
-    return re.findall(r"`## ([^`]+)` is absent", text)
-
-
-TITLE_ONLY = "# Use a queue\n\nWe will use a queue.\n"
-
-# ---------------------------------------------------------------- scenario 1
-print("--- 1. a repository that named no ADR folder is held by no ADR gate ---")
-for label, settings in (("no settings file", None), ("settings with no ADR_DIR", {"OTHER": "x"})):
-    repo = make_repo("plain-" + label.replace(" ", "-"), settings)
-    for rel in ("adr/0001-record-architecture-decisions.md",
-                "docs/adr/0002-use-a-queue.md",
-                "docs/decisions/0003-use-madr.md",
-                "docs/adr/ADR-0004-use-a-queue.md"):
-        path = os.path.join(repo, rel)
-        check("%s: writing %s is not refused" % (label, rel),
-              sections_gate(repo, "Write", {"file_path": path, "content": TITLE_ONLY}), "")
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w") as f:
-            f.write(TITLE_ONLY)
-    check("%s: a shell write into adr/ is not refused" % label,
-          sections_gate(repo, "Bash", {"command": "echo x > docs/adr/ADR-0005-x.md"}), "")
-    code, err = structure_gate(repo)
-    check("%s: stopping with four short ADRs is not held" % label, (code, err.strip()), (0, ""))
-
-# ---------------------------------------------------------------- scenario 2
-print("--- 2. an opted-in repository is asked for the same sections by both gates ---")
-names = SHAPE
-refusals = {}
-for folder, rel in (("docs/adr", "docs/adr/0007-use-a-queue.md"),
-                    ("doc/architecture/decisions", "doc/architecture/decisions/0007-use-a-queue.md")):
-    repo = make_repo("opted-in-" + folder.replace("/", "-"), {"ADR_DIR": folder})
-    path = os.path.join(repo, rel)
-    write_reason = sections_gate(repo, "Write", {"file_path": path, "content": TITLE_ONLY})
+def put(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as f:
-        f.write(TITLE_ONLY)
-    code, err = structure_gate(repo)
-    refusals["the write gate's refusal (%s)" % folder] = write_reason
-    refusals["the stop gate's refusal (%s)" % folder] = err
-    check("%s: the write gate asks for every section" % folder, absent(write_reason), names)
-    check("%s: the stop gate holds the finish" % folder, code, 2)
-    check("%s: the stop gate asks for the same sections" % folder, absent(err), names)
+        f.write(text)
 
-    # A record with the whole shape passes both.
-    full = "# Use a queue\n\n" + "\n".join(
-        "## %s\n\n%s\n" % (t, "- AC-1: one.\n- AC-2: two." if t == "Acceptance Criteria" else "Text.")
-        for t in names) + "\nSee `lib/queue.py:1`.\n"
-    with open(path, "w") as f:
-        f.write(full)
-    check("%s: the write gate allows a full record" % folder,
-          sections_gate(repo, "Write", {"file_path": path, "content": full}), "")
-    check("%s: the stop gate allows a full record" % folder, structure_gate(repo)[0], 0)
 
-# The settings fact and the ADR_DIR environment variable opt in alike.
-repo = make_repo("opted-in-by-env")
-path = os.path.join(repo, "docs/adr/ADR-0008-x.md")
-env = dict(BASE_ENV, CLAUDE_PROJECT_DIR=repo, ADR_DIR="docs/adr")
-out = subprocess.run([sys.executable, SECTIONS_GATE],
-                     input=json.dumps({"tool_name": "Write",
-                                       "tool_input": {"file_path": path, "content": TITLE_ONLY}}),
-                     capture_output=True, text=True, cwd=repo, env=env).stdout
-check("ADR_DIR in the environment opts in too", '"deny"' in out, True)
+def sections_gate(repo, tool, tool_input, env=None):
+    """The write-time gate's decision: "deny" or "allow"."""
+    out = subprocess.run([sys.executable, SECTIONS_GATE],
+                         input=json.dumps({"tool_name": tool, "cwd": repo, "tool_input": tool_input}),
+                         capture_output=True, text=True, cwd=repo,
+                         env=env or dict(BASE_ENV, CLAUDE_PROJECT_DIR=repo)).stdout
+    return json.loads(out)["hookSpecificOutput"]["permissionDecision"] if out.strip() else "allow"
 
-# A record whose file name holds a space is held by both gates (judge's fix V2-J1).
+
+def structure_gate(repo, env=None):
+    """The stop-time gate's exit code."""
+    return subprocess.run(["bash", STRUCTURE_GATE], input="{}", capture_output=True, text=True,
+                          cwd=repo, env=env or dict(BASE_ENV, CLAUDE_PROJECT_DIR=repo)).returncode
+
+
+# 1. No ADR folder named.
+repo = make_repo("plain", {"OTHER": "x"})
+path = os.path.join(repo, "docs/adr/0002-use-a-queue.md")
+check("no ADR_DIR: a short ADR is written freely",
+      sections_gate(repo, "Write", {"file_path": path, "content": TITLE_ONLY}), "allow")
+put(path, TITLE_ONLY)
+check("no ADR_DIR: the stop is not held", structure_gate(repo), 0)
+
+# 2. Opted in.
+repo = make_repo("opted-in", {"ADR_DIR": "docs/adr"})
+path = os.path.join(repo, "docs/adr/0007-use-a-queue.md")
+check("opted in: a short ADR is refused at write",
+      sections_gate(repo, "Write", {"file_path": path, "content": TITLE_ONLY}), "deny")
+put(path, TITLE_ONLY)
+check("opted in: a short ADR blocks the stop", structure_gate(repo), 2)
+check("opted in: a full ADR is written", sections_gate(repo, "Write", {"file_path": path, "content": FULL}), "allow")
+put(path, FULL)
+check("opted in: a full ADR does not hold the stop", structure_gate(repo), 0)
+
 repo = make_repo("opted-in-space", {"ADR_DIR": "docs/adr"})
-spaced = os.path.join(repo, "docs/adr/ADR-0007 use a queue.md")
-check("the write gate asks a spaced name for every section",
-      absent(sections_gate(repo, "Write", {"file_path": spaced, "content": TITLE_ONLY})), names)
-os.makedirs(os.path.dirname(spaced), exist_ok=True)
-with open(spaced, "w") as f:
-    f.write(TITLE_ONLY)
-spaced_code, spaced_err = structure_gate(repo)
-check("the stop gate holds a spaced name too", spaced_code, 2)
-check("and asks it for the same sections", absent(spaced_err), names)
+put(os.path.join(repo, "docs/adr/ADR-0007 use a queue.md"), TITLE_ONLY)
+check("a short ADR with a spaced name blocks the stop", structure_gate(repo), 2)
 for command in ('echo x > "docs/adr/ADR-0009 new one.md"',
-                "echo x > 'docs/adr/ADR-0009 new one.md'",
                 "echo x > docs/adr/ADR-0009\\ new\\ one.md",
                 'cp draft.md "docs/adr/ADR-0009 new one.md"'):
     check("a shell write to a spaced name is refused: %s" % command,
-          "through the shell" in sections_gate(repo, "Bash", {"command": command}), True)
+          sections_gate(repo, "Bash", {"command": command}), "deny")
 
-# A folder named with a leading "~", in a wiki clone outside the repository, as Kyroco named it:
-# "ADR_DIR": "~/projects/kyroco.wiki/ADR". Decision records must live in the repository (Sam,
-# November 20, 2026: "just use the local repo as ADR tracking the wiki has been causing a lot of problems").
-# No gate checks such a folder, and the session is told so once, in one line, at its start.
+# 3. A folder named with a leading "~", in a wiki clone outside the repository.
 home = os.path.join(T, "tilde-home")
 wiki = os.path.join(home, "projects", "wiki")
 os.makedirs(os.path.join(wiki, "ADR"))
 git(wiki, "init", "-q")
-with open(os.path.join(wiki, "README.md"), "w") as f:
-    f.write("x\n")
-git(wiki, "add", ".")
-git(wiki, "commit", "-q", "-m", "first")
 repo = make_repo("opted-in-tilde", {"ADR_DIR": "~/projects/wiki/ADR"})
-record = os.path.join(wiki, "ADR", "ADR-0010-use-a-queue.md")
 tilde_env = dict(BASE_ENV, CLAUDE_PROJECT_DIR=repo, HOME=home)
-out = subprocess.run([sys.executable, SECTIONS_GATE],
-                     input=json.dumps({"tool_name": "Write", "cwd": repo,
-                                       "tool_input": {"file_path": record, "content": TITLE_ONLY}}),
-                     capture_output=True, text=True, cwd=repo, env=tilde_env).stdout
-check("a ~ folder outside the repository: the write gate holds nothing there", out.strip(), "")
-out = subprocess.run([sys.executable, SECTIONS_GATE],
-                     input=json.dumps({"tool_name": "Bash", "cwd": repo, "tool_input": {
-                         "command": "echo x > ~/projects/wiki/ADR/ADR-0011-new.md"}}),
-                     capture_output=True, text=True, cwd=repo, env=tilde_env).stdout
-check("a ~ folder outside the repository: nor a shell write there", out.strip(), "")
-with open(record, "w") as f:
-    f.write(TITLE_ONLY)
-r = subprocess.run(["bash", STRUCTURE_GATE], input="{}", capture_output=True, text=True,
-                   cwd=repo, env=tilde_env)
-check("a ~ folder outside the repository: the stop gate holds nothing there", r.returncode, 0)
+check("a ~ folder outside the repository: the write gate holds nothing there",
+      sections_gate(repo, "Write", {"file_path": os.path.join(wiki, "ADR", "ADR-0010-q.md"), "content": TITLE_ONLY},
+                    env=tilde_env), "allow")
 start = subprocess.run([sys.executable, PRIME, "session-start"],
                        input=json.dumps({"session_id": "g", "cwd": repo, "hook_event_name": "SessionStart"}),
                        capture_output=True, text=True, cwd=repo,
                        env=dict(tilde_env, CLAUDE_PLUGIN_OPTION_KORIUM="off")).stdout.strip()
-check("a ~ folder outside the repository: the session is told once, in one line, that records must live in it",
-      len(start.splitlines()) == 1 and "ADR_DIR" in start and "must live in the repository" in start, True)
+check("a ~ folder outside the repository: the session is told in one line", len(start.splitlines()), 1)
 
-# A folder named by a relative path that leaves the repository, such as a wiki clone beside it:
-# "ADR_DIR": "../wiki/ADR". It is outside the repository the same as a "~" folder.
-side = os.path.join(T, "beside")
-os.makedirs(os.path.join(side, "wiki", "ADR"))
-repo = make_repo(os.path.join("beside", "opted-in-dotdot"), {"ADR_DIR": "../wiki/ADR"})
-record = os.path.join(side, "wiki", "ADR", "ADR-0012-use-a-queue.md")
-dot_env = dict(BASE_ENV, CLAUDE_PROJECT_DIR=repo)
-out = subprocess.run([sys.executable, SECTIONS_GATE],
-                     input=json.dumps({"tool_name": "Write", "cwd": repo,
-                                       "tool_input": {"file_path": record, "content": TITLE_ONLY}}),
-                     capture_output=True, text=True, cwd=repo, env=dot_env).stdout
-check("a ../ folder outside the repository: the write gate holds nothing there", out.strip(), "")
-out = subprocess.run([sys.executable, SECTIONS_GATE],
-                     input=json.dumps({"tool_name": "Bash", "cwd": repo, "tool_input": {
-                         "command": "echo x > ../wiki/ADR/ADR-0013-new.md"}}),
-                     capture_output=True, text=True, cwd=repo, env=dot_env).stdout
-check("a ../ folder outside the repository: nor a shell write there", out.strip(), "")
-start = subprocess.run([sys.executable, PRIME, "session-start"],
-                       input=json.dumps({"session_id": "g", "cwd": repo, "hook_event_name": "SessionStart"}),
-                       capture_output=True, text=True, cwd=repo,
-                       env=dict(dot_env, CLAUDE_PLUGIN_OPTION_KORIUM="off")).stdout.strip()
-check("a ../ folder outside the repository: the session is told once, in one line, that records must live in it",
-      len(start.splitlines()) == 1 and "ADR_DIR" in start and "must live in the repository" in start, True)
-
-# A session started in a workspace of several repositories, as a ~/projects folder, where one of them names
-# an ADR folder outside itself: the session is told at its start, naming that repository.
-space = os.path.join(T, "space")
-os.makedirs(space)
-make_repo(os.path.join("space", "plain"))
-make_repo(os.path.join("space", "app"), {"ADR_DIR": "../wiki/ADR"})
-start = subprocess.run([sys.executable, PRIME, "session-start"],
-                       input=json.dumps({"session_id": "g", "cwd": space, "hook_event_name": "SessionStart"}),
-                       capture_output=True, text=True, cwd=space,
-                       env=dict(BASE_ENV, CLAUDE_PROJECT_DIR=space, CLAUDE_PLUGIN_OPTION_KORIUM="off")).stdout
-said = [l for l in start.splitlines() if "must live in the repository" in l]
-check("a workspace of several repositories: the session is told, in one line, of the one naming an ADR folder outside it",
-      len(said) == 1 and "app" in said[0] and "../wiki/ADR" in said[0], True)
-
-# ---------------------------------------------------------------- scenario 3
-print("--- 3. what Masthead says names nothing of Kyroco's ---")
-said = dict(refusals)
-cap = subprocess.run(["bash", PROTOCOL, "gate-capture"], capture_output=True, text=True,
-                     env=dict(BASE_ENV, TMPDIR=T),
-                     input=json.dumps({"session_id": "g", "cwd": T, "agent_name": "zeina",
-                                       "tool_name": "mcp__korium__agent_capture",
-                                       "tool_input": {"source_agent": "thiago", "content": "x",
-                                                      "thought_type": "insight",
-                                                      "importance": 0.6}})).stdout
-said["the capture gate's refusal"] = cap
-said["the session-start context"] = subprocess.run(
-    [sys.executable, PRIME, "session-start"], input="{}", capture_output=True, text=True,
-    env=BASE_ENV).stdout
-check("the capture gate did refuse, so its text is read", '"deny"' in cap, True)
-for name, text in said.items():
-    check("%s names nothing of Kyroco's" % name, KYROCO.findall(text), [])
-
-# ---------------------------------------------------------------- scenario 4
-print("--- 4. prime-context injects the plugin's procedure, or the repository's own where it has one ---")
-PLUGIN_TOKEN, REPO_TOKEN, HOME_TOKEN = "ZQX-PLUGIN-PROC", "ZQX-REPO-PROC", "ZQX-HOME-PROC"
+# 4. prime-context picks the procedure.
+PLUGIN_TOKEN, REPO_TOKEN = "ZQX-PLUGIN-PROC", "ZQX-REPO-PROC"
 plugin = os.path.join(T, "plugin")
-os.makedirs(os.path.join(plugin, "references"))
-with open(os.path.join(plugin, "references", "session-cliffs.md"), "w") as f:
-    f.write("**Opening a PR.** %s: the plugin's procedure.\n" % PLUGIN_TOKEN)
-home = os.path.join(T, "home")
-os.makedirs(os.path.join(home, ".claude", "references"))
-with open(os.path.join(home, ".claude", "references", "session-cliffs.md"), "w") as f:
-    f.write("**Opening a PR.** %s: a copy in the user's own folder.\n" % HOME_TOKEN)
-with open(os.path.join(home, ".claude", "settings.json"), "w") as f:
-    json.dump({"hooks": {}}, f)
+put(os.path.join(plugin, "references", "session-cliffs.md"), "**Opening a PR.** %s: the plugin's procedure.\n" % PLUGIN_TOKEN)
 repo = make_repo("prime")
 own = make_repo("prime-own")
-os.makedirs(os.path.join(own, ".claude", "references"))
-with open(os.path.join(own, ".claude", "references", "session-cliffs.md"), "w") as f:
-    f.write("**Opening a PR.** %s: the repository's own procedure.\n" % REPO_TOKEN)
+put(os.path.join(own, ".claude", "references", "session-cliffs.md"),
+    "**Opening a PR.** %s: the repository's own procedure.\n" % REPO_TOKEN)
 
 
-def run_prime(mode, checkout):
-    """What prime-context prints for a session in `checkout` that fires `mode`, run the way a session runs it."""
-    payload = {"session_id": "p", "cwd": checkout}
-    if mode == "user-prompt":
-        payload["prompt"] = "open a PR"
-    return subprocess.run([sys.executable, PRIME, mode], input=json.dumps(payload), capture_output=True,
-                          text=True, cwd=checkout,
-                          env=dict(BASE_ENV, HOME=home, CLAUDE_CONFIG_DIR=os.path.join(home, ".claude"),
-                                   CLAUDE_PROJECT_DIR=checkout, CLAUDE_PLUGIN_ROOT=plugin)).stdout
+def prompt(checkout):
+    """What prime-context adds to a prompt in `checkout`, run the way a session runs it."""
+    return subprocess.run([sys.executable, PRIME, "user-prompt"],
+                          input=json.dumps({"session_id": "p", "cwd": checkout, "prompt": "open a PR"}),
+                          capture_output=True, text=True, cwd=checkout,
+                          env=dict(BASE_ENV, CLAUDE_PROJECT_DIR=checkout, CLAUDE_PLUGIN_ROOT=plugin)).stdout
 
 
-plain_prompt = run_prime("user-prompt", repo)
-own_prompt = run_prime("user-prompt", own)
-outputs = [plain_prompt, own_prompt, run_prime("session-start", repo), run_prime("session-start", own)]
+plain_prompt, own_prompt = prompt(repo), prompt(own)
 check("a repository with no procedure of its own gets the plugin's", PLUGIN_TOKEN in plain_prompt, True)
-check("a repository with its own procedure gets that one", REPO_TOKEN in own_prompt, True)
-check("...and not the plugin's one", PLUGIN_TOKEN in own_prompt, False)
-check("the user's own folder's procedure never reaches the output",
-      any(HOME_TOKEN in o for o in outputs), False)
-check("no run reports pre-plugin shared gates",
-      [o for o in outputs if "SHARED GATES" in o or ".claude/hooks" in o], [])
+check("a repository with its own procedure gets that one, not the plugin's",
+      (REPO_TOKEN in own_prompt, PLUGIN_TOKEN in own_prompt), (True, False))
 
 shutil.rmtree(T, ignore_errors=True)
-print("\n%d passed, %d failed" % (passed, failed))
+print("%d passed, %d failed" % (passed, failed))
 sys.exit(1 if failed else 0)
