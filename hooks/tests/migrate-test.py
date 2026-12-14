@@ -391,7 +391,7 @@ def source():
         2: gh_issue("Build the header", "Website relaunch: 1. Build", ["BUG", "needs-decision"], subIssues=refs(5)),
         3: gh_issue("Write the copy", None, ["parked"], blocking=refs(1)),
         4: gh_issue("Old cleanup", "Website relaunch: 3. Retire", state="CLOSED"),
-        5: gh_issue("Fix footer", "Website relaunch: 1. Build", body="- first part\n- second ~ish part",
+        5: gh_issue("Fix footer", "Website relaunch: 1. Build", ["Polish"], body="- first part\n- second ~ish part",
                     parent=ref(2)),
         9: dict(gh_issue("Store page", "Apps: 1. Store"), repo="acme/apps"),
     }
@@ -433,9 +433,10 @@ check("one copy of each open issue of the repository, in the project, with its t
                  ("Fix footer", as_linear_saves("- first part\n- second ~ish part"), "1. Build", "project-1")]),
       store.issueCreate)
 label_names = {l["id"]: l["name"] for l in store.team_labels + store.workspace_labels}
-check("labels: a team label reused, a workspace label matched whatever its case",
+check("MAST-115 S1 labels: a team label reused, a workspace label matched whatever its case, a missing one made",
       {i["title"]: sorted(label_names[l] for l in i.get("labelIds", [])) for i in store.issueCreate}
-      == {"Ship the launch page": ["Feature"], "Build the header": ["Bug"], "Write the copy": [], "Fix footer": []},
+      == {"Ship the launch page": ["Feature"], "Build the header": ["Bug"], "Write the copy": [],
+          "Fix footer": ["Polish"]},
       store.issueCreate)
 check("needs-decision and parked land as the Needs Human status, the others keep the team's first",
       {i["title"]: i.get("stateId") for i in store.issueCreate}
