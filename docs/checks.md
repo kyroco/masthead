@@ -75,12 +75,11 @@ name.
 
 | Check | Runs | Refuses |
 |---|---|---|
-| `agent-brief-gates.sh` | Before a helper is sent | A verifier or security reviewer brief that leaves out the claims to check; a third re-verify round; an architecture reviewer brief without the decision record's path, its alignment lines or the architecture doc's path |
-| `dispatch-record-gate.sh` | Before a helper is sent | Nothing. It records which model each helper ran on, and whether it was a re-verify round. |
-| `review-write-fence.py` | Before a file write | A verifier or the architecture reviewer writing anything but its own findings file, or a scratch file under the review folder |
-| `shell-read-only.py` | Before a shell command | A verifier, security reviewer, architecture reviewer, judge, diagnoser, reader or database designer running a command that deletes or writes a file outside /tmp and the review scratch folder, changes git, reaches beyond this machine, reads a credential, or starts or stops something |
-| `helper-gate.py` | Before a helper is sent; before a file write; before a reader's web or Korium call | A helper starting any agent but the reader, or a reader on another model, effort or checkout; a reader using a tool the helper that started it may not use; a builder brief without its four lines (Files:, Done:, Rules: and Leave alone:), or a builder on another model, effort or checkout; a builder writing a file its brief did not name |
-| `lead-gate.py` | When `/work-on` starts on one issue; before and after a file write | The issue lead writing code or tests itself: a write to a code or test file in its checkout that no builder it started has written, once the lead's own change, with no builder, would reach a second file or more than 10 lines (counted only for writes that went through, an edit that replaces in many places counted for each). Documents (the paths `.claude/gate.json` lists, or Markdown and the like when it lists none) and files outside the checkout pass |
+| `agent-brief-gates.sh` | Before a helper is sent | A security reviewer brief that leaves out the claims to check; an architecture reviewer brief (sent by setup) without the decision record's path, its alignment lines or the architecture doc's path |
+| `dispatch-record-gate.sh` | Before a helper is sent | Nothing. It records which model each helper ran on. |
+| `review-write-fence.py` | Before a file write | A reviewer, the security reviewer or the architecture reviewer writing anything but its own findings file, or a scratch file under the review folder |
+| `shell-read-only.py` | Before a shell command | A reviewer, security reviewer, architecture reviewer, judge, diagnoser, reader or database designer running a command that deletes or writes a file outside /tmp and the review scratch folder, changes git, reaches beyond this machine, reads a credential, or starts or stops something |
+| `helper-gate.py` | Before a helper is sent; before a file write; before a reader's web or Korium call | A helper starting any agent but the reader, or a reader on another model, effort or checkout; a reader using a tool the helper that started it may not use |
 | `designer-gate.py` | Before a helper is sent; before a shell command | A designer brief that does not open with its job (Design:, Review: or Evaluate:); a database program from the designer in a review; in a design or an evaluation, a database program chained to anything |
 | `verdict-gate.sh` | When a session or helper stops | A diagnosis case file whose verdict names no file and line, or has fewer than two numbered observations |
 
@@ -136,12 +135,11 @@ name.
 
 | Check | Runs | Refuses |
 |---|---|---|
-| `agent-brief-gates.sh` | Before a helper is sent | A verifier or security reviewer brief that leaves out the claims to check; a third re-verify round; an architecture reviewer brief without the decision record's path, its alignment lines or the architecture doc's path |
-| `dispatch-record-gate.sh` | Before a helper is sent | Nothing. It records which model each helper ran on, and whether it was a re-verify round. |
-| `review-write-fence.py` | Before a file write | A verifier or the architecture reviewer writing anything but its own findings file, or a scratch file under the review folder |
-| `shell-read-only.py` | Before a shell command | A verifier, security reviewer, architecture reviewer, judge, diagnoser, reader or database designer running a command that deletes or writes a file outside /tmp and the review scratch folder, changes git, reaches beyond this machine, reads a credential, or starts or stops something |
-| `helper-gate.py` | Before a helper is sent; before a file write; before a reader's web or Korium call | A helper starting any agent but the reader, or a reader on another model, effort or checkout; a reader using a tool the helper that started it may not use; a builder brief without its four lines (Files:, Done:, Rules: and Leave alone:), or a builder on another model, effort or checkout; a builder writing a file its brief did not name |
-| `lead-gate.py` | When `/work-on` starts on one issue; before and after a file write | The issue lead writing code or tests itself: a write to a code or test file in its checkout that no builder it started has written, once the lead's own change, with no builder, would reach a second file or more than 10 lines (counted only for writes that went through, an edit that replaces in many places counted for each). Documents (the paths `.claude/gate.json` lists, or Markdown and the like when it lists none) and files outside the checkout pass |
+| `agent-brief-gates.sh` | Before a helper is sent | A security reviewer brief that leaves out the claims to check; an architecture reviewer brief (sent by setup) without the decision record's path, its alignment lines or the architecture doc's path |
+| `dispatch-record-gate.sh` | Before a helper is sent | Nothing. It records which model each helper ran on. |
+| `review-write-fence.py` | Before a file write | A reviewer, the security reviewer or the architecture reviewer writing anything but its own findings file, or a scratch file under the review folder |
+| `shell-read-only.py` | Before a shell command | A reviewer, security reviewer, architecture reviewer, judge, diagnoser, reader or database designer running a command that deletes or writes a file outside /tmp and the review scratch folder, changes git, reaches beyond this machine, reads a credential, or starts or stops something |
+| `helper-gate.py` | Before a helper is sent; before a file write; before a reader's web or Korium call | A helper starting any agent but the reader, or a reader on another model, effort or checkout; a reader using a tool the helper that started it may not use |
 | `designer-gate.py` | Before a helper is sent; before a shell command | A designer brief that does not open with its job (Design:, Review: or Evaluate:); a database program from the designer in a review; in a design or an evaluation, a database program chained to anything |
 | `verdict-gate.sh` | When a session or helper stops | A diagnosis case file whose verdict names no file and line, or has fewer than two numbered observations |
 
@@ -149,7 +147,7 @@ What the reviewers' shells may run:
 
 | Agent | Allowed |
 |---|---|
-| Verifier, security reviewer | Read-only git, the repository's tests, semgrep and opengrep with their calls home off, a few reading tools, and `rm` of its own scratch files |
+| Reviewer, security reviewer | Read-only git, the repository's tests, semgrep and opengrep with their calls home off, a few reading tools, and `rm` of its own scratch files |
 | Architecture reviewer | `git diff`, `git show` or `git log` with plain revisions and paths, `project_fact.py --tracker` or `--architecture-doc`, and `gh issue view <n>`, bare or with `--comments` |
 | Database designer | In a design or an evaluation, one `psql`, `pg_restore`, `createdb` or `dropdb` at a time; in a review, nothing |
 | Diagnoser, reader | Running tests, reading git history, and inspecting files |
@@ -163,10 +161,7 @@ Where they fall short:
   not know passes.
 - `helper-gate.py` reads a helper's brief and starter from the run files Claude
   Code keeps beside the session transcript; where Claude Code keeps them
-  elsewhere, a builder's writes and a started reader's calls are refused.
-- `lead-gate.py` sees the edit tools only: a file the lead writes through the
-  shell is out of its sight. Once a builder has written a file, the lead may
-  rewrite it whole, since fixing a builder's miss is the lead's job.
+  elsewhere, a started reader's calls are refused.
 
 ### Session
 
@@ -198,6 +193,9 @@ refuses:
    on this exact commit, a push of any other commit, and a command line that
    changes the commit before it pushes (a rebase, commit or pull ahead of the
    push).
+5. A landing push, a hotfix push or a pull request while a review item the
+   reviewer upheld after its re-check has neither a `Finding-fixed:` nor a
+   `Finding-ruled:` line in a commit message.
 
 ### What the decision record gates refuse
 

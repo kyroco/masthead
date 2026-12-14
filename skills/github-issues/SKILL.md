@@ -164,7 +164,7 @@ the table above.
 - Labels: `Bug`, `Feature` or `Improvement` for the kind of work (an existing
   `bug` label serves as Bug), plus any topic label already in the repository.
 - A blocked-by link for a real sequence dependency, never for "this would be
-  tidier after that". No issue is filed from a PR's review: an extra is settled as the worker's "What done is" says
+  tidier after that". No issue is filed from a review: a review item is settled as the worker's "What done is" says
   (`skills/work-on/worker.md`).
   `gh api -X POST repos/<repo>/issues/<blocked>/dependencies/blocked_by -F issue_id=<blocker's id>`
   (the id is `gh api repos/<repo>/issues/<n> --jq .id`, not the number).

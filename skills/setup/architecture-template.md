@@ -30,7 +30,7 @@ carries, and what must still work when a part is left out.>
 ## The seven rules
 
 Each line is a rule for this project, in plain words, or says why it does not
-apply here. The architecture reviewer holds every pull request to these.
+apply here. The reviewers hold every change to these.
 
 - **Direction.** <rule, such as "the core never names an extension">
 - **One way in and out.** <rule, such as "billing data is reached only through one module, which hands back an object">

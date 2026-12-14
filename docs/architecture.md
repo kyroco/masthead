@@ -15,8 +15,9 @@ on their own and cite none.
   a repository's answers and says where working files go. Part of the core.
 - **Skills** (`skills/`): the workflows a person starts by name, such as
   setup, kickoff and work-on, with the scripts each one runs. Extensions.
-- **Agents** (`agents/`): the eight helpers (four reviewers, a diagnoser, a
-  database designer, a reader and a builder). Extensions.
+- **Agents** (`agents/`): the seven helpers (the reviewer, the security
+  reviewer, and the architecture reviewer and adjudicator that setup sends,
+  a diagnoser, a database designer and a reader). Extensions.
 - **References** (`references/`): the shared pages that skills and agents read.
 - **Docs and their builders** (`docs/`, `scripts/`): the explainer page and
   its pictures. They ship with the plugin but nothing runs them in a session.
@@ -58,7 +59,7 @@ runs.
 ## The seven rules
 
 Each line is a rule for this project, in plain words, or says why it does not
-apply here. The architecture reviewer holds every pull request to these.
+apply here. The reviewers hold every change to these.
 
 - **Direction.** A script in the hooks folder never imports or runs anything from the skills or agents folders; skills and agents may use the hooks folder.
 - **One way in and out.** A repository's answers, its stored Gate and every working-file path are reached only through `hooks/project_fact.py`; no other script opens the settings files or builds those paths itself.

@@ -39,10 +39,10 @@ sessions wrote down in memory first. Then the project's README, because that's
 the brief: why this work exists, what shape it has, what rules it follows. Then
 every issue, with every comment, because your rulings tend to arrive as
 comments. It notes which decision record, architecture notes and mockups the
-issues point at, but it doesn't read those end to end yet. Every builder reads
-them in full, and when a builder asks a question, the foreman reads the section
+issues point at, but it doesn't read those end to end yet. Every worker reads
+them in full, and when a worker asks a question, the foreman reads the section
 the answer sits in and quotes it. A foreman that reads everything up front runs
-out of room before the first builder starts.
+out of room before the first worker starts.
 
 ![The foreman reads the brief and every issue first](images/day-2-read.svg)
 
@@ -54,7 +54,7 @@ there, in order? Is every line you wrote still quoted under the scenario it
 rules on? Does each scenario cite a source line that exists, one the agent opens
 and quotes: a decision that was made, a rule in the README, something you
 actually said? Can a test show it, "Given this, When that, Then this is true"?
-Does it say what has to be true when it's done, or does it tell the builder how
+Does it say what has to be true when it's done, or does it tell the worker how
 to do its job? Does it fit one worker session? Is each ruling of yours on its
 area quoted with where you said it? Where the project has an architecture doc,
 three more: does the issue quote the ADR's alignment lines it builds toward,
@@ -110,8 +110,8 @@ Three fresh sessions start, each with its own copy of the repository and a
 branch tied to its issue. Each worker reads its issue, the README and the
 decision record cover to cover, looks up what earlier sessions learned, and
 builds. It writes no plan and waits for no go: the design was reviewed before
-the issues were written, the verifier checks each scenario once the code exists,
-and the architecture reviewer checks the code against the design. Where a mockup
+the issues were written, and two reviewers check each scenario and the design
+once the code exists. Where a mockup
 page has become a template in the app, the worker starts that screen from the
 template and keeps its words and layout. A worker is done when every scenario
 has a test that passes, the screens the issue touches work, the push check
@@ -121,48 +121,31 @@ change's record on the issue, and no pull request is opened. Then it stops.
 
 ![Three workers, each with its own session and its own copy of the repository](images/day-5-workers.svg)
 
-### Test first, and extras
+### Test first
 
-Then they build. A bug is fixed test first: a failing test in its own commit,
-then the fix. Anything a worker notices that the issue didn't ask for is an
-extra. It scores each one, fixes in the same change the ones that score high
-enough, and drops the rest without filing them; the rule is in
-`skills/work-on/worker.md`.
+Then they build. Each worker writes the code and its tests itself. A bug is
+fixed test first: a failing test in its own commit, then the fix. A worker
+writes its own SQL by `references/query-examples.md`, and the database
+designer measures each new or changed query on a large copy of the data.
 
 ### Blind review
 
-When a worker thinks it's done, it doesn't grade its own work. For each scenario
-it sends one verifier the scenario, the decision lines it rests on, the README's
-opening paragraph on who uses the product, the mockup page the scenario rests
-on, the diff, the test that proves the scenario, and the list of what it could
-not prove. Nothing else: not its notes, not an earlier review.
+When a worker thinks it's done, it doesn't grade its own work. It sends two
+reviewers at once, each alone, with the issue, the diff, the decision record,
+the architecture doc, the principles, the mockup pages, the README's opening
+paragraph on who uses the product, and the designer's measurements. Nothing
+else: not its notes, not an earlier review.
 
-The verifier answers two questions. Is each Then true in every state production
-can reach, and does a test really prove it, so that it would fail if the
-behavior were missing, and pass? And, for a bug fix, was the test written first,
-and did it fail before the fix? For the first question it assumes the code is
-wrong and tries to prove it, with every way the scenario's own claims go wrong
-as its methods: a write that fails halfway, an input nobody handled, a promise
-to a caller the code breaks, a shared module written again, a sentence a
-customer reads that is false in some state. It tries only states production can
-reach, starting from a real entry point such as a route, a job or a webhook. For
-every claim it returns either "true in every state", with the run that shows it,
-or each state where it is false, with the run; never partly.
-
-It is not a general review of the code: when it notices something outside the
-scenario that looks like a real fault a customer could hit, it writes one line
-for the judge, with the file and line, and moves on.
+Each reviewer goes scenario by scenario first: is each Then true in every
+state production can reach, starting from a real entry point such as a route,
+a job or a webhook, and does a test really prove it? Then it reads the design,
+the queries and the tests. It scores each finding from 1 to 10 for what it
+costs a customer, and says "not sure" when it could not tell. Then one of the
+two merges both lists: a finding on the same line for the same fault is one
+item, found by both.
 
 A security reviewer joins when the change touches sign-in, secrets or input from
 outside, with the repository's security rules as its claims.
-
-One architecture reviewer joins every change, once: it holds the lines the
-change touched to the decision record, the project's architecture doc and its
-principles, through seven lenses (which way the names point, one way in and out
-of each body of data, the shape of the calls, real seams, what each build
-carries, leftovers, and tests that prove nothing), checks that what the decision
-record asks is built and matches the mockups, and scores each finding for the
-customer and for drift from the doc's seven rules.
 
 None of them can edit files with Claude's editing tools. Their shells run any
 command that only reads, however it is written, and the repository's tests;
@@ -172,31 +155,24 @@ a credential, or starts or stops something. The fence covers the commands the
 agent types, not code it runs: a test, a test runner, semgrep, or a probe script
 it wrote itself in its scratch folder can still do anything.
 
-Then a judge, given the same product context and nothing from the worker, reads
-the code along each verifier's path without running the tests a third time, and
-places each finding that holds: fixed in this change when a scenario's Then is
-false or no test proves it, a bug's test did not come first, something that
-worked before broke, or words a person reads are now wrong; otherwise an extra,
-which the worker scores like its own.
+The worker answers the merged list. It fixes every item both reviewers found,
+test first again. A single item scored 8 or more it fixes, or rejects with the
+line of code that shows it wrong; one under 8 it drops. The same reviewer then
+checks the fixes and each rejection, once. It keeps a rejected item only with
+the path from a real entry point to the wrong result, each step at a file and
+line. What it still keeps goes to the foreman, which follows both paths in the
+code and decides, or asks you, and posts the ruling on the issue. A landing is
+refused until each kept item has a fix commit or that ruling. The tests run on
+the final commit and leave a receipt that names it, and nothing can be pushed
+until the receipt matches.
 
-Every architecture finding that holds goes on the fix list, whatever its
-customer score. One where the decision
-record and a mockup disagree always comes to you. That placement is final for
-the worker and the foreman; nobody files anything.
-
-The worker fixes the list, test first again, and only the claims the fix broke
-go back to a verifier, and only the architecture findings it fixed to the
-architecture reviewer, at most twice. The tests run on the final commit and
-leave a receipt that names it, and nothing can be pushed until the receipt
-matches.
-
-Then one pull request goes up, with `Fixes #41`, the list of what wasn't proved,
-the number of agent dispatches it took, and the issue moves to In Review.
+Then one pull request goes up, with `Fixes #41` and the list of what wasn't
+proved, and the issue moves to In Review.
 
 With the batch run, the worker instead rebases onto the `landing` branch, runs
 the push check on that commit, and pushes it there, with no pull request. A
-comment on the issue holds the change's record: what wasn't proved, the extras
-it fixed with their scores, and the number of agent dispatches it took, and the
+comment on the issue holds the change's record: what wasn't proved, and each
+review item it fixed, rejected or sent to the foreman with its score, and the
 issue moves to In Review.
 
 ### While you have coffee
@@ -215,9 +191,10 @@ issue with a comment saying what happened, and the run goes on without it.
 ### Merged, or landed
 
 When a pull request is ready, or with the batch run a worker's commits land,
-every extra its worker's rule says to fix is already fixed in it, and nothing
-else reaches you unless a security finding could not be settled or the decision
-record and a mockup disagree; that comes one item at a time, and you answer it.
+every review item its worker's rule says to fix is already fixed in it, and
+nothing else reaches you unless the foreman cannot settle a disputed item or
+the decision record and a mockup disagree; that comes one item at a time, and
+you answer it.
 
 No issue is ever filed from a review.
 
@@ -255,8 +232,8 @@ says `batch` only once setup's two batch files are committed on `landing`.
 ### The checks underneath
 
 The whole time, a set of small checks runs underneath. Nobody, not a worker, not
-a verifier, not Claude in a hurry, reads a secret, force-pushes, pushes untested
-code, or sends a verifier a brief with no claims to check. You don't see those
+a reviewer, not Claude in a hurry, reads a secret, force-pushes, pushes untested
+code, or lands a change while a finding the reviewer kept has no fix or ruling. You don't see those
 checks unless one says no, and when it does, it says why and what to do instead.
 
 ![The verification: blind verifiers, one judge, one fix list](images/review.svg)

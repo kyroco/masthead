@@ -3,6 +3,18 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 1.6.0
+
+| Change | What it means for you |
+|---|---|
+| The worker writes its own code again | A worker writes and tests its own code, with no builders and no lead check on its writes. It writes its own SQL by `references/query-examples.md`, and the database designer measures each new or changed query on the large copy and still reviews each migration. |
+| Two reviewers, side by side | Two reviewers read each finished change alone, scenario by scenario, then the design, the queries and the tests, and score each finding from 1 to 10. One of them merges both lists: a finding on the same line for the same fault is one item, found by both. The verifier, the per-change architecture reviewer, the judge and the re-verify rounds are gone from the per-issue flow. |
+| The worker answers by score | It fixes every item both reviewers found, or sends one it thinks is outside the issue to the foreman. A single item scored 8 or more it fixes or rejects with a line of code; one under 8 it drops. The same reviewer checks the fixes and each rejection once. |
+| A disputed finding is settled before landing | What the reviewer still upholds goes to the foreman, which decides or asks you, and posts the ruling on the issue. A landing push, a hotfix push or a pull request is refused while an upheld item has neither a `Finding-fixed:` nor a `Finding-ruled:` line in a commit message. |
+| Each worker and foreman reads only its own way | The pull request way, the Landfall way, landing by hand and the work graph each have their own file, read only when `project_fact.py --ships` or the work says so. |
+| A red batch goes to one Haiku agent | The foreman runs no test. One Haiku agent at high effort reads the red run, runs the failing test once on the pile and once without the suspect issue's commits, and returns the block with each run's test count. |
+| A shorter worker report | A worker's report no longer quotes the README or counts its agent runs. |
+
 ## 1.5.0
 
 | Change | What it means for you |

@@ -192,8 +192,8 @@ show the exact text to add, and add it only on yes. Record only a doc that
 passes. Once it is recorded, in a repository that also named an ADR folder, each
 new ADR must say how it applies the parts of the doc it touches and which builds
 it must work in, and a pull request whose ADR diverges from the doc must edit
-the doc too. If they say no, do not record the doc: say the architecture reviewer
-needs the seven rules stated to hold pull requests to them, and that running
+the doc too. If they say no, do not record the doc: say the reviewers
+need the seven rules stated to hold each change to them, and that running
 `/masthead:setup` again brings the question back.
 
 ## 9. The Gate, and an optional batch run

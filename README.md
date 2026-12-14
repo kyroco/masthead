@@ -12,7 +12,7 @@ It is for anyone who already uses Claude Code on a real codebase and wants to ha
 it a list of work without watching over its shoulder: a solo developer or a team,
 with issues in GitHub or in Linear.
 
-Version 1.5.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
+Version 1.6.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## Contents
 
@@ -32,6 +32,13 @@ Version 1.5.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## What's new
 
+- **The worker writes its own code, and two reviewers check it** (1.6.0).
+  A worker writes and tests its own code and SQL again, with no builders. Two
+  reviewers read the finished change side by side, each scores what it finds
+  from 1 to 10, and one merges the two lists. The worker fixes what both
+  found and judges the rest by score; the same reviewer re-checks once, and
+  the foreman, or you, settles what is still disputed. The foreman hands a red
+  batch to one Haiku agent that runs the tests.
 - **Workers start at medium effort, and Masthead's own tests check what you see** (1.4.0).
   The foreman starts each worker at medium and asks you, with a reason, before
   starting one at high. Every Haiku helper starts at high effort, and Explore
@@ -108,9 +115,9 @@ we built it is in [docs/a-day-with-masthead.md](docs/a-day-with-masthead.md).
 |---|---|
 | **Session** | One conversation with Claude Code. In the cloud it is called a **thread**. |
 | **Foreman** | The session that runs a milestone or a list of issues. You start it with `/kickoff`. It plans, starts workers, and brings you questions. It writes no code. |
-| **Worker** | A session that leads one piece of work: it plans it, hands the code and tests to builders, checks what comes back, proves it with tests and lands it. It runs `/work-on` for that one piece. A worker the foreman starts runs it on its own. |
-| **Reviewers** | Helper agents that check a worker's finished change without seeing its notes: a **verifier** for each scenario, a **security reviewer** when needed, an **architecture reviewer**, and a **judge** that decides which findings hold. |
-| **Reader** and **builder** | Small helpers that run on Haiku, the cheapest model, at high effort. Every helper can start readers of its own to read files, search or run tests, and no other agent. A worker hands each piece of code and its test to a builder: it changes only the files the worker names, holds no shell so it types no commit or push, has a reader run its tests, and reports what changed and what was run, so the worker checks it before it lands. |
+| **Worker** | A session that does one piece of work: it writes the code and its tests, proves it, has it reviewed and lands it. It runs `/work-on` for that one piece. A worker the foreman starts runs it on its own. |
+| **Reviewers** | Helper agents that check a worker's finished change without seeing its notes: two **reviewers** side by side on every change, and a **security reviewer** when needed. |
+| **Reader** | A small helper that runs on Haiku, the cheapest model, at high effort. Every helper can start readers of its own to read files, search or run tests, and no other agent. |
 | **Scenario** | One line of "Given this, When that, Then this is true" in an issue. Each one needs a test that proves it. |
 | **Check** (or hook) | A small script Claude Code runs before or after an action. It lets the action through or refuses it with a reason. |
 | **Milestone** | A set of issues that is useful to a customer together. |
@@ -153,13 +160,13 @@ In words:
    answer goes onto the issue in your words.
 3. **Plan.** The foreman says what it is about to do. For a Linear milestone with a
    work map, it draws the roadmap and waits for your yes.
-4. **Build.** Each worker gets its own copy of the repository and a branch. It
-   plans the work and hands each piece to a builder, several at once when they
-   share no file and need nothing from each other, and checks each piece before it is committed. A bug is fixed
-   test first: the failing test in its own commit, then the fix.
-5. **Review.** Reviewers who never saw the work check it. A judge decides which
-   findings must be fixed now. The worker fixes them and the fixes are checked
-   again, at most twice.
+4. **Build.** Each worker gets its own copy of the repository and a branch, and
+   writes the code and its tests itself. A bug is fixed test first: the
+   failing test in its own commit, then the fix.
+5. **Review.** Two reviewers who never saw the work check it side by side and
+   score each finding. The worker fixes what both found and judges the rest
+   by score, and the same reviewer checks the fixes once. What is still
+   disputed goes to the foreman, which decides or asks you.
 6. **Ship.** By default each issue becomes one pull request. If you chose the
    batch run, finished work waits on `landing` until you say go.
 
@@ -384,14 +391,15 @@ File layout, commands, the brief and how landings take turns are in
 
 | Reviewer | When | What it asks |
 |---|---|---|
-| Verifier | One per scenario, every change | Is each Then true in every state production can reach, and does a test really prove it? For a bug fix, was the test written first? |
+| Reviewer | Two, side by side, every change | Is each scenario true in every state production can reach, and does a test prove it? Does the change keep to your decision record, architecture doc and principles? Is each query measured, and are the tests real? |
 | Security reviewer | When the change touches sign-in, secrets or input from outside | Does it break your repository's security rules? |
-| Architecture reviewer | Once per change | Do the changed lines keep to your decision record, architecture doc and principles? |
-| Judge | After the others | Which findings hold, and which must be fixed in this change |
 
-The reviewers see the code and the claims, never the worker's notes. None of them
-can edit files with Claude's editing tools. The judge's placement is final; no issue is ever filed from a
-review. Fixes are checked again, at most twice. Every detail is in
+The reviewers see the code, never the worker's notes, and score each finding
+from 1 to 10. None of them can edit files with Claude's editing tools. The
+worker fixes what both found, and fixes or answers with a line of code each
+other finding scored 8 or more. The same reviewer checks that once; a landing
+is refused while a finding it still upholds has neither a fix nor the
+foreman's ruling. No issue is ever filed from a review. Every detail is in
 [docs/a-day-with-masthead.md](docs/a-day-with-masthead.md#blind-review).
 
 Every architecture finding that holds is fixed, with no question to you. A
@@ -541,9 +549,9 @@ The skills under `skills/` are the written procedures Claude follows: `kickoff`
 (the foreman), `work-on` (the worker), `review-design`, `analyze-issues`, `github-issues`
 (how the tracker is used), `linear-issues` (the same for Linear),
 `migrate-issues`, `setup`, and the two Korium skills. `agents/` holds the
-verifier, the security reviewer, the architecture reviewer, the judge (the
-`adjudicator` agent), the diagnoser, the database designer, the reader and the
-builder. `hooks/` holds the checks.
+reviewer, the security reviewer, the architecture reviewer and the judge (the
+`adjudicator` agent) that setup sends on existing code, the diagnoser, the
+database designer and the reader. `hooks/` holds the checks.
 `references/` holds the steps agents follow, such as the pull request steps and
 the brief format.
 
