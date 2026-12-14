@@ -25,10 +25,10 @@ WARN = [
     ("Stripe webhook secret", "whsec_AAAABBBBCCCCDDDDEEEEFFFF0000"),
     ("GitHub token", "token ghp_AAAABBBBCCCCDDDDEEEEFFFF0000111122"),
     ("GitHub fine-grained", "github_pat_AAAABBBBCCCCDDDDEEEEFFFF0000"),
-    ("Slack token", "xoxb-1111-2222-AAAABBBBCCCCDDDD"),
-    ("AWS key id", "aws_access_key_id = AKIAIOSFODNN7EXAMPLE"),
-    ("private key header", "-----BEGIN RSA PRIVATE KEY-----"),
-    ("openssh private key", "-----BEGIN OPENSSH PRIVATE KEY-----"),
+    ("Slack token", "xoxb-1111-2222-AAAABBBBCCCCDDDD"),  # allow-secret: a made-up value in the shape only
+    ("AWS key id", "aws_access_key_id = AKIAIOSFODNN7EXAMPLE"),  # allow-secret: a made-up value in the shape only
+    ("private key header", "-----BEGIN RSA PRIVATE KEY-----"),  # allow-secret: a made-up value in the shape only
+    ("openssh private key", "-----BEGIN OPENSSH PRIVATE KEY-----"),  # allow-secret: a made-up value in the shape only
     ("1Password token", "OP_SERVICE_ACCOUNT_TOKEN=ops_AAAABBBBCCCCDDDDEEEEFFFF"),
     ("Vault token", "hvs.AAAABBBBCCCCDDDDEEEEFFFF0000"),
     ("postgres url with password", "postgres://app:hunter2@db.internal:5432/engram"),
