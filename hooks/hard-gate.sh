@@ -482,8 +482,25 @@ print(seen.hexdigest())' 2>/dev/null)" || return 0
 # end as a key that no longer matches, and that run is not remembered.
 PASS_KEY="$(pass_key)"
 PASS_RECORD="$(python3 -I "$_HOOK_DIR/project_fact.py" --root "$PWD" --git-state masthead-push-gate-pass 2>/dev/null || true)"
+# What a push of another branch sends (MAST-107): for each source the push names that is not HEAD, where it
+# left origin/main and its commit, one "base commit" pair per line. The changed-file list and the secret scan
+# read these too, so such a push from a clean checkout is checked rather than read as sending nothing.
+_HEAD_COMMIT="$(git rev-parse --verify -q HEAD 2>/dev/null || true)"
+# A function, because bash 3.2 cannot read a case inside $( ).
+other_sends() {
+  local src b c
+  { python3 -c "$_CMD_READER" "$_CMD" "" revs 2>/dev/null || true; } | while IFS= read -r src; do
+    case "$src" in ""|HEAD|-*|"moves "*) continue ;; esac
+    c="$(git rev-parse --verify -q "$src^{commit}" 2>/dev/null)" || continue
+    [ "$c" = "$_HEAD_COMMIT" ] && continue
+    b="$(git merge-base "$c" origin/main 2>/dev/null)" || continue
+    printf '%s %s\n' "$b" "$c"
+  done
+}
+_OTHER_SENDS="$(other_sends)"
 CHANGED="$( {
   [ -n "$BASE" ] && git diff --name-only "$BASE" HEAD 2>/dev/null
+  while read -r b c; do [ -n "$c" ] && git diff --name-only "$b" "$c" 2>/dev/null; done <<<"$_OTHER_SENDS"
   git status --porcelain --untracked-files=all 2>/dev/null | awk '{print $NF}'
 } | sort -u | sed "s|^|$TOP/|")"
 
@@ -622,7 +639,9 @@ api_key: \"$(rep a 16)\""
 
   # Scan the lines the branch's commits added too, so a secret removed later is still caught.
   [ -n "$BASE" ] || return 0
-  hist="$(git log -p --format= "$BASE"..HEAD 2>/dev/null | awk -v issuer="$issuer" -v assign="$assign" -v waiver="allow-secret" '
+  hist="$( { git log -p --format= "$BASE"..HEAD 2>/dev/null
+    while read -r b c; do [ -n "$c" ] && git log -p --format= "$b..$c" 2>/dev/null; done <<<"$_OTHER_SENDS"
+  } | awk -v issuer="$issuer" -v assign="$assign" -v waiver="allow-secret" '
     /^\+\+\+ / { file = substr($0, 7); next }
     /^\+/ {
       line = substr($0, 2)
