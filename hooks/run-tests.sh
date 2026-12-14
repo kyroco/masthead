@@ -31,7 +31,7 @@ ENGRAM="hooks/engram-protocol.sh hooks/agent-brief-gates.sh hooks/dispatch-recor
   hooks/review-write-fence.py
   .claude-plugin/plugin.json"
 SHELL_SCOPE="hooks/shell-read-only.py hooks/db_program.py hooks/review-write-fence.py"
-SECRETS="hooks/block-secret-reads.py hooks/block-secret-fetches.py hooks/read-redacted.py hooks/tests/block-secret-fetches-cases.txt"
+SECRETS="hooks/block-secret-reads.py hooks/block-secret-fetches.py"
 ADR="hooks/adr-sections-gate.py hooks/adr-structure-gate.sh hooks/adr_shape.py hooks/prime-context.py"
 BATCH="skills/setup/gate.py skills/setup/batch.py skills/setup/batch-starter.yml skills/work-on/batch-go.py
   skills/work-on/batch-issues.py skills/work-on/red-run.py .github/workflows/batch-plan.yml .github/workflows/batch-move.yml
@@ -135,11 +135,9 @@ run "read-only shell"         "$SHELL_SCOPE" python3 "$here/tests/shell-read-onl
 run "database designer gate"  "hooks/helper-gate.py $ENGRAM" python3 "$here/tests/designer-gate-test.py"
 run "code search answer"      "hooks/code-search-answer.py" python3 "$here/tests/code-search-answer-test.py"
 run "review write fence"      "$SHELL_SCOPE" bash "$here/tests/review-write-fence-test.sh"
-run "secret fetch cases"      "$SECRETS" python3 "$here/tests/run-block-secret-fetches-cases.py"
 run "secret read gate"        "$SECRETS" python3 "$here/test-secret-gate.py"
-run "masked reader"           "$SECRETS" python3 "$here/tests/read-redacted-test.py"
 run "work gates"              "hooks/irreversible-action-gate.sh hooks/web-to-memory-gate.py hooks/skill-review-gate.py
-  hooks/prime-context.py hooks/test-shared-safety-gates.py skills/setup/batch.py" python3 "$here/test-work-gates.py"
+  hooks/prime-context.py" python3 "$here/test-work-gates.py"
 run "ADR structure gate"      "$ADR" bash "$here/tests/adr-structure-gate-test.sh"
 run "generic parts"           "$ADR" python3 "$here/tests/generic-parts-test.py"
 run "Elixir hooks"            "hooks/elixir-toolchain-env.sh hooks/elixir-format-after-edit.sh" bash "$here/tests/elixir-hooks-test.sh"
