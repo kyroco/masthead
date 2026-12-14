@@ -484,8 +484,12 @@ check("the file a plan link points to is left as it was", open(victim).read() ==
 back = ["plan", "--out", plan_path, "--direction", "linear-to-github",
         "--source", "linear:Website relaunch", "--target", "github:acme/site", "--access", "connector"]
 code, out, err = run(back)
-check("linear to github with the connector is saved",
-      code == 0 and json.load(open(plan_path)).get("access") == {"kind": "connector"}, out + err)
+seen_before = len(Linear.seen)
+copy_code, copy_out, copy_err = run(["copy-to-github", "--project", "Website relaunch", "--repo", "acme/site",
+                                     "--key-env", "MY_LINEAR_KEY", "--plan", plan_path],
+                                    env=linear_env(MY_LINEAR_KEY=KEY))
+check("a Linear to GitHub plan saved with the connector is refused by the copy, which reads nothing from Linear",
+      code == 0 and copy_code != 0 and len(Linear.seen) == seen_before, out + err + copy_out + copy_err)
 
 server.shutdown()
 print("{} passed, {} failed".format(passed, failed))

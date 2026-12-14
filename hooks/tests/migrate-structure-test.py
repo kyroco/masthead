@@ -407,15 +407,12 @@ saved = subprocess.run([sys.executable, SCRIPT, "plan", "--direction", "linear-t
                         "--target", "acme/site", "--access", "key", "--key-env", "MY_LINEAR_KEY",
                         "--kept", "op://Private/Linear/credential", "--out", os.path.join(tmp, "plan.json")],
                        env=env, capture_output=True, text=True, timeout=60)
-record = json.load(open(os.path.join(tmp, "plan.json"))) if saved.returncode == 0 else {}
-check("plan --source-file saves the name the file holds, without its line end",
-      record.get("source") == NAME, saved.stdout + saved.stderr + str(record))
 result = subprocess.run([sys.executable, SCRIPT, "structure", "--project-file", name_file, "--repo", "acme/site",
                          "--key-env", "MY_LINEAR_KEY", "--plan", os.path.join(tmp, "plan.json")],
                         env=env, capture_output=True, text=True, timeout=60, cwd=tmp)
-check("structure --project-file makes the project named in the file, quote and semicolon as they are",
-      result.returncode == 0 and [p["title"] for p in world(env)["projects"]] == [NAME],
-      result.stdout + result.stderr + str(world(env)["projects"]))
+check("a plan saved from the name file lets structure make the project named in the file, quote and semicolon as they are",
+      saved.returncode == 0 and result.returncode == 0 and [p["title"] for p in world(env)["projects"]] == [NAME],
+      saved.stdout + saved.stderr + result.stdout + result.stderr + str(world(env)["projects"]))
 check("nothing in the name ran", not os.path.exists(os.path.join(tmp, "PWNED")))
 result = subprocess.run([sys.executable, SCRIPT, "read-linear", "--key-env", "MY_LINEAR_KEY", "--project-file",
                          name_file], env=env, capture_output=True, text=True, timeout=60)

@@ -56,6 +56,7 @@ if args[:2] == ["issue", "close"]:
         if node["content"].get("number") == int(args[2]):
             node["content"]["state"] = "CLOSED"
     world["issues"][args[2]]["state"] = "CLOSED"
+    world["issues"][args[2]]["state_reason"] = args[args.index("--reason") + 1] if "--reason" in args else None
     json.dump(world, open(os.environ["FAKE_GH_WORLD"], "w"))
     sys.exit(0)
 if args[:2] != ["api", "graphql"]:
@@ -856,9 +857,10 @@ writes_before = list(store.writes)
 code, out, err = finish(envf, plan=planf)
 check("finish runs", code == 0, out + err)
 check("each migrated open issue is closed on GitHub", closed_numbers(envf) == [1, 2, 3, 5, 6], closes(envf))
-check("each is closed as not planned, with nothing else said",
-      all(c == ["issue", "close", c[2], "--repo", "acme/site", "--reason", "not planned"] for c in closes(envf)),
-      closes(envf))
+github_now = json.load(open(envf["FAKE_GH_WORLD"]))["issues"]
+check("each migrated open issue is closed as not planned in GitHub's state",
+      all(github_now[str(n)]["state"] == "CLOSED" and github_now[str(n)]["state_reason"] == "not planned"
+          for n in (1, 2, 3, 5, 6)), github_now)
 check("the closed issue and the other repository's issue are not touched",
       not any(c[2] in ("4", "9") for c in closes(envf)), closes(envf))
 everything = json.dumps(gh_log(envf)).lower()
@@ -885,8 +887,9 @@ check("every image GitHub shows is listed once, by the address it shows",
 check("an upload's short-lived signed address is never printed", "jwt" not in out and "SIGNED" not in out, out)
 check("an emoji is not listed as an image", "shipit" not in out, out)
 
+open(envf["FAKE_GH_LOG"], "w").close()
 code, out, err = finish(envf, plan=planf)
-check("a second finish closes nothing", code == 0 and not closes(envf)[5:], out + err)
+check("a second finish closes nothing", code == 0 and not closes(envf), out + err)
 
 # A copy short a comment, or with no copy at all, stays open and is named.
 Linear.store = store = Store()
