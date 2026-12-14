@@ -1,0 +1,68 @@
+# The foreman on a work graph
+
+Read this only when the work you run has items in a work graph, or the
+person asks for the graph. It changes the sections of
+`${CLAUDE_PLUGIN_ROOT}/skills/kickoff/foreman.md` as below.
+
+A repository with a work graph keeps the state of the work in its own files
+(`${CLAUDE_PLUGIN_ROOT}/skills/work-on/graph.py`, whose top says how). When
+the work you run has items there, or the person asks for the graph, the graph
+is what you read to know what is next, not the tracker. Every section of `foreman.md`
+holds, with these changes. This is the batch way only.
+
+- **Before any worker starts.** A milestone carries two written answers, and
+  the person's approval of them, as the tracker's skill says (**Before a
+  milestone starts** in `linear-issues`): "at the end of this, can it go to
+  production?" and "could any part of this ship alone?", and opens with CD or
+  Not CD and its reasons, approved the same way. With any of them missing,
+  write them on the milestone, set up the graph as the next step says and land it, but claim
+  nothing, then draw it as the roadmap the same section asks for, in the
+  milestone's description and never in a comment. Set the first issue to
+  `Needs Human`, ask the person, and start no worker until they have said
+  yes to the answers and the roadmap.
+- **Set up the graph.** For each issue with no items yet, on a branch from
+  `origin/landing`: one outcome item per scenario, its `check` the
+  scenario's Given/When/Then copied word for word from the issue
+  (`graph.py add <chapter> <item> --title "<a few words>" --outcome --check-file <file> --issue <key>`),
+  then the work items that lead to them, each small enough for one session,
+  each with a check and the items it needs. The chapter is the issue's
+  chapter; until chapters exist, name it for the issue. Land the graph like
+  any change. From then on those checks are fixed: the push gate and the go
+  refuse a landing that edits one or deletes an item's file.
+- **No count to agree.** Do not ask how many workers. Run as many as
+  `graph.py ready` lists items, and start more whenever a landing makes more
+  ready. 
+- **Start a worker.** Its prompt says `/work-on item <chapter> dispatched`
+  in place of an issue. Name no item: each worker claims for itself, and git
+  settles two that reach for the same one. You write no claim.
+- **Hear from a worker.** After each landing, `git fetch origin landing` and
+  read `graph.py list` and `graph.py log` from a checkout of it. That, with
+  git's history, is where the work stands; never rebuild it from the tracker.
+- **Landings take turns, and the graph keeps the line.** You order no
+  landings. Each worker gets in line with `graph.py turn <item>` once its
+  push check passed on top of the pile, and `graph.py line` (with `--pile <branch>` on a pile)
+  prints who lands now and who waits. After each landing, read the line and
+  tell the worker it names first that its turn has come. A worker that is
+  gone, or that sits first in line and cannot land, is taken out with
+  `graph.py turn <item> --leave --reason "<why>"`, which anyone may run. A
+  claim, a turn and any other landing of graph files alone costs no worker
+  a test run, so workers claim whenever they like. Work that lands from
+  outside the graph takes no turn: when it changes code, the worker whose
+  turn it was runs its tests again, and the push gate tells it so.
+- **Accept a landing.** As **The batch way** says, and also: the item is
+  marked done in the landed commits, and
+  `graph.py guard --base origin/main --head origin/landing` passes.
+- **The issue's status follows the graph, one way.** You set it, from what
+  the graph says: `In Progress` when its first item is claimed, `In Review`
+  when every outcome check of its chapter is done, `Done` when a green batch
+  carries it to main. Never the other way: a status in the tracker changes
+  nothing in the graph. The one exception is the worker's: it sets
+  `Needs Human` the moment it waits on the person.
+- **A red batch.** The named change's item goes back to ready, and this is
+  the one change to the graph you land yourself: on a branch from
+  `origin/landing`, `graph.py release <item> --reason "<the failed check>"`,
+  commit the graph's files naming the issue, and land them. Then start a
+  worker for it, with the block of **The batch way** in its prompt.
+- **The count is not yours.** A batch run's summary page counts how often
+  agents waited on the person. It is the person's alone: never read it,
+  never work it out, never pass it to a worker.
