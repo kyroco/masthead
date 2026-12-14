@@ -12,7 +12,7 @@ It is for anyone who already uses Claude Code on a real codebase and wants to ha
 it a list of work without watching over its shoulder: a solo developer or a team,
 with issues in GitHub or in Linear.
 
-Version 1.5.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
+Version 1.4.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## Contents
 
@@ -32,10 +32,6 @@ Version 1.5.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## What's new
 
-- **Search Korium before you save, and reviewers save nothing** (1.5.0).
-  A save is refused until the session has searched Korium, and a session whose
-  search found what it learned may finish without saving. The blind reviewers
-  no longer save to Korium; their results come back in their reply.
 - **Workers start at medium effort, and Masthead's own tests check what you see** (1.4.0).
   The foreman starts each worker at medium and asks you, with a reason, before
   starting one at high. Every Haiku helper starts at high effort, and Explore

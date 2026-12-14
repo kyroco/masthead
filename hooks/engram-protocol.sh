@@ -6,9 +6,9 @@
 #   mark-search, mark-capture, mark-edit  (PostToolUse) record a search, a capture, an edit
 #   gate-edit         refuses the first edit until a Korium search ran
 #   gate-verify-brief  refuses a verifier or security-reviewer brief with no claims list, a third re-verify round, and an architecture-reviewer brief without the ADR alignment lines or the architecture doc the project records
-#   gate-capture      refuses a capture by a blind reviewer, a capture in a session that has not searched Korium, a capture over 2,000 characters, a decision with no decider or no word on what it replaces, and a subagent capture filed under another agent's name
-#   gate-stop, gate-substop  refuse one finish with no capture and no search that returned results; gate-substop never holds a blind reviewer
-# The two finish checks refuse once per session, then stand down; every other gate refuses each time. MASTHEAD_<NAME>_GATE=off in the operator's environment switches a gate off.
+#   gate-capture      refuses a capture over 2,000 characters, a decision with no decider or no word on what it replaces, and a subagent capture filed under another agent's name
+#   gate-stop, gate-substop  refuse one finish with no capture
+# Every refusal happens once per session, then stands down. MASTHEAD_<NAME>_GATE=off in the operator's environment switches a gate off.
 
 set -uo pipefail
 
@@ -41,28 +41,6 @@ agent_type() {
     masthead:*) printf '%s' "${t#masthead:}" | awk -F: '{ for (i = NF; i >= 1; i--) if ($i ~ /^(verifier|security-reviewer|architecture-reviewer|adjudicator|diagnoser|reader)$/) { printf "%s", $i; exit } printf "%s", $NF }' ;;
     *) printf '%s' "$t" ;;
   esac
-}
-
-# True when the acting agent is one of the five blind reviewers, which judge a change from the code alone and save nothing to Korium.
-# The name is read as agent_type, else agent_name. The bare name is ours, and a masthead: name is ours when its last colon part is the name, so masthead:sub:verifier counts too. Another plugin's prefix (other:verifier) is not ours.
-blind_reviewer() {
-  local t
-  t="$(field '.agent_type // .agent_name // ""')"
-  case "$t" in
-    masthead:*) ;;
-    *:*) return 1 ;;
-  esac
-  case "${t##*:}" in
-    verifier|adjudicator|security-reviewer|architecture-reviewer|database-designer) return 0 ;;
-  esac
-  return 1
-}
-
-# True when a search this session ran returned at least one result. searches.tsv holds one row per search, its hit count first.
-search_found_results() {
-  local hits
-  hits="$(awk -F'\t' '$1 ~ /^[0-9]+$/ && $1 > 0' "$dir/searches.tsv" 2>/dev/null | wc -l | tr -d ' ')"
-  [ "${hits:-0}" -gt 0 ]
 }
 
 # The folder this hook lives in; empty when unknown.
@@ -120,7 +98,7 @@ block_decision() {
   jq -n --arg r "$1" '{decision: "block", reason: $r}'
 }
 
-# Block once, then stand down. A finish is refused once per session, so a short Korium outage cannot trap a session at its finish. When Korium production is down, work stops and waits for the person.
+# Block once, then stand down (see FAIL-OPEN above).
 block_stop() {
   local once="$dir/stop-blocked-$2"
   [ -f "$once" ] && exit 0
@@ -202,21 +180,9 @@ case "$mode" in
     exit 0
     ;;
 
-  # gate-capture: refuse a blind reviewer's capture, a capture in a session that has not searched Korium, a capture over 2,000 characters, a decision with no decider or no word on what it replaces, and a subagent capture filed under another agent's name.
+  # gate-capture: refuse a capture over 2,000 characters, a decision with no decider or no word on what it replaces, and a subagent capture filed under another agent's name.
   gate-capture)
     case "${MASTHEAD_CAPTURE_GATE:-}" in off|0|false|no) exit 0 ;; esac
-
-    # A blind reviewer saves nothing to Korium: its findings go in its reply and in the findings file.
-    if blind_reviewer; then
-      deny_tool "Blind reviewers save nothing to Korium. Put your findings in your reply and in the findings file. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns this gate off."
-      exit 0
-    fi
-
-    # Nothing is saved from a session that has not searched Korium: the search is what the memory is checked against.
-    if [ ! -f "$dir/searched" ]; then
-      deny_tool "Search Korium for this memory first, with agent_search (mcp__korium__agent_search, or mcp__claude_ai_korium__agent_search through the hosted connector). If the same memory is already there, save nothing. If it changes a decision, save this one with a supersedes relation to that decision. Otherwise save it. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns this gate off."
-      exit 0
-    fi
 
     # Issue #63: a 7,339 character verdict took 12.5 seconds to embed and blocked the account's drain for two hours. Any session or agent; content that is not text is left to Korium to refuse.
     # With no jq, field reads nothing and deny_tool prints nothing, so python3 does both here and this rule still holds.
@@ -240,26 +206,11 @@ print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permiss
 
     # Issue #57: Korium answers what is adopted only when a decision says who ruled and which earlier rulings stop being live. Any session or agent; a jq error reads as the field missing, so a wrong shape is refused.
     if [ "$(field '.tool_input.thought_type // ""')" = "decision" ]; then
-      if command -v jq >/dev/null 2>&1; then
-        decider="$(field '.tool_input.decided_by | . != null and . != {} and . != "" and . != []')"
-        replaces="$(field '.tool_input | (.relations | if type == "array" then any(.[]; type == "object" and .relation_type == "supersedes") else false end) or ((.metadata | if type == "object" then .replaces else null end) == "none")')"
-      else
-        # With no jq the same two answers come from python3, as the length rule's do. A payload python3 cannot read gives neither, so it is refused.
-        decider="$(printf '%s' "$payload" | python3 -I -c 'import json, sys
-decided = (json.load(sys.stdin).get("tool_input") or {}).get("decided_by")
-print("true" if decided not in (None, {}, "", []) else "false")' 2>/dev/null)"
-        replaces="$(printf '%s' "$payload" | python3 -I -c 'import json, sys
-ti = json.load(sys.stdin).get("tool_input") or {}
-relations, metadata = ti.get("relations"), ti.get("metadata")
-supersedes = isinstance(relations, list) and any(isinstance(r, dict) and r.get("relation_type") == "supersedes" for r in relations)
-replaces_none = isinstance(metadata, dict) and metadata.get("replaces") == "none"
-print("true" if supersedes or replaces_none else "false")' 2>/dev/null)"
-      fi
-      if [ "$decider" != "true" ]; then
+      if [ "$(field '.tool_input.decided_by | . != null and . != {} and . != "" and . != []')" != "true" ]; then
         deny_tool "A decision saved to Korium must say who decided. Name them in decided_by, an object such as {\"name\": \"<who ruled>\"}. If nobody ruled, this is a finding, not a decision: save it with thought_type insight. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns this gate off."
         exit 0
       fi
-      if [ "$replaces" != "true" ]; then
+      if [ "$(field '.tool_input | (.relations | if type == "array" then any(.[]; type == "object" and .relation_type == "supersedes") else false end) or ((.metadata | if type == "object" then .replaces else null end) == "none")')" != "true" ]; then
         deny_tool "A decision saved to Korium must say what it replaces. Search what is adopted (agent_search with stance \"position\" and limit 10), then list every record this one replaces in relations, each as {\"target_id\": \"<id>\", \"relation_type\": \"supersedes\"}. If it replaces nothing, state that with metadata {\"replaces\": \"none\"}. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns this gate off."
         exit 0
       fi
@@ -559,25 +510,18 @@ print("true" if supersedes or replaces_none else "false")' 2>/dev/null)"
     ;;
 
   gate-stop)
-    # gate-stop: refuse one finish when the session saved nothing and no search it ran returned results; the main session is not exempt.
+    # gate-stop: refuse one finish when the session captured nothing; the main session is not exempt.
     [ -f "$dir/captured" ] && exit 0
     # A session refused for quota cannot capture; stand aside.
     [ -f "$dir/refused-unfixable" ] && exit 0
-    # A search that returned results means the session had something to save against; it may finish.
-    search_found_results && exit 0
-    block_stop "Korium memory protocol: this session saved nothing to Korium, and no search it ran found anything. Search Korium for what this session learned, with agent_search (mcp__korium__agent_search, or mcp__claude_ai_korium__agent_search through the hosted connector). If it is already there, finish. If it is not, save it with agent_capture (mcp__korium__agent_capture, or mcp__claude_ai_korium__agent_capture through the hosted connector): the non-obvious decisions and their why, any gotcha or reversal worth the next session knowing, and one summary thought (thought_type handoff or reflection) covering what was done, the key decisions, and the open threads. If Korium production is unreachable, retry once; if it fails again, stop and tell the user in plain chat instead of continuing on local evidence: fixing the connection is the user's call. This gate refuses only once." "main"
+    block_stop "Korium memory protocol: this session captured nothing to Korium. Before finishing, call agent_capture (mcp__korium__agent_capture, or mcp__claude_ai_korium__agent_capture through the hosted connector): the non-obvious decisions and their why, any gotcha or reversal worth the next session knowing, and one summary thought (thought_type handoff or reflection) covering what was done, the key decisions, and the open threads. A session that decided things and wrote no code still has all of that. If nothing durable happened, capture that and say why. If Korium production is unreachable, retry once; if it fails again, stop and tell the user in plain chat instead of continuing on local evidence: fixing the connection is the user's call. This gate refuses only once." "main"
     ;;
 
   gate-substop)
-    # gate-substop: the same for a subagent, whether or not it wrote files. A blind reviewer is never held here: it saves nothing by design.
-    blind_reviewer && exit 0
-    # A reader that its helper started may hold no save tool (helper-gate.py), so it could not comply: it stands aside. Exit 1 from may-capture means so.
-    printf '%s' "$payload" | python3 -I "$hook_dir/helper-gate.py" may-capture >/dev/null 2>&1
-    case $? in 1) exit 0 ;; esac
+    # gate-substop: the same for a subagent, whether or not it wrote files.
     [ -f "$dir/captured" ] && exit 0
     [ -f "$dir/refused-unfixable" ] && exit 0
-    search_found_results && exit 0
-    block_stop "Korium memory protocol: this subagent saved nothing to Korium, and no search it ran found anything. Search Korium for what you learned, with agent_search (mcp__korium__agent_search, or mcp__claude_ai_korium__agent_search through the hosted connector). If it is already there, finish. If it is not, save your findings with agent_capture (mcp__korium__agent_capture, or mcp__claude_ai_korium__agent_capture through the hosted connector). A helper that saves returns a thought_id: put that thought_id in your reply, so the caller can read the full text back. If Korium production is unreachable, retry once; if it fails again, stop and tell the user in plain chat instead of continuing on local evidence: fixing the connection is the user's call. This gate refuses only once." "sub"
+    block_stop "Korium memory protocol: this subagent is returning without writing to Korium. What you report back to your caller IS the capture: call agent_capture (mcp__korium__agent_capture, or mcp__claude_ai_korium__agent_capture through the hosted connector) with your findings, then return the thought_id it gives you so the caller can read the full text back. If nothing durable happened, capture that and say why, which is itself worth knowing. This gate refuses only once." "sub"
     ;;
 
   *) exit 0 ;;

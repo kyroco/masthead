@@ -14,9 +14,6 @@ write (PreToolUse Write|Edit|MultiEdit|NotebookEdit): the builder changes only t
 lines name, read from its own first message. Its shell is fenced by shell-read-only.py, so it commits,
 pushes and writes nothing there.
 
-may-capture (run by engram-protocol.sh gate-substop, read only): exits 1 when the caller is a reader whose
-starter may not use agent_capture, so the reader's finish stands aside; exits 0 otherwise and prints nothing.
-
 Claude Code keeps each helper's run beside the session's transcript, in subagents/agent-<id>.jsonl, with
 agent-<id>.meta.json holding its type and the id of the helper that started it (parentAgentId). A helper
 finds its brief and its starter there. Fails closed for a helper whose run cannot be read.
@@ -136,28 +133,20 @@ def real(path, cwd):
     return os.path.join(os.path.realpath(os.path.dirname(path)), os.path.basename(path))
 
 
-class Unreadable(Exception):
-    """A run file the gate cannot read, raised where a refusal would print, for a check that must print nothing."""
-
-
-def unreadable(reason):
-    raise Unreadable(reason)
-
-
-def starter(data, refuse=deny):
+def starter(data):
     """The Masthead helper that started this reader, through any readers between, or None when the session
-    or an agent that is not a Masthead helper started it. An unreadable run is refused through refuse."""
+    or an agent that is not a Masthead helper started it."""
     info = meta(data)
     if info is None:
-        refuse("this reader's run could not be read, so which agent started it is unknown, and its call is "
-               "refused rather than let past a helper's limits.")
+        deny("this reader's run could not be read, so which agent started it is unknown, and its call is "
+             "refused rather than let past a helper's limits.")
     seen = set()
     while info.get("parentAgentId") and info["parentAgentId"] not in seen:
         seen.add(info["parentAgentId"])
         parent = meta(data, info["parentAgentId"])
         if parent is None:
-            refuse("the run of the agent that started this reader could not be read, so its limits are unknown, "
-                   "and this call is refused.")
+            deny("the run of the agent that started this reader could not be read, so its limits are unknown, "
+                 "and this call is refused.")
         found = helper(parent.get("agentType"))
         if found != READER:
             return found
@@ -227,24 +216,6 @@ def reader(data):
              "Answer from the code, the tests and the files the brief names, and say what you could not check.")
 
 
-CAPTURE_TOOLS = ("mcp__korium__agent_capture", "mcp__claude_ai_korium__agent_capture")
-
-
-def may_not_capture(data):
-    """True when the caller is a reader whose starter may not save to Korium, so the reader has no way to save.
-    A run that cannot be read counts as may capture. Never refuses: it prints nothing."""
-    if caller(data) != READER:
-        return False
-    try:
-        started = starter(data, unreadable)
-        if not started:
-            return False
-        tools, denied = agent_tools(started)
-    except Exception:
-        return False
-    return not any(holds(tools, tool) and not holds(denied, tool) for tool in CAPTURE_TOOLS)
-
-
 def write(data):
     if caller(data) != BUILDER or data.get("tool_name") not in WRITE_TOOLS:
         return
@@ -272,9 +243,6 @@ def main():
     if not isinstance(data, dict):
         return
     mode = sys.argv[1] if len(sys.argv) > 1 else ""
-    if mode == "may-capture":
-        # Read only: exit 1 when the caller is a reader that may not save, so its finish stands aside; never a refusal.
-        sys.exit(1 if may_not_capture(data) else 0)
     try:
         {"dispatch": dispatch, "reader": reader, "write": write}.get(mode, lambda d: None)(data)
     except SystemExit:

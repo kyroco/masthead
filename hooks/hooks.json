@@ -102,7 +102,7 @@
         ]
       },
       {
-        "matcher": "mcp__.*__agent_capture|mcp__.*__korium_hydrate",
+        "matcher": "mcp__.*__agent_capture",
         "hooks": [
           {
             "type": "command",
