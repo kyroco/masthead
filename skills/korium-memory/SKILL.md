@@ -143,8 +143,17 @@ evidence just to make the entry short.
 Write it in your own words, as a summary. Never paste in raw file contents, user
 data, credentials, or anything a customer wrote.
 
-If nothing durable happened, capture that and say why. The stop gates refuse a
-finish with no capture.
+Search Korium for an existing memory before you save one. If the same decision is
+already there, save nothing and move on. If a decision has changed, save the new
+one with a supersedes link to the old decision it replaces. If a memory is like
+one already there, move on. If it is a different memory, save it. If the search
+finds nothing relevant, save it.
+
+A session that searched and found that what it learned is already saved may finish
+without saving. The stop gates refuse a finish only when the session saved nothing
+and its searches found nothing. The blind reviewers (the verifier, adjudicator,
+security reviewer, architecture reviewer and database designer) save nothing to
+Korium.
 
 ## Changing your mind
 

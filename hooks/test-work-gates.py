@@ -1402,8 +1402,6 @@ def main():
     check("SessionStart emits the memory protocol", "agent_search" in start_out, True)
     check("and names the behaviour, not a password", "before your first file change"
           in start_out.lower().replace("\n", " "), True)
-    check("and asks for a capture even when nothing durable happened, as gate-stop does",
-          "capture that and say why" in start_out.replace("\n", " "), True)
 
     def cliff(prompt):
         return prime("user-prompt", {"session_id": "p", "cwd": REPO_ROOT,
