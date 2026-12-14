@@ -35,7 +35,7 @@ comes back.
 
 ## 2. Verify each issue, in parallel
 
-One `general-purpose` agent per issue, with `model: "haiku"`, all sent in one
+One `general-purpose` agent per issue, with `model: "haiku"` and `effort: "high"`, all sent in one
 message so they run at once. Each gets the brief in `issue-check.md` beside
 this file, with the issue number filled in. It reads the issue with every
 comment, the project README, and the ADR sections and mockups the issue
@@ -107,7 +107,7 @@ Every open question is already on its issue, with the `needs-decision`
 label: the per-issue agent looked in the sources before it asked. Put them
 to the user one at a time, in build order, each as one paragraph: what is
 blocked, your one recommendation with its reason, and the question. Hand
-each answer's write to one `general-purpose` agent with `model: "haiku"`,
+each answer's write to one `general-purpose` agent with `model: "haiku"` and `effort: "high"`,
 sending the issue number, the `[NEEDS CLARIFICATION]` line it answers word
 for word, your recommendation when the user's words refer to it, and the
 user's words verbatim. It reads the issue and, in this order: captures in

@@ -1,6 +1,6 @@
 # The per-issue brief
 
-Sent to one `general-purpose` agent per issue, with `model: "haiku"`. Fill in
+Sent to one `general-purpose` agent per issue, with `model: "haiku"` and `effort: "high"`. Fill in
 the number, the repo, the project number, the Korium line, the architecture
 doc line (the path `project_fact.py --architecture-doc` prints, or
 `none recorded` when it prints nothing) and, on Linear with

@@ -219,7 +219,7 @@ A worker's question: first re-read that issue's comments, then search Korium
 for the person's earlier answer. When they already answered it, relay that
 answer with the line quoted, do not ask them twice, and save nothing: the
 note is already there. Otherwise ask the person, and send their answer back
-in their words. Then have one `general-purpose` agent on `haiku` write it
+in their words. Then have one `general-purpose` agent on `haiku` at `high` effort write it
 down. Its prompt says what your search found, so it decides nothing: when
 the search found no answer, it saves the question and answer in Korium; when
 it found an earlier answer the person has now changed, it saves the new one
