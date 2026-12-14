@@ -3,6 +3,15 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 1.5.0
+
+| Change | What it means for you |
+|---|---|
+| Search Korium before you save | A save to Korium, through `agent_capture` or the bulk `korium_hydrate`, is refused until the session has searched Korium. If the same memory or decision is already there, save nothing; if a decision changed, save the new one with a `supersedes` link to the old one; otherwise save it. |
+| Finish without saving when it is already there | A session or helper that searched Korium and got results back may finish without saving. One that never searched, or whose searches all came back empty, is still refused once, as before. |
+| Reviewers save nothing to Korium | The verifier, adjudicator, security reviewer, architecture reviewer and database designer no longer hold Korium's save tool, any save they try is refused, and they are never refused at finish for saving nothing. Their results come back in their reply and findings file, and the adjudicator's reply carries its whole verdict. A reader one of them starts is not refused at finish either. |
+| Decisions save without jq | On a machine without jq, a decision with a decider and a `supersedes` link (or `replaces: none`) now goes through; before, every decision was refused there. |
+
 ## 1.4.0
 
 | Change | What it means for you |
