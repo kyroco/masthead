@@ -396,17 +396,18 @@ File layout, commands, the brief and how landings take turns are in
 
 The reviewers see the code, never the worker's notes, and score each finding
 from 1 to 10. None of them can edit files with Claude's editing tools. The
-worker fixes what both found, and fixes or answers with a line of code each
-other finding scored 8 or more. The same reviewer checks that once; a landing
+worker fixes every finding both reviewers found, fixes or answers with a line
+of code each finding only one found and scored 8 or more, and drops one only
+one found and scored under 8. The same reviewer checks that once; a landing
 is refused while a finding it still upholds has neither a fix nor the
 foreman's ruling. No issue is ever filed from a review. Every detail is in
 [docs/a-day-with-masthead.md](docs/a-day-with-masthead.md#blind-review).
 
-Every architecture finding that holds is fixed, with no question to you. A
-change that adds or changes a migration or a query also gets the database
-designer, which holds the tables and the SQL to the measured design. When a query
-is too slow, the worker can send the designer an `Evaluate:` brief for a faster
-one.
+The worker writes its own SQL, and the database designer measures every new
+or changed query on a large copy of the data (an `Evaluate:` brief) before the
+review, writing a faster version of any that needs one. A change that adds or
+changes a migration also gets the designer's review, which holds the tables to
+the measured design.
 
 ### The batch run (optional)
 
