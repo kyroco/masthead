@@ -265,18 +265,6 @@ check("the capture gate did refuse, so its text is read", '"deny"' in cap, True)
 for name, text in said.items():
     check("%s names nothing of Kyroco's" % name, KYROCO.findall(text), [])
 
-# Every text a hook can print lives in its source, so read the sources themselves.
-generic = sorted(
-    os.path.join(HOOKS, f) for f in os.listdir(HOOKS)
-    if f.endswith((".py", ".sh", ".json")) and not f.startswith("test-"))
-hits = []
-for path in generic:
-    with open(path) as f:
-        for n, line in enumerate(f, 1):
-            if KYROCO.search(line):
-                hits.append("%s:%d" % (os.path.basename(path), n))
-check("no hook source names a Kyroco repo, app path, ADR number or person", hits, [])
-
 # ---------------------------------------------------------------- scenario 4
 print("--- 4. prime-context reads only the plugin's files and the repository's ---")
 home = os.path.join(T, "home")

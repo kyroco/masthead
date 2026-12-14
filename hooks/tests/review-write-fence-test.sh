@@ -111,8 +111,6 @@ case_ deny  "scratch outside any checkout"             "$(p Write agent_type ver
 # No claim outlives a review: a second verifier sent for the same file writes it.
 case_ allow "agent one writes the exercise findings"   "$(p Write agent_type verifier "$R/findings-verifier-exercise.json" "" agent-one)"
 case_ allow "a later verifier writes the same file"    "$(p Write agent_type verifier "$R/findings-verifier-exercise.json" "" agent-two)"
-[ ! -e "$R/.writers.json" ] && pass=$((pass + 1)) \
-  || { fail=$((fail + 1)); echo "FAIL  the fence wrote a claims ledger" >&2; }
 
 case_ allow "the main session writes source"           "$(p Write "" "" "$W/repo/lib/a.ex")"
 

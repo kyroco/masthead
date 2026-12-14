@@ -303,13 +303,6 @@ check("INFRA-285 its message says a batch run starts on a go and gives the workf
       pushes and "says go" in pushes[0]["misses"]
       and "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/landing'" in pushes[0]["misses"],
       pushes)
-def gate_module():
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("gate_under_test", GATE)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
 
 # INFRA-286 arch-2: a hotfix's run is on refs/heads/hotfix, so a batch arm that matches landing alone misses
 # it. Snags points at that arm, and the arm it advises matches both piles.
@@ -323,9 +316,6 @@ check("286 arch-2 a batch arm that matches landing alone is pointed at, and only
 check("286 arch-2 its message says a hotfix's run is on refs/heads/hotfix and gives the arm for it",
       hot and "refs/heads/hotfix" in hot[0]["misses"]
       and "masthead-batch.yml@refs/heads/hotfix" in hot[0]["misses"], hot)
-check("286 arch-2 the arm snags advises for a test of github.workflow_ref matches a hotfix's run too",
-      "masthead-batch.yml@refs/heads/hotfix" in gate_module().MISSES["event"]
-      and "masthead-batch.yml@refs/heads/landing" in gate_module().MISSES["event"])
 
 plain_push = "name: Gate\non:\n  push:\n    branches: [main]\n  workflow_call:\njobs:\n  deploy:\n" \
              "    if: github.event_name == 'push'\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"

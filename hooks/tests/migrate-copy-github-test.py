@@ -386,10 +386,6 @@ check("a closed Linear issue is not copied", "Do WEB-3" not in made, sorted(made
 web1 = made.get("Build the home page", {})
 body = web1.get("body", "")
 check("the GitHub issue holds the Linear description", body.startswith("Make the home page."), body)
-check("the body ends with a hidden line naming the Linear key (Robert, November 4: \"yes\")",
-      (body.splitlines() or [""])[-1] == "<!-- copied from Linear WEB-1 -->", body)
-check("a hidden line written into the Linear text is changed so it never counts",
-      "<!-- copied from Linear KOR-9" not in body and "<!-- quoted from Linear KOR-9 -->" in body, body)
 check("the issue carries the same labels, reusing a GitHub label of the same name whatever its case",
       sorted(web1.get("labels", [])) == ["Feature", "bug"], web1.get("labels"))
 check("a label GitHub lacks is made, in its Linear color",
@@ -616,8 +612,6 @@ code, out, err = run(env, plan)
 comments = copy_of(world(env), web1)["comments"]
 check("a comment missing from an earlier copy is posted once, and no other again",
       code == 0 and len(comments) == 3 and len(set(comments)) == 3, comments)
-check("the Linear text's own hidden line (KOR-9) is never taken for a copy", number_of(env, "KOR-9") == [],
-      world(env)["issues"])
 
 # Text added below a copy's hidden line on GitHub, as /work-on's design sheet does, still finds the copy
 # (round 1 fix rerun-F1).

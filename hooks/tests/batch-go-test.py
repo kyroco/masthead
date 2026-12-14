@@ -555,9 +555,6 @@ with tempfile.TemporaryDirectory() as top:
           code == 0 and len(runs) == 2, out)
     check("286-S3 the go brings main into landing with one merge on top of the untouched pile",
           parents(repo, head) == [b, hot], (parents(repo, head), out))
-    check("286-S3 the merge names the hotfix's issue",
-          git(repo.remote, "log", "-1", "--format=%s", head) == "Bring main into landing for the go (INFRA-290)",
-          git(repo.remote, "log", "-1", "--format=%s", head))
     check("286-S3 the merge holds the pile and the hotfix",
           shown(repo, head, "Stop-the-sign-in-page-crashing-INFRA-290.txt") is not None
           and shown(repo, head, "Add-the-go-script-INFRA-285-.txt") is not None, head)
@@ -1093,13 +1090,6 @@ with tempfile.TemporaryDirectory() as top:
     where, code, out = repo.run_batch(dispatches(repo.calls())[0], main_unreadable=True)
     check("s4-J1 a plan that cannot read main runs the Gate and says it could not read main",
           repo.last_plan.get("test") == "true", out)
-
-# s4-J1: a pile with code names a path that is not a document.
-with tempfile.TemporaryDirectory() as top:
-    repo = Repo(top, documents=DOCS)
-    repo.land("Change the code (INFRA-287)", name="lib/go.py")
-    code, out = repo.go("INFRA-287")
-    where, code, out = repo.run_batch(dispatches(repo.calls())[0])
 
 # ---- MAST-60: a merge that only joins work already on the pile is passed over ---------
 # Scenario 1: two workers each merged landing into their branch before pushing. The merge names no

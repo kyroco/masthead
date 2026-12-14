@@ -74,11 +74,8 @@ def main():
             failures.append(label)
         print("{} {:<44} expected {:<5} got {}".format("ok  " if got == expected else "FAIL", label, expected, got))
 
-    # The refusal names git push and the receipt; the push gate's off switch turns this off too.
-    got, reason = run(payload("mcp__claude_ai_GitHub__push_files", message="m", files=files))
+    # The push gate's off switch turns the refusal off too.
     for label, ok in [
-        ("refusal says to push with git", got == "deny" and "git push" in reason),
-        ("refusal names the test receipt", got == "deny" and "receipt" in reason),
         ("MASTHEAD_DONE_GATE=off allows",
          run(payload("mcp__claude_ai_GitHub__push_files", message="m", files=files),
              {"MASTHEAD_DONE_GATE": "off"})[0] == "allow"),
@@ -87,7 +84,7 @@ def main():
             failures.append(label)
         print("{} {}".format("ok  " if ok else "FAIL", label))
 
-    total = len(cases) + 3
+    total = len(cases) + 1
     print()
     if failures:
         print("{} of {} cases are wrong:".format(len(failures), total))

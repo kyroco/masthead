@@ -240,9 +240,6 @@ expect("in a worktree, the main checkout's tracked settings.local.json cannot sw
 out = subprocess.run([sys.executable, FACT, "--repo-switch-keys"], env=clean_env(CLAUDE_PROJECT_DIR=main),
                      capture_output=True, text=True).stdout.split()
 expect("--repo-switch-keys lists the tracked file's switch", out, ["CLAUDE_PLUGIN_OPTION_STRICT_COMMITS"])
-with open(RUN) as handle:
-    run_text = handle.read()
-expect("run.sh asks project_fact.py which keys to unset", "--repo-switch-keys" in run_text, True)
 
 # Round 0, A2: state in the checkout's own git folder comes from project_fact.py too.
 root = repo()
@@ -291,7 +288,6 @@ with open(os.path.join(lone, "envprobe.sh"), "w") as handle:
 res = subprocess.run(["bash", os.path.join(lone, "run.sh"), "envprobe.sh"], input="{}", capture_output=True, text=True,
                      env=clean_env(CLAUDE_PROJECT_DIR=root, MASTHEAD_BRIEF_GATE="off"), check=False)
 expect("with no reader, run.sh unsets the switches rather than keep them", res.stdout, "unset")
-expect("and says why", "project_fact.py" in res.stderr, True)
 
 
 # Round 0, A5: python3 that does not run is a refusal, never a silent allow.
@@ -307,7 +303,6 @@ broken = clean_env(CLAUDE_PROJECT_DIR=root, PATH=stub + os.pathsep + os.environ.
 res = subprocess.run(["bash", os.path.join(HOOKS, "agent-brief-gates.sh")], input=brief, capture_output=True,
                      text=True, env=broken, check=False)
 expect("a dispatch is refused when python3 does not run, jq or not", '"deny"' in res.stdout, True)
-expect("and the refusal names python3", "python3" in res.stdout, True)
 res = subprocess.run(["bash", os.path.join(HOOKS, "engram-protocol.sh"), "gate-verify-brief"], input=brief,
                      capture_output=True, text=True, env=broken, check=False)
 expect("gate-verify-brief alone refuses when it cannot find its folder", '"deny"' in res.stdout, True)

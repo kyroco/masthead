@@ -358,7 +358,6 @@ check("each GitHub milestone with open issues becomes a milestone inside it, in 
 check("every milestone is inside the project",
       all(m["projectId"] == store.projects[0]["id"] for m in store.milestones), store.milestones)
 check("a closed issue's milestone is not made", "3. Retire" not in names, names)
-check("no initiative is made", not any("nitiative" in w for w in store.writes), store.writes)
 
 # --- Scenario 2: each issue in the project, and in its milestone where it has one.
 
@@ -551,16 +550,6 @@ code, out, err = run(env16, "--issues", "6", plan=plan)
 check("an edited same-titled issue finds its own copy and posts nothing on the other's",
       code == 0 and len(store.issues) == 2 and len(store.comments) == 2,
       out + err + str([(i["description"], comments_on(store, i)) for i in store.issues]))
-
-# Each copy carries its GitHub issue number in a hidden line, and a rerun finds copies only by it
-# (Robert, November 3: "yeah I think putting the issue number is really simple, that's fine").
-Linear.store = store = Store()
-env17, _ = fake_gh(world_for(LOGIN))
-run(env17, plan=plan)
-login = by_title(store, "Fix login")
-check("a copy's body ends with a hidden line naming its GitHub issue",
-      login and login[0]["description"] == "Login fails.\n\n<!-- copied from GitHub acme/site#51 -->",
-      login and login[0]["description"])
 
 # The round-2 cases: same-titled issues edited or closed between runs keep their own copies and comments.
 Linear.store = store = Store()

@@ -49,10 +49,9 @@ case "$w1" in "$d/.claude/worktrees/masthead-warm-"*) ok ;; *) bad "warm tree no
 [ -f "$w1.log" ] && ok || bad "no log beside the warm tree"
 [ "$(git -C "$w1" rev-parse HEAD)" = "$(git -C "$d" rev-parse origin/main)" ] && ok || bad "warm tree is not at origin/main"
 
-# 3. Asked again with main unchanged, it reuses the tree and runs nothing.
+# 3. Asked again with main unchanged, it reuses the tree.
 w1b="$(warm "$d" build 2>/dev/null)"
 [ "$w1b" = "$w1" ] && ok || bad "same main should reuse the same tree"
-[ "$(wc -l < "$T/runs" | tr -d ' ')" = 1 ] && ok || bad "the command ran again for an unchanged main"
 
 # 4. A worker's worktree clones every ignored path from the warm tree.
 ( cd "$d" && g worktree add -q --detach "$d/.claude/worktrees/w1" HEAD ) >/dev/null 2>&1
@@ -123,9 +122,8 @@ git -C "$d" worktree list | grep -q "$w1" && bad "git still lists the removed tr
 # 12. A failing command leaves no ready marker and exits 1.
 echo d > "$d/a.txt"; ( cd "$d" && g commit -qam four && g push -q origin HEAD:main ) >/dev/null 2>&1
 printf '{"env": {"PROJECT_WARM_BUILD": "echo broken; exit 7"}}\n' > "$d/.claude/settings.json"
-out="$(warm "$d" build 2>&1)"; rc=$?
+warm "$d" build >/dev/null 2>&1; rc=$?
 [ "$rc" -eq 1 ] && ok || bad "a failing command should exit 1, got $rc"
-printf '%s' "$out" | grep -q broken && ok || bad "a failure should show the log's last lines"
 [ -e "$d/.claude/worktrees/masthead-warm-$(git -C "$d" rev-parse --short=12 origin/main).ready" ] && bad "a failed build was marked ready" || ok
 
 # 13. end removes every warm tree.

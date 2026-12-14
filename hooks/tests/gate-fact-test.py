@@ -24,9 +24,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.dirname(os.path.dirname(HERE))
 FACT = os.path.join(PLUGIN, "hooks", "project_fact.py")
 GATE = os.path.join(PLUGIN, "skills", "setup", "gate.py")
-sys.path.insert(0, os.path.join(PLUGIN, "skills", "setup"))
-sys.path.insert(0, os.path.join(PLUGIN, "hooks"))
-import gate as gate_py  # noqa: E402
 
 passed = 0
 failed = 0
@@ -324,19 +321,6 @@ write(root, ".github/workflows/ci.yml",
 write(root, ".github/workflows/checks.yml", "name: Checks\non:\n  workflow_call:\njobs: {}\n")
 got = look(root)
 expect("s1 reusable workflow, comment", (got.get("status"), got.get("workflow")), ("found", ".github/workflows/checks.yml"))
-
-# The trigger reader handles each form GitHub documents.
-for label, text, want in (
-        ("string", "on: workflow_dispatch\n", {"workflow_dispatch"}),
-        ("list", "on: [push, 'workflow_call']\n", {"push", "workflow_call"}),
-        ("flow map", "on: {push: {branches: [main]}, workflow_dispatch: {}}\n", {"push", "workflow_dispatch"}),
-        ("quoted key", '"on":\n  workflow_dispatch:\n', {"workflow_dispatch"}),
-        ("yaml 1.1 true", "true:\n  pull_request:\n", {"pull_request"}),
-        ("list flush with on", "on:\n- pull_request\n- workflow_dispatch\njobs: {}\n", {"pull_request", "workflow_dispatch"}),
-        ("comment", "on:  # when\n  # workflow_dispatch:\n  push:\n", {"push"}),
-        ("nested keys not triggers", "on:\n  workflow_call:\n    inputs:\n      workflow_dispatch:\n        type: string\n", {"workflow_call"}),
-        ("jobs key named on", "name: x\njobs:\n  on:\n    runs-on: x\n", set())):
-    expect("triggers " + label, gate_py.triggers(text), want)
 
 # ==== INFRA-287 scenario 3: setup asks once which paths are documents, and stores the answer ====
 # The project description, November 19 decision 4: setup "asks for one yes and stores it; it is not

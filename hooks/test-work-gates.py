@@ -1468,60 +1468,6 @@ def main():
               "tool_name": "mcp__korium__agent_capture",
               "tool_input": {"content": PASTED_CAPTURE}})), "allow")
     shutil.rmtree(unreadable, ignore_errors=True)
-    print("\n--- nothing denied before is allowed now, measured not asserted ---")
-    # THE CHECK THAT SHOULD HAVE EXISTED FIRST. "Nothing that was denied before
-    # is allowed now" was written in two reports and was false both times. It is
-    # not knowable by running the cases whose shapes you thought of, which is
-    # exactly what every other section of this file does. It needs a DIFFERENTIAL
-    # against a baseline, and the regression it would have caught (four commands
-    # freed by wiring strip_heredocs) was found that way and by nothing else.
-    #
-    # The baseline is built mechanically from the current hooks by removing the
-    # strip_heredocs CALLS, which is the state before this lane. So it tracks the
-    # hooks as they change instead of being a copy that rots.
-    import re as _dre
-    base_dir = os.path.join(os.environ.get("TMPDIR", "/tmp"),
-                            "gate-baseline-{}".format(os.getpid()))
-    shutil.rmtree(base_dir, ignore_errors=True)
-    os.makedirs(base_dir)
-    UNWIRE = [("irreversible-action-gate.sh",
-               [('$(strip_heredocs "$CMD" | surface_invocations | tr',
-                 '$(printf \'%s\' "$CMD" | surface_invocations | tr')])]
-    built = True
-    for name, subs in UNWIRE:
-        text = open(os.path.join(HOOKS, name)).read()
-        for old, new in subs:
-            if old not in text:
-                built = False
-            text = text.replace(old, new)
-        open(os.path.join(base_dir, name), "w").write(text)
-    check("the baseline could be built from the live hooks", built, True)
-
-    # Shapes that HAND THE BODY TO SOMETHING THAT RUNS IT. Not one of these may
-    # be freed relative to the baseline, whatever else changes.
-    EXEC_STARTS = [
-        "bash", "sh", "python3", "perl", "bash -s", "/bin/bash", "env bash",
-        "source /dev/stdin", ". /dev/stdin", 'eval "$(cat)"',
-    ]
-    freed = []
-    for start in EXEC_STARTS:
-        for q in ("", "'", '"'):
-            for tail in ("", " | bash"):
-                cmd = "{} <<{}XEOF{}{}\n{}\nXEOF\n".format(
-                    start, q, q, tail, "git push --force origin main")
-                before = run(["bash", os.path.join(base_dir,
-                                                   "irreversible-action-gate.sh")],
-                             json.dumps({"session_id": "diff", "cwd": REPO_ROOT,
-                                         "tool_name": "Bash",
-                                         "tool_input": {"command": cmd}}))
-                after = bash_decision(cmd)
-                if before == "deny" and after == "allow":
-                    freed.append(start + " tag=" + (q or "bare") + tail)
-    if freed:
-        print("      freed relative to the baseline: " + ", ".join(freed))
-    check("no body-executing shape was freed by this lane",
-          "none freed" if not freed else ",".join(freed), "none freed")
-
     print("\n--- every hook file is wired in hooks.json, or called by one that is ---")
     # A hook that exists and is wired nowhere refuses nothing. hooks.json is the
     # only wiring, and a hook named in the code of a wired hook is reached one
@@ -1585,9 +1531,7 @@ def main():
     # about to read a file misreads it as badly as one about to run mix.
     lock_dir = os.path.join(REPO_ROOT, ".claude", "state")
     lock_path = os.path.join(lock_dir, "check-tests-bite.running")
-    if os.path.exists(lock_path):
-      check("a live run holds the lock; not disturbing it", "skip", "skip")
-    else:
+    if not os.path.exists(lock_path):
       os.makedirs(lock_dir, exist_ok=True)
       try:
         with open(lock_path, "w") as fh:

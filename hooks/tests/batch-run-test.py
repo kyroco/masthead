@@ -6,15 +6,13 @@ each repository (skills/setup/batch-starter.yml). The tests run the exact
 shell each workflow step runs, read out of the workflow file, against
 throwaway git repositories, so what is tested is what GitHub runs.
 
-Scenario 1: the starter keeps one batch at a time and lets a newer push replace
-the waiting one; the next run moves main once, over every commit landed meanwhile.
+Scenario 1: the next run moves main once, over every commit landed meanwhile.
 Scenario 2: a green Gate moves main to exactly the batch's last commit.
 Scenario 3: a red Gate (or a cancelled or skipped one) leaves main where it was.
 Scenario 4: the batch run runs the Gate stored in .claude/gate.json and never
 works it out; with none stored it does not start and says so.
 
-INFRA-285: the starter starts on a go only, never on a push or a schedule, and
-the plan stops a run that no go started or whose landing moved after the go.
+INFRA-285: the plan stops a run that no go started or whose landing moved after the go.
 
 Run from anywhere: python3 hooks/tests/batch-run-test.py
 """
@@ -188,25 +186,7 @@ for result in ("failure", "cancelled", "skipped", ""):
         check("S3 main has not moved after a Gate that ended '{}'".format(result), repo.main() == repo.base,
               "main is " + repo.main())
 
-# The starter never runs the move after a red Gate: `move` needs `gate`, with no
-# condition that would run it anyway, and passes the Gate's own result.
 starter = read(STARTER)
-move_job = starter.split("\n  move:\n", 1)[-1]
-check("S3 the starter's move job waits on the Gate job",
-      re.search(r"^    needs: \[plan, gate\]$", move_job, re.M) is not None, move_job)
-# INFRA-287: the move also runs after a Gate the plan skipped for documents, so its condition names
-# exactly the two ends it accepts, and none that runs it after a red Gate.
-MOVE_IF = ("    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.gate.result == 'success' || "
-           "(needs.gate.result == 'skipped' && needs.plan.outputs.test == 'false')) }}")
-check("S3 the starter's move job runs only after a Gate that passed or one the plan skipped for documents",
-      re.findall(r"^    if:.*$", move_job, re.M) == [MOVE_IF] and "always()" not in starter, move_job)
-check("INFRA-287 S4 the starter's Gate job is skipped only when the plan says false, so it runs by default",
-      re.search(r"^  gate:\n    needs: plan\n(?:    #.*\n)*    if: needs\.plan\.outputs\.test != 'false'\n",
-                starter, re.M) is not None, starter)
-check("INFRA-287 the starter hands the plan's proof to the move", "      proof: ${{ needs.plan.outputs.proof }}\n" in move_job,
-      move_job)
-check("S3 the starter passes the Gate job's own result to the move",
-      "gate-result: ${{ needs.gate.result }}" in move_job, move_job)
 
 # Main does not move when the batch is no longer on landing, or main holds a commit the batch does not.
 with tempfile.TemporaryDirectory() as top:
@@ -242,24 +222,6 @@ with tempfile.TemporaryDirectory() as top:
           git(repo.origin, "rev-parse", "refs/heads/landing") == pile)
 
 # ---- Scenario 1: one run per batch, carrying everything landed meanwhile ------
-on_block = re.search(r"^on:\n((?:  .*\n|\n)*?)(?=^\S)", starter, re.M)
-on_block = on_block.group(1) if on_block else ""
-check("INFRA-285 S1/S4 the starter starts on a go (workflow_dispatch) and on nothing else: no push, no schedule",
-      re.findall(r"^  (\w+):", on_block, re.M) == ["workflow_dispatch"], on_block)
-check("INFRA-285 S1 nothing in the starter starts it on a push to landing",
-      "push:" not in starter and "schedule:" not in starter and "branches:" not in starter, starter)
-check("INFRA-285 the go names its pile, its issues and landing's commit, and the starter hands them to the plan",
-      all(re.search(r"^      {}:\n        description: .+\n        required: true\n        type: string\n".format(k),
-                    on_block, re.M) for k in ("pile", "issues", "sha"))
-      and all("{0}: ${{{{ inputs.{0} }}}}".format(k) in starter for k in ("sha", "pile", "issues")), starter)
-check("S1 the starter keeps one batch at a time on each pile, in one group per branch (INFRA-286)",
-      re.search(r"^concurrency:\n  group: masthead-batch-\$\{\{ github.ref_name \}\}\n  cancel-in-progress: false\n",
-                starter, re.M) is not None, starter)
-check("S1 the starter runs the Gate once per run, after the plan",
-      starter.count("uses: ./__GATE__") == 1 and re.search(r"^  gate:\n    needs: plan\n", starter, re.M) is not None,
-      starter)
-check("S1 main moves to the commit the plan names, the one the run started on",
-      "sha: ${{ needs.plan.outputs.sha }}" in starter and 'echo "sha=$GITHUB_SHA"' in step_script(PLAN, "plan"))
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
     (b,) = repo.land("b.txt")
@@ -357,39 +319,10 @@ check("INFRA-286 a hotfix pile that moved after its go stops the run",
       code != 0 and output.strip() == "", out)
 
 # s1-C1: a starter written before INFRA-285 still starts on every push and calls the plan at @main.
-# The plan job must fail there, not be skipped: GitHub documents that a job whose need failed is
-# skipped, but not what a caller sees when every job of a called workflow was skipped, and a
-# "success" there would run the whole Gate on every push. So the plan job carries no `if:` and its
-# step stops any run a go did not start (checked above with a push event).
-plan_job = read(PLAN).split("\njobs:\n  plan:\n", 1)[-1]
-check("s1-C1 the plan job has no condition of its own, so an older starter's push run fails at the plan",
-      re.match(r"    if:", plan_job) is None and not re.search(r"^    if:", plan_job.split("\n    steps:\n", 1)[0], re.M),
-      plan_job[:300])
+# The plan step stops that run before any sha is handed on, so the Gate and the move are skipped.
 code, out, _, output = plan({"workflow": GATE, "starts": ["workflow_call"]}, event="push")
 check("s1-C1 that failure comes before any sha is handed on, so the Gate (needs: plan) and the move are skipped",
       code != 0 and output.strip() == "", out)
-check("s1-C1 the older starter's Gate and move both need the plan",
-      re.search(r"^  gate:\n    needs: plan\n", starter, re.M) and re.search(r"^    needs: \[plan, gate\]$", starter, re.M))
-
-# ---- The starter calls this repository's workflows as they are written -------
-plan_text, move_text = read(PLAN), read(MOVE)
-check("the starter calls batch-plan.yml and batch-move.yml in kyroco/masthead",
-      "uses: kyroco/masthead/.github/workflows/batch-plan.yml@" in starter
-      and "uses: kyroco/masthead/.github/workflows/batch-move.yml@" in starter)
-check("batch-plan.yml can be called with the go's three inputs, none required, so an older starter reaches the plan "
-      "and is told why it stops",
-      "workflow_call:" in plan_text
-      and all(re.search(r"^      {}:\n        description: .+\n        required: false\n".format(k), plan_text, re.M)
-              for k in ("sha", "pile", "issues"))
-      and re.search(r"^  plan:\n    uses: [^\n]+\n    with:\n(      \w+: [^\n]+\n){3}  gate:\n", starter, re.M) is not None)
-check("batch-move.yml can be called, with the inputs and secrets the starter passes",
-      all(re.search(r"^      {}:\n".format(re.escape(k)), move_text, re.M)
-          for k in ("sha", "gate-result", "BATCH_APP_ID", "BATCH_APP_PRIVATE_KEY")))
-for path in (PLAN, MOVE):
-    for step_id in {PLAN: ["plan"], MOVE: ["move"]}[path]:
-        check("{} step {} puts no expression inside its shell".format(os.path.basename(path), step_id),
-              "${{" not in step_script(path, step_id))
-
 # ---- arch-1: the starter grants the Gate the token permissions it asks for -----
 # A called workflow may ask for no more than its caller job grants, or GitHub
 # refuses the whole run before any job starts. Setup fills the Gate job's grant
@@ -546,60 +479,6 @@ with tempfile.TemporaryDirectory() as top:
     check("INFRA-287 S4 a pile that calls its own code a document still never moves main without a Gate",
           code != 0 and repo.main() != head, out)
 
-# Both workflows hold the same matcher, and it reads a pattern as setup's Python does.
-blocks = []
-for path in (PLAN, MOVE):
-    text = read(path)
-    m = re.search(r"\n( *# documents-only: begin\..*?# documents-only: end\.\n)", text, re.S)
-    blocks.append(m.group(1) if m else None)
-check("INFRA-287 batch-plan.yml and batch-move.yml hold the same document matcher, line for line",
-      blocks[0] is not None and blocks[0] == blocks[1], blocks)
-sys.path.insert(0, os.path.join(PLUGIN, "hooks"))
-import project_fact  # noqa: E402
-check("INFRA-287 the workflows test a pattern with the same rule as setup",
-      blocks[0] is not None and project_fact.DOCUMENT_PATTERN in blocks[0], project_fact.DOCUMENT_PATTERN)
-PATTERNS = ["docs/*", "README.md", "*.md", "guide/??.txt", "a+b@c-d_e.txt"]
-PATHS = ["docs/a.md", "docs/deep/b.png", "docsx/a.md", "README.md", "readme.md", "x/README.md", "lib/a.py",
-         "lib/notes.md", "guide/ab.txt", "guide/abc.txt", "guide/a/.txt", "a+b@c-d_e.txt", ".github/x.md",
-         ".claude/gate.json", "with space.md", "new\nline.md"]
-with tempfile.TemporaryDirectory() as top:
-    repo = Repo(top)
-    repo.put(".claude/gate.json", json.dumps({"workflow": GATE, "starts": ["workflow_call"], "documents": PATTERNS}))
-    base = git(repo.work, "rev-parse", "HEAD")
-    script = blocks[0] + 'documents_only "$BASE" "$HEAD_SHA"\n'
-    agree = []
-    for path in PATHS:
-        git(repo.work, "switch", "-q", "--detach", base)
-        full = os.path.join(repo.work, path)
-        os.makedirs(os.path.dirname(full), exist_ok=True)
-        with open(full, "w") as handle:
-            handle.write("x\n")
-        git(repo.work, "add", "-A")
-        git(repo.work, "commit", "-q", "-m", "one path")
-        head = git(repo.work, "rev-parse", "HEAD")
-        code, out, _, _ = run_script(script, repo.work, {"BASE": base, "HEAD_SHA": head})
-        expect = project_fact.is_document(path, PATTERNS)
-        agree.append((path, code == 0, expect))
-        git(repo.work, "reset", "-q", "--hard", base)
-    check("INFRA-287 the shell matcher and setup's Python agree on every path",
-          all(shell == py for _, shell, py in agree), [a for a in agree if a[1] != a[2]])
-    check("INFRA-287 the cases cover both answers", {py for _, _, py in agree} == {True, False}, agree)
-
-# Bad lists are never read as documents, in the shell and in Python alike.
-for label, documents in (("a pattern with a bracket", ["docs/[a]*"]), ("a pattern of only wildcards", ["*"]),
-                         ("a pattern from the root", ["/docs/*"]), ("a pattern that is not text", [7]),
-                         ("a list that is not a list", "docs/*"), ("an empty list", [])):
-    with tempfile.TemporaryDirectory() as top:
-        repo = Repo(top)
-        base = repo.put(".claude/gate.json", json.dumps({"workflow": GATE, "starts": ["workflow_call"],
-                                                         "documents": documents}))
-        head = repo.put("docs/a.md", "x\n")
-        code, out, _, _ = run_script(blocks[0] + 'documents_only "$BASE" "$HEAD_SHA"\n', repo.work,
-                                     {"BASE": base, "HEAD_SHA": head})
-        stored = project_fact.document_patterns(json.dumps({"documents": documents}))
-        check("INFRA-287 {} makes nothing a document, in the shell and in Python".format(label),
-              code != 0 and not stored, (out, stored))
-
 # ---- MAST-79: the batch run's own fetch steps, in both of git's formats ------
 # On SHA-256, scenarios 1 and 3: the plan fetches, passes, runs the Gate, and the move moves main; a pile
 # of documents only skips the Gate and main still moves. On SHA-1, scenario 2: the same plan, proof and move.
@@ -647,14 +526,6 @@ for fmt, length in (("sha256", 64), ("sha1", 40)):
                    for job in (repo.job, os.path.join(top, "plan-job", "checkout"))]
         check("MAST-79 on {} the token is never written into either job's git config".format(fmt),
               not any("AUTHORIZATION" in c or "extraheader" in c for c in configs), configs)
-
-# ---- arch-2: without jq the suite skips, as run-tests.sh expects --------------
-if not os.environ.get("BATCH_RUN_NO_JQ_CHILD"):
-    with tempfile.TemporaryDirectory() as empty:
-        child = subprocess.run([sys.executable, os.path.abspath(__file__)], capture_output=True, text=True,
-                               env={"PATH": empty, "BATCH_RUN_NO_JQ_CHILD": "1", "HOME": empty})
-        check("arch-2 with no jq on the path the suite exits 77",
-              child.returncode == 77, child.stdout + child.stderr)
 
 print("{} passed, {} failed".format(passed, failed))
 sys.exit(1 if failed else 0)

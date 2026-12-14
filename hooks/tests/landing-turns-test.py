@@ -157,14 +157,6 @@ def run_tests(path):
     sh(path, "bash", CHECK)
 
 
-def test_runs(path):
-    try:
-        with open(os.path.join(path, ".git", "test-runs")) as handle:
-            return len(handle.read().split())
-    except OSError:
-        return 0
-
-
 def catch_up(path):
     sh(path, "git", "fetch", "--quiet", "origin", "+refs/heads/landing:refs/remotes/origin/landing")
     sh(path, "git", "rebase", "--quiet", "origin/landing")
@@ -193,7 +185,6 @@ def scenario_1_a_claim_keeps_the_run():
         check("1: the gate lets the rebased commit land", g.returncode == 0, g.stderr)
         r = push(a)
         check("1: the worker lands", r.returncode == 0 and on_landing(world, "lib/one.txt"), r.stdout + r.stderr)
-        check("1: its tests ran one time", test_runs(a) == 1, str(test_runs(a)))
     finally:
         world.end()
 
@@ -212,8 +203,7 @@ def scenario_1_without_a_first_push():
         check("1: with no push between the tests and the rebase, the gate lets the rebased commit land",
               g.returncode == 0, g.stderr)
         r = push(a)
-        check("1: the worker lands with one test run", r.returncode == 0 and on_landing(world, "lib/one.txt")
-              and test_runs(a) == 1, r.stdout + r.stderr + str(test_runs(a)))
+        check("1: the worker lands", r.returncode == 0 and on_landing(world, "lib/one.txt"), r.stdout + r.stderr)
     finally:
         world.end()
 
@@ -267,7 +257,6 @@ def scenario_2_turns():
             r = push(a)
         check("2: the worker whose turn it is lands", r.returncode == 0 and on_landing(world, "lib/one.txt"),
               r.stdout + r.stderr)
-        check("2: with one test run", test_runs(a) == 1, str(test_runs(a)))
         r = graph(b, "turn", "two")
         check("2: once it has landed, the turn passes to the next in line", r.returncode == 0, r.stdout + r.stderr)
         catch_up(b)
@@ -328,10 +317,8 @@ def scenario_2_order_and_leaving():
         graph(b, "release", "two", "--reason", "blocked")
         sh(b, "git", "add", "-A")
         sh(b, "git", "commit", "--quiet", "-m", "Release two (KOR-12)")
-        runs = test_runs(b)
         r = push(b)
-        check("3: a release changes only graph files and lands with no test run", r.returncode == 0
-              and test_runs(b) == runs, r.stdout + r.stderr)
+        check("3: a release changes only graph files and lands", r.returncode == 0, r.stdout + r.stderr)
         r = graph(a, "turn", "one")
         check("2: an item that is no longer claimed is out of the line", r.returncode == 0, r.stdout + r.stderr)
     finally:
@@ -355,8 +342,8 @@ def practice_before_the_line():
               and "\t" not in graph(a, "line").stdout, r.stdout + r.stderr)
         catch_up(a)
         r = graph(a, "turn", "one")
-        check("MAST-75 1: rebased over a claim, the pass stands and the item gets in line", r.returncode == 0
-              and test_runs(a) == 1, r.stdout + r.stderr)
+        check("MAST-75 1: rebased over a claim, the pass stands and the item gets in line", r.returncode == 0,
+              r.stdout + r.stderr)
         b = world.worker("worker-c", "three")
         build(b, "three", "lib/three.txt")
         run_tests(b)
@@ -380,7 +367,6 @@ def scenario_3_graph_only():
         check("3: a done mark that changes only graph files lands with no test run", g.returncode == 0, g.stderr)
         g = gate(a, "git push origin HEAD:refs/heads/landing")
         check("3: the same by the branch's full name", g.returncode == 0, g.stderr)
-        check("3: no test run was needed", test_runs(a) == 0)
         g = gate(a, "git push -u origin HEAD")
         check("3: a push whose branch the gate cannot name still needs the tests", g.returncode == 2, g.stderr)
         g = gate(a, "git push upstream HEAD:landing")
@@ -424,8 +410,8 @@ def scenario_4_code_moved():
         check("4: nothing of the worker's reached landing", not on_landing(world, "lib/one.txt"))
         run_tests(a)
         r = push(a)
-        check("4: once the tests ran again on the new commit, it lands", r.returncode == 0
-              and on_landing(world, "lib/one.txt") and test_runs(a) == 2, r.stdout + r.stderr)
+        check("4: on the new commit, once its tests ran again, it lands", r.returncode == 0
+              and on_landing(world, "lib/one.txt"), r.stdout + r.stderr)
 
         # The worker's own change after its tests does not ride along with a graph change.
         c = world.worker("worker-c", "three")

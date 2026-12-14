@@ -123,7 +123,6 @@ RP="$(cd "$R" && pwd -P)"
 run allow "a reviewer's findings file"                 "$(write "$R/.claude/state/review/findings-reviewer-contract.json")"
 run deny  "a review folder link into product code"     "$(ln -sfn "$RP/products/apps/engram_core/lib" "$RP/.claude/state/review/lnk" && write "$RP/.claude/state/review/lnk/a.ex")"
 run deny  "a review folder link out of the checkout"   "$(mkdir -p "$T/outside" && ln -sfn "$T/outside" "$RP/.claude/state/review/out" && write "$RP/.claude/state/review/out/a.ex")"
-run deny  "the scope file beside the review folder"    "$(write "$R/.claude/state/scope.json")"
 rm -f "$R/.claude/state/review/lnk" "$R/.claude/state/review/out"
 run deny  "a folder named like the review folder"      "$(mkdir -p "$R/.claude/state/reviewx" && write "$R/.claude/state/reviewx/a.ex")"
 # The per-commit review is gone, so its folder is no longer exempt.

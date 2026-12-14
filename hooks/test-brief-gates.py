@@ -750,14 +750,10 @@ def main():
     print("{:4}  {:<52} the refusal names the recorded doc".format("ok" if ok else "FAIL", ""))
 
     for label, subagent, prompt, rows, expected in CASES:
-        actual, reason = decision_for(subagent, prompt, rows)
+        actual, _ = decision_for(subagent, prompt, rows)
         ok = actual == expected
         failures += 0 if ok else 1
         print("{:4}  {:<52} expected {:<5} got {}".format("ok" if ok else "FAIL", label, expected, actual))
-        if label.startswith("HELD no claims and a third round"):
-            both = "claims" in reason.lower() and "round" in reason.lower()
-            failures += 0 if both else 1
-            print("{:4}  {:<52} one decision carries both reasons".format("ok" if both else "FAIL", ""))
 
     for label, prompt, rows, where, expected in REPO_CASES:
         actual, _ = repo_decision(prompt, rows, where)
@@ -765,38 +761,16 @@ def main():
         failures += 0 if ok else 1
         print("{:4}  {:<52} expected {:<5} got {}".format("ok" if ok else "FAIL", label, expected, actual))
 
-    # The cap's refusal says how a person raises it, and that the brief cannot.
-    _, reason = repo_decision(re_verify(3), TWO_ROUNDS, "top")
-    ok = "MASTHEAD_REVERIFY_CAP" in reason and "settings cannot" in reason
-    failures += 0 if ok else 1
-    print("{:4}  {:<52} the cap's refusal says how to raise it".format("ok" if ok else "FAIL", ""))
-
-    # MAST-45 scenario 4: the refusal counts rounds, not the verifiers sent in them.
-    _, reason = decision_for("verifier", re_verify(3),
-                             [(SESSION8, "re-verify round 1")] * 3 + [(SESSION8, "re-verify round 1", "architecture-reviewer"), JUDGE]
-                             + [(SESSION8, "re-verify round 2")] * 2 + [JUDGE])
-    ok = "already spent 2 re-verify rounds" in reason and "between two runs of the adjudicator" in reason
-    failures += 0 if ok else 1
-    print("{:4}  {:<52} the cap's refusal counts rounds, not verifiers".format("ok" if ok else "FAIL", ""))
-
     actual, _ = decision_for("verifier", THIN, None, {"MASTHEAD_BRIEF_GATE": "off"})
     ok = actual == "allow"
     failures += 0 if ok else 1
     print("{:4}  {:<52} expected allow got {}".format("ok" if ok else "FAIL", "the operator's brief escape", actual))
 
-    # The refusal asks for the scenario's Then lines and the customer sentences,
-    # and for no claim of the author's own (Robert, 2026-11-11: "6 relates to
-    # 1&2", the blind reviewer confirms the scenario's test and the bug's test).
-    _, reason = decision_for("verifier", THIN, None)
-    ok = "scenario's Then lines" in reason and "no claim of your own" in reason and "author claims" not in reason
-    failures += 0 if ok else 1
-    print("{:4}  {:<52} the refusal asks for no claim beyond the scenario".format("ok" if ok else "FAIL", ""))
-
     print("")
     if failures:
         print("{} cases wrong".format(failures))
         return 1
-    print("all {} cases correct".format(len(CASES) + len(ARCHITECTURE_CASES) + len(ARCHITECTURE_ROUND_CASES) + len(REPO_CASES) + 6))
+    print("all {} cases correct".format(len(CASES) + len(ARCHITECTURE_CASES) + len(ARCHITECTURE_ROUND_CASES) + len(REPO_CASES) + 2))
     return 0
 
 

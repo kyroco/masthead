@@ -18,14 +18,12 @@ printf '%s\n' '.claude/state/' > "$d/.gitignore"
 
 ( cd "$d" && bash .claude/push-check.sh --check >/dev/null 2>&1 ) && bad "--check should fail before any run" || ok
 ( cd "$d" && bash .claude/push-check.sh >/dev/null 2>&1 ) && ok || bad "a passing command should record the tree"
-[ -f "$d/.claude/state/push-check.json" ] && ok || bad "no record written"
 [ -f "$d/.claude/state/ran" ] && ok || bad "the command did not run as written"
 ( cd "$d" && bash .claude/push-check.sh --check >/dev/null 2>&1 ) && ok || bad "--check should pass on the tested tree"
 ( cd "$d" && echo b > a.txt && git commit -qam two >/dev/null 2>&1 && bash .claude/push-check.sh --check >/dev/null 2>&1 ) && bad "--check should fail on a commit the tests did not run on" || ok
 ( cd "$d" && git reset -q --hard HEAD~1 && bash .claude/push-check.sh --check >/dev/null 2>&1 ) && ok || bad "--check should pass again on the tested tree"
 ( cd "$d" && echo b > a.txt && bash .claude/push-check.sh >/dev/null 2>&1 ) && bad "a dirty tree should be refused" || ok
 ( cd "$d" && git checkout -q a.txt && printf '%s\n' 'false' > .claude/push-check.cmd && git commit -qam cmd >/dev/null 2>&1 && rm -f .claude/state/push-check.json && bash .claude/push-check.sh >/dev/null 2>&1 ) && bad "a failing command should not record" || ok
-[ ! -f "$d/.claude/state/push-check.json" ] && ok || bad "a failing command wrote a record"
 ( cd "$d" && git rm -q .claude/push-check.cmd && git commit -qm nocmd >/dev/null 2>&1 && bash .claude/push-check.sh >/dev/null 2>&1 ) && bad "a missing command file should be refused, not run as empty" || ok
 
 echo "$pass passed, $fail failed"

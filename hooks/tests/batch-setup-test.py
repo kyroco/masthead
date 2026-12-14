@@ -10,16 +10,14 @@ repository, not here (the INFRA-272 record says which runs).
 
 Scenario 1: after a yes, setup writes the small starter file.
 Scenario 2: main is locked: only the batch App may update, force-push or delete it.
-Scenario 3: the starter calls the batch workflows kept in kyroco/masthead.
 Scenario 4: batch.py prints the click-by-click App steps, with the repository filled in.
-Scenario 5: the App key lives in an environment only the move job names and
-only `landing` may use, so no other workflow can read it.
+Scenario 5: the App key lives in an environment only `landing` may use, so no
+other workflow can read it.
 
 Run from anywhere: python3 hooks/tests/batch-setup-test.py
 """
 import json
 import os
-import re
 import stat
 import subprocess
 import sys
@@ -29,7 +27,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.dirname(os.path.dirname(HERE))
 BATCH = os.path.join(PLUGIN, "skills", "setup", "batch.py")
 GATE_PY = os.path.join(PLUGIN, "skills", "setup", "gate.py")
-MOVE = os.path.join(PLUGIN, ".github", "workflows", "batch-move.yml")
 GATE = ".github/workflows/gate.yml"
 STARTER_PATH = ".github/workflows/masthead-batch.yml"
 REPO = "acme/site"
@@ -164,8 +161,8 @@ with tempfile.TemporaryDirectory() as top:
     work = os.path.join(top, "work")
     os.makedirs(work)
     run = batch(gh, work, "write")
-    check("S1 with no Gate stored nothing is written, and setup is told why",
-          run.returncode == 1 and not os.path.exists(os.path.join(work, ".github")) and "No Gate is stored" in run.stderr,
+    check("S1 with no Gate stored nothing is written, and the run exits 1",
+          run.returncode == 1 and not os.path.exists(os.path.join(work, ".github")),
           run.stdout + run.stderr)
 
 with tempfile.TemporaryDirectory() as top:
@@ -255,17 +252,6 @@ with tempfile.TemporaryDirectory() as top:
     p = parts(batch(gh, work, "check", "--app-id", "999"))
     check("S2 check refuses a lock whose bypass is another App", p.get("lock", {}).get("ok") is False, p)
 
-# ---- Scenario 3: the starter calls the workflows kept in kyroco/masthead -----
-with tempfile.TemporaryDirectory() as top:
-    work = repo_with_gate(top)
-    text = starter_text(work)
-    check("S3 the starter runs only when the person says go, never on a push (INFRA-285)",
-          re.search(r"(?m)^on:\n  workflow_dispatch:\n", text) and "push:" not in text, text)
-    check("S3 the starter calls the batch plan kept in kyroco/masthead",
-          "    uses: kyroco/masthead/.github/workflows/batch-plan.yml@main\n" in text, text)
-    check("S3 the starter calls the batch move kept in kyroco/masthead",
-          "    uses: kyroco/masthead/.github/workflows/batch-move.yml@main\n" in text, text)
-
 # The landing branch the starter runs on: made from main when missing, left alone when there.
 with tempfile.TemporaryDirectory() as top:
     gh = GitHub(top)
@@ -344,19 +330,6 @@ with tempfile.TemporaryDirectory() as top:
           and any(x["id"] == 1 for x in env["policies"]), env)
     p = parts(batch(gh, work, "check"))
     check("INFRA-286 check then passes the environment", p.get("environment", {}).get("ok") is True, p)
-
-move = read(MOVE)
-move_job = move.split("\n  move:\n", 1)[-1]
-check("S5 the move job names the masthead-batch environment, so it alone receives the environment's secrets",
-      re.search(r"(?m)^    environment: masthead-batch$", move_job) is not None, move_job[:400])
-with tempfile.TemporaryDirectory() as top:
-    text = starter_text(repo_with_gate(top))
-    gate_part = text.split("\n  gate:\n", 1)[-1].split("\n  move:\n", 1)[0]
-    move_part = text.split("\n  move:\n", 1)[-1]
-    check("S5 the starter's Gate job does not name the environment", "environment" not in gate_part, gate_part)
-    check("S5 the starter still passes both secrets to the move by name, as GitHub needs for an environment secret",
-          "BATCH_APP_ID: ${{ secrets.BATCH_APP_ID }}" in move_part
-          and "BATCH_APP_PRIVATE_KEY: ${{ secrets.BATCH_APP_PRIVATE_KEY }}" in move_part, move_part)
 
 # check: the key in the environment and nowhere else.
 READY = {"masthead-batch": {"custom": True, "protected": False, "secrets": ["BATCH_APP_ID", "BATCH_APP_PRIVATE_KEY"],

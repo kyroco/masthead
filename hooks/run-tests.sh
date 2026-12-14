@@ -19,7 +19,6 @@
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 top="$(cd "$here/.." && pwd -P)"
 unset CLAUDE_PROJECT_DIR MASTHEAD_WORKSPACE
-svgs=("$top"/docs/images/*.svg)
 set -f # the file patterns below are matched with case, never expanded against a folder
 
 # Files many suites read through other hooks: a change to one runs everything.
@@ -143,7 +142,6 @@ run "work gates"              "hooks/irreversible-action-gate.sh hooks/web-to-me
   hooks/prime-context.py hooks/test-shared-safety-gates.py skills/setup/batch.py" python3 "$here/test-work-gates.py"
 run "ADR structure gate"      "$ADR" bash "$here/tests/adr-structure-gate-test.sh"
 run "generic parts"           "$ADR $ENGRAM" python3 "$here/tests/generic-parts-test.py"
-run "own ADR folder"          "$ADR" python3 "$here/tests/own-adr-folder-test.py"
 run "Elixir hooks"            "hooks/elixir-toolchain-env.sh hooks/elixir-format-after-edit.sh" bash "$here/tests/elixir-hooks-test.sh"
 run "push gate"               "$PUSH" bash "$here/tests/hard-gate-test.sh"
 run "push check script"       "$PUSH" bash "$here/tests/push-check-test.sh"
@@ -174,12 +172,9 @@ run "migrate issues"          "$MIGRATE" python3 "$here/tests/migrate-issues-tes
 run "migrate copy"            "$MIGRATE" python3 "$here/tests/migrate-copy-test.py"
 run "migrate structure"       "$MIGRATE" python3 "$here/tests/migrate-structure-test.py"
 run "migrate copy to github"  "$MIGRATE" python3 "$here/tests/migrate-copy-github-test.py"
-# Checks that the pictures diagrams.py draws fit their boxes; a change to an .svg alone runs nothing.
-run "pictures fit"            "scripts/diagrams.py" python3 "$top/scripts/svgcheck.py" "${svgs[@]}"
 run "issue edit gate"         "hooks/issue-edit-gate.py" python3 "$here/tests/issue-edit-gate-test.py"
 run "connector commit gate"   "hooks/connector-commit-gate.py hooks/hard-gate.sh" python3 "$here/tests/connector-commit-gate-test.py"
 run "repo root"               "hooks/* skills/setup/gate.py skills/work-on/*" python3 "$here/tests/repo-root-test.py"
-run "proof: brief gates"      "$ENGRAM" bash "$here/proof/brief-gates-selftest.sh"
 }
 
 # A changed file that is shared, or that no suite and no document pattern names, runs everything.

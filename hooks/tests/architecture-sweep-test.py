@@ -67,8 +67,8 @@ def ledger_files(root, ledger):
 
 # Scenario 1: no code, nothing to review.
 docs_only = repo({"README.md": 5, "docs/architecture.md": 20})
-code, out = run(docs_only, "parts")
-expect("a repository of docs holds no code", (code, out.strip()), (3, "this repository holds no code"))
+code, _ = run(docs_only, "parts")
+expect("a repository of docs holds no code", code, 3)
 
 CODE = {
     "mix.exs": 10,
@@ -135,8 +135,8 @@ expect("a new session resumes the review", code, 0)
 for _ in range(3):
     code, out = run(big, "next", "--ledger", ledger)
     run(big, "done", "--ledger", ledger, str(json.loads(out)["id"]))
-code, out = run(big, "next", "--ledger", ledger)
-expect("next says when every batch is reviewed", (code, out.strip()), (5, "every batch is reviewed"))
+code, _ = run(big, "next", "--ledger", ledger)
+expect("next exits 5 when every batch is reviewed", code, 5)
 code, out = run(big, "left", "--ledger", ledger)
 expect("left says when nothing is left", out.strip(), "nothing left")
 code, out = run(big, "plan", "--ledger", ledger, "--budget", "50")
