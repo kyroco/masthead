@@ -35,6 +35,9 @@ if [ "$TYPE" = "Explore" ]; then
   exit 0
 fi
 
+# With the haiku_default option off, the wrapper passes --explore-only, so only the Explore rule above applies (MAST-96).
+[ "${1:-}" = "--explore-only" ] && exit 0
+
 # The model a plain-named agent's own file sets, project folder first.
 agent_file_model() {
   case "$1" in ''|*[!A-Za-z0-9_-]*) return 0 ;; esac

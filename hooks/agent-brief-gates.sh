@@ -91,9 +91,9 @@ collect() {
 }
 
 # Run every check in a fixed reporting order.
-# The model gate is an install option; unset means on, so a copy outside a plugin keeps it.
+# The model gate is an install option; unset means on, and when it is off only the Explore rule still runs (MAST-96).
 case "$(printf '%s' "${CLAUDE_PLUGIN_OPTION_HAIKU_DEFAULT:-on}" | tr '[:upper:]' '[:lower:]')" in
-  false|0|no|off) ;;
+  false|0|no|off) collect "model-choice-gate"     bash "$HERE/model-choice-gate.sh" --explore-only ;;
   *) collect "model-choice-gate"     bash "$HERE/model-choice-gate.sh" ;;
 esac
 collect "gate-verify-brief"     bash "$PROTOCOL" gate-verify-brief
