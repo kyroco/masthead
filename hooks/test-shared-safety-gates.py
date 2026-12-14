@@ -532,6 +532,12 @@ def main():
         check(f"MASTHEAD_CAPTURE_GATE={value}: a bare decision goes through",
               decision(None, {}, {"MASTHEAD_CAPTURE_GATE": value}), "allow")
 
+    print("\n--- MAST-110: with no jq a decision is judged as it is with jq ---")
+    check("MAST-110 S1: no jq, a decision with decided_by and a supersedes link goes through",
+          decision(None, {**DECIDER, **SUPERSEDES}, no_jq), "allow")
+    check("MAST-110 S2: no jq, a decision with no decided_by is refused",
+          decision(None, SUPERSEDES, no_jq), "deny")
+
     print("\n--- the brief checks answer together, in one decision ---")
     # agent-brief-gates.sh runs the one brief check, the model option and the
     # dispatch record on every dispatch and joins what they say, so a brief with
