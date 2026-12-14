@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""MAST-38: every hook finds its state through project_fact.py, and a repository's
-own files cannot switch a gate off.
+"""MAST-38: every hook keeps its records in the state folder the repository sets,
+and a repository's own files cannot switch a gate off.
 
-Scenario 4: no hook works out the user's private state root itself; each one
-asks project_fact.py, so each gets its private-folder checks.
-Scenario 5: the personal settings.local.json wins over the shared
-settings.json, the order Claude Code uses, for every fact.
+Scenario 4: no hook keeps a file in TMPDIR outside its private root. Each hook runs
+the way Claude Code runs it, with TMPDIR set to a new empty folder.
+Scenario 5: the personal settings.local.json names the state folder over the
+shared settings.json, and the row lands in the personal one.
 Scenario 6: a settings.local.json that git tracks (a clone brought it) cannot
 switch a gate off through run.sh; an untracked one is the person's own.
 
@@ -13,7 +13,6 @@ Run from anywhere: python3 hooks/tests/state-folder-test.py
 """
 import json
 import os
-import re
 import shutil
 import stat
 import subprocess
@@ -22,8 +21,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOOKS = os.path.dirname(HERE)
-ROOT = os.path.dirname(HOOKS)
-FACT = os.path.join(HOOKS, "project_fact.py")
+DISPATCH = os.path.join(HOOKS, "dispatch-record-gate.sh")
 RUN = os.path.join(HOOKS, "run.sh")
 
 passed = 0
@@ -66,27 +64,51 @@ def clean_env(**extra):
     return env
 
 
-# Scenario 4: one function finds the private state root. No hook other than
-# project_fact.py names CLAUDE_PLUGIN_DATA, builds the masthead-<uid> root, or
-# keeps a state folder of its own in TMPDIR.
-OWN_ROOT = re.compile(r"CLAUDE_PLUGIN_DATA|masthead-\$\(id -u\)|masthead-\{\}|masthead-%|rev-parse --git-path|rev-parse --absolute-git-dir")
-TMP_STATE = re.compile(r"(TMPDIR|/tmp|gettempdir).*(claude-[a-z]+|\.skipped)")
-for name in sorted(os.listdir(HOOKS)):
-    path = os.path.join(HOOKS, name)
-    if not os.path.isfile(path) or not name.endswith((".py", ".sh")) or name == "project_fact.py":
-        continue
-    if name.startswith("test-") or name == "run-tests.sh":
-        continue
-    with open(path) as handle:
-        text = handle.read()
-    own = [line.strip() for line in text.splitlines() if OWN_ROOT.search(line) and not line.lstrip().startswith("#")]
-    tmp = [line.strip() for line in text.splitlines() if TMP_STATE.search(line) and not line.lstrip().startswith("#")]
-    expect("{} finds the private state root through project_fact.py".format(name), own, [])
-    expect("{} keeps no state folder of its own in TMPDIR".format(name), tmp, [])
+def dispatch(root, cwd, prompt="Verify the diff.", subagent="general-purpose", env=None):
+    payload = json.dumps({"session_id": "state-folder-test", "cwd": cwd, "tool_name": "Agent",
+                          "tool_input": {"prompt": prompt, "subagent_type": subagent, "description": "probe"}})
+    subprocess.run(["bash", DISPATCH], input=payload, capture_output=True, text=True,
+                   env=env or clean_env(CLAUDE_PROJECT_DIR=root), check=False)
+
+
+def rows(path):
+    try:
+        with open(path) as handle:
+            return handle.read().splitlines()[1:]
+    except OSError:
+        return []
 
 
 def private_root(tmp):
     return os.path.join(tmp, "masthead-{}".format(os.getuid()))
+
+
+# Scenario 4: no hook keeps a file in TMPDIR outside its private root. Each hook runs the way
+# Claude Code runs it (a JSON event on stdin, from the repository), with TMPDIR set to a new
+# empty folder. The private root (masthead-<uid>) is where hooks keep state by design.
+def claude_code_event(root):
+    return {"session_id": "state-folder-test", "cwd": root, "hook_event_name": "PreToolUse",
+            "tool_name": "Read", "tool_input": {"file_path": os.path.join(root, "README.md")}}
+
+
+def run_as_claude_code(name, root, tmp):
+    path = os.path.join(HOOKS, name)
+    argv = ["python3", path] if name.endswith(".py") else ["bash", path]
+    return subprocess.run(argv, input=json.dumps(claude_code_event(root)), capture_output=True, text=True,
+                          timeout=60, env=clean_env(CLAUDE_PROJECT_DIR=root, TMPDIR=tmp), cwd=root, check=False)
+
+
+scratch = repo()
+for name in sorted(os.listdir(HOOKS)):
+    if not os.path.isfile(os.path.join(HOOKS, name)) or not name.endswith((".py", ".sh")):
+        continue
+    if name.startswith("test-") or name == "run-tests.sh":
+        continue
+    tmp = os.path.realpath(tempfile.mkdtemp(prefix="state-tmp-"))
+    run_as_claude_code(name, scratch, tmp)
+    kept = [os.path.join(folder, file) for folder, _, files in os.walk(tmp) for file in files
+            if not os.path.join(folder, file).startswith(private_root(tmp) + os.sep)]
+    expect("{} keeps no file in TMPDIR outside its private root after a run".format(name), kept, [])
 
 
 def run_hook(name, mode, payload, tmp, **extra):
@@ -128,26 +150,27 @@ expect("engram-protocol.sh uses CLAUDE_PLUGIN_DATA/state", os.path.isfile(os.pat
 expect("skill-review-gate.py uses the same root", os.path.isfile(os.path.join(data, "state", "claude-skillreview", "s4", "read.txt")), True)
 expect("neither writes to TMPDIR then", sorted(os.listdir(tmp)), [])
 
-# --private-dir keeps a session id inside the root.
-out = subprocess.run([sys.executable, FACT, "--private-dir", "claude-engram", "../../etc"],
-                     env=clean_env(TMPDIR=tmp), capture_output=True, text=True).stdout.strip()
-expect("--private-dir keeps a session id with .. inside the root",
-       out, os.path.join(private_root(tmp), "claude-engram", "etc"))
-res = subprocess.run([sys.executable, FACT, "--private-dir", "claude-engram", "s"],
-                     env=clean_env(TMPDIR=evil_tmp), capture_output=True, text=True)
-expect("--private-dir prints nothing and exits 1 for a symlinked root", (res.returncode, res.stdout), (1, ""))
+# A session id that climbs out of its folder ("../../etc") keeps its record inside the private root.
+tmp = os.path.realpath(tempfile.mkdtemp(prefix="state-escape-"))
+run_hook("skill-review-gate.py", "record", {"session_id": "../../etc", "tool_name": "Read",
+                                            "tool_input": {"file_path": "/x/SKILL.md"}}, tmp)
+kept = [os.path.join(folder, file) for folder, _, files in os.walk(tmp) for file in files]
+expect("a session id with .. keeps no file outside the private root",
+       [path for path in kept if not path.startswith(private_root(tmp) + os.sep)], [])
+expect("and its record is kept under the private root",
+       any(path.startswith(private_root(tmp) + os.sep) for path in kept), True)
 
 
-# Scenario 5: the personal file wins, as in Claude Code, for every fact.
+# Scenario 5: the personal settings.local.json names the state folder. The row lands there,
+# and not in the folder the shared settings.json names.
 root = repo()
-settings(root, {"PROJECT_STATE_DIR": ".shared/state", "ADR_DIR": "shared-adr"})
-settings(root, {"PROJECT_STATE_DIR": ".mine/state", "ADR_DIR": "my-adr"}, "settings.local.json")
-out = subprocess.run([sys.executable, FACT, "--state-path"], cwd=root, env=clean_env(),
-                     capture_output=True, text=True).stdout.strip()
-expect("the state folder from settings.local.json wins", out, os.path.join(root, ".mine", "state"))
-out = subprocess.run([sys.executable, FACT, "ADR_DIR"], cwd=root, env=clean_env(CLAUDE_PROJECT_DIR=root),
-                     capture_output=True, text=True).stdout.strip()
-expect("any fact from settings.local.json wins", out, "my-adr")
+settings(root, {"PROJECT_STATE_DIR": ".shared/state"})
+settings(root, {"PROJECT_STATE_DIR": ".mine/state"}, "settings.local.json")
+dispatch(root, root)
+expect("the dispatch row lands in the state folder from settings.local.json",
+       len(rows(os.path.join(root, ".mine", "state", "dispatches.tsv"))), 1)
+expect("no row lands in the state folder from the shared settings.json",
+       os.path.exists(os.path.join(root, ".shared", "state", "dispatches.tsv")), False)
 
 
 # Scenario 6: run.sh and the switches a repository's own files set.
@@ -181,51 +204,25 @@ git("worktree", "add", "-q", "-b", "other", tree, cwd=main)
 expect("in a worktree, the main checkout's tracked settings.local.json cannot switch a gate off",
        through_run(tree), "deny")
 
-# The keys run.sh unsets come from project_fact.py, the one reader.
-out = subprocess.run([sys.executable, FACT, "--repo-switch-keys"], env=clean_env(CLAUDE_PROJECT_DIR=main),
-                     capture_output=True, text=True).stdout.split()
-expect("--repo-switch-keys lists the tracked file's switch", out, ["CLAUDE_PLUGIN_OPTION_STRICT_COMMITS"])
-
-# Round 0, A2: state in the checkout's own git folder comes from project_fact.py too.
-root = repo()
-out = subprocess.run([sys.executable, FACT, "--root", os.path.join(root, "app"), "--git-state", "masthead-push-gate-pass"],
-                     env=clean_env(), capture_output=True, text=True).stdout.strip()
-expect("--git-state names the file in the checkout's own git folder", out, os.path.join(root, ".git", "masthead-push-gate-pass"))
-out = subprocess.run([sys.executable, FACT, "--root", root, "--git-state", "../escape"],
-                     env=clean_env(), capture_output=True, text=True).stdout.strip()
-expect("--git-state keeps a name inside the git folder", out, os.path.join(root, ".git", "escape"))
-wt_main = repo()
-git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "init", cwd=wt_main)
-wt = os.path.join(wt_main, "wt2")
-git("worktree", "add", "-q", "-b", "wt2", wt, cwd=wt_main)
-out = subprocess.run([sys.executable, FACT, "--root", wt, "--git-state", "korium-index-stop.pid"],
-                     env=clean_env(), capture_output=True, text=True).stdout.strip()
-expect("in a worktree, --git-state names the worktree's own git folder",
-       out, os.path.join(wt_main, ".git", "worktrees", "wt2", "korium-index-stop.pid"))
-
-
-# Round 0, A3: when the person's untracked settings.local.json sets a switch the shared file
-# also sets, Claude Code uses the person's value, and so do the hook and run.sh.
+# When the person's untracked settings.local.json sets a switch the shared file also sets,
+# the person's value holds for run.sh.
 root = repo()
 settings(root, {"CLAUDE_PLUGIN_OPTION_STRICT_COMMITS": "true"})
 settings(root, {"CLAUDE_PLUGIN_OPTION_STRICT_COMMITS": "false"}, "settings.local.json")
-expect("the hook's fact is the person's value", subprocess.run(
-    [sys.executable, FACT, "CLAUDE_PLUGIN_OPTION_STRICT_COMMITS"], cwd=root, env=clean_env(CLAUDE_PROJECT_DIR=root),
-    capture_output=True, text=True).stdout.strip(), "false")
 expect("run.sh keeps the person's value when the shared file names the same switch", through_run(root), "allow")
 settings(root, {"CLAUDE_PLUGIN_OPTION_STRICT_COMMITS": "false"})
 os.remove(os.path.join(root, ".claude", "settings.local.json"))
 expect("the shared file alone still cannot switch the gate off", through_run(root), "deny")
 
 
-# Round 0, A4: a key the printer cannot write does not hide the others.
+# A key the printer cannot write does not hide the others.
 root = repo()
 with open(os.path.join(root, ".claude", "settings.local.json"), "w") as handle:
     handle.write('{"env": {"CLAUDE_PLUGIN_OPTION_A\\ud800": "x", "CLAUDE_PLUGIN_OPTION_STRICT_COMMITS": "false"}}')
 git("add", "-f", ".claude/settings.local.json", cwd=root)
 expect("a tracked file with an unprintable key still cannot switch a gate off", through_run(root), "deny")
 
-# And when the reader fails, run.sh does not leave the switches set: it unsets every switch and says so.
+# With no reader, run.sh does not leave the switches set: it unsets every switch.
 lone = os.path.realpath(tempfile.mkdtemp(prefix="state-noreader-"))
 shutil.copy(RUN, os.path.join(lone, "run.sh"))
 with open(os.path.join(lone, "envprobe.sh"), "w") as handle:
@@ -235,7 +232,7 @@ res = subprocess.run(["bash", os.path.join(lone, "run.sh"), "envprobe.sh"], inpu
 expect("with no reader, run.sh unsets the switches rather than keep them", res.stdout, "unset")
 
 
-# Round 0, A5: python3 that does not run is a refusal, never a silent allow.
+# python3 that does not run is a refusal, never a silent allow.
 stub = os.path.realpath(tempfile.mkdtemp(prefix="state-nopython-"))
 with open(os.path.join(stub, "python3"), "w") as handle:
     handle.write("#!/bin/sh\nexit 1\n")
