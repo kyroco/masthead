@@ -3,12 +3,20 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
-## 1.4.1
+## 1.5.0
 
 | Change | What it means for you |
 |---|---|
 | A push of another branch is checked | Pushing a branch other than the one you are on, from a clean checkout, used to pass with no checks. Now the push check, the secret scan and the other push rules run on what that push sends. |
 | Decisions save without jq | On a machine without jq, every decision saved to Korium was refused, even a complete one. A decision that names who decided and what it replaces now saves. |
+| No more saving just to finish | A session is no longer stopped at the end of a reply because it saved nothing to Korium. That check made sessions save filler. Helpers are still asked to save what they found, except blind reviewers. |
+| Search Korium before saving | A save to Korium, the bulk save included, is refused until the session has searched, so a memory already there is found before it is saved again. Blind reviewers no longer save at all; a database designer saves when it designs or evaluates, not when it reviews. |
+| Nothing runs at low effort | A session at low effort is refused its edits and agent starts, and an agent sent at low effort is refused. Raise the effort and carry on. |
+| Your own agents are read | An agent defined in your own ~/.claude/agents folder is read for its model, so one set to haiku is no longer refused as if it ran on Opus. |
+| Fewer wrong refusals | A push piped into grep -C no longer reads the grep's number as a folder. A commit message or title that only mentions an issue edit is no longer refused by the issue edit check. The search gate's off switch now turns off its first refusal too. |
+| Migration copies new labels | migrate copy no longer crashes when an issue carries a label the Linear team does not have yet. |
+| Masthead's tests cut in half | Masthead's own tests now check only what a customer or a real run can hit: about 8,300 lines, down from 17,800. This changes nothing a project sees. |
+| Masked reader removed | The masked secret reader, which nothing could reach, is deleted. Every read of a secret file is refused, as before. |
 
 ## 1.4.0
 
