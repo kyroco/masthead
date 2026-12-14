@@ -21,7 +21,7 @@ act on.
 
 | Check | Runs | Refuses |
 |---|---|---|
-| `block-secret-reads.py` | Before a Read, Grep or shell command | Reading a credential file: `.env`, keys, tokens, password files, cloud and SSH credentials, even through the masked reader |
+| `block-secret-reads.py` | Before a Read, Grep or shell command | Reading a credential file: `.env`, keys, tokens, password files, cloud and SSH credentials |
 | `block-secret-fetches.py` | Before a shell command | Pulling a secret out of a vault or secret store on the command line |
 | `scan-tool-output-for-secrets.py` | After a shell command | Nothing. It warns when the output looks like a credential. |
 

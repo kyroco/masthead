@@ -59,7 +59,7 @@ gate twice.
 
 | Gate | Current job | Known limit |
 |---|---|---|
-| `hooks/block-secret-reads.py` | Refuses any read of a credential file, the masked reader included, and says to ask the user | Matches paths and command text; the secrets convention remains the policy source |
+| `hooks/block-secret-reads.py` | Refuses any read of a credential file and says to ask the user | Matches paths and command text; the secrets convention remains the policy source |
 | `hooks/block-secret-fetches.py` | Refuses commands that fetch a credential out of a secret store | Matches command text |
 | `hooks/scan-tool-output-for-secrets.py` | Warns when a tool result carries something shaped like a credential | A backstop after the fact; it cannot unsee the output |
 
