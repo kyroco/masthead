@@ -16,6 +16,9 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 HOOK = HERE.parent / "scan-tool-output-for-secrets.py"
 
+# The incident's key: its warning must name what it found, never echo it.
+INCIDENT_KEY = "sk_live_AAAABBBBCCCCDDDD"
+
 WARN = [
     ("live Stripe key", "STRIPE_SECRET_KEY=sk_live_AAAABBBBCCCCDDDDEEEE"),
     ("Stripe restricted key", "key rk_live_AAAABBBBCCCCDDDD in config"),
@@ -32,6 +35,7 @@ WARN = [
     ("redis url with password", "rediss://default:s3cr3t@cache.internal:6379"),
     # The incident's own shape: a whole secret payload echoed as JSON.
     ("whole secret payload", '{"SECRET_KEY_BASE":"x","STRIPE_SECRET_KEY":"sk_live_AAAABBBBCCCCDDDD"}'),
+    ("the incident's DENIED: payload", 'DENIED: {"SECRET_KEY_BASE":"aaa","STRIPE_SECRET_KEY":"' + INCIDENT_KEY + '"}'),
 ]
 
 QUIET = [
@@ -60,14 +64,17 @@ def fired(text):
         capture_output=True,
         text=True,
     ).stdout.strip()
-    return bool(out)
+    return out
 
 
 def main():
     failures = []
     for label, text in WARN:
-        if not fired(text):
+        out = fired(text)
+        if not out:
             failures.append("expected a warning and got none: %s" % label)
+        elif INCIDENT_KEY in text and INCIDENT_KEY in out:
+            failures.append("the warning echoed the credential it found: %s" % label)
     for label, text in QUIET:
         if fired(text):
             failures.append("expected silence and got a warning: %s" % label)

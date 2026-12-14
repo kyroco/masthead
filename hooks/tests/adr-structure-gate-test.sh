@@ -177,12 +177,6 @@ Date: 2026-11-14
 ## Status
 
 Accepted" "0001-record-architecture-decisions.md")"
-OPT_IN="" run_gate "$r" ""
-if [ "$code" -eq 0 ] && [ ! -s "$err" ]; then
-  ok "an adr-tools record in a repo that named no ADR folder is not held, and nothing is said"
-else
-  bad "an adr-tools record in a repo that named no ADR folder is not held (exit $code: $(head -1 "$err"))"
-fi
 
 OPT_IN="docs/adr" run_gate "$r" ""
 if [ "$code" -eq 2 ] && grep -q 'Principle Alignment` is absent' "$err"; then

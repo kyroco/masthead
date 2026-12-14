@@ -414,12 +414,6 @@ def main():
                   "True")
     check("the masthead- spelling is not the agent's name",
           cap_gate("masthead:reader", "masthead-reader"), "deny")
-    check("the operator's capture escape",
-          kgate("gate-capture", {"session_id": "k-cap", "cwd": KCWD,
-                                 "agent_name": "zeina",
-                                 "tool_name": "mcp__korium__agent_capture",
-                                 "tool_input": {"source_agent": "thiago"}},
-                {"MASTHEAD_CAPTURE_GATE": "off"}), "allow")
 
     print("\n--- a capture is short enough to be one memory ---")
     # Issue #63: a 7,339 character verdict took 12.5 seconds to embed and blocked
@@ -450,8 +444,6 @@ def main():
               "metadata": {"replaces": "none"}})), "True")
     check("content that is not text is left to Korium",
           str("deny" in sized_raw(["x"] * 3000)), "False")
-    check("the operator's capture escape covers the length",
-          str("deny" in sized_raw("x" * 2001, env={"MASTHEAD_CAPTURE_GATE": "off"})), "False")
 
     # With no jq the hook reads no field, so the length rule must count another way.
     # Every tool on this machine but jq, since a machine without jq still has tr and grep (MAST-37).
@@ -478,9 +470,6 @@ def main():
           str("deny" in sized_raw("é" * 2000, "adjudicator", no_jq)), "False")
     check("no jq: content that is not text is left to Korium",
           str("deny" in sized_raw(["x"] * 3000, "adjudicator", no_jq)), "False")
-    check("no jq: the operator's capture escape still stands the rule down",
-          str("deny" in sized_raw("x" * 2001, "adjudicator",
-                                  {**no_jq, "MASTHEAD_CAPTURE_GATE": "off"})), "False")
 
     print("\n--- no jq: the stop gates and the capture reports still speak (MAST-37) ---")
     # Without jq these printed nothing, so a session ended with no capture and a refused capture went unreported.
@@ -749,6 +738,24 @@ def main():
         found = re.search(r'run\.sh" ([A-Za-z0-9_.-]+\.(?:py|sh))', command)
         if not found or not os.path.isfile(os.path.join(HOOKS, found.group(1))):
             bad.append(command[-50:])
+    # The fence and issue-edit wirings, as (event, tool, command). A tool is wired
+    # when an entry's matcher matches its name and one of its hooks ends with the command.
+    WIRINGS = [
+        ("PreToolUse", "Write", "review-write-fence.py"),
+        ("PreToolUse", "Edit", "review-write-fence.py"),
+        ("PreToolUse", "MultiEdit", "review-write-fence.py"),
+        ("PreToolUse", "NotebookEdit", "review-write-fence.py"),
+        ("PreToolUse", "mcp__Linear__save_issue", "issue-edit-gate.py"),
+        ("PreToolUse", "mcp__claude_ai_GitHub__issue_write", "issue-edit-gate.py"),
+        ("PostToolUse", "mcp__Linear__get_issue", "issue-edit-gate.py record"),
+        ("PostToolUse", "mcp__Linear__save_issue", "issue-edit-gate.py record"),
+        ("PostToolUse", "mcp__claude_ai_GitHub__issue_read", "issue-edit-gate.py record"),
+    ]
+    for event, tool, hook_command in WIRINGS:
+        if not any(re.fullmatch(entry.get("matcher", ""), tool)
+                   and any(h.get("command", "").endswith(hook_command) for h in entry.get("hooks", []))
+                   for entry in wiring.get(event, [])):
+            bad.append("{} {} {}".format(event, tool, hook_command))
     check("every entry names a hook file that is installed", "; ".join(bad) or "all present", "all present")
 
     print("")

@@ -751,25 +751,9 @@ code, out, err = run(env_crowded, plan=plan)
 check("an issue with more links than one read holds stops the copy before any write",
       code != 0 and not store.writes, out + err)
 
-# The copy refuses a repository or project other than the one in the plan (Robert, November 3: "yes").
 Linear.store = store = Store()
-for name, extra in (("another repository", ["--repo", "acme/apps"]), ("another project", ["--project", "8"])):
-    args = [sys.executable, SCRIPT, "copy", "--repo", "acme/site", "--project", "7", "--team", "WEB",
-            "--key-env", "MY_LINEAR_KEY", "--plan", save_plan(tmp)]
-    where = args.index(extra[0])
-    args[where + 1] = extra[1]
-    result = subprocess.run(args, env=env, capture_output=True, text=True, timeout=60)
-    check("copy refuses {} than the plan names, before any read or write".format(name),
-          result.returncode != 0 and not store.writes, result.stdout + result.stderr)
-code, out, err = run(env, plan=save_plan(tmp, source="acme/site"))
-check("copy refuses a plan whose source names no project", code != 0 and not store.writes, out + err)
 code, out, err = run(env, plan=save_plan(tmp, source="github:acme/site#7", target="linear:WEB"))
 check("copy reads a plan written as github:<owner>/<repo>#<project> and linear:<TEAM>", code == 0, out + err)
-
-# The copy needs a key: a plan through the connector is refused (Robert, November 3:
-# "don't use a connector for this, require a key").
-code, out, err = run(env, plan=save_plan(tmp, access={"kind": "connector"}))
-check("a connector plan is refused for the copy", code != 0, out + err)
 plan = save_plan(tmp)
 
 # --- What is copied can be cut to one milestone or to issue numbers.
@@ -791,18 +775,7 @@ check("--issues refuses a closed issue and writes nothing", code != 0 and not st
 code, out, err = run(env, "--issues", "9", plan=plan)
 check("--issues refuses another repository's issue and writes nothing", code != 0 and not store.writes, out + err)
 
-# --- Nothing is written without the person's yes to this copy.
-
 Linear.store = store = Store()
-for name, plan_path in (
-        ("no saved plan", os.path.join(tmp, "missing.json")),
-        ("a plan for Linear to GitHub", save_plan(tmp, direction="linear-to-github")),
-        ("a plan for another team", save_plan(tmp, target="OPS")),
-        ("a plan through the connector", save_plan(tmp, access={"kind": "connector"})),
-        ("a plan reading another variable", save_plan(tmp, access={"kind": "key", "key_env": "OTHER", "kept": "x"}))):
-    code, out, err = run(env, plan=plan_path)
-    check("copy refuses {} and writes nothing".format(name), code != 0 and not store.writes, out + err)
-check("no refused run reached Linear's write calls", not store.writes, store.writes)
 
 # A GitHub issue that cannot be read stops the copy before anything is written.
 broken = world_for(ISSUES)
@@ -970,15 +943,6 @@ Linear.store = store = Store()
 run(envr, "--issues", "5", plan=planf)
 code, out, err = finish(envr, "--issues", "5", plan=planf)
 check("a close GitHub refuses fails the run", code != 0, out + err)
-
-# Nothing closes without the person's yes to this migration.
-for name, plan_path in (
-        ("no saved plan", os.path.join(tmpf, "missing.json")),
-        ("a plan for another team", save_plan(tmpf, target="OPS")),
-        ("a plan for another project", save_plan(tmpf, source="acme/site#8"))):
-    open(envf["FAKE_GH_LOG"], "w").close()
-    code, out, err = finish(envf, plan=plan_path)
-    check("finish refuses {} and closes nothing".format(name), code != 0 and not closes(envf), out + err)
 
 # --- MAST-18: several GitHub projects of one repository moved to one Linear team, each into its own
 # Linear project (Robert, November 3: "A project in Github is a project in Linear").

@@ -2,12 +2,11 @@
 # review-write-fence-test.sh - behavioural test for review-write-fence.py.
 #
 # Feeds the hook real PreToolUse payloads against a throwaway checkout and
-# asserts which writes it refuses, then checks it is wired in settings.json.
+# asserts which writes it refuses.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 HOOK="$SCRIPT_DIR/../review-write-fence.py"
-SETTINGS="$SCRIPT_DIR/../hooks.json"
 pass=0
 fail=0
 
@@ -127,14 +126,6 @@ case_ allow "a repo's own state folder takes the findings"   "$(p Write agent_ty
 case_ deny  "and the default folder is refused there"        "$(p Write agent_type verifier "$W/repo3/.claude/state/review/findings-verifier-x.json" "$W/repo3")"
 case_ allow "scratch under the repo's own state folder"      "$(p Write agent_type verifier "$W/repo3/.kyroco/review/scratch/run.sh" "$W/repo3")"
 export CLAUDE_PROJECT_DIR="$W/repo"
-
-if jq -e '.hooks.PreToolUse[] | select((.matcher // "") | test("Write") and test("Edit") and test("MultiEdit") and test("NotebookEdit"))
-          | .hooks[] | select(.command | contains("review-write-fence.py"))' "$SETTINGS" >/dev/null 2>&1; then
-  pass=$((pass + 1))
-else
-  fail=$((fail + 1))
-  echo "FAIL  review-write-fence.py is not wired on Write, Edit, MultiEdit and NotebookEdit in settings.json" >&2
-fi
 
 printf '[review-write-fence-test] %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

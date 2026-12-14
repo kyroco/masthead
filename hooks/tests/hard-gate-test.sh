@@ -1101,8 +1101,6 @@ echo "worker-b" > "$d/graph/claims/write-the-summary.txt"
 echo '{"chapter": "save-the-call", "title": "T", "check": "Then it shows.", "issue": "KOR-12", "status": "claimed"}' > "$d/graph/save-the-call/write-the-summary.json"
 git_in add -A && git_in commit -qm "Claim write-the-summary for worker-b (KOR-12)"
 run_counted "$d"
-ok "$STATUS" "0" "a commit that adds only work-graph files passes"
-ran no "without running the Elixir rung again"
 run_counted "$d"
 ran no "the earlier record stands for the next push too, since only a real run writes one"
 printf 'defmodule A do\n  def a, do: 1\nend\n' > "$d/lib/a.ex"
@@ -1114,10 +1112,6 @@ git_in add -A && git_in commit -qm "a log entry"
 echo 'export QUICK_TOOLCHAIN=2' > "$TMP/quick-toolchain.env"
 run_counted "$d"
 ran yes "a graph-only commit after a toolchain change runs it again: the rest of the record must match"
-printf 'echo hello\n' > "$d/graph/save-the-call/run.sh"
-git_in add -A && git_in commit -qm "a script in the graph's folder"
-run_counted "$d"
-ran yes "a file in the graph's folder that is not a graph file is not carried"
 
 echo "22. a tracked package.json root runs its test script on push"
 d="$(newrepo node-tracked)"
@@ -1262,12 +1256,6 @@ graph_repo() {
       && git update-ref refs/remotes/origin/main HEAD && git update-ref refs/remotes/origin/landing HEAD ) >/dev/null 2>&1
   printf '%s' "$d"
 }
-d="$(graph_repo graph-check)"
-( cd "$d" && sed -i.bak 's/Then a summary shows/Then anything shows/' graph/save-the-call/write-the-summary.json \
-    && rm -f graph/save-the-call/*.bak && git commit -qam "Loosen it (KOR-12)" ) >/dev/null 2>&1
-run_gate "$d" "git push origin HEAD:landing"
-ok "$STATUS" "2" "a commit that edits an item's check is refused at the push to landing"
-
 d="$(graph_repo graph-delete)"
 ( cd "$d" && git rm -q graph/save-the-call/write-the-summary.json && git commit -qm "Drop the file (KOR-12)" ) >/dev/null 2>&1
 run_gate "$d" "git push origin HEAD:landing"

@@ -330,22 +330,51 @@ made = world(env)["projects"]
 check("the next run sets the README on the project the first run made, without a second project",
       code == 0 and len(made) == 1 and made[0]["readme"] == BRIEF, out + err + str(made))
 
-# --- Nothing is written without the person's yes to this move.
+# --- Nothing is written without the person's yes to a move. Each command that writes is run with each saved
+# plan that breaks one thing, and must refuse it before any read or write. A plan is made from the base of its
+# command's direction; the change breaks one thing in it.
+
+LINEAR_TO_GITHUB = {"direction": "linear-to-github", "source": "Website relaunch", "target": "acme/site"}
+GITHUB_TO_LINEAR = {"direction": "github-to-linear", "source": "acme/site project 7", "target": "WEB"}
+CONNECTOR = {"access": {"kind": "connector"}}
+OTHER_KEY = {"access": {"kind": "key", "key_env": "OTHER", "kept": "op://x/y/z"}}
+LINEAR_FLAGS = ["--project", "Website relaunch", "--repo", "acme/site", "--key-env", "MY_LINEAR_KEY"]
+GITHUB_FLAGS = ["--repo", "acme/site", "--project", "7", "--team", "WEB", "--key-env", "MY_LINEAR_KEY"]
+LINEAR_BROKEN = [
+    ("no saved plan", None),
+    ("a plan for GitHub to Linear", {"direction": "github-to-linear"}),
+    ("a plan for another Linear project", {"source": "Other work"}),
+    ("a plan for another repository", {"target": "acme/other"}),
+    ("a plan through the connector", CONNECTOR),
+    ("a plan reading the key from another variable", OTHER_KEY),
+]
+GITHUB_BROKEN = [
+    ("no saved plan", None),
+    ("a plan for Linear to GitHub", {"direction": "linear-to-github"}),
+    ("a plan for another GitHub project", {"source": "acme/site project 8"}),
+    ("a plan for another team", {"target": "OPS"}),
+    ("a plan through the connector", CONNECTOR),
+    ("a plan reading the key from another variable", OTHER_KEY),
+]
+COMMANDS = [
+    ("structure", LINEAR_TO_GITHUB, LINEAR_FLAGS, LINEAR_BROKEN),
+    ("copy-to-github", LINEAR_TO_GITHUB, LINEAR_FLAGS, LINEAR_BROKEN),
+    ("finish-to-github", LINEAR_TO_GITHUB, LINEAR_FLAGS, LINEAR_BROKEN),
+    ("copy", GITHUB_TO_LINEAR, GITHUB_FLAGS, GITHUB_BROKEN),
+    ("finish", GITHUB_TO_LINEAR, GITHUB_FLAGS, GITHUB_BROKEN),
+]
 
 env, tmp = fake_gh()
-for name, plan_path in (
-        ("no saved plan", os.path.join(tmp, "missing.json")),
-        ("a plan for GitHub to Linear", save_plan(tmp, direction="github-to-linear")),
-        ("a plan for another Linear project", save_plan(tmp, source="Other work")),
-        ("a plan for another repository", save_plan(tmp, target="acme/other")),
-        ("a plan through the connector", save_plan(tmp, access={"kind": "connector"})),
-        ("a plan reading the key from another variable",
-         save_plan(tmp, access={"kind": "key", "key_env": "OTHER", "kept": "op://x/y/z"}))):
-    open(env["FAKE_GH_LOG"], "w").close()
-    code, out, err = run(env, plan_path)
-    check("structure refuses {} and writes nothing".format(name), code != 0 and writes(env) == [], out + err)
-code, out, err = run(env, save_plan(tmp, access={"kind": "connector"}))
-check("a connector plan is refused", code != 0 and writes(env) == [], out + err)
+for command, base, flags, broken in COMMANDS:
+    for variant, change in broken:
+        plan_path = os.path.join(tmp, "missing.json") if change is None else save_plan(tmp, **dict(base, **change))
+        open(env["FAKE_GH_LOG"], "w").close()
+        Linear.seen = []
+        result = subprocess.run([sys.executable, SCRIPT, command] + flags + ["--plan", plan_path],
+                                env=env, capture_output=True, text=True, timeout=60)
+        check("{} refuses {} and writes nothing".format(command, variant),
+              result.returncode != 0 and writes(env) == [] and Linear.seen == [], result.stdout + result.stderr)
+
 code, out, err = run(env, save_plan(tmp, source="linear:Website relaunch", target="github:ACME/site"))
 check("a plan written as linear:<project> and github:<owner>/<repo> is accepted", code == 0, out + err)
 

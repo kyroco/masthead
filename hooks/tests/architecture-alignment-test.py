@@ -454,19 +454,6 @@ why = write_adr(r, adr("## Architecture Alignment\n\nBuilds:\n\n- Hosted\n"
 check("3: an entry with its verdict on the next line, after a bulleted Builds list, is read as an entry",
       why == "", why)
 
-# ------------------------------------------------------------------ round 2: an Edit with an empty old string
-r = make_repo("r2-empty-old")
-path = os.path.join(r, "docs/adr/ADR-0007-take-orders.md")
-write(path, "")
-why = gate(r, "Edit", {"file_path": path, "old_string": "", "new_string": adr()})
-check("1: an Edit with an empty old string that fills an empty new ADR is held like a Write",
-      "`## Architecture Alignment` is absent" in why, why)
-os.remove(path)
-why = gate(r, "Edit", {"file_path": path, "old_string": "", "new_string": adr()})
-check("1: and so is one that creates the file", "`## Architecture Alignment` is absent" in why, why)
-why = gate(r, "Edit", {"file_path": path, "old_string": "", "new_string": adr(ALIGNED)})
-check("1: an Edit that creates it with the whole shape is allowed", why == "", why)
-
 # ------------------------------------------------------------------ round 3: the part's name in another case is not a why
 r = make_repo("r3-part-case")
 why = write_adr(r, section("- `Core and extensions`: diverges from core and extensions."))

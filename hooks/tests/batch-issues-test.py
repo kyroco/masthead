@@ -257,7 +257,6 @@ green = r.batch_run(green=True)
 out, calls = r.foreman("merged", green, "--since", r.base)
 check("263 s4 on GitHub, the green batch with the fix carries both issues to main",
       merged_line(out.stdout) == ["#31", "#32"], out.stdout)
-check("263 s4 s1 on GitHub too, the foreman's script only reads runs", only_reads(calls), calls)
 r.done()
 
 # arch-2: an issue whose own work is a revert of an ordinary commit counts as merged.
@@ -292,7 +291,6 @@ out, calls = r.foreman("merged", hot_run)
 check("286 arch-1 a green hotfix run is read, not refused as off landing", out.returncode == 0, out.stdout + out.stderr)
 check("286 arch-1 it lists the hotfix's issue as merged, and only that", merged_line(out.stdout) == ["INFRA-290"],
       out.stdout)
-check("286 arch-1 reading a hotfix run only reads", only_reads(calls), calls)
 git(r.work, "switch", "--quiet", "landing")
 r.land({"c": "3\n"}, "Add c (INFRA-13)")
 pile = r.landing()

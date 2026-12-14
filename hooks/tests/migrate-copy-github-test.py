@@ -492,21 +492,6 @@ code, out, err = run(env, save_plan(tmp))
 check("a refusal partway stops the copy after the first issue",
       code != 0 and len(world(env)["issues"]) == 1, out + err)
 
-# --- Nothing is written without the person's yes to this move.
-
-env, tmp = fake_gh()
-for name, plan_path in (
-        ("no saved plan", os.path.join(tmp, "missing.json")),
-        ("a plan for GitHub to Linear", save_plan(tmp, direction="github-to-linear")),
-        ("a plan for another Linear project", save_plan(tmp, source="Other work")),
-        ("a plan for another repository", save_plan(tmp, target="acme/other")),
-        ("a plan through the connector", save_plan(tmp, access={"kind": "connector"})),
-        ("a plan reading the key from another variable",
-         save_plan(tmp, access={"kind": "key", "key_env": "OTHER", "kept": "op://x/y/z"}))):
-    open(env["FAKE_GH_LOG"], "w").close()
-    code, out, err = run(env, plan_path)
-    check("copy-to-github refuses {} and writes nothing".format(name), code != 0 and writes(env) == [], out + err)
-
 # ---------------------------------------------------------------- MAST-13
 
 def finish(env, plan, project="Website relaunch", repo="acme/site", issues=None):
@@ -703,16 +688,6 @@ Linear.updates = []
 code, out, err = finish(env, plan, issues=["NP-1", "NP-2"])
 check("a team with no Canceled status stops finish before any write",
       code != 0 and Linear.updates == [], out + err)
-
-# finish needs the person's yes to this move.
-env, tmp = fake_gh()
-run(env, save_plan(tmp))
-for name, plan_path in (("no saved plan", os.path.join(tmp, "missing.json")),
-                        ("a plan for GitHub to Linear", save_plan(tmp, direction="github-to-linear")),
-                        ("a plan for another repository", save_plan(tmp, target="acme/other"))):
-    Linear.updates = []
-    code, out, err = finish(env, plan_path)
-    check("finish refuses {} and cancels nothing".format(name), code != 0 and Linear.updates == [], out + err)
 
 server.shutdown()
 print("{} passed, {} failed".format(passed, failed))

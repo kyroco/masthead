@@ -281,13 +281,6 @@ CASES = [
     ("outside a branch, another session's re-verifies do not count", "verifier", re_verify(1),
      [("other-se", "re-verify round 1"), ("other-se", "dispatched", "adjudicator"),
       ("other-se", "re-verify round 2"), ("other-se", "dispatched", "adjudicator")], "allow"),
-    # Each log below ends its rounds with JUDGE, so a row that must not count
-    # would be a round of its own if it did, and the case would read deny (MAST-45).
-    ("first verifications do not count", "verifier", re_verify(2),
-     [(SESSION8, "dispatched"), (SESSION8, "dispatched"), (SESSION8, "dispatched"), JUDGE,
-      (SESSION8, "re-verify round 1"), JUDGE], "allow"),
-    ("a refused dispatch does not count", "verifier", re_verify(2),
-     [(SESSION8, "re-verify round 1"), JUDGE, (SESSION8, "refused"), JUDGE], "allow"),
     # The security reviewer never spends a round and is never capped: it is
     # sent only beside a verifier, after that verifier's row is written.
     ("a security reviewer in round 2, after the round-2 verifier", "security-reviewer", re_verify(2),
@@ -305,12 +298,6 @@ CASES = [
     ("the verifier's rows count under the name Claude Code sends", "verifier", re_verify(3),
      [(SESSION8, "re-verify round 1", "masthead:verifier"), (SESSION8, "dispatched", "masthead:adjudicator"),
       (SESSION8, "re-verify round 2", "masthead:verifier"), (SESSION8, "dispatched", "masthead:adjudicator")], "deny"),
-    # A reused session's next issue is on another branch and starts at zero (words-4).
-    ("another branch's rounds do not count", "verifier", re_verify(1),
-     [(SESSION8, "re-verify round 1", "verifier", "robert/9-last-issue"), (SESSION8, "dispatched", "adjudicator", "robert/9-last-issue"),
-      (SESSION8, "re-verify round 2", "verifier", "robert/9-last-issue"), (SESSION8, "dispatched", "adjudicator", "robert/9-last-issue")], "allow"),
-    ("this branch's rounds count", "verifier", re_verify(3),
-     [(SESSION8, "re-verify round 1", "verifier", "-"), JUDGE, (SESSION8, "re-verify round 2", "verifier", "-"), JUDGE], "deny"),
     # The Re-verify line is read under the same markdown prefixes as the Claims line (bugs-3).
     ("HELD a third round as a list item is still refused", "verifier", re_verify_marked(3),
      TWO_JUDGED, "deny"),

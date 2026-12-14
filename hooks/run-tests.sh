@@ -127,7 +127,7 @@ suites_in_order() {
 run "install options"         "hooks/commit-attribution-gate.py hooks/untrusted-domain-deny.py $ENGRAM" \
   bash "$here/tests/run-sh-test.sh"
 run "brief gates"             "$ENGRAM" python3 "$here/test-brief-gates.py"
-run "shared safety gates"     "hooks/untrusted-domain-deny.py hooks/helper-gate.py agents/verifier.md $ENGRAM" python3 "$here/test-shared-safety-gates.py"
+run "shared safety gates"     "hooks/hooks.json hooks/untrusted-domain-deny.py hooks/helper-gate.py agents/verifier.md $ENGRAM" python3 "$here/test-shared-safety-gates.py"
 run "commit attribution"      "hooks/commit-attribution-gate.py" python3 "$here/test-commit-attribution-gate.py"
 run "model choice"            "hooks/model-choice-gate.sh" bash "$here/tests/model-choice-gate-test.sh"
 run "jq stand-in"             "" bash "$here/tests/json-field-test.sh"
@@ -149,7 +149,6 @@ run "warm build"              "skills/work-on/warm-build.sh" bash "$here/tests/w
 run "scope gate"              "hooks/scope-gate.py" bash "$here/tests/scope-gate-test.sh"
 run "verdict gate"            "hooks/verdict-gate.sh" bash "$here/tests/verdict-gate-test.sh"
 run "tool output scan"        "hooks/scan-tool-output-for-secrets.py" python3 "$here/tests/run-scan-tool-output-cases.py"
-run "tool output incident"    "hooks/scan-tool-output-for-secrets.py" python3 "$here/tests/incident-shape-probe.py"
 run "issue tracker fact"      "skills/setup/push-check.sh .claude/push-check.sh" python3 "$here/tests/tracker-fact-test.py"
 run "architecture doc"        "skills/setup/architecture-doc.py" python3 "$here/tests/architecture-doc-test.py"
 run "gate fact"               "$BATCH" python3 "$here/tests/gate-fact-test.py"

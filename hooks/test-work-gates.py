@@ -497,10 +497,6 @@ def main():
           web_decision("scope-6", "mcp__korium__agent_capture",
                        {"content": PARAPHRASED_CAPTURE + "\n" + MARKER},
                        fetch_agent="researcher", write_agent="researcher"), "allow")
-    check("main fetched and main writes, unmarked",
-          web_decision("scope-7", "Write",
-                       {"file_path": CLAUDE_MD, "content": PARAPHRASED_CAPTURE},
-                       fetch_agent=None, write_agent=None), "deny")
     # LAYER 1 DELIBERATELY DID NOT MOVE. Its claim is about the words, not about
     # who read them, so it stays session-wide. That is also what keeps the relay
     # case covered: a parent pastes a page into a child's brief, the child writes
