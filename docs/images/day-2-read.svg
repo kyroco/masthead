@@ -11,9 +11,9 @@
   <rect x="255" y="77" width="239" height="45" rx="10" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
   <text x="374" y="96" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">every issue, every comment</text>
   <text x="374" y="112" text-anchor="middle" font-size="12" fill="#4b5563">your rulings arrive as comments</text>
-  <rect x="255" y="130" width="268" height="45" rx="10" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
-  <text x="389" y="149" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">the decision records</text>
-  <text x="389" y="165" text-anchor="middle" font-size="12" fill="#4b5563">named now, read by builders in full</text>
+  <rect x="255" y="130" width="261" height="45" rx="10" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
+  <text x="385" y="149" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">the decision records</text>
+  <text x="385" y="165" text-anchor="middle" font-size="12" fill="#4b5563">named now, read by workers in full</text>
   <rect x="255" y="183" width="273" height="45" rx="10" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
   <text x="392" y="202" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">architecture notes and mockups</text>
   <text x="392" y="218" text-anchor="middle" font-size="12" fill="#4b5563">named now, looked up by section</text>

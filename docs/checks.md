@@ -79,7 +79,7 @@ name.
 | `dispatch-record-gate.sh` | Before a helper is sent | Nothing. It records which model each helper ran on. |
 | `review-write-fence.py` | Before a file write | A reviewer, the security reviewer or the architecture reviewer writing anything but its own findings file, or a scratch file under the review folder |
 | `shell-read-only.py` | Before a shell command | A reviewer, security reviewer, architecture reviewer, judge, diagnoser, reader or database designer running a command that deletes or writes a file outside /tmp and the review scratch folder, changes git, reaches beyond this machine, reads a credential, or starts or stops something |
-| `helper-gate.py` | Before a helper is sent; before a file write; before a reader's web or Korium call | A helper starting any agent but the reader, or a reader on another model, effort or checkout; a reader using a tool the helper that started it may not use |
+| `helper-gate.py` | Before a helper is sent; before a reader's web, Korium or message call | A helper starting any agent but the reader, or a reader on another model, effort or checkout; a reader using a tool the helper that started it may not use |
 | `designer-gate.py` | Before a helper is sent; before a shell command | A designer brief that does not open with its job (Design:, Review: or Evaluate:); a database program from the designer in a review; in a design or an evaluation, a database program chained to anything |
 | `verdict-gate.sh` | When a session or helper stops | A diagnosis case file whose verdict names no file and line, or has fewer than two numbered observations |
 
@@ -139,7 +139,7 @@ name.
 | `dispatch-record-gate.sh` | Before a helper is sent | Nothing. It records which model each helper ran on. |
 | `review-write-fence.py` | Before a file write | A reviewer, the security reviewer or the architecture reviewer writing anything but its own findings file, or a scratch file under the review folder |
 | `shell-read-only.py` | Before a shell command | A reviewer, security reviewer, architecture reviewer, judge, diagnoser, reader or database designer running a command that deletes or writes a file outside /tmp and the review scratch folder, changes git, reaches beyond this machine, reads a credential, or starts or stops something |
-| `helper-gate.py` | Before a helper is sent; before a file write; before a reader's web or Korium call | A helper starting any agent but the reader, or a reader on another model, effort or checkout; a reader using a tool the helper that started it may not use |
+| `helper-gate.py` | Before a helper is sent; before a reader's web, Korium or message call | A helper starting any agent but the reader, or a reader on another model, effort or checkout; a reader using a tool the helper that started it may not use |
 | `designer-gate.py` | Before a helper is sent; before a shell command | A designer brief that does not open with its job (Design:, Review: or Evaluate:); a database program from the designer in a review; in a design or an evaluation, a database program chained to anything |
 | `verdict-gate.sh` | When a session or helper stops | A diagnosis case file whose verdict names no file and line, or has fewer than two numbered observations |
 

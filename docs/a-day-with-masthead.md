@@ -236,7 +236,7 @@ a reviewer, not Claude in a hurry, reads a secret, force-pushes, pushes untested
 code, or lands a change while a finding the reviewer kept has no fix or ruling. You don't see those
 checks unless one says no, and when it does, it says why and what to do instead.
 
-![The verification: blind verifiers, one judge, one fix list](images/review.svg)
+![The review: two blind reviewers, one merged list, one re-check](images/review.svg)
 
 ### One issue on its own
 

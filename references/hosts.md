@@ -111,8 +111,8 @@ The foreman starts one worker per issue. On Linear, the prompt names the key
 On the work graph, a worker is started for an item it claims itself, not for
 an issue: the prompt says `/work-on item <chapter> dispatched`, its thread or
 session is titled "item" with the chapter and a number of its own, and the
-foreman starts one per ready item, with no cap (`foreman.md`, **On the work
-graph**).
+foreman starts one per ready item, with no cap
+(`${CLAUDE_PLUGIN_ROOT}/skills/kickoff/work-graph.md`).
 
 ## Give a free worker its next issue
 

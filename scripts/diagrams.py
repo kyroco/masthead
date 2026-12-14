@@ -129,8 +129,8 @@ def gates():
 WORKER_STEPS = [
     "1. read the issue, the README, the decisions",
     "2. build, test first; search memory",
-    "3. one verifier per scenario, then the judge",
-    "4. fix the list, test first; re-verify what broke",
+    "3. two reviewers side by side, lists merged",
+    "4. fix by score, test first; one re-check",
     "5. push check: tests on this commit",
 ]
 
@@ -188,44 +188,43 @@ def workflow():
 # --------------------------------------------------------------- review.svg
 def review():
     c = Canvas(1100, 620)
-    c.text(40, 40, "The verification: verifiers who read cold, and a judge that reads and places", size=20, color="#1f2937", bold=True)
-    worker = c.box(40, 120, [("the worker", "title"), ("finishes the change and sends", "body"), ("each scenario, the diff, its tests", "body")], FOREMAN)
+    c.text(40, 40, "The review: two reviewers who read cold, one merged list, one re-check", size=20, color="#1f2937", bold=True)
+    worker = c.box(40, 120, [("the worker", "title"), ("finishes the change and sends", "body"), ("the issue, the diff, the design", "body")], FOREMAN)
     rx = right(worker) + 50
-    names = ["verifier: scenario 1", "verifier: scenario 2", "verifier: scenario 3", "verifier: scenario 4"]
     revs = []
     y = 70
-    for n in names:
-        b = c.box(rx, y, [(n, "body")], CHECK, min_w=170, pad=10)
+    for n in ("reviewer A", "reviewer B"):
+        b = c.box(rx, y, [(n, "title"), ("scenario by scenario, then design,", "body"), ("queries and tests; scores 1 to 10", "body")], CHECK, min_w=230, pad=10)
         revs.append(b); y = bottom(b) + 8
-    sec = c.box(rx, y, [("security reviewer", "body")], RED, min_w=170, pad=10)
+    sec = c.box(rx, y, [("security reviewer, when needed", "body")], RED, min_w=230, pad=10)
     revs.append(sec); y = bottom(sec) + 10
-    note = c.box(rx, y, [("each one tries to make each Then false, and checks its test;", "body"), ("no author's notes, no editing, no network", "body")], OUTBOX, pad=10)
-    c.arrow(right(worker), worker[1] + 40, revs[1][0] - 2, worker[1] + 40)
+    note = c.box(rx, y, [("each reads alone: no author's notes,", "body"), ("no editing, no network", "body")], OUTBOX, pad=10)
+    c.arrow(right(worker), worker[1] + 40, revs[0][0] - 2, worker[1] + 40)
 
     jx = right(revs[0]) + 70
-    judge = c.box(jx, 150, [("the judge", "title"), ("reads the code along each finding's path,", "body"), ("nothing from the worker,", "body"), ("and places it; that is final for the worker;", "body"), ("an unsettled security finding", "body"), ("goes to you", "body")], JUDGE)
-    c.arrow(right(revs[2]), revs[2][1] + 18, judge[0] - 2, revs[2][1] + 18)
-    c.text((right(revs[2]) + judge[0]) / 2, revs[2][1] + 8, "findings", size=12, anchor="middle")
+    merged = c.box(jx, 110, [("one merged list", "title"), ("reviewer B folds in A's list:", "body"), ("the same line and fault is", "body"), ("one item, found by both", "body")], JUDGE)
+    c.arrow(right(revs[0]), revs[0][1] + 30, merged[0] - 2, merged[1] + 30)
+    c.arrow(right(revs[1]), revs[1][1] + 30, merged[0] - 2, merged[1] + 60)
 
-    ox = right(judge) + 60
-    fix = c.box(ox, 90, [("the fix list", "title"), ("a Then is false or no test proves it,", "body"), ("something broke, or words a person reads", "body"), ("are wrong; a file and a line", "body")], GOOD)
-    new = c.box(ox, bottom(fix) + 24, [("extras", "title"), ("real, but not this change's to fix: the worker", "body"), ("scores each; a high score is fixed in this PR,", "body"), ("lower is dropped, and nothing is filed", "body")], INK)
-    out = c.box(ox, bottom(new) + 24, [("thrown out", "title"), ("does not hold, or is noise;", "body"), ("gone for good", "body")], OUTBOX)
-    c.arrow(right(judge), judge[1] + 30, fix[0] - 2, fix[1] + fix[3] / 2, color=GOOD["stroke"])
-    c.arrow(right(judge), judge[1] + 50, new[0] - 2, new[1] + new[3] / 2)
-    c.arrow(right(judge), judge[1] + 70, out[0] - 2, out[1] + out[3] / 2, dash=True)
+    ox = right(merged) + 60
+    fix = c.box(ox, 70, [("fixed", "title"), ("every item found by both, and each", "body"), ("single item scored 8 or more, or", "body"), ("rejected with the line that shows it", "body")], GOOD)
+    new = c.box(ox, bottom(fix) + 24, [("to the foreman", "title"), ("what the re-check still keeps:", "body"), ("it decides, or asks you", "body")], INK)
+    out = c.box(ox, bottom(new) + 24, [("dropped", "title"), ("a single item scored under 8;", "body"), ("nothing is filed", "body")], OUTBOX)
+    c.arrow(right(merged), merged[1] + 30, fix[0] - 2, fix[1] + fix[3] / 2, color=GOOD["stroke"])
+    c.arrow(right(merged), merged[1] + 50, new[0] - 2, new[1] + new[3] / 2)
+    c.arrow(right(merged), merged[1] + 70, out[0] - 2, out[1] + out[3] / 2, dash=True)
     widest = max(right(fix), right(new), right(out))
     if widest + 60 > c.w:
         c.w = int(widest + 60)
 
     # back to the worker, around the outside
     ay = max(bottom(out), bottom(note)) + 30
-    lines = [("the worker fixes each item on the list, test first,", "body"), ("and only the claims the fix broke are re-verified, at most twice", "body")]
+    lines = [("the same reviewer re-checks the fixes and each rejection, once;", "body"), ("a landing waits until each item it keeps is fixed or ruled on", "body")]
     aw = max(width_of(t, 12) for t, _ in lines) + 28
-    again = c.box(mid(judge) - aw / 2, ay, lines, FOREMAN)
+    again = c.box(mid(merged) - aw / 2, ay, lines, FOREMAN)
     loop_y = bottom(again) + 30
     c.path(f"M {right(fix):.0f} {fix[1] + 20:.0f} L {widest + 24:.0f} {fix[1] + 20:.0f} L {widest + 24:.0f} {loop_y} L {mid(worker):.0f} {loop_y} L {mid(worker):.0f} {bottom(worker) + 2:.0f}", color=FOREMAN["stroke"])
-    c.text(40, loop_y + 40, "Then: the tests run on the final commit, and one pull request goes up.", size=13, color="#4b5563")
+    c.text(40, loop_y + 40, "Then: the tests run on the final commit, and the change lands, or one pull request goes up.", size=13, color="#4b5563")
     c.h = int(loop_y + 60)
     c.write("review.svg")
 
@@ -251,7 +250,7 @@ def day2():
     c = Canvas(1000, 250)
     fore = c.box(40, 70, [("the foreman", "title"), ("builds nothing yet.", "body"), ("It reads.", "body")], FOREMAN, min_w=150)
     docs = [("the project README", "why, shape, rules: the brief"), ("every issue, every comment", "your rulings arrive as comments"),
-            ("the decision records", "named now, read by builders in full"), ("architecture notes and mockups", "named now, looked up by section")]
+            ("the decision records", "named now, read by workers in full"), ("architecture notes and mockups", "named now, looked up by section")]
     y = 24
     boxes = []
     for t, s in docs:
@@ -320,7 +319,7 @@ def day5():
     plan = c.box(right(ws[0]) + 50, 40, [("a worker's first message: a question, a split or its PR", "title"),
                                         ("scenario 1: change sign_in/form.ex,", "mono"), ("  test: remembers the email on reload", "mono"),
                                         ("scenario 2: change sign_in/cookie.ex,", "mono"), ("  test: the cookie expires after 30 days", "mono"),
-                                        ("it read its issue and the decisions, and built; the verifier checks the code", "body")], INK, title_size=13)
+                                        ("it read its issue and the decisions, and built; two reviewers check the code", "body")], INK, title_size=13)
     c.arrow(right(ws[1]), ws[1][1] + ws[1][3] / 2, plan[0] - 2, ws[1][1] + ws[1][3] / 2)
     c.w = int(max(c.w, right(plan) + 40))
     low = max(bottom(plan), bottom(ws[-1]))
