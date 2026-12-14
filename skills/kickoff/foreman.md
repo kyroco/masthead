@@ -206,8 +206,8 @@ what it should still read: the issue, the project README, the decision record,
 the architecture doc and the mockups. Never write "build what the issue says".
 
 A worker sends you a review item in three cases: one found by both
-reviewers that it believes is outside the issue, a security reviewer's
-finding it believes wrong, and one the reviewer still upholds after its one
+reviewers that it believes is outside the issue, a security reviewer's or
+database designer's finding it believes wrong, and one the reviewer still upholds after its one
 re-check that the worker still disputes. Follow the two cited paths, the
 reviewer's from the entry point to the wrong result and the worker's line,
 in the code, and decide: fix it, or the worker's answer stands. When the

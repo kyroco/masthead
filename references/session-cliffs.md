@@ -139,8 +139,9 @@ format) in its `CLAUDE.md` and `docs/conventions/`.
    - Found by one and scored under 8: drop it. Bring it to no one and file
      nothing.
    - Not sure: settle it with a fix, or with the line that settles it.
-   - A finding of the database designer or the security reviewer: fix it as
-     one found by both.
+   - A finding of the database designer or the security reviewer: fix it,
+     or send one you believe wrong to the foreman with its path and your
+     line; never reject it yourself.
    Fix each in this change, test first, in two commits of its own: the
    scenario's test, changed so it catches the item and fails, then the fix.
    An item means a scenario's test missed something, so it is fixed by
