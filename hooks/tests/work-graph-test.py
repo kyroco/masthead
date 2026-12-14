@@ -61,6 +61,15 @@ def graph(cwd, *args):
     return sh(cwd, sys.executable, GRAPH, *args, ok=False)
 
 
+def listed_as(listing, name):
+    """The status column `graph.py list` prints for the item `name`, or None when it is not listed."""
+    for line in listing.splitlines():
+        cells = line.split("\t")
+        if cells[0] == name:
+            return cells[1]
+    return None
+
+
 class World:
     """A bare remote whose `landing` holds one chapter of four items, and a checkout per worker."""
 
@@ -150,8 +159,9 @@ def scenario_2_same_item():
         r = graph(b, "claim", "pull-out-action-items", "--as", "worker-b")
         check("2: the second worker claims another item", r.returncode == 0
               and world.landed("graph/claims/pull-out-action-items.txt") == "worker-b\n", r.stdout + r.stderr)
-        status = json.loads(world.landed("graph/save-the-call/pull-out-action-items.json"))["status"]
-        check("2: the claimed item's file says claimed", status == "claimed", status)
+        listing = graph(world.worker("check"), "list").stdout
+        check("2: another worker's checkout of landing lists the item as claimed by worker-b",
+              listed_as(listing, "pull-out-action-items") == "claimed by worker-b", listing)
     finally:
         world.end()
 

@@ -14,6 +14,7 @@ Run from anywhere: python3 hooks/tests/architecture-sweep-test.py
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -54,15 +55,31 @@ def run(root, *args):
     return out.returncode, out.stdout
 
 
-def ledger_files(root, ledger):
-    """Every file the ledger's batches hand the reviewers, a line range counted as its file."""
-    with open(ledger) as handle:
-        data = json.load(handle)
-    covered = set()
-    for batch in data["batches"]:
-        for entry in batch["files"]:
-            covered.add(entry.split("#L")[0])
-    return covered, data
+def handed(root, ledger):
+    """Every batch `next` hands a reviewer, in order, walked the way the review's sessions walk it: a
+    new session (`resume`) when `next` says this run's share is reviewed. The walk runs on a copy of
+    the ledger, so the review itself is left as the test made it."""
+    walk = os.path.join(os.path.dirname(ledger), "walk")
+    os.makedirs(walk, exist_ok=True)
+    copy = os.path.join(walk, os.path.basename(ledger))
+    shutil.copy(ledger, copy)
+    batches = []
+    while True:
+        code, out = run(root, "next", "--ledger", copy)
+        if code == 5:
+            return batches
+        if code == 6:
+            assert run(root, "resume", "--ledger", copy)[0] == 0
+            continue
+        assert code == 0, out
+        batch = json.loads(out)
+        batches.append(batch)
+        assert run(root, "done", "--ledger", copy, str(batch["id"]))[0] == 0
+
+
+def covered_by(batches):
+    """Every file the batches hand the reviewers, a line range counted as its file."""
+    return {entry.split("#L")[0] for batch in batches for entry in batch["files"]}
 
 
 # Scenario 1: no code, nothing to review.
@@ -92,23 +109,23 @@ expect("docs and dependencies are not code", [p for p in patterns if p.startswit
 # Scenario 2: targeted takes only the named parts.
 ledger = os.path.join(root, ".claude", "state", "architecture-review.json")
 code, out = run(root, "plan", "--ledger", ledger, "--budget", "60", "lib/billing", "lib/account/")
-covered, data = ledger_files(root, ledger)
+covered = covered_by(handed(root, ledger))
 expect("a targeted plan is written", code, 0)
 expect("a targeted plan covers only the named parts",
        covered, {"lib/billing/plan.ex", "lib/billing/meter.ex", "lib/account/status.ex"})
-expect("a targeted plan records what was named", data["scope"], ["lib/billing", "lib/account/"])
+code, out = run(root, "left", "--ledger", ledger)
+expect("a targeted plan leaves only the named parts to review", out.split(), ["lib/account/**", "lib/billing/**"])
 code, out = run(root, "plan", "--ledger", ledger, "--fresh", "lib/payments")
 expect("a part with no code is refused", code, 2)
 
 # Scenario 3: a sweep takes every code file.
 code, out = run(root, "plan", "--ledger", ledger, "--budget", "60", "--fresh")
-covered, data = ledger_files(root, ledger)
+batches = handed(root, ledger)
 expect("a sweep plan is written", code, 0)
 expect("a sweep covers every code file",
-       covered, {p for p in CODE if not p.startswith(("docs/", "node_modules/")) and not p.endswith(".md")})
-expect("a sweep records its scope as everything", data["scope"], ["everything"])
-expect("no batch is over the budget", [b["lines"] for b in data["batches"] if b["lines"] > 60], [])
-expect("the plan names the commit it was made at", len(data["head"] or ""), 40)
+       covered_by(batches), {p for p in CODE if not p.startswith(("docs/", "node_modules/")) and not p.endswith(".md")})
+expect("no batch is over the budget", [b["lines"] for b in batches if b["lines"] > 60], [])
+expect("the plan names the commit it was made at", len(out.splitlines()[0].split()[-1]), 40)
 
 # A part done review is not overwritten by accident.
 code, out = run(root, "plan", "--ledger", ledger, "--budget", "60")
@@ -152,12 +169,12 @@ expect("a file over the budget is its own part",
        [line.split("\t")[0] for line in out.splitlines()], ["lib/huge.ex", "lib/small.ex"])
 ledger = os.path.join(huge, ".claude", "state", "architecture-review.json")
 code, out = run(huge, "plan", "--ledger", ledger, "--budget", "50")
-_, data = ledger_files(huge, ledger)
+batches = handed(huge, ledger)
 expect("a file over the budget is read in ranges that fit",
-       [b["files"] for b in data["batches"]],
+       [b["files"] for b in batches],
        [["lib/huge.ex#L1-50"], ["lib/huge.ex#L51-100"], ["lib/huge.ex#L101-120", "lib/small.ex"]])
 expect("no batch is over the budget, even with a file over it",
-       [b["lines"] for b in data["batches"] if b["lines"] > 50], [])
+       [b["lines"] for b in batches if b["lines"] > 50], [])
 
 # Scenario 6: the doc's rules and builds, for the issue to quote.
 doc = os.path.join(root, "docs", "architecture.md")
@@ -197,7 +214,7 @@ code, out = run(other, "parts")
 expect("code in a language with no list entry is still code", code, 0)
 ledger = os.path.join(other, ".claude", "state", "architecture-review.json")
 run(other, "plan", "--ledger", ledger)
-covered, _ = ledger_files(other, ledger)
+covered = covered_by(handed(other, ledger))
 expect("every code file is reviewed, and no lock file, licence, doc or image",
        covered, {"src/main.zig", "src/model.jl", "engine/core.cxx", "site/index.html"})
 
@@ -206,24 +223,22 @@ named = repo({"lib/billing/plan.ex": 30, "lib/billing/meter.ex": 25, "lib/accoun
               "lib/app.ex": 15, "lib/web/router.ex": 40})
 ledger = os.path.join(named, ".claude", "state", "architecture-review.json")
 run(named, "plan", "--ledger", ledger, "lib/billing", "lib/account")
-covered, data = ledger_files(named, ledger)
+batches = handed(named, ledger)
 expect("a targeted review at the default budget hands over only the named code",
-       covered, {"lib/billing/plan.ex", "lib/billing/meter.ex", "lib/account/status.ex"})
+       covered_by(batches), {"lib/billing/plan.ex", "lib/billing/meter.ex", "lib/account/status.ex"})
 expect("its parts name only what was picked",
-       [p for b in data["batches"] for p in b["parts"]], ["lib/account/**", "lib/billing/**"])
+       [p for b in batches for p in b["parts"]], ["lib/account/**", "lib/billing/**"])
 run(named, "plan", "--ledger", ledger, "--fresh", "lib/billing/plan.ex")
-covered, _ = ledger_files(named, ledger)
-expect("one named file is the only file handed over", covered, {"lib/billing/plan.ex"})
+expect("one named file is the only file handed over", covered_by(handed(named, ledger)), {"lib/billing/plan.ex"})
 run(named, "plan", "--ledger", ledger, "--fresh", "lib/*")
-covered, _ = ledger_files(named, ledger)
-expect("a folder's own files, by the row parts prints, leave its subfolders out", covered, {"lib/app.ex"})
+expect("a folder's own files, by the row parts prints, leave its subfolders out",
+       covered_by(handed(named, ledger)), {"lib/app.ex"})
 
 # Round 1, F-3: a folder whose name holds glob characters is handed over by its real path.
 routes = repo({"app/[slug]/page.tsx": 30, "app/blog/page.tsx": 30, "app/layout.tsx": 10})
 ledger = os.path.join(routes, ".claude", "state", "architecture-review.json")
 run(routes, "plan", "--ledger", ledger, "--budget", "40")
-covered, _ = ledger_files(routes, ledger)
-expect("a folder named with brackets is reviewed", "app/[slug]/page.tsx" in covered, True)
+expect("a folder named with brackets is reviewed", "app/[slug]/page.tsx" in covered_by(handed(routes, ledger)), True)
 code, out = run(routes, "next", "--ledger", ledger)
 batch = json.loads(out)
 with open(os.path.join(routes, batch["list"])) as handle:
@@ -311,7 +326,7 @@ nested = repo({"lib/shop/build/release.ex": 10, "lib/shop/target/campaign.ex": 1
                "vendor/lib/a.go": 50, "CMakeLists.txt": 12, "requirements.txt": 5, "notes.txt": 9})
 ledger = os.path.join(nested, ".claude", "state", "architecture-review.json")
 run(nested, "plan", "--ledger", ledger)
-covered, _ = ledger_files(nested, ledger)
+covered = covered_by(handed(nested, ledger))
 expect("a sweep reviews code in folders named like build output, and build files",
        covered, {"lib/shop/build/release.ex", "lib/shop/target/campaign.ex", "src/doc/render.py",
                  "lib/shop.ex", "CMakeLists.txt", "requirements.txt"})
@@ -323,7 +338,7 @@ lists = repo({"dev-requirements.txt": 4, "test-requirements.txt": 4, "requiremen
               "notes.txt": 9, "README.txt": 12})
 ledger = os.path.join(lists, ".claude", "state", "architecture-review.json")
 run(lists, "plan", "--ledger", ledger)
-covered, _ = ledger_files(lists, ledger)
+covered = covered_by(handed(lists, ledger))
 expect("every tracked .txt is reviewed but the licence, notice, notes and readme",
        covered, {"dev-requirements.txt", "test-requirements.txt", "requirements/base.txt",
                  "requirements/production.txt", "deps.txt"})
