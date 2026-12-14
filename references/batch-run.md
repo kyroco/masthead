@@ -136,6 +136,17 @@ landing's last commit:
 | Nothing, or runs that proved nothing (the plan stopped, or the run was cancelled) | Starts a run |
 | GitHub does not answer about its runs | Starts nothing and says to go again: a new run could test a commit that already passed |
 
+When the last finished run on the pile went red and a fix has landed on top
+of it, the go also sends that run's commit as `since` and the names of its
+failed jobs as `rerun`, a JSON array. The starter setup writes hands both to
+the Gate only when the Gate declares `since` and `rerun` as `workflow_call`
+inputs, since GitHub refuses a call with an input the workflow does not
+declare. Such a Gate decides what runs from them: the failed jobs, and the
+jobs that read a file changed since `since`. A Gate that does not declare
+them tests everything, as before. Masthead writes no Gate, so a repository
+that wants the shorter rerun adds both inputs to its own Gate and routes on
+them, then runs `/masthead:setup` again to write the starter.
+
 A Gate job GitHub skips by its own `if:` in a batch run (one keyed on a pull
 request or on main) does not stop a Gate from counting as passed, as long as
 one of its jobs ran and passed.

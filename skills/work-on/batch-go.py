@@ -43,8 +43,9 @@ for landing's last commit:
 A go after a red run, once a fix has landed on top of it, passes the red run's
 commit as the input `since` and the names of the jobs that failed in it as
 `rerun`, a JSON array, so the repo's Gate reruns only those and what the fix
-touched. A starter that does not declare both inputs is started as
-before.
+touched. The starter setup writes declares both, and hands them to the Gate
+when the Gate declares them too (references/batch-run.md). A starter that does
+not declare both inputs is started as before.
 
 A pile that changes only documents since main still starts a run, but the run's
 plan skips the Gate and the move checks that again (batch-plan.yml).
@@ -508,15 +509,7 @@ def earlier(head, branch):
 def declared_inputs(branch):
     """The inputs the starter on the pile's branch declares under `on: workflow_dispatch: inputs:`."""
     text = git("show", "{}:{}".format(tracking(branch), project_fact.STARTER_FILE), check=False).stdout
-    lines = [gate.strip_comment(l) for l in text.splitlines()]
-    for i, line in enumerate(lines):
-        if re.match(r"""^(on|'on'|"on"|true)\s*:""", line):
-            for j, key, _ in gate.keys(lines, gate.children(lines, i)):
-                if key == "workflow_dispatch":
-                    for k, sub, _ in gate.keys(lines, gate.children(lines, j)):
-                        if sub == "inputs":
-                            return {name for _, name, _ in gate.keys(lines, gate.children(lines, k))}
-    return set()
+    return gate.inputs(text, "workflow_dispatch")
 
 
 def after_red(head, branch):

@@ -309,7 +309,34 @@ def starter(top):
         return project_fact.read_repo_file(top, path, limit=1024 * 1024)
 
     permissions = grant(text, read)
+    if not set(RERUN_INPUTS) <= inputs(text, "workflow_call"):
+        # GitHub refuses a call that hands a workflow an input it does not declare.
+        template = template.replace(RERUN_WITH, "")
     return template.replace("__GATE_PERMISSIONS__", permissions).replace("__GATE__", stored["workflow"]), None
+
+
+# What a go after a red batch hands the Gate, when the Gate takes both: the red run's commit and the jobs
+# that failed in it (MAST-113). The Gate decides what runs from them.
+RERUN_INPUTS = ("since", "rerun")
+RERUN_WITH = """    # A go after a red batch reruns only what failed and what the fix touched. Setup keeps
+    # these lines only when the Gate takes since and rerun as workflow_call inputs.
+    with:
+      since: ${{ inputs.since }}
+      rerun: ${{ inputs.rerun }}
+"""
+
+
+def inputs(text, event):
+    """The input names a workflow declares under `on: <event>: inputs:`."""
+    lines = [strip_comment(l) for l in text.lstrip("﻿").splitlines()]
+    for i, line in enumerate(lines):
+        if re.match(r"""^(on|'on'|"on"|true)\s*:""", line):
+            for j, key, _ in keys(lines, children(lines, i)):
+                if key == event:
+                    for k, sub, _ in keys(lines, children(lines, j)):
+                        if sub == "inputs":
+                            return {name for _, name, _ in keys(lines, children(lines, k))}
+    return set()
 
 
 # What a batch run looks like from inside the Gate (Korium 601448c5):

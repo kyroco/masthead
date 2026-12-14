@@ -22,6 +22,16 @@ on:
         description: Landing's last commit when the go was given; the run stops if landing moved since.
         required: true
         type: string
+      since:
+        description: On a go after a red batch, the full commit SHA of the red run; empty otherwise.
+        required: false
+        type: string
+        default: ""
+      rerun:
+        description: On a go after a red batch, a JSON array of the job names that failed in it.
+        required: false
+        type: string
+        default: ""
 
 # One batch at a time on each pile. A go while a batch runs waits; a newer go
 # replaces the one waiting. The hotfix pile has its own group, so a hotfix
@@ -45,6 +55,11 @@ jobs:
     # What the Gate's jobs ask of the token; a called workflow may ask no more than this.
     permissions: __GATE_PERMISSIONS__
     uses: ./__GATE__
+    # A go after a red batch reruns only what failed and what the fix touched. Setup keeps
+    # these lines only when the Gate takes since and rerun as workflow_call inputs.
+    with:
+      since: ${{ inputs.since }}
+      rerun: ${{ inputs.rerun }}
     secrets: inherit
   move:
     needs: [plan, gate]
