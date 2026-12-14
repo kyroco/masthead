@@ -2,14 +2,14 @@
 
 Two hooks read every `Agent` call. `hooks/agent-brief-gates.sh`, in the
 plugin's hooks folder, runs the one brief check, the model option and the
-dispatch record, and joins their refusals into one message.
-`hooks/skill-review-gate.py` runs on its own.
+dispatch record, and joins their refusals into one message. When none
+refuses and the model option filled in a model, it passes that on, the only
+Masthead hook that changes an `Agent` call. `hooks/skill-review-gate.py` runs
+on its own.
 
 ## The shape
 
 ```
-Model-choice: opus, this decides supervision behaviour and no diff can check it
-
 Fix review findings 1, 2 and 3 in the connection pool.
 
 Finding 2 needs a genuinely dead process rather than a stub returning an error
@@ -20,9 +20,8 @@ reversals with agent_capture as they happen, and capture one handoff before you
 return.
 ```
 
-The `Model-choice:` first line is required when the dispatch would run on Opus
-and the model option is on; see `model-choice-gate.sh` below. Nothing checks
-that a brief carries what Korium found: pass it on because the agent needs
+Name a model on the call when the agent should run on something other than
+Opus; see `model-choice-gate.sh` below. Nothing checks that a brief carries what Korium found: pass it on because the agent needs
 it, never for a gate.
 
 ## A verifier's brief
@@ -217,7 +216,7 @@ needs another's result waits for it.
 
 ## The database designer's briefs
 
-The first line names its job (after any `Model-choice:` line, which comes first), and `designer-gate.py` reads it: only a brief
+The first line names its job, and `designer-gate.py` reads it: only a brief
 that opens `Design:` or `Evaluate:` lets the designer run a database
 program (psql, pg_restore, createdb or dropdb, by its path or inside docker
 exec); in a review it only reads.
@@ -344,37 +343,34 @@ the brief. Nothing checks this.
 
 **`dispatch-record-gate.sh` is a record, not a check.** It appends each dispatch
 to the checkout's `<state>/dispatches.tsv` (the folder `project_fact.py --state-path`
-prints), with the model from the call's `model` field
-or the agent file's `model:` line, and its outcome: `dispatched`, `refused`
+prints), with the model the agent runs on (the call's `model` field, as the
+model option filled it in, else the agent file's `model:` line), and its outcome: `dispatched`, `refused`
 when a check refused it, or `re-verify round N` for a brief whose line starts
-`Re-verify:`, and the checkout's branch. An optional first non-empty line,
-`Model-choice: <tier>, <why>`, is recorded as the reason. The rows for an
+`Re-verify:`, and the checkout's branch. The rows for an
 issue whose outcome is not refused are its agent-run count: the agents it
 sent, a dispatch declined at a permission prompt among them, since the row
 is written before the prompt.
 
-**`model-choice-gate.sh`. Haiku is the default for helper work.** An install
-option, off by default. When on, a dispatch
-that would run on Opus is refused unless its first non-empty line is
-`Model-choice: opus, <why>`. It runs on Opus when the call sets `model: "opus"`,
-or sets no model and the agent has no file naming one (general-purpose, Plan),
-so it inherits this session's. Set `model: "haiku"` (or sonnet) on the call and
-no line is needed. Opus is for work that decides something no later step
-checks: writing code, judging a design. Not covered when the call names no
-model: agents whose file names a model (security-reviewer, architecture-reviewer,
-diagnoser and adjudicator name opus; the verifier and the reader name haiku, so a reader that
-must judge takes `model: "opus"` and the line), forks,
-claude-code-guide, statusline-setup and plugin agents. A model named on the
-call is checked whatever the agent. The built-in Explore agent is the one
-exception to the line: it starts only with `model: "haiku"` and
-`effort: "high"` on the call, and is refused otherwise, since it runs on this
-session's model when the call names none. That Explore rule holds with the
-model option off too, and so does the low-effort rule: nothing in Masthead
-runs at low effort, so an agent sent with `effort: "low"` is refused, and a
-session at low effort has its edits and dispatches refused until the person
-raises it with `/effort`. An agent's file is looked for in the project's
-`.claude/agents`, then `~/.claude/agents`, then the plugin's, the order Claude
-Code uses.
+**`model-choice-gate.sh`. An agent that names no model runs on Opus at
+medium.** An install option, off by default. When on, an `Agent` call that
+names no model, for an agent whose file names none (general-purpose, Plan,
+your own agents with no `model:` line), is started on `model: "opus"` and,
+unless the call or the file names an effort, `effort: "medium"`, instead of
+this session's model and effort. Nothing is refused for it. An agent whose
+file names a model (the reader, builder and verifier on Haiku, the other
+Masthead agents on Opus) runs on that, and so do forks, claude-code-guide,
+statusline-setup, web-fetch and other plugins' agents. A model named on the
+call holds as it is. The hook fills the model in with an allow decision that
+carries the whole call, given only when no other agent-start check refuses;
+any hook's refusal still wins. The built-in Explore agent starts only with
+`model: "haiku"` and `effort: "high"` on the call, and is refused otherwise,
+since it runs on this session's model when the call names none. That
+Explore rule holds with the model option off too, and so does the low-effort
+rule: nothing in Masthead runs at low effort, so an agent sent with
+`effort: "low"` is refused, and a session at low effort has its edits and
+dispatches refused until the person raises it with `/effort`. An agent's
+file is looked for in the project's `.claude/agents`, then
+`~/.claude/agents`, then the plugin's, the order Claude Code uses.
 
 **`gate-verify-brief` checks briefs to `verifier`, `security-reviewer` and
 `architecture-reviewer` only.** The architecture reviewer's brief needs its

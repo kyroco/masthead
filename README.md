@@ -442,7 +442,7 @@ and any changes your Gate needs: [docs/batch-run-setup.md](docs/batch-run-setup.
 | Connect Korium memory | off | Each session searches what earlier sessions learned before its first change, and saves what it learned at the end. Needs a Korium account; there is a free plan. |
 | Keep a code index in Korium | off | Lets Claude ask a code index before it searches the files, and answers a search across the code for a name the index holds from the index instead of running it; the same search sent again runs. Needs Korium memory on and `korium-cli`. The names and structure of your code go to your Korium account. |
 | Keep AI attribution out of commits | on | Refuses a commit message or pull request body with an AI co-author line, a session link or a generated-with footer. |
-| Ask for a reason before a helper runs on the biggest model | off | A helper agent runs on the biggest model only when its brief says why. Keeps parallel work cheap. Claude Code's built-in Explore helper is refused unless it is sent on Haiku at high effort, whether this option is on or off. |
+| Start a helper that names no model on Opus at medium effort | off | A helper agent sent with no model, whose file names none, runs on Opus at medium effort instead of this session's model and effort. A model named on the call or in the helper's file holds. Claude Code's built-in Explore helper is refused unless it is sent on Haiku at high effort, whether this option is on or off. |
 
 In a cloud setup script, the same options are `korium`, `code_index`,
 `strict_commits` and `haiku_default`.

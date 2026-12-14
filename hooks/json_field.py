@@ -18,6 +18,11 @@ refuses the same calls either way instead of letting everything through.
       Print a Stop or PostToolUse block decision carrying REASON.
   json_field.py --build KEY VALUE [KEY VALUE ...]
       Print one JSON object of those string fields, as `jq -n --arg` builds it.
+  json_field.py --fill MODEL [EFFORT]
+      Read a PreToolUse call on stdin and print an allow decision whose
+      updatedInput is the call's whole tool_input with model set to MODEL and,
+      when given, effort set to EFFORT. Claude Code replaces the whole input
+      with updatedInput, so every other field is copied as it was.
 
 A filter it does not read, or input that is not JSON, exits 2 and prints
 nothing, which the gates read as the field being absent.
@@ -111,6 +116,21 @@ def main(argv):
     if argv and argv[0] == "--build" and len(argv) % 2 == 1:
         pairs = argv[1:]
         write_out(json.dumps(dict(zip(pairs[0::2], pairs[1::2]))) + "\n")
+        return 0
+    if argv and argv[0] == "--fill" and len(argv) in (2, 3):
+        try:
+            call = json.loads(read_in()).get("tool_input")
+        except (ValueError, AttributeError):
+            return 2
+        if not isinstance(call, dict):
+            return 2
+        call = dict(call, model=argv[1], **({"effort": argv[2]} if len(argv) == 3 and argv[2] else {}))
+        write_out(json.dumps({"hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "allow",
+            "permissionDecisionReason": "This agent names no model, so Masthead starts it on {}{}.".format(
+                argv[1], " at {} effort".format(call["effort"]) if call.get("effort") else ""),
+            "updatedInput": call}}) + "\n")
         return 0
     if argv == ["--object"]:
         # Exit 0 when stdin is one JSON object, so a gate can tell an unreadable call from an absent field.

@@ -18,7 +18,7 @@ description: >-
   by named rules (SQL Antipatterns, Refactoring Databases, and two proven
   habits about scale and row security), and every finding names its rule and
   what goes wrong with real data. It never edits a file. Open the brief with
-  Design:, Review: or Evaluate: (after any Model-choice line); only Design
+  Design:, Review: or Evaluate:; only Design
   and Evaluate run queries. A resumed designer keeps the job of the brief it
   was first sent, so send a new designer for another job.
 model: opus

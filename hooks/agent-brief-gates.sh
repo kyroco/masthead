@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# agent-brief-gates.sh: PreToolUse Agent hook that runs the brief check, the model option, the database designer's job check, the helper gate and the dispatch record on the same input and joins all their refusals (or any check that cannot run) into one deny decision; always exits 0.
+# agent-brief-gates.sh: PreToolUse Agent hook that runs the brief check, the model option, the database designer's job check, the helper gate and the dispatch record on the same input and joins all their refusals (or any check that cannot run) into one deny decision. When none refuses and the model option filled in the call's model (MAST-116), it passes that one allow decision on, so this is the only Masthead hook that changes an Agent call; always exits 0.
 
 set -uo pipefail
 
@@ -47,6 +47,16 @@ print(json.dumps(json.load(sys.stdin) + [{"id": sys.argv[1], "reason": sys.argv[
 }
 
 TOTAL=0
+# The model option's allow decision with the filled-in call, when it gave one.
+FILL=""
+
+decision_of() {
+  if [ -n "$HAVE_JQ" ]; then
+    jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null
+  else
+    python3 -I "$HERE/json_field.py" '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null
+  fi
+}
 
 collect() {
   TOTAL=$((TOTAL + 1))
@@ -68,6 +78,12 @@ collect() {
     if [ "$status" -ne 0 ]; then
       refuse "$id" "This check exited ${status} without writing a decision, so what it would have said is unknown. A check whose answer cannot be read is treated as a refusal rather than an allow, because the alternative is losing it silently."
     fi
+    return 0
+  fi
+
+  # An allow is not a refusal: it carries the filled-in call, passed on below only when nothing refuses.
+  if [ "$(printf '%s' "$out" | decision_of)" = "allow" ]; then
+    FILL="$out"
     return 0
   fi
 
@@ -110,10 +126,21 @@ fi
 if [ "$REFUSED_COUNT" != "0" ]; then
   collect "dispatch-record-gate"  bash "$DISPATCH" --refused
 else
+  # The record names the model the agent runs on, so it reads the call as filled in.
+  if [ -n "$FILL" ]; then
+    INPUT="$(printf '%s\n%s' "$INPUT" "$FILL" | python3 -I -c 'import json, sys
+call, fill = json.JSONDecoder(), sys.stdin.read()
+payload, end = call.raw_decode(fill)
+payload["tool_input"] = json.loads(fill[end:])["hookSpecificOutput"]["updatedInput"]
+print(json.dumps(payload))' 2>/dev/null || printf '%s' "$INPUT")"
+  fi
   collect "dispatch-record-gate"  bash "$DISPATCH"
 fi
 
-[ "$REFUSED_COUNT" != "0" ] || exit 0
+if [ "$REFUSED_COUNT" = "0" ]; then
+  [ -z "$FILL" ] || printf '%s\n' "$FILL"
+  exit 0
+fi
 
 if [ -z "$HAVE_JQ" ]; then
   # The same decision as the jq program below, word for word.

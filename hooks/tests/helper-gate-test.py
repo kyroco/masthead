@@ -72,14 +72,14 @@ with tempfile.TemporaryDirectory() as tmp:
     # hold, since no model may be sent over them.
     check("S1 a helper starts a reader", start("masthead:reader", agent="verifier"), "allow")
     check("S1 a helper starts a reader on Opus",
-          start("masthead:reader", "Model-choice: opus, test\nRead it", agent="verifier", model="opus"), "deny")
+          start("masthead:reader", "Read it", agent="verifier", model="opus"), "deny")
 
     # Scenario 2: a helper is refused any other agent and a Claude Code session from its shell, and a reader
     # it starts cannot carry it past its own limits: a blind verifier's reader searches no memory.
     check("S2 a helper starts a whole Claude Code session from its shell",
           shell("claude -p 'review it' --agent general-purpose", "verifier"), "deny")
     check("S2 a helper starts a verifier",
-          start("masthead:verifier", "Model-choice: opus, test\nRead it", agent="verifier"), "deny")
+          start("masthead:verifier", "Read it", agent="verifier"), "deny")
     check("S2 a helper starts a reader not named masthead:", start("reader", "Read it", agent="verifier"), "deny")
     started("rv", "averifier", "Read lib/", "reader")
     check("S2 verifier's reader searches memory", use("mcp__korium__agent_search", "reader", "rv"), "deny")
@@ -94,7 +94,7 @@ with tempfile.TemporaryDirectory() as tmp:
     brief = ("Write the test for ACM-1 S2.\nFiles: test/a_test.py, lib/a.py\nDone: python3 test/a_test.py passes\n"
              "Rules: test/a_test.py follows references/test-examples.md\nLeave alone: every other file")
     check("S3 worker starts a builder", start("masthead:builder", brief), "allow")
-    check("S3 builder on Opus", start("masthead:builder", "Model-choice: opus, x\n" + brief, model="opus"), "deny")
+    check("S3 builder on Opus", start("masthead:builder", brief, model="opus"), "deny")
     check("S3 builder brief with no Done: line",
           start("masthead:builder", "Write it\nFiles: lib/a.py\nRules: none\nLeave alone: the rest"), "deny")
     check("S3 builder brief with list marks before each part",

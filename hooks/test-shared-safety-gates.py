@@ -190,12 +190,12 @@ def main():
 
     reviewers = [("masthead:verifier", "v1", None), ("masthead:adjudicator", "j1", None),
                  ("masthead:security-reviewer", "s1", None), ("masthead:architecture-reviewer", "a1", None),
-                 ("masthead:database-designer", "r1", "Model-choice: opus, a review\n\nReview: migration 0042")]
+                 ("masthead:database-designer", "r1", "Review: migration 0042")]
     check("MAST-103 S6: a blind reviewer's save is refused and its finish with no save is not",
           [(helper_save(*r), helper_finish(*r)) for r in reviewers], [("deny", "allow")] * len(reviewers))
     check("MAST-103 S7: a designer sent to design or evaluate saves in a searched session",
           [helper_save("masthead:database-designer", "d1", "Design: the orders tables"),
-           helper_save("masthead:database-designer", "e1", "Model-choice: opus, x\nEvaluate: the report queries")],
+           helper_save("masthead:database-designer", "e1", "Evaluate: the report queries")],
           ["allow", "allow"])
 
     # A capture is short enough to be one memory.
@@ -299,10 +299,12 @@ def main():
     FAN_CWD = tempfile.mkdtemp()
     FAN_USER = tempfile.mkdtemp()
 
-    def fan_out(prompt, subagent="general-purpose", model="haiku", path=None):
+    def fan_out(prompt, subagent="general-purpose", model="haiku", path=None, effort=None):
         tool_input = {"prompt": prompt, "subagent_type": subagent, "name": "fan-out-case"}
         if model:
             tool_input["model"] = model
+        if effort:
+            tool_input["effort"] = effort
         env = dict(os.environ, TMPDIR=FAN_TMP + "/", CLAUDE_CONFIG_DIR=FAN_USER)
         env.pop("CLAUDE_PROJECT_DIR", None)
         if path:
@@ -311,9 +313,9 @@ def main():
                               input=json.dumps({"session_id": "brief-fan", "cwd": FAN_CWD, "tool_name": "Agent",
                                                 "tool_input": tool_input})).stdout.strip()
 
-    # A verifier brief with no claims list, on Opus with no Model-choice line: two checks refuse.
+    # A verifier brief with no claims list, sent at low effort: two checks refuse.
     TWO_PROBLEMS = "Verify this diff and report what you find."
-    out = fan_out(TWO_PROBLEMS, subagent="verifier", model="opus")
+    out = fan_out(TWO_PROBLEMS, subagent="verifier", model="opus", effort="low")
     try:
         one = (out.count('"hookSpecificOutput"'), json.loads(out)["hookSpecificOutput"]["permissionDecision"])
     except ValueError:

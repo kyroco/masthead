@@ -39,8 +39,8 @@
     },
     "haiku_default": {
       "type": "boolean",
-      "title": "Ask for a reason before a helper runs on the biggest model",
-      "description": "A helper sent to the big model (Opus), by the call or by inheriting this session's, runs there only when the first line of its brief says why; a call that names no model is not asked for a helper whose file in the project's or the plugin's agents folder names one, or for another plugin's helper. Keeps parallel work cheap.",
+      "title": "Start a helper that names no model on Opus at medium effort",
+      "description": "A helper sent with no model, whose file in the project's, your own or the plugin's agents folder names none, runs on Opus at medium effort instead of this session's model and effort. A model named on the call or in the helper's file holds, and so does an effort either one names.",
       "default": false
     }
   }

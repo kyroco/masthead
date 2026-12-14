@@ -37,7 +37,7 @@ NONE_CLAIMS = "Verify git diff abc123..def456.\n\nClaims: none\n"
 SHORT_BULLET = "Verify git diff abc123..def456.\n\nClaims:\n- limit sentence true\n"
 FOUR_WORD_BULLET = "Verify git diff abc123..def456.\n\nClaims:\n- limit sentence is true\n"
 FIRST_VERIFY = "Verify git diff abc123..def456.\n\nClaims:\n- the refusal sentence names the month the limit resets\n"
-JUDGE_BRIEF = "Model-choice: opus, judges which findings hold\nJudge the round's findings."
+JUDGE_BRIEF = "Judge the round's findings."
 
 
 def re_verify(n, marker=""):
@@ -204,8 +204,8 @@ def main():
     # A refused dispatch spends nothing: a refused adjudicator judged nothing.
     unjudged = checkout()
     setup(unjudged, "masthead:verifier", FIRST_VERIFY)
-    check("setup: an Opus adjudicator with no Model-choice line is refused",
-          decision(unjudged, "masthead:adjudicator", "Judge the round's findings.", model="opus"), "deny")
+    check("setup: an adjudicator sent from a session at low effort is refused",
+          decision(unjudged, "masthead:adjudicator", JUDGE_BRIEF, env_extra={"CLAUDE_EFFORT": "low"}), "deny")
     check("a refused adjudicator judged nothing", decision(unjudged, "masthead:verifier", FIRST_VERIFY), "allow")
     check("first verifiers before any adjudicator", decision(unjudged, "masthead:verifier", FIRST_VERIFY), "allow")
 

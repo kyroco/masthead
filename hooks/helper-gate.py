@@ -168,12 +168,11 @@ def starter(data):
 
 
 def sent_to_review(data, agent_id=None):
-    """True when a database designer's brief opens Review: (after any Model-choice line). The first line
-    that is not blank and not a Model-choice line is the one read."""
+    """True when a database designer's brief opens Review:. The first line that is not blank is the one read."""
     text, _ = brief(data, agent_id)
     for line in str(text or "").splitlines():
         line = line.strip()
-        if not line or line.lower().startswith("model-choice:"):
+        if not line:
             continue
         return line.lower().startswith("review:")
     return False

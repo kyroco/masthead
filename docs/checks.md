@@ -250,18 +250,18 @@ is a checkout of its own, with its own files and its own line.
 | `prime-context.py`, the line at session start | Keep a code index in Korium | Nothing. It tells each session to look code up with `code_locate` before searching. |
 | `code-search-answer.py` | Keep a code index in Korium | A search across the repository's code (`grep -r`, `rg`, `ag`, `ack`, `ug`, `git grep`) for a name the index holds: the refusal carries the index's answer, each hit's file:line and caller count. The same search sent again runs, and so do the next three after a `code_locate` or `code_links` call. Searches of named files or non-code files, filters after a pipe, paths outside the repository, git grep on an older revision, and any search korium-cli cannot answer in 4 seconds run. |
 | `commit-attribution-gate.py` | Keep AI attribution out of commits | A commit message or pull request body with an AI co-author line, a session link or a generated-with footer |
-| `model-choice-gate.sh` | Ask for a reason before a helper runs on the biggest model | A helper sent to the big model, by the call or by inheriting this session's, with no reason on the first line of its brief. With any options: an edit or a helper sent from a session at low effort, and a helper sent at low effort |
+| `model-choice-gate.sh` | Start a helper that names no model on Opus at medium effort | Nothing for the model: a helper sent with no model, whose file names none, runs on Opus at medium effort instead of this session's model. With any options: an edit or a helper sent from a session at low effort, and a helper sent at low effort |
 
 Notes:
 
 - `engram-protocol.sh` checks that `decided_by` is there, not who it names.
-- `model-choice-gate.sh` does not ask about a call that names no model when the
-  helper's file in the project's, your own (`~/.claude/agents`) or the plugin's
-  agents folder names one, looked up in that order, or for
-  another plugin's helper.
+- `model-choice-gate.sh` fills in nothing when the call names a model, or when
+  the helper's file in the project's, your own (`~/.claude/agents`) or the
+  plugin's agents folder names one, looked up in that order, or for another
+  plugin's helper. An effort named on the call or in the file holds too.
 - `model-choice-gate.sh` lets the built-in Explore helper start only on Haiku at
-  high effort, named on the call; a reason on the first line does not let it
-  run on the biggest model. This rule holds even with the model option off.
+  high effort, named on the call. This rule holds even with the model option
+  off.
 - Nothing in Masthead runs at low effort: `model-choice-gate.sh` refuses every
   edit and every helper a session at low effort sends, and any helper sent with
   `effort: "low"`, whatever the options and off switches say.

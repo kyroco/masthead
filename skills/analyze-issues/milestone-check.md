@@ -6,7 +6,6 @@ with Korium off, the state dir (`.claude/state` unless setup named another)
 in place of `<state dir>`, and send the rest as written.
 
 ```
-Model-choice: opus, this checks every issue of a milestone against the whole ADR, fixes copying mistakes and verifies size, and no later step checks it.
 no code change
 This checks and corrects GitHub issues; it changes no file in the repo.
 

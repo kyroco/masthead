@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# dispatch-record-gate.sh: PreToolUse Agent hook that appends each dispatch's model, outcome, reason and branch to the repo's dispatches.tsv; it never refuses and always exits 0.
+# dispatch-record-gate.sh: PreToolUse Agent hook that appends each dispatch's model, outcome and branch to the repo's dispatches.tsv; it never refuses and always exits 0.
+# The model is the one the agent runs on: the call's (as the model option filled it in, MAST-116), else the agent file's.
 # The outcome is dispatched, refused (agent-brief-gates.sh passes --refused when a check refused), or re-verify round N for a brief with a line that begins exactly "Re-verify: round N"; gate-verify-brief counts the rounds these rows make on the checkout's branch, a round being every verifier and architecture reviewer row between two adjudicator rows. The row is written before the agent runs, so a dispatch that dies or is declined still has its row.
 
 set -uo pipefail
@@ -38,21 +39,6 @@ RECORD_DIR="$(python3 -I "$HERE/project_fact.py" --root "$ROOT" --state-path 2>/
 [ -n "$RECORD_DIR" ] || exit 0
 RECORD="$RECORD_DIR/dispatches.tsv"
 
-# Read the reason only from the first non-empty line of the prompt.
-REASON="$(printf '%s' "$PROMPT" | awk '
-  NF == 0 { next }
-  {
-    line = $0
-    sub(/^[[:space:]]+/, "", line)
-    if (tolower(substr(line, 1, 13)) == "model-choice:") {
-      r = substr(line, 14)
-      sub(/^[[:space:]]+/, "", r)
-      sub(/[[:space:]]+$/, "", r)
-      print r
-    }
-    exit
-  }')"
-
 # Flatten tabs and newlines so a field stays on one row.
 flatten() { printf '%s' "$1" | tr '\t\n' '  ' | sed 's/  */ /g'; }
 
@@ -73,12 +59,13 @@ record() {
 BRANCH="$(git -C "$ROOT" branch --show-current 2>/dev/null || true)"
 [ -n "$BRANCH" ] || BRANCH="-"
 
-# Read the model from the agent's own file (project, then user folder) when the call sets none.
+# Read the model from the agent's own file (project, then your own, then the plugin's folder) when the call sets none.
 agent_file_model() {
   case "$1" in
     ''|*[!A-Za-z0-9_-]*) return 0 ;;
   esac
   local file="${CLAUDE_PROJECT_DIR:-$ROOT}/.claude/agents/$1.md"
+  [ -r "$file" ] || file="${HOME:-}/.claude/agents/$1.md"
   [ -r "$file" ] || file="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)}/agents/$1.md"
   [ -r "$file" ] || return 0
   tr -d '\r' < "$file" 2>/dev/null | awk '
@@ -122,5 +109,6 @@ if [ -z "$OUTCOME" ]; then
       esac ;;
   esac
 fi
-record "${OUTCOME:-dispatched}" "${REASON:-(no Model-choice line)}"
+# The reason column is kept so older rows still line up; nothing is recorded in it now.
+record "${OUTCOME:-dispatched}" "-"
 exit 0

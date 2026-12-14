@@ -72,10 +72,10 @@ def mode_file(data):
 
 
 def brief_job(prompt):
-    """The job the brief opens with, skipping a Model-choice line; "none" for any other opening."""
+    """The job the brief's first line opens with; "none" for any other opening."""
     for line in str(prompt or "").splitlines():
         line = line.strip()
-        if not line or line.lower().startswith("model-choice:"):
+        if not line:
             continue
         for opener, job in JOBS.items():
             if line.lower().startswith(opener):
@@ -93,8 +93,7 @@ def dispatch(data):
         deny("A database designer brief opens with its job, so the designer knows what to do and whether it may "
              "run a database program: Design: to design the tables and SQL on a snapshot, Review: to judge a "
              "change against the design without running anything, or Evaluate: to measure existing queries and "
-             "find faster ones. Put it on the first line, after a Model-choice line if there is one, and send "
-             "the brief again.")
+             "find faster ones. Put it on the first line and send the brief again.")
     path = mode_file(data)
     if path:
         try:
@@ -124,8 +123,8 @@ def shell(data):
     if job not in RUNS:
         deny("In a review the database designer runs no database program: it reads the design from "
              "the issue and the worker's measurements from the brief. Only a brief that opens Design: or "
-             "Evaluate: lets it run psql, pg_restore, createdb or dropdb: a Model-choice line first if there is "
-             "one, then the job opener. A designer resumed with another message keeps the job of the brief it "
+             "Evaluate: lets it run psql, pg_restore, createdb or dropdb, with the job opener on its first "
+             "line. A designer resumed with another message keeps the job of the brief it "
              "was first sent, so send a new designer for a design or an evaluation. Judge from what the brief "
              "gives, and put what it does not give under Not checked.")
     if runs_more(command):

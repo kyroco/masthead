@@ -81,7 +81,7 @@ sub-issue numbers and the open questions word for word.
 ## 3. Check the milestone as one
 
 Once every per-issue agent is back, one `general-purpose` agent on Opus
-(`model: "opus"`, with the `Model-choice:` line the dispatch check wants),
+(`model: "opus"`),
 given the brief in `milestone-check.md`. It reads the whole ADR, the
 architecture doc, the project README, every issue as it now stands with its
 comments, and, for each issue edited today, its body before the edit from

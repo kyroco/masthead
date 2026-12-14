@@ -49,7 +49,6 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # Scenario 7: in a review the designer's database program is refused; its reads go to shell-read-only.py.
     check("brief with no job", dispatch("s-none", repo, "Please look at the sharing queries"), "deny")
-    check("model-choice then job", dispatch("s-mc", repo, "Model-choice: opus, design work\nDesign: sharing"), "allow")
     check("review dispatch", dispatch("s-review", repo, "Review: ACM-84\nThe diff ..."), "allow")
     check("review shell", shell("s-review", explain), "deny")
 
