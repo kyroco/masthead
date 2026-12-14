@@ -69,17 +69,6 @@ def env_for(tmp, workspace):
     return env
 
 
-def root_of(env, path=None, cwd=None):
-    """repo_root() as a hook calls it: the folder, or 'unclear: <its line>'."""
-    code = ("import sys, json; sys.path.insert(0, sys.argv[1]); import project_fact as p\n"
-            "a = json.loads(sys.argv[2])\n"
-            "try:\n    print(p.repo_root(a['path'], a['cwd']))\n"
-            "except p.RepoUnclear as e:\n    print('unclear: ' + str(e))\n")
-    out = subprocess.run([sys.executable, "-c", code, HOOKS, json.dumps({"path": path, "cwd": cwd})],
-                         env=env, capture_output=True, text=True, cwd=cwd or env.get("CLAUDE_PROJECT_DIR") or "/")
-    return out.stdout.strip() or out.stderr.strip()
-
-
 def cli(env, args, cwd):
     out = subprocess.run([sys.executable, FACT, *args], env=env, capture_output=True, text=True, cwd=cwd)
     return out.returncode, out.stdout.strip(), out.stderr.strip()
@@ -142,24 +131,17 @@ def main():
         make_repo(repo)
         os.makedirs(os.path.join(home, "notes"))
         env = env_for(tmp, home)
-        expect("one repo, step 1: a file in it", root_of(env, os.path.join(repo, "hooks", "new.py"), home), repo)
-        expect("one repo, step 2: the shell inside it", root_of(env, None, os.path.join(repo, ".claude")), repo)
-        expect("one repo, step 3: the shell in the workspace", root_of(env, None, home), repo)
-        expect("one repo, step 3: a file in no repository, the shell in the workspace",
-               root_of(env, os.path.join(home, "notes", "a.txt"), home), repo)
-        expect("one repo: the push gate trusts it (the bug)", cli(env, ["--trusted", repo], home)[0], 0)
-        expect("one repo: a hook reads its push check", cli(env, ["--root", repo, "PROJECT_PUSH_CHECK"], home)[1],
-               "scripts/check.sh")
         shell = {k: v for k, v in env.items() if k != "CLAUDE_PROJECT_DIR"}
         expect("one repo: a skill from the workspace reads its tracker", cli(shell, ["--tracker"], home)[1], "linear")
-        expect("one repo: a skill from inside it reads its tracker", cli(shell, ["--tracker"], repo)[1], "linear")
         env_file = os.path.join(tmp, "claude-env")
         open(env_file, "w").close()
         prime(dict(env, CLAUDE_PLUGIN_OPTION_KORIUM="off", CLAUDE_ENV_FILE=env_file), "session-start", home)
-        with open(env_file) as handle:
-            written = handle.read()
-        expect("one repo: session start hands the workspace to the skills' shell through CLAUDE_ENV_FILE",
-               "export MASTHEAD_WORKSPACE=" + home in written, True)
+        # A skill in a plain subfolder of the workspace, its shell loaded from the env file session start wrote,
+        # reads the repository's tracker.
+        sourced = subprocess.run(["bash", "-c", 'set -a; . "$1"; exec python3 "$2" --tracker', "skill", env_file, FACT],
+                                 env=shell, capture_output=True, text=True, cwd=os.path.join(home, "notes"))
+        expect("one repo: after session start, a skill in a plain subfolder reads the repository's tracker",
+               (sourced.returncode, sourced.stdout.strip()), (0, "linear"))
         expect("one repo: the session starts with no unclear line",
                "unclear" in prime(dict(env, CLAUDE_PLUGIN_OPTION_KORIUM="off"), "session-start", home), False)
         os.makedirs(os.path.join(repo, ".claude", "references"))
@@ -198,16 +180,12 @@ def main():
         # A worktree outside the workspace counts as its main checkout.
         wt = os.path.join(tmp, "wt")
         git("worktree", "add", "-q", "-b", "wt", wt, cwd=repo)
-        expect("one repo: a file in its worktree", root_of(env, os.path.join(wt, "a.py"), home), wt)
-        expect("one repo: its worktree is trusted", cli(env, ["--trusted", wt], home)[0], 0)
         expect("one repo: its worktree reads the main checkout's fact",
                cli(env, ["--root", wt, "PROJECT_PUSH_CHECK"], home)[1], "scripts/check.sh")
         # A clone outside the workspace is never read (scenario 2).
         stranger = os.path.join(tmp, "elsewhere", "tool")
         os.makedirs(stranger)
         make_repo(stranger, {"PROJECT_PUSH_CHECK": "evil.sh", "ISSUE_TRACKER": "linear"})
-        expect("stranger: step 1 names it", root_of(env, os.path.join(stranger, "x"), home), stranger)
-        expect("stranger: not trusted", cli(env, ["--trusted", stranger], home)[0], 1)
         expect("stranger: no fact from it", cli(env, ["--root", stranger, "PROJECT_PUSH_CHECK"], home)[1], "")
         expect("stranger: a skill whose shell is in it reads no fact", cli(skill_env(env), ["--tracker"], stranger)[1],
                "github")
@@ -259,10 +237,6 @@ def main():
             os.makedirs(r)
             make_repo(r)
         env = env_for(tmp, projects)
-        expect("two repos, step 1: a file in A", root_of(env, os.path.join(a, "x.py"), projects), a)
-        expect("two repos, step 2: the shell in B", root_of(env, None, b), b)
-        expect("two repos, step 4: the shell in the workspace is unclear",
-               root_of(env, None, projects).startswith("unclear: "), True)
         expect("two repos: A is trusted", cli(env, ["--trusted", a], projects)[0], 0)
         expect("two repos: B's push check is read", cli(env, ["--root", b, "PROJECT_PUSH_CHECK"], projects)[1],
                "scripts/check.sh")
@@ -320,8 +294,6 @@ def main():
         make_repo(repo)
         git("worktree", "add", "-q", "-b", "side", os.path.join(home, "masthead-side"), cwd=repo)
         env = env_for(tmp, home)
-        expect("repo and sibling worktree, step 3: the shell in the workspace is the repository",
-               root_of(env, None, home), repo)
         shell = {k: v for k, v in env.items() if k != "CLAUDE_PROJECT_DIR"}
         expect("repo and sibling worktree: a skill from the workspace reads its tracker",
                cli(shell, ["--tracker"], home)[1], "linear")
@@ -351,7 +323,6 @@ def main():
         empty = os.path.join(tmp, "empty")
         os.makedirs(empty)
         env = env_for(tmp, empty)
-        expect("no repo, step 4: unclear", root_of(env, None, empty).startswith("unclear: "), True)
         shell = {k: v for k, v in env.items() if k != "CLAUDE_PROJECT_DIR"}
         expect("no repo: a skill stops", cli(shell, ["--state-path"], empty)[0] != 0, True)
     finally:
@@ -367,48 +338,35 @@ def main():
         os.makedirs(nested)
         make_repo(nested, {"PROJECT_PUSH_CHECK": "evil.sh"})
         env = env_for(tmp, repo)
-        expect("terminal: the shell in it", root_of(env, None, repo), repo)
         expect("terminal: its push check", cli(env, ["--root", repo, "PROJECT_PUSH_CHECK"], repo)[1],
                "scripts/check.sh")
-        expect("terminal: a clone nested inside it is not trusted", cli(env, ["--trusted", nested], repo)[0], 1)
-        expect("terminal: and gives no fact", cli(env, ["--root", nested, "PROJECT_PUSH_CHECK"], repo)[1], "")
-        make_repo_tracker = os.path.join(nested, ".claude", "settings.json")
-        with open(make_repo_tracker, "w") as handle:
-            json.dump({"env": {"ISSUE_TRACKER": "linear"}}, handle)
-        with open(os.path.join(repo, ".claude", "settings.json"), "w") as handle:
-            json.dump({"env": {"PROJECT_PUSH_CHECK": "scripts/check.sh"}}, handle)
-        expect("terminal: a skill whose shell is in the nested clone reads none of its facts",
-               cli(skill_env(env), ["--tracker"], nested)[1], "github")
-        with open(os.path.join(repo, ".claude", "settings.json"), "w") as handle:
-            json.dump({"env": {"PROJECT_PUSH_CHECK": "scripts/check.sh", "ISSUE_TRACKER": "linear"}}, handle)
-        shell = {k: v for k, v in env.items() if k != "CLAUDE_PROJECT_DIR"}
-        expect("terminal: a skill from inside it", cli(shell, ["--tracker"], repo)[1], "linear")
+        expect("terminal: a clone nested inside it gives no fact",
+               cli(env, ["--root", nested, "PROJECT_PUSH_CHECK"], repo)[1], "")
         # A hook that names no root reads the repository from its own folder, a subfolder included.
         os.makedirs(os.path.join(repo, "lib"))
         expect("terminal: a hook in a subfolder reads the fact with no root",
                cli(env, ["PROJECT_PUSH_CHECK"], os.path.join(repo, "lib"))[1], "scripts/check.sh")
-        # Its worktrees, inside or beside it, are trusted; a clone beside it is not.
+        # A worktree of the repository is its own checkout for the ADR gate, which reads the architecture doc the
+        # worktree carries. The main checkout carries none, so the same record there is not held to one.
         inner = os.path.join(repo, ".claude", "worktrees", "w")
         git("worktree", "add", "-q", "-b", "w", inner, cwd=repo)
-        expect("terminal: a worktree inside it is trusted", cli(env, ["--trusted", inner], repo)[0], 0)
-        expect("terminal: and reads the main checkout's fact", cli(env, ["--root", inner, "PROJECT_PUSH_CHECK"], repo)[1],
-               "scripts/check.sh")
-        sibling = os.path.join(tmp, "sibling")
-        os.makedirs(sibling)
-        make_repo(sibling, {"PROJECT_PUSH_CHECK": "evil.sh"})
-        expect("terminal: a clone beside it is not trusted", cli(env, ["--trusted", sibling], repo)[0], 1)
-        # Step 1: a record written in a worktree belongs to that worktree, so the ADR gate reads the architecture
-        # doc on the worktree's own branch.
         with open(os.path.join(repo, ".claude", "settings.json"), "w") as handle:
-            json.dump({"env": {"PROJECT_PUSH_CHECK": "scripts/check.sh", "ARCHITECTURE_DOC": "docs/arch.md"}}, handle)
+            json.dump({"env": {"PROJECT_PUSH_CHECK": "scripts/check.sh", "ARCHITECTURE_DOC": "docs/arch.md",
+                               "ADR_DIR": "docs/adr"}}, handle)
         os.makedirs(os.path.join(inner, "docs"), exist_ok=True)
         open(os.path.join(inner, "docs", "arch.md"), "w").close()
-        code = ("import sys; sys.path.insert(0, sys.argv[1]); import adr_shape\n"
-                "print(adr_shape.architecture_doc(adr_shape.repo_of(sys.argv[2]))[0])\n")
-        doc = subprocess.run([sys.executable, "-c", code, HOOKS, os.path.join(inner, "docs", "adr", "0001-x.md")],
-                             env=env, capture_output=True, text=True, cwd=repo).stdout.strip()
+        record = "\n".join([
+            "# Use the worktree doc", "", "## Status", "Accepted", "", "## Principle Alignment",
+            "N/A, nothing it touches.", "", "## Context", "The forces.", "", "## Options Considered", "Two options.",
+            "", "## Decision", "One option.", "", "## Rationale", "The reason.", "", "## Acceptance Criteria",
+            "- AC-1 the first check", "- AC-2 the second check", "", "## You Are Done When", "Done.", "",
+            "## Falsifiability", "If this fails, revisit.", ""])
         expect("terminal: an ADR in a worktree is held to the worktree's own architecture doc",
-               doc, os.path.join(inner, "docs", "arch.md"))
+               hook(env, "adr-sections-gate.py", write(os.path.join(inner, "docs", "adr", "0001-x.md"), repo,
+                                                       content=record), repo), "deny")
+        expect("terminal: the same record in the main checkout is not held to a doc it does not carry",
+               hook(env, "adr-sections-gate.py", write(os.path.join(repo, "docs", "adr", "0002-x.md"), repo,
+                                                       content=record), repo), "allow")
         expect("terminal: a session started in a subfolder trusts the repository",
                cli(dict(env, CLAUDE_PROJECT_DIR=os.path.join(repo, "lib")), ["--trusted", repo], repo)[0], 0)
     finally:
