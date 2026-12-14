@@ -11,7 +11,7 @@ HOOK = pathlib.Path(__file__).resolve().parents[1] / "shell-read-only.py"
 passed, failed = 0, []
 
 
-def decide(command, agent="masthead:reviewer"):
+def decide(command, agent="masthead:masthead-reviewer"):
     payload = {"tool_name": "Bash", "tool_input": {"command": command}}
     if agent:
         payload["agent_type"] = agent
@@ -20,7 +20,7 @@ def decide(command, agent="masthead:reviewer"):
     return "deny" if '"deny"' in out else "allow"
 
 
-def expect(want, command, agent="masthead:reviewer"):
+def expect(want, command, agent="masthead:masthead-reviewer"):
     global passed
     got = decide(command, agent)
     if got == want:
@@ -59,9 +59,11 @@ for change in (
 ):
     expect("deny", change)
 
-# The main session and a worker are not judged.
+# The main session, a worker and a customer's own agent named reviewer are not judged.
 expect("allow", "rm -r build", None)
 expect("allow", "git push origin HEAD", "general-purpose")
+expect("allow", "git push origin HEAD", "reviewer")
+expect("deny", "git push origin HEAD", "masthead-reviewer")
 
 # The database designer's own programs are left to designer-gate.py.
 expect("allow", "docker exec db1 psql -d copy -c 'EXPLAIN SELECT 1'", "masthead:database-designer")

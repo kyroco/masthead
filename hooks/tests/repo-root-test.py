@@ -175,7 +175,7 @@ def main():
         os.makedirs(os.path.join(a, ".acme", "review"))
         expect("two repos, fence: a reviewer writes A's own review folder",
                hook(env, "review-write-fence.py",
-                    write(os.path.join(a, ".acme", "review", "findings-reviewer-x.json"), projects, "reviewer"),
+                    write(os.path.join(a, ".acme", "review", "findings-masthead-reviewer-x.json"), projects, "masthead-reviewer"),
                     projects), "allow")
         os.makedirs(os.path.join(a, "src"))
         with open(os.path.join(a, ".acme", "scope.json"), "w") as handle:

@@ -51,7 +51,9 @@ with tempfile.TemporaryDirectory() as tmp:
         payload = {"session_id": "s1", "cwd": repo, "transcript_path": transcript, "tool_name": tool,
                    "tool_input": tool_input}
         if agent:
-            payload.update(agent_type="masthead:" + agent, agent_id=agent_id or "a" + agent.replace("-", ""))
+            # "bare:" sends the name with no plugin part, as a customer's own agent arrives.
+            name = agent[len("bare:"):] if agent.startswith("bare:") else "masthead:" + agent
+            payload.update(agent_type=name, agent_id=agent_id or "a" + name.replace("-", "").replace(":", ""))
         return payload
 
     def start(subagent_type, prompt="Where is the session cookie set?", agent=None, **extra):
@@ -65,22 +67,24 @@ with tempfile.TemporaryDirectory() as tmp:
     def shell(command, agent):
         return hook(["python3", str(HOOKS / "shell-read-only.py")], call("Bash", {"command": command}, agent))
 
-    started("areviewer", None, "Review git diff abc..def", "reviewer")
+    started("amastheadreviewer", None, "Review git diff abc..def", "masthead-reviewer")
 
     # Scenario 1: a helper starts readers of its own, on Haiku at high effort: the reader's own settings
     # hold, since no model may be sent over them.
-    check("S1 a helper starts a reader", start("masthead:reader", agent="reviewer"), "allow")
+    check("S1 a helper starts a reader", start("masthead:reader", agent="masthead-reviewer"), "allow")
     check("S1 a helper starts a reader on Opus",
-          start("masthead:reader", "Read it", agent="reviewer", model="opus"), "deny")
+          start("masthead:reader", "Read it", agent="masthead-reviewer", model="opus"), "deny")
 
     # Scenario 2: a helper is refused any other agent and a Claude Code session from its shell, and a reader
     # it starts cannot carry it past its own limits: a blind reviewer's reader searches no memory.
     check("S2 a helper starts a whole Claude Code session from its shell",
-          shell("claude -p 'review it' --agent general-purpose", "reviewer"), "deny")
+          shell("claude -p 'review it' --agent general-purpose", "masthead-reviewer"), "deny")
     check("S2 a helper starts a reviewer",
-          start("masthead:reviewer", "Read it", agent="reviewer"), "deny")
-    check("S2 a helper starts a reader not named masthead:", start("reader", "Read it", agent="reviewer"), "deny")
-    started("rv", "areviewer", "Read lib/", "reader")
+          start("masthead:masthead-reviewer", "Read it", agent="masthead-reviewer"), "deny")
+    check("S2 a customer's own agent named reviewer starts any agent",
+          start("general-purpose", "Read it", agent="bare:reviewer"), "allow")
+    check("S2 a helper starts a reader not named masthead:", start("reader", "Read it", agent="masthead-reviewer"), "deny")
+    started("rv", "amastheadreviewer", "Read lib/", "reader")
     check("S2 reviewer's reader searches memory", use("mcp__korium__agent_search", "reader", "rv"), "deny")
     check("S2 reviewer's reader asks the code index", use("mcp__korium__code_locate", "reader", "rv"), "allow")
     started("rvv", "rv", "Read lib/a", "reader")

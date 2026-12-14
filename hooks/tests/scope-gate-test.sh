@@ -111,7 +111,7 @@ rm -f "$R/products/apps/salon_web/k"
 # refuses for a reason unrelated to the review folder.
 mkdir -p "$R/.claude/state/review"
 RP="$(cd "$R" && pwd -P)"
-run allow "a reviewer's findings file"                 "$(write "$R/.claude/state/review/findings-reviewer-contract.json")"
+run allow "a reviewer's findings file"                 "$(write "$R/.claude/state/review/findings-masthead-reviewer-contract.json")"
 run deny  "a review folder link into product code"     "$(ln -sfn "$RP/products/apps/engram_core/lib" "$RP/.claude/state/review/lnk" && write "$RP/.claude/state/review/lnk/a.ex")"
 rm -f "$R/.claude/state/review/lnk"
 

@@ -188,7 +188,7 @@ def main():
             "session_id": "finish-" + agent_id, "hook_event_name": "SubagentStop"}))
         return json.loads(out).get("decision") if out.strip() else "allow"
 
-    reviewers = [("masthead:reviewer", "v1", None), ("masthead:adjudicator", "j1", None),
+    reviewers = [("masthead:masthead-reviewer", "v1", None), ("masthead:adjudicator", "j1", None),
                  ("masthead:security-reviewer", "s1", None), ("masthead:architecture-reviewer", "a1", None),
                  ("masthead:database-designer", "r1", "Review: migration 0042")]
     check("MAST-103 S6: a blind reviewer's save is refused and its finish with no save is not",
