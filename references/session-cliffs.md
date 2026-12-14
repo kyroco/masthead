@@ -165,8 +165,9 @@ format) in its `CLAUDE.md` and `docs/conventions/`.
    foreman decides or asks the user, and puts its ruling on the issue as a
    comment. Then put `Finding-ruled: <name> <n> <link to that comment>` in a
    commit's message, and make the fix when the ruling says to. `hard-gate.sh`
-   refuses the landing, and in the pull request way the PR, while an upheld
-   item has neither line.
+   refuses the landing push, and in the pull request way the PR, while an
+   upheld item has neither line. In the Landfall way no check sees
+   `landfall done`, so never hand in while an upheld item has neither line.
 6. Log nothing and file nothing. There is no Nit log: an item is fixed,
    rejected, brought to the foreman, or dropped.
 7. Add the changelog entry when the repo keeps one, or its label for internal
