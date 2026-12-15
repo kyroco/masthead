@@ -122,9 +122,10 @@ end of your turn.
 
 Started by the person, tell them in a few lines what you will build and
 wait for their go; dispatched, build. You write the code and its tests
-yourself, and run the tests yourself. Write each query your change adds or
-changes by `${CLAUDE_PLUGIN_ROOT}/references/query-examples.md`; a database
-designer measures it on the large copy (**Opening a PR**, step 1).
+yourself, and run the tests yourself. Use the SQL the issue's **What it
+touches** gives, as written; write any other query your change adds or
+changes by `${CLAUDE_PLUGIN_ROOT}/references/query-examples.md`. A database
+designer measures each on the large copy (**Opening a PR**, step 1).
 
 Before you write a test, read
 `${CLAUDE_PLUGIN_ROOT}/references/test-examples.md`, and judge every test

@@ -57,53 +57,11 @@ before it:
    stops are done? If yes, CD by issue.
 3. Not CD only when neither works, and the reason says why.
 
-**Before a milestone starts**, whoever plans it writes two answers and the
-roadmap on it, in the milestone's description (`save_milestone`), each
-answer with its reasons:
-
-1. "At the end of this, can it go to production?" If no, the milestone
-   changes before anyone builds.
-2. "Could any part of this ship alone?" If yes, split the milestone now,
-   so each part is its own. A milestone is the smallest set of chapters
-   that is useful to a customer together, and it can be one chapter.
-   
-
-3. The milestone's work graph, written before the person is asked
-   (`foreman.md`, **Set up the graph**, with no claim and no worker), and
-   shown to them as a roadmap: a left-to-right Mermaid flowchart in the
-   milestone's description, never in the project's overview and never in
-   a comment. Its
-   format is fixed:
-   - their yes as a coral start circle, and the green batch and their go
-     as a coral finish circle;
-   - one column (a `subgraph`) per wave of items that can run at the same
-     time, titled with its worker count, such as "Wave 2 · 5 workers";
-   - one colour (a `classDef`) per line of work;
-   - each stop in plain words: its line's name, what it does, and its
-     issue key;
-   - arrows for what waits on what.
-
-   ```mermaid
-   flowchart LR
-     yes(("Your yes<br/>on this roadmap")):::you
-     subgraph W1["Wave 1 · 1 worker"]
-       a1["Approvers<br/>The approver role<br/>DEF-53"]:::appr
-     end
-     subgraph W2["Wave 2 · 1 worker"]
-       l1["Legal flags<br/>A flag reaches Legal<br/>DEF-54"]:::legal
-     end
-     done(("Batch green,<br/>then your go")):::you
-     yes --> a1 --> l1 --> done
-     classDef you fill:#ff6f59,stroke:#b8412f,color:#fff
-     classDef appr fill:#ffffff,stroke:#00463c,color:#10201c
-     classDef legal fill:#d6effd,stroke:#2b8bc4,color:#10201c
-   ```
-
-   
-
-The person approves the answers and the roadmap as they approve mockups,
-and their yes is quoted under the answers. No worker starts on a milestone
-whose description lacks either answer, the roadmap or the quoted yes.
+**Before a milestone starts**, whoever plans it writes the milestone's
+description from `${CLAUDE_PLUGIN_ROOT}/references/milestone-template.md`, in
+the milestone's description (`save_milestone`), roadmap included. No worker
+starts on a milestone whose description lacks the roadmap or the person's
+quoted yes.
 
 **Order lives in the issues, through blocked-by links.** When steps have to
 happen in sequence, link each issue to the one it waits on, and say in the
@@ -130,40 +88,14 @@ Everything written into the tracker is read by a person later, usually cold.
 
 ## What an issue holds
 
-An issue says what is true when the work is done, never how the code gets
-there. A Then names what someone can see, never how the code works, how fast
-it runs or the words it shows: its test can check only what the Then says. Four parts, in this order, under these headings, the same as on GitHub:
-
-- **Why:** one or two sentences: what a person cannot do today, or what goes
-  wrong, with the file and line when known.
-- **Scenarios:** at least one, each a behavior a customer or production
-  hits, never wording, a count of words or the tests themselves, and never
-  a rule the work only reuses from code whose own tests already prove it: a
-  new way in to an existing step gets one scenario, that the step can be
-  done through it. Each is written
-  "Given <starting state>, When <what happens>, Then <what is true>" and
-  names what it rests on: a decision record, a rule in the project
-  description, or the user's words quoted. Where the decision record has an
-  Architecture Alignment section, the issue quotes the alignment lines it
-  builds toward, and the Scenarios cover each build the ADR names that the
-  work reaches (a build it does not reach is named in Out of scope). Each
-  ruling of the user's that governs the issue's area is quoted with its
-  source. Nothing about modules, calls, columns or where a check runs: that
-  is the worker's to decide when it builds, from the decision record's table
-  model where the work touches tables.
-- **Out of scope:** what this issue leaves to another, by key when it exists.
-- **Questions:** what the decision records, the project description and
-  memory do not settle, each as `[NEEDS CLARIFICATION: the question; looked in: <decision-record section>, <project description rule>, Korium "<query>"]`,
-  naming where the answer was looked for first. Never guess an answer into a
-  scenario.
+The `issue-drafter` agent writes each issue from
+`${CLAUDE_PLUGIN_ROOT}/references/issue-template.md`, by the good-issue spec
+in `references/good-issue.md`, and files it in Backlog. The template holds
+every section an issue has and what goes in each, and done.
 
 **An issue with an open question has the status Needs Human**, not a label,
 and is not dispatched. When the question is answered, put the answer on the
 issue as a comment in the person's words and move it back to Todo.
-
-Done is the same for every issue and is not restated in one: every scenario
-has a passing test, and the repository's pre-push check passes on the PR's
-head, or in the batch way on the commit it lands.
 
 **Size.** One issue is one PR, or one landing in the batch way, built and proved by one worker in one fresh
 session, sliced and merged as the `github-issues` skill's Size rule says.

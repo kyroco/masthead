@@ -257,22 +257,21 @@ linked back to the task that found it. A task is never deleted, only dropped wit
 reason. Task statuses, file layout, commands, the brief and how landings take turns
 are in [docs/work-graph.md](docs/work-graph.md).
 
-### Before a milestone starts: the roadmap and your yes
+### Before a milestone starts: the description and your yes
 
-For a Linear milestone on a work map, the foreman writes three things into the
-milestone's description, and no worker starts until you approve them:
+Every issue and every milestone is written from one template, so each reads the
+same way. The issue drafter, a Sonnet agent, writes them from
+[references/issue-template.md](references/issue-template.md) and
+[references/milestone-template.md](references/milestone-template.md), by the
+spec for a good issue in [references/good-issue.md](references/good-issue.md),
+and leaves every gap as an open question for you.
 
-1. **Two answers, each with its reasons.** "At the end of this, can it go to
-   production?" If no, the milestone changes before anyone builds. "Could any part
-   of this ship alone?" If yes, the milestone is split.
-2. **CD or Not CD, as the first line.** CD means the work ships as it lands, wave
-   by wave or issue by issue. Not CD means it is tested but waits, and goes out
-   whole on your go; it is chosen only when neither CD way works, with the reason.
-3. **The roadmap.** The work map drawn as a left-to-right flowchart: one column per
-   wave, titled with how many workers it uses, and arrows for what waits on what.
-
-You approve the answers and the roadmap the way you would approve a mockup, and
-your yes is quoted under the answers.
+A milestone's description has ten sections: Why, What, Roadmap, Open questions,
+Issues, Database changes, CD or Not CD, Can it go to prod in parts, Not in this
+milestone, and My yes. The roadmap is the work map drawn as a left-to-right
+flowchart: one column per wave, titled with how many workers it uses, and arrows
+for what waits on what. You approve the description the way you would approve a
+mockup, your yes is quoted under My yes, and no worker starts until it is there.
 
 ## Run in the cloud with a Claude Code Project
 
@@ -477,7 +476,8 @@ The skills under `skills/` are the written procedures Claude follows: `kickoff`
 (how the tracker is used), `linear-issues` (the same for Linear),
 `migrate-issues`, `setup`, and the two Korium skills. `agents/` holds the
 reviewer, the security reviewer, the database designer, the diagnoser, the reader
-(a Haiku helper other agents start to read files, search or run tests), and the
+(a Haiku helper other agents start to read files, search or run tests), the issue
+drafter (a Sonnet agent that writes issues from the issue template), and the
 architecture reviewer and judge (the `adjudicator` agent) that setup sends once on
 your existing code. `hooks/` holds the checks. `references/` holds the steps agents
 follow, such as the pull request steps and the brief format.

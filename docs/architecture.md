@@ -15,9 +15,9 @@ on their own and cite none.
   a repository's answers and says where working files go. Part of the core.
 - **Skills** (`skills/`): the workflows a person starts by name, such as
   setup, kickoff and work-on, with the scripts each one runs. Extensions.
-- **Agents** (`agents/`): the seven helpers (the reviewer, the security
+- **Agents** (`agents/`): the eight helpers (the reviewer, the security
   reviewer, and the architecture reviewer and adjudicator that setup sends,
-  a diagnoser, a database designer and a reader). Extensions.
+  a diagnoser, a database designer, a reader and the issue drafter). Extensions.
 - **References** (`references/`): the shared pages that skills and agents read.
 - **Docs and their builders** (`docs/`, `scripts/`): the explainer page and
   its pictures. They ship with the plugin but nothing runs them in a session.

@@ -55,38 +55,14 @@ Everything written into the tracker is read by a person later, usually cold.
 
 ## What an issue holds
 
-An issue says what is true when the work is done, never how the code gets
-there. A Then names what someone can see, never how the code works, how fast
-it runs or the words it shows: its test can check only what the Then says. Four parts, in this order, under these headings:
+The `issue-drafter` agent writes each issue from
+`${CLAUDE_PLUGIN_ROOT}/references/issue-template.md`, by the good-issue spec
+in `references/good-issue.md`, and files it in Backlog. The template holds
+every section an issue has and what goes in each, and done. An issue with an
+open question carries the `needs-decision` label and is not dispatched.
 
-- **Why:** one or two sentences: what a person cannot do today, or what goes
-  wrong, with the file and line when known.
-- **Scenarios:** at least one, each a behavior a customer or production
-  hits, never wording, a count of words or the tests themselves, and never
-  a rule the work only reuses from code whose own tests already prove it: a
-  new way in to an existing step gets one scenario, that the step can be
-  done through it. Each is written
-  "Given <starting state>, When <what happens>, Then <what is true>" and
-  names what it rests on: a decision record, a project README rule, or
-  the user's words quoted. Where the decision record has an Architecture
-  Alignment section, the issue quotes the alignment lines it builds toward,
-  and the Scenarios cover each build the ADR names that the work reaches
-  (a build it does not reach is named in Out of scope). Each ruling of the
-  user's that governs the issue's area is quoted with its source. How much one issue holds is the Size rule's call, never a count of
-  scenarios. Nothing about modules, calls, columns or where a check runs:
-  that is the worker's to decide when it builds, from the decision record's
-  table model where the work touches tables.
-- **Out of scope:** what this issue leaves to another, by number when it
-  exists.
-- **Questions:** what the decision records, the README and memory do not
-  settle, each as `[NEEDS CLARIFICATION: the question; looked in: <decision-record section>, <README rule>, Korium "<query>"]`,
-  naming where the answer was looked for first. Never guess an
-  answer into a scenario. An issue with one open carries the
-  `needs-decision` label and is not dispatched.
-
-Done is the same for every issue and is not restated in one: every scenario
-has a passing test, and the repository's pre-push check passes on the PR's
-head, or in the batch way on the commit it lands.
+Before a milestone starts, whoever plans it writes the milestone's
+description from `${CLAUDE_PLUGIN_ROOT}/references/milestone-template.md`.
 
 **Size.** One issue is one PR, or one landing in the batch way, built and proved by one worker in one fresh
 session. Split it the way scrum splits user stories, into thin slices that
