@@ -53,11 +53,9 @@ holds, with these changes. This is the batch way only.
   marked done in the landed commits, and
   `graph.py guard --base origin/main --head origin/landing` passes.
 - **An issue moves to a later milestone.** When the person moves an issue out
-  of the milestone you run, defer its chapter, on a branch from
-  `origin/landing`:
-  `graph.py defer <chapter> --to "<milestone>" --reason "<the person's words>"`,
-  then commit the graph's files naming the issue and land them, as for a red
-  batch. Its items are kept and nobody can claim them; your acceptance and
+  of the milestone you run, defer its chapter:
+  `graph.py defer <chapter> --to "<milestone>" --reason "<the person's words>"`.
+  Like a claim, it reads the newest `landing` and lands its own commit there. Its items are kept and nobody can claim them; your acceptance and
   your batch no longer wait on them. When a worker holds one of its items, the
   command refuses and names it: tell that worker to finish or release it
   first. Never add a hold item or claim one for nobody. The foreman of the

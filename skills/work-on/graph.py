@@ -53,7 +53,8 @@ Run from a checkout of the repository:
     graph.py carries --base <merge base with main>   the push check's last pass stands for HEAD
     graph.py turn-check --pile <branch> [--head <ref>]
 
-A claim is one of the two commands that push; the other is a turn, below. A worker claims for itself: it writes
+A claim is one of the commands that push; the others are a turn, below, and defer and resume, which
+read and land on the pile's newest commit the same way. A worker claims for itself: it writes
 the claim file on top of the pile's newest commit and pushes that one commit.
 If git refuses the push, someone pushed first: when they took this item the
 claim is lost (exit 3) and the worker picks another, otherwise the claim is
@@ -785,11 +786,21 @@ def cmd_asked(args):
     say("Logged. Set the chapter's issue to Needs Human now, and send the question to your foreman.")
 
 
+def on_pile_tries(root, pile, change, what):
+    """on_pile, tried again while git refuses the push because someone pushed first."""
+    for _try in range(CLAIM_TRIES):
+        try:
+            return on_pile(root, pile, change)
+        except Moved:
+            say("git refused the push: {} moved. Looking again.".format(pile))
+    raise Stop("{} moved {} times in a row while {}. Run this again.".format(pile, CLAIM_TRIES, what))
+
+
 def cmd_defer(args):
     """The person moved the chapter's issue to a later milestone: every item of it not done or dropped is
-    kept and waits for that milestone. A held item is refused, since its worker is building it."""
+    kept and waits for that milestone. It reads and lands on the pile's newest commit, as a claim does, so
+    an item a worker claimed a moment ago is seen as held, and a held item is refused."""
     root = top()
-    items = load(root)
     chapter = named(args.chapter, "The chapter")
     later = " ".join(args.to.split())
     reason = " ".join(args.reason.split())
@@ -797,49 +808,67 @@ def cmd_defer(args):
         raise Stop("Say which milestone the chapter waits for: --to.")
     if not reason:
         raise Stop("Say why: --reason, in the person's words. It stays in each item's file and in the log.")
-    names = [n for n, i, _s in rows(items, chapter)]
-    if not names:
-        raise Stop("The graph holds no item in chapter {}.".format(chapter))
-    held = [n for n, _i, s in rows(items, chapter) if s == "claimed"]
-    if held:
-        raise Stop("Chapter {} is not deferred: {}. Its worker finishes or releases it first.".format(
-            chapter, "; ".join("{} is held by {}".format(n, holder(root, n)) for n in held)))
+    pile = a_pile(root, args.pile)
     moved = []
-    for name in names:
-        path, item = items[name]
-        if item.get("status") in ("done", "dropped"):
-            continue
-        item.update(status="deferred", deferred_to=later, deferred_reason=reason)
-        write_item(root, path, item)
-        log_entry(root, chapter, name, "deferred", "{} deferred to {}: {}".format(name, later, reason))
-        moved.append(name)
-    if not moved:
-        raise Stop("Every item of chapter {} is done or dropped, so there is nothing to defer.".format(chapter))
-    say("Deferred to {}: {}. Commit the graph's files naming the issue, and land them.".format(
-        later, ", ".join(moved)))
+
+    def change(tree):
+        items = load(tree)
+        names = [n for n, _i, _s in rows(items, chapter)]
+        if not names:
+            raise Stop("The graph holds no item in chapter {}.".format(chapter))
+        held = [n for n, _i, s in rows(items, chapter) if s == "claimed"]
+        if held:
+            raise Stop("Chapter {} is not deferred: {}. Its worker finishes or releases it first.".format(
+                chapter, "; ".join("{} is held by {}".format(n, holder(tree, n)) for n in held)))
+        del moved[:]
+        paths = []
+        for name in names:
+            path, item = items[name]
+            if item.get("status") in ("done", "dropped"):
+                continue
+            item.update(status="deferred", deferred_to=later, deferred_reason=reason)
+            write_item(tree, path, item)
+            paths += [path, log_entry(tree, chapter, name, "deferred",
+                                      "{} deferred to {}: {}".format(name, later, reason))]
+            moved.append(name)
+        if not moved:
+            raise Stop("Every item of chapter {} is done or dropped, so there is nothing to defer.".format(chapter))
+        return paths, "Defer {} to {} ({})".format(chapter, later, items[names[0]][1].get("issue", ""))
+
+    sha = on_pile_tries(root, pile, change, "{} was being deferred".format(chapter))
+    say("Deferred to {}: {}. {} is on {}.".format(later, ", ".join(moved), sha[:12], pile))
 
 
 def cmd_resume(args):
-    """The later milestone has started: each deferred item of the chapter goes back to ready, or waiting."""
+    """The later milestone has started: each deferred item of the chapter goes back to ready, or waiting.
+    It lands on the pile's newest commit, as defer does."""
     root = top()
-    items = load(root)
     chapter = named(args.chapter, "The chapter")
-    names = [n for n, i, s in rows(items, chapter) if s == "deferred"]
-    if not names:
-        raise Stop("No item of chapter {} is deferred.".format(chapter))
-    for name in names:
-        path, item = items[name]
-        for field in ("deferred_to", "deferred_reason"):
-            item.pop(field, None)
-        item["status"] = "ready"
-        items[name] = (path, item)
-    for name in names:
-        path, item = items[name]
-        item["status"] = standing(name, items)
-        write_item(root, path, item)
-        log_entry(root, chapter, name, "resumed", "{} resumed, {}.".format(name, item["status"]))
-        say("{} is {}.".format(name, item["status"]))
-    say("Commit the graph's files naming the issue, and land them.")
+    pile = a_pile(root, args.pile)
+    back = []
+
+    def change(tree):
+        items = load(tree)
+        names = [n for n, _i, s in rows(items, chapter) if s == "deferred"]
+        if not names:
+            raise Stop("No item of chapter {} is deferred.".format(chapter))
+        for name in names:
+            path, item = items[name]
+            for field in ("deferred_to", "deferred_reason"):
+                item.pop(field, None)
+            item["status"] = "ready"
+        del back[:]
+        paths = []
+        for name in names:
+            path, item = items[name]
+            item["status"] = standing(name, items)
+            write_item(tree, path, item)
+            paths += [path, log_entry(tree, chapter, name, "resumed", "{} resumed, {}.".format(name, item["status"]))]
+            back.append("{} is {}".format(name, item["status"]))
+        return paths, "Resume {} ({})".format(chapter, items[names[0]][1].get("issue", ""))
+
+    sha = on_pile_tries(root, pile, change, "{} was being resumed".format(chapter))
+    say("Resumed: {}. {} is on {}.".format("; ".join(back), sha[:12], pile))
 
 
 def cmd_log(args):
@@ -1087,9 +1116,11 @@ def main(argv):
     p.add_argument("chapter")
     p.add_argument("--to", required=True)
     p.add_argument("--reason", required=True)
+    p.add_argument("--pile", default=DEFAULT_PILE)
     p.set_defaults(run=cmd_defer)
     p = sub.add_parser("resume")
     p.add_argument("chapter")
+    p.add_argument("--pile", default=DEFAULT_PILE)
     p.set_defaults(run=cmd_resume)
     p = sub.add_parser("asked")
     p.add_argument("item")

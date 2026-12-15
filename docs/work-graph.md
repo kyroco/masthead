@@ -79,13 +79,15 @@ yet.
 ## When an issue moves to a later milestone
 
 When the person moves an issue to a later milestone, its foreman runs
-`graph.py defer <chapter> --to "<milestone>" --reason "<the person's words>"`
-and lands the graph's files. Done items stay done. The rest are deferred: they
+`graph.py defer <chapter> --to "<milestone>" --reason "<the person's words>"`.
+Like a claim, it reads the newest commit of `landing` and lands its own commit
+there, so an item a worker claimed a moment ago is seen as held. Done items stay done. The rest are deferred: they
 are not dropped, since an outcome check never is, and no worker claims them, so
 nobody has to hold them under a made-up name. The current milestone's
 acceptance and batch do not wait on them, and no item can be added to the
 chapter while it is deferred, so setting up the graph never builds it twice.
-When the later milestone starts, its foreman runs `graph.py resume <chapter>`.
+When the later milestone starts, its foreman runs `graph.py resume <chapter>`,
+which lands the same way.
 
 ## How a claim works
 
