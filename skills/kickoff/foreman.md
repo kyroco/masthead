@@ -44,7 +44,8 @@ as **Show the crew** in `hosts.md` says.
 Before you plan, learn what earlier sessions left in Korium about this work:
 one `reader` (Haiku) runs a few focused `agent_search` queries, each with
 `limit` 5, and returns each hit's id with one line, since a search's whole
-answer fills your context. Every later Korium search of yours goes the same
+answer fills your context. Where a hit holds the person's ruling, that line
+is the person's own words, as the memory quotes them, so you can relay it. Every later Korium search of yours goes the same
 way. Read the project README in
 full, because it is the brief, and every issue with every comment, because the
 person's answers arrive as comments. Note which decision record, architecture

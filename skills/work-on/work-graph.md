@@ -49,6 +49,8 @@ these changes. Run each `graph.py` command from your checkout.
   open item also needs (`graph.py list` shows them): it is one item both
   need, never built inside each. Add it and link it back, without asking:
   `graph.py add <chapter> <new item> --title ... --check ... --issue <key> --found-during <your item>`.
+  For each other open item that needs it, `graph.py link <that item> --needs <new item>`,
+  and tell your foreman, so that item's worker waits for it.
   When your item cannot finish without it, `graph.py link <your item> --needs <new item>`,
   then `graph.py release <your item> --reason ...`, commit the graph's files
   and land them, since a claim reads `landing` and finds only what is there,
