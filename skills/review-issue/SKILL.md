@@ -18,9 +18,10 @@ are from a made-up recipe app.
 
 ## How you talk
 
-- **One thing in each message:** an opener, today's steps, or one question.
-  A result, a leftover or a side choice waits for its own message; never
-  tuck one into a status line.
+- **One thing in each message:** today's steps, or one question. The
+  opener is the only thing that shares a message: it ends with one of
+  them. A result, a leftover or a side choice waits for its own message;
+  never tuck one into a status line.
 - **A question from the person gets yes or no first**, then the steps if
   they help. Answer what was asked, and ask nothing back.
 - **Propose nothing of your own:** no new title, scope, rule or step. Show
@@ -90,8 +91,6 @@ Also:
 
 - Define every term with a number or an example before you ask about it.
 - For a limit, show a real case that hits it.
-- A ruling from one feature does not carry over to another unless they say
-  so.
 - If their "yes" fits two choices, ask which.
 - When they give the flow they expect, answer yes or no for each step.
 
@@ -113,7 +112,9 @@ Before you write an answer in, read back in one line where their words go,
 such as "After a no, ask: Send it anyway?", and wait for their yes. Then put
 it into the issue section it belongs to, word for word. Add nothing of your
 own: no opinion, no extra step, no new title. Keep the list of open
-questions current without asking.
+questions current without asking. On an issue that stopped to ask, also
+post the answer as a comment in their words, since that is where its worker
+and foreman look for it.
 
 ## 8. Ready, or canceled, only on their yes
 
@@ -125,12 +126,15 @@ it in a comment and change the issue by the tracker
 `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --tracker` names:
 
 - Linear: `save_issue` with `state` `Todo`; an issue a worker already
-  started goes back to `In Progress`. To cancel, `state` `Canceled`.
+  started (`get_issue` shows a `startedAt`) goes back to `In Progress`. To
+  cancel, `state` `Canceled`.
 - GitHub, in a project: `${CLAUDE_PLUGIN_ROOT}/skills/work-on/set-status.sh <n> "Todo"`.
 - GitHub, in no project: the `reviewed` label
   (`gh label create reviewed --force`, then `gh issue edit <n> --add-label reviewed`).
 - GitHub, either way: an issue that stopped to ask loses its
-  `needs-decision` label. To cancel, `gh issue close <n> --reason "not planned"`.
+  `needs-decision` and `parked` labels, and one a worker already started
+  goes back to In Progress, not Todo. To cancel,
+  `gh issue close <n> --reason "not planned"`.
 
 ## A milestone
 
@@ -141,16 +145,20 @@ it in a comment and change the issue by the tracker
    milestone's name). When Korium is off, skip it and say so in one line.
 2. List the milestone's issues from the tracker's milestone field: on
    Linear, `list_issues` with the project and `fields` including
-   `projectMilestone`, keeping those in this milestone; on GitHub,
-   `gh issue list --milestone "<name>"`. An issue outside that field is not
-   on the list, whatever the handoff or memory says.
+   `projectMilestone` and `startedAt`, calling again with its `cursor` while
+   `hasNextPage` is true, and keeping those in this milestone; on GitHub,
+   `gh issue list --milestone "<name>" --state open --limit 1000`. An issue
+   outside that field is not on the list, whatever the handoff or memory
+   says.
 3. Show one line per issue: first the ones in flight that stopped with a
-   question for the person (the handoff says so, or the issue is in Needs
-   Human, or on GitHub has the `needs-decision` label, after a worker
-   started it), then the ones not yet reviewed (Backlog or Needs Human, or
+   question for the person (the handoff says so; or on Linear it is in Needs
+   Human and has a `startedAt`; or on GitHub it has the `parked` or
+   `needs-decision` label and its Status is In Progress or later), then the ones not yet reviewed (Backlog or Needs Human, or
    on GitHub no Status and no `reviewed` label). Give no reason for any
    issue left out. Ask which ones to go through.
 4. Go through the ones they pick, one at a time, in blocked-by order.
+   Before you open each one, and before each question on it, read its
+   milestone field again.
 
 An issue moved out of the milestone leaves the review at once: no more
 questions on it. The review ends when the list is done. It never edits the
