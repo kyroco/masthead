@@ -100,7 +100,8 @@ format) in its `CLAUDE.md` and `docs/conventions/`.
 
 1. Build on a branch and commit, testing by the five test rules in **Build
    it** of the worker's steps (`skills/work-on/worker.md`). Keep one list:
-   what you did not prove. Write each query your change adds or changes
+   what you did not prove. Use the SQL the issue's `Database design` gives,
+   as written, and write any other query your change adds or changes
    yourself, by `${CLAUDE_PLUGIN_ROOT}/references/query-examples.md`. When
    the change adds or edits a query and the issue's `Database design` names a
    snapshot, send a new `database-designer` a brief opening `Evaluate:` with

@@ -131,8 +131,9 @@ and follow its skill (`linear-issues` on linear, `github-issues` on github)
 for every call. Ask once which project, or milestone on GitHub, the issues go
 in. Search for each cause before filing it, and file nothing already filed.
 
-Each approved cause is one issue, never one per finding, in the issue shape
-those skills give:
+Each approved cause is one issue, never one per finding, written from
+`${CLAUDE_PLUGIN_ROOT}/references/issue-template.md`, as those skills say.
+Its sections hold:
 
 - **Title**: what to do, such as "Reach billing data only through
   Billing.Accounts".
@@ -146,9 +147,12 @@ those skills give:
   core alone; the hosted build adds billing"), split it into a scenario for
   each. Each rests on the doc line the cause breaks, quoted word for word
   from `rules <doc>`, or the principle it breaks, by number.
-- **Out of scope**: the other causes, by key once filed.
-- **Questions**: what the doc and the code do not settle, as those skills
-  say, or "None."
+- **Non-goals, and what must not change**: the other causes, by key once
+  filed.
+- **What it touches**: each `file:line` the cause names.
+- **Open questions**: what the doc and the code do not settle, as those
+  skills say, or "None."
+- Every other section: what the cause and the doc settle, or "None."
 
 Label it Bug when the judge found it broken today, else Improvement, and give
 it the status Backlog. When every approved cause is filed, list each one with

@@ -31,6 +31,8 @@ Link to the reviewed mockup, or "No screen."
 | Repository | Component, endpoint, table or test | Existing (change) or new |
 |---|---|---|
 
+### Database design
+
 ## Telemetry
 
 ## Facts and assumptions
@@ -54,7 +56,9 @@ What goes in each:
   which checks what someone can see, never the words. Each ruling of the
   person's that governs the issue's area is quoted with its source, and where
   the decision record has an Architecture Alignment section, the issue quotes
-  the alignment lines it builds toward.
+  the alignment lines it builds toward. The scenarios cover each build the
+  decision record names that the work reaches; a build it does not reach is
+  named under Non-goals.
 - **Non-functional requirements.** Speed is the database designer's measured
   time on the production-size copy, and it must not grow with the size of one
   account. The person sets a ceiling only where a customer feels the wait.
@@ -62,12 +66,14 @@ What goes in each:
   by key or number when it exists, and the behavior that stays as it is.
 - **What it touches.** Each component, endpoint, table and test, existing or
   new. The tests that already cover the behavior are listed as existing, to
-  change, before any new one is added. Database changes and their SQL come
-  from the database designer; a builder uses that SQL as written.
+  change, before any new one is added. Under **Database design**, the
+  database designer's design for this issue word for word: its tables, its
+  SQL and the snapshot it was measured on, or "None." A worker uses that SQL
+  as written.
 - **Telemetry.** What to watch in production to know it works, or "None."
 - **Facts and assumptions.** Each statement the issue rests on, marked
   confirmed with its source, or assumed.
-- **Open questions.** Each one as `[NEEDS CLARIFICATION: the question; looked in: <decision-record section>, <project rule>, Korium "<query>"]`,
+- **Open questions.** Each one as `[NEEDS CLARIFICATION: the question; looked in: <decision-record section>, <README or project description rule>, Korium "<query>"]`,
   naming where the answer was looked for first. Never guess an answer into
   another section. Each needs the person's sign-off before the build.
 

@@ -36,8 +36,8 @@ session that reads only an issue builds the wrong thing.
 are part of.** Every milestone is named `<project>: <number>. <name>`, for
 example `Observability: 2. Connect the metrics, logs second`. Sorted by name,
 a project's milestones sit together in build order. Use a hyphen, never a long
-dash, in the name. A milestone's description says what it delivers and its
-`Done when:`.
+dash, in the name. A milestone's description is written from the milestone
+template, as **What an issue holds** says.
 
 **Order lives in the issues, not the project.** When steps have to happen in
 sequence, say so per issue with a blocked-by link, and say what the blocking

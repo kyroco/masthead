@@ -43,8 +43,8 @@ in the repository's work graph (`skills/work-on/graph.py`).
 **Each milestone is marked CD or Not CD, never a project.** CD means it is
 deployed continuously, as its work lands. Not CD means its work waits,
 tested but not deployed, and goes out whole on the person's go. Linear
-milestones have no labels, so the mark is the first line of the
-milestone's description, with the reasons under it, for the person's yes.
+milestones have no labels, so the mark is the **CD or Not CD** section of
+the milestone's description, with the reasons, for the person's yes.
 A project is not tagged: a project of many milestones is never CD as a
 whole. 
 

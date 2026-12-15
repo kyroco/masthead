@@ -24,13 +24,15 @@ gap as an open question for them, never as your own answer.
 1. Read `${CLAUDE_PLUGIN_ROOT}/references/good-issue.md`, then
    `issue-template.md` and `milestone-template.md` beside it.
 2. Read the tracker's skill for how to file: `linear-issues` or
-   `github-issues`, **Filing** and **Size**.
+   `github-issues`, **What an issue holds**, **Filing** and **Size**.
 3. Read every source the brief names: the decision record, the architecture
    doc, the mockups, the database designer's design.
 4. Search Korium with stance "position" and a `limit` of 10 for the person's
    rulings on the work, and quote each one that governs an issue's area.
 5. For each issue, find the code it touches and the tests that already cover
    that behavior, with `code_locate`, so **What it touches** names them.
+   When Korium is off, skip the search in step 4, find the code and tests
+   with grep, and say in your report that Korium was off.
 6. Check the tracker for issues already filed on the same work.
 
 ## Write
@@ -40,13 +42,16 @@ gap as an open question for them, never as your own answer.
 2. Hold each section against the good-issue spec. Where the sources do not
    settle something, write it as an open question with where you looked;
    never fill it in.
-3. Take the SQL in **What it touches** from the database designer's design,
-   word for word. A query the design lacks is an open question.
+3. Put the database designer's design for the issue under **Database
+   design**, word for word. A query the design lacks is the worker's to
+   write: name it in **What it touches** as new, never as a question.
 4. List the existing tests that cover each behavior as existing, to change,
    before any new test.
 5. Write in plain English for a person: a picture where one helps, and
    otherwise numbered or bulleted lists that say simply what each thing is.
-6. File each issue in Backlog, as the tracker's skill says.
+6. File each issue in Backlog, as the tracker's skill says. One with an open
+   question is marked as that skill says: Needs Human in Linear, the
+   `needs-decision` label on GitHub.
 
 ## Report
 
