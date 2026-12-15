@@ -18,8 +18,12 @@ holds, with these changes. This is the batch way only.
   roadmap in the milestone's description, never in a comment. With the yes
   missing, set the first issue to `Needs Human`, ask the person, and start
   no worker until they have said yes to the description.
-- **Set up the graph.** For each issue with no items yet (a chapter that
-  already has items, a deferred or resumed one among them, gets none), on a branch from
+- **Set up the graph.** First, resume what waited for your milestone: from a
+  checkout of `origin/landing`, `graph.py list` shows each deferred item as
+  "deferred to <milestone>". For every chapter deferred to the milestone you
+  run, run `graph.py resume <chapter>`, which lands its own commit. Then, for
+  each issue with no items yet (a chapter that already has items, a resumed
+  one among them, gets none), on a branch from
   `origin/landing`: one outcome item per scenario, its `check` the
   scenario's Given/When/Then copied word for word from the issue
   (`graph.py add <chapter> <item> --title "<a few words>" --outcome --check-file <file> --issue <key>`),
@@ -59,8 +63,7 @@ holds, with these changes. This is the batch way only.
   your batch no longer wait on them. When a worker holds one of its items, the
   command refuses and names it: tell that worker to finish or release it
   first. Never add a hold item or claim one for nobody. The foreman of the
-  later milestone runs `graph.py resume <chapter>` and lands it before it
-  sets up the graph.
+  later milestone resumes it when it sets up the graph.
 - **The issue's status follows the graph, one way.** You set it, from what
   the graph says: `In Progress` when its first item is claimed, `In Review`
   when every outcome check of its chapter is done, `Todo` when its chapter is
