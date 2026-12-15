@@ -90,6 +90,7 @@ names:
 
 ## A milestone
 
-`/review-issue milestone 4` reviews each of the milestone's issues still in
-Backlog or Needs Human, one at a time, in blocked-by order. It skips every
+`/review-issue milestone 4` reviews each of the milestone's issues not yet
+marked ready (in Backlog or Needs Human, or on GitHub with no Status and no
+`reviewed` label), one at a time, in blocked-by order. It skips every
 issue already marked ready, in progress, in review or done.

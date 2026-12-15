@@ -273,7 +273,7 @@ def day3():
                        ("It says the why back in one line, then walks the steps", "body"), ("It asks about each gap, one at a time", "body"),
                        ("Your answers go in word for word", "body")], CHECK, title_size=13)
     m = c.box(right(q) + 30, 50, [("ready only on your yes", "title"), ("The issue moves to Todo, with your yes quoted", "body"),
-                                  ("The foreman starts only issues in Todo", "body"), ("Any other is left out and named to you", "body")], CHECK, title_size=13)
+                                  ("The foreman starts only issues in Todo", "body"), ("One not reviewed yet is left out and named to you", "body")], CHECK, title_size=13)
     c.w = int(max(c.w, right(m) + 40))
     c.h = int(max(bottom(q), bottom(m)) + 24)
     c.write("day-3-check.svg")
