@@ -3,6 +3,17 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 1.7.1
+
+| Change | What it means for you |
+|---|---|
+| `/review-issue` starts where work waits on you | A milestone review reads the foreman's latest handoff and lists, one line each, the issues that stopped to ask you first, then the ones not yet reviewed. Only issues in the milestone are on the list, and one moved out gets no more questions. |
+| Each issue opens in three plain lines | "Next", "What it's about" in three short sentences, and your why in your words, then today's steps or one question. Never a message that leaves you asking what comes next. |
+| The review changes only what you rule | It proposes no title, scope or rule of its own, never brings a settled issue back up, reads back where your words go before writing them in, and asks "Can I mark it ready?" before it does. A step the issue took from the code is named as not your decision. |
+| `/post-mortem` asks which meaning | When your words for a bug could mean two things, it asks which before it files anything. |
+| The drafter marks what came from the code | A step or fact taken from the code, not from you, is written as "From the code, not a ruling", with file and line. |
+| Move work to a later milestone | `graph.py defer` keeps an issue's work items, outcome checks included, out of a milestone without dropping them, and the next milestone's foreman resumes them when it sets up its graph. |
+
 ## 1.7.0
 
 | Change | What it means for you |
