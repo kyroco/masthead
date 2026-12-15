@@ -225,6 +225,8 @@ def scenario_2_leaving():
     try:
         a = world.worker("worker-a", "one")
         b = world.worker("worker-b", "two")
+        build(a, "one", "lib/one.txt")
+        build(b, "two", "lib/two.txt")
         catch_up(a)
         run_tests(a)
         graph(a, "turn", "one")
@@ -244,6 +246,9 @@ def in_line_before_the_check():
     try:
         a = world.worker("worker-a", "one")
         b = world.worker("worker-b", "two")
+        r = graph(a, "turn", "one")
+        check("MAST-121: an item not yet built and marked done is refused a place in line", r.returncode == 1,
+              r.stdout + r.stderr)
         build(a, "one", "lib/one.txt")
         build(b, "two", "lib/two.txt")
         r = graph(a, "turn", "one")
@@ -252,6 +257,13 @@ def in_line_before_the_check():
         r = graph(b, "turn", "two")
         check("MAST-121 S1: with no push check run, the second worker gets in line and waits, exit 4",
               r.returncode == 4, r.stdout + r.stderr)
+        c = world.worker("worker-c", "three")
+        build(c, "three", "lib/three.txt")
+        catch_up(c)
+        run_tests(c)
+        g = gate(c)
+        check("MAST-121 S2: a worker that never got in line cannot land its done item while another is first",
+              g.returncode == 2, g.stderr)
         catch_up(a)
         run_tests(a)
         r = push(a)

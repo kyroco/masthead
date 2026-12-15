@@ -546,6 +546,11 @@ def cmd_turn(args):
     reason = " ".join((args.reason or "").split())
     if args.leave and not reason:
         raise Stop("Say why it leaves the line: --reason. The reason stays in the log.")
+    mine = load(root)
+    find(name, mine)
+    if not args.leave and standing(name, mine) != "done":
+        raise Stop("{} is not marked done in this checkout. Build it, mark it done with graph.py done, commit, "
+                   "have it reviewed, then get in line.".format(name))
     state = {}
 
     def change(tree):
