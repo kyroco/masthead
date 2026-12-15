@@ -857,7 +857,7 @@ def cmd_packet(args):
     say("## {}".format(PACKET_PARTS[1]))
     say("  agent_search  query: {!r}  stance: \"position\"  limit: 10".format(about))
     say("## {}".format(PACKET_PARTS[2]))
-    say("  agent_search  query: {!r}  thought_type: [\"lesson\", \"correction\"]  limit: 20".format(about))
+    say("  agent_search  query: {!r}  thought_type: [\"lesson\", \"correction\"]  limit: 5".format(about))
     say("  No scope: a lesson from one chapter often applies to another.")
     say("## {}".format(PACKET_PARTS[3]))
     say("  code_locate  query: {!r}  with the repo value from CLAUDE.md, then code_links on each hit you".format(

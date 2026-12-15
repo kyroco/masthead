@@ -45,7 +45,9 @@ these changes. Run each `graph.py` command from your checkout.
   landing that does. An item that is wrong is dropped with a reason
   (`graph.py drop`), and the person is asked when the item is an outcome
   check.
-- **Work you find on the way.** Add it and link it back, without asking:
+- **Work you find on the way.** This includes a read or helper that another
+  open item also needs (`graph.py list` shows them): it is one item both
+  need, never built inside each. Add it and link it back, without asking:
   `graph.py add <chapter> <new item> --title ... --check ... --issue <key> --found-during <your item>`.
   When your item cannot finish without it, `graph.py link <your item> --needs <new item>`,
   then `graph.py release <your item> --reason ...`, commit the graph's files

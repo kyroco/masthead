@@ -41,8 +41,11 @@ alone.
 Once you know what you run, add this session to the project's status page,
 as **Show the crew** in `hosts.md` says.
 
-Before you plan, read what earlier sessions left in Korium about this work (a
-few focused `agent_search` queries, each with `limit` 5), the project README in
+Before you plan, learn what earlier sessions left in Korium about this work:
+one `reader` (Haiku) runs a few focused `agent_search` queries, each with
+`limit` 5, and returns each hit's id with one line, since a search's whole
+answer fills your context. Every later Korium search of yours goes the same
+way. Read the project README in
 full, because it is the brief, and every issue with every comment, because the
 person's answers arrive as comments. Note which decision record, architecture
 doc and mockups the issues point at, and the templates the screens became

@@ -116,7 +116,7 @@ def main(lines):
         print(f"this command runs 'git {moved}' before it pushes, and that can change which commits are pushed, or their"
               " messages, after this check reads them, while these changes to the CI checks (files under .github/ or"
               " scripts/ci/) are not on GitHub yet:")
-        print("\n".join(found))
+        print("\n".join(found[:3] + ([f"  and {len(found) - 3} more"] if len(found) > 3 else [])))
         print(f"Run 'git {moved}' on its own, then push, so this check reads the commits as they will go."
               " Each commit that changes the CI checks needs a CI-change-OK line pointing to the comment where the person said OK.")
         return 1
