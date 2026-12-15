@@ -3,6 +3,14 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 1.6.1
+
+| Change | What it means for you |
+|---|---|
+| A settled finding no longer blocks the next landing | A worker session the foreman reused for its next issue kept the earlier issue's findings file, so its next landing push was refused for findings already fixed. The push check now reads the `Finding-fixed:` and `Finding-ruled:` lines from the branch's history and from main, landing and hotfix. |
+| The red batch pages match the flow | The batch run page, `red-run.py`, the batch scripts' messages and the setup page now say one Haiku agent finds the bad change, not the foreman. |
+| The README matches 1.6 | Rewritten after a review against the plugin's files: the two reviewers and how each item is answered, the ways to ship, and a short What's new. |
+
 ## 1.6.0
 
 | Change | What it means for you |
