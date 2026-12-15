@@ -52,13 +52,19 @@ Then use it to tell the person whether the build is wrong or the issue was.
 
 ## 5. File each bug
 
-1. Each bug is its own sub-issue of one Bug fixes issue. Before the first
+1. When the person's words for a bug could mean two things, ask which
+   before you file anything, in one line: "By 'remove means gone', do you
+   mean delete the file, or take it off the team's list?" File nothing until
+   they answer. When the words have one meaning, file it with no extra
+   question.
+2. Each bug is its own sub-issue of one Bug fixes issue. Before the first
    bug, search the tracker by title for an open "Bug fixes" issue and ask the
    person which issue the bugs go under, offering what you found. Never read
    the source issue to learn its milestone.
-2. It names the issue it came from, the commit, the code, the bug, and what
-   the person wants, in their words, quoted. File it in Backlog, as the
-   tracker's skill says, so it is reviewed before anyone builds it.
-3. Keep the Bug fixes issue's list of sub-issues current without asking.
-4. A claim that needs proving becomes an investigation sub-issue. Its result
+3. It names the issue it came from, the commit, the code, the bug, and what
+   the person wants, in their words, quoted, with the meaning they chose
+   when you asked. File it in Backlog, as the tracker's skill says, so it is
+   reviewed before anyone builds it.
+4. Keep the Bug fixes issue's list of sub-issues current without asking.
+5. A claim that needs proving becomes an investigation sub-issue. Its result
    comes back to the person, who decides what happens next.

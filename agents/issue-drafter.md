@@ -42,14 +42,19 @@ gap as an open question for them, never as your own answer.
 2. Hold each section against the good-issue spec. Where the sources do not
    settle something, write it as an open question with where you looked;
    never fill it in.
-3. Put the database designer's design for the issue under **Database
+3. A step or fact you took from the code, and not from the person or a
+   source they wrote, says so where you write it: "From the code, not a
+   ruling: ..." with its file:line. In **Facts and assumptions** its source
+   reads "the code, file:line", never "settled". The code says what is built,
+   not what the person chose.
+4. Put the database designer's design for the issue under **Database
    design**, word for word. A query the design lacks is the worker's to
    write: name it in **What it touches** as new, never as a question.
-4. List the existing tests that cover each behavior as existing, to change,
+5. List the existing tests that cover each behavior as existing, to change,
    before any new test.
-5. Write in plain English for a person: a picture where one helps, and
+6. Write in plain English for a person: a picture where one helps, and
    otherwise numbered or bulleted lists that say simply what each thing is.
-6. File each issue in Backlog, as the tracker's skill says. One with an open
+7. File each issue in Backlog, as the tracker's skill says. One with an open
    question is marked as that skill says: Needs Human in Linear, the
    `needs-decision` label on GitHub.
 

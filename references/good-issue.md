@@ -18,6 +18,12 @@ simply, in plain words, what it is and what we mean.
 | 10 | It specifies any telemetry or logging required to verify it in production | Telemetry |
 | 11 | It separates confirmed facts from assumptions, and explicitly flags any ambiguities that require human sign-off before execution | Facts and assumptions, and Open questions |
 
+For principle 11, a fact is only as strong as its source. What the code does
+is a fact about what is built, never a ruling on what the person wants: a step
+or fact taken from the code says "From the code, not a ruling", and its source
+in Facts and assumptions reads "the code, file:line", never "settled". The
+issue review puts each one to the person first.
+
 ## Examples
 
 A made-up app where people share files with a team.
@@ -29,4 +35,4 @@ A made-up app where people share files with a team.
 | 6, unauthorized | "Refused." | "Only the file's owner can share it. Please ask Dana Lee, who owns it." |
 | 7, non-functional | "Should be fast." | "The share list loads as fast as the database designer's measured query, and its time does not grow with the size of the team." |
 | 8, non-goals | Nothing said | "Sharing a whole folder is not in this issue. Sharing from the mobile app must not change." |
-| 11, facts and assumptions | "Teams are small." | "Confirmed: the largest team has 2,140 people (count run Jan 4). Assumed: nobody shares more than 50 files at once. Needs sign-off." |
+| 11, facts and assumptions | "Teams are small." | "Confirmed: the largest team has 2,140 people (count run Jan 4). Assumed: nobody shares more than 50 files at once. Needs sign-off. From the code, not a ruling: a shared file can be shared again (the code, share.py:88)." |
