@@ -1050,7 +1050,7 @@ remember_tested() {
   fi
 }
 # Whether HEAD is the tested tree with only work-graph files changed, on the same merge base with main: the
-# rule graph.py keeps, so `graph.py turn` asks the same. When the answer is no because other files changed,
+# rule `graph.py carries` keeps. When the answer is no because other files changed,
 # _CARRY_WHY names them for the refusal.
 _CARRY_WHY=""
 receipt_carries() {

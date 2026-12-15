@@ -68,11 +68,9 @@ the commit to push differs from the one the tests passed on only in the
 graph's folder, and the gate lets it land. Second, `turn` puts an item in line
 to land: one log entry pushed onto the pile, as a claim is. The line is the
 claimed items whose last such entry says turn, in the order those entries
-reached the pile, which is git's order and nobody's clock. An item gets in
-line only once the project's push check passed on the worker's commit on top
-of the pile's newest commit, so a worker's own mistakes are found
-before the line. A worker rebases when `turn` says the turn is its own, and
-tests again only when code moved, so nobody lands code under it meanwhile;
+reached the pile, which is git's order and nobody's clock. A worker gets in
+line before it runs the push check. When `turn` says the turn is its own, it
+rebases and runs the check once, and nobody lands code under it meanwhile;
 `turn-check` is how the push gate refuses a landing that marks an item done
 out of turn. An item leaves the line when it is done,
 released or dropped, or with `turn --leave`, which anyone may run for a
@@ -113,7 +111,6 @@ STATUSES = ("ready", "claimed", "waiting", "done", "dropped")
 FIXED = ("chapter", "check", "issue", "outcome")
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
 PILES = ("landing", "hotfix")
-PUSH_CHECK_FACT = "PROJECT_PUSH_CHECK"
 # The one line a push check writes, in the checkout's own git folder, when its tests pass.
 TESTED_RECORD = "masthead-push-check-passed"
 CLAIM_TRIES = 5
@@ -567,7 +564,6 @@ def cmd_turn(args):
             return None
         if standing(name, items) != "claimed":
             raise Stop("{} is {}, and only a claimed item gets in line to land.".format(name, standing(name, items)))
-        practice(root, pile, name)
         entry = log_entry(tree, item["chapter"], name, "turn", "{} is in line to land.".format(name))
         state["line"] = line + [(name, holder(tree, name))]
         return [entry], "Put {} in line to land ({})".format(name, item.get("issue", ""))
@@ -607,24 +603,6 @@ def outside_graph(old, new, cwd=None):
                   if path and not (path.startswith(gdir + "/") and path.endswith((".json", ".txt"))))
 
 
-def main_base(root):
-    """The merge base with main the push gate compares against, or "none"."""
-    return git("merge-base", "HEAD", "origin/main", check=False, cwd=root).stdout.strip() or "none"
-
-
-def remember_tested(root, base):
-    """Note that the push check passed on HEAD's tree: the line a project's push check writes."""
-    path = project_fact.git_state_path(root, TESTED_RECORD)
-    tree = git("rev-parse", "--verify", "-q", "HEAD^{tree}", check=False, cwd=root).stdout.strip()
-    if path and tree:
-        try:
-            with open(path + ".tmp", "w", encoding="utf-8") as handle:
-                handle.write("masthead push check passed 1 tree={} base={}\n".format(tree, base))
-            os.replace(path + ".tmp", path)
-        except OSError:
-            pass
-
-
 def carries(root, base):
     """Whether HEAD is the tree the push check last passed on with only the graph's files changed, on the same
     merge base with main. Returns (yes, why not). A commit whose tree is the tested one is not carried: the
@@ -661,34 +639,6 @@ def cmd_carries(args):
         if why:
             say(why)
         raise SystemExit(1)
-
-
-def practice(root, pile, name):
-    """An item gets in line only when the project's push check passed on HEAD on top of the pile's newest
-    commit, by its own --check or by the carry rule, so the worker's own mistakes are found before the line
-    and not in its turn. A project that names no push check has none to run."""
-    if not project_fact.fact(PUSH_CHECK_FACT, None, root):
-        return
-    script = project_fact.fact_path(PUSH_CHECK_FACT, None, root)
-    if not script or not os.path.isfile(script):
-        raise Stop("This repository names a push check, {}, and this checkout does not hold it.".format(
-            project_fact.fact(PUSH_CHECK_FACT, None, root)))
-    run_it = "bash " + os.path.relpath(script, root)
-    if git("merge-base", "--is-ancestor", "refs/remotes/{}/{}".format(REMOTE, pile), "HEAD",
-           check=False, cwd=root).returncode:
-        raise Stop("This commit is not on top of {0}'s newest commit, so {1} does not get in line yet. Rebase "
-                   "onto origin/{0}, run the push check ({2}), then run this again.".format(pile, name, run_it))
-    base = main_base(root)
-    run = subprocess.run(["bash", script, "--check"], cwd=root, capture_output=True, text=True)
-    if run.returncode == 0:
-        remember_tested(root, base)
-        return
-    yes, why = carries(root, base)
-    if yes:
-        return
-    raise Stop("The push check has not passed on this commit, so {} does not get in line yet. Run it first "
-               "({}), then run this again.\n{}{}".format(name, run_it, (run.stdout + run.stderr).strip(),
-                                                         "\n" + why if why else ""))
 
 
 def cmd_same_code(args):

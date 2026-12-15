@@ -108,11 +108,10 @@ first. Two rules prevent that:
    commit differs from the tested one only in the graph's folder and lets it land.
    The push check tells the gate which tree passed, as the README's Repository
    settings say.
-2. Workers get in line with `graph.py turn <item>`, which refuses until the push
-   check has passed on the worker's commit on top of the pile's newest commit.
-   The line is kept in the log, in the order git received the entries. A worker
-   rebases when its turn comes, and runs its tests again only when code moved,
-   so nobody lands code under it meanwhile. A worker that is gone
+2. Workers get in line with `graph.py turn <item>` before they run the push
+   check. The line is kept in the log, in the order git received the entries.
+   When its turn comes, a worker rebases and runs its tests once; nobody lands
+   code under it meanwhile, so no run is thrown away. A worker that is gone
    is taken out with `graph.py turn <item> --leave --reason "..."`.
 
 ## The Korium packet
