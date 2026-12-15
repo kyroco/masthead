@@ -145,7 +145,7 @@ In words:
    answer goes onto the issue in your words.
 3. **Plan.** The foreman says what it is about to do and asks how many workers to
    run at once. On a work map it runs one worker per ready task instead, and a
-   Linear milestone on a work map first gets a roadmap for your yes ([below](#before-a-milestone-starts-the-roadmap-and-your-yes)).
+   Linear milestone on a work map first gets a description and a roadmap for your yes ([below](#before-a-milestone-starts-the-description-and-your-yes)).
 4. **Build.** Each worker gets its own copy of the repository and a branch, and
    writes the code, its tests and its SQL itself. A bug is fixed test first: the
    failing test in its own commit, then the fix.

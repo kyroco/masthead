@@ -4,15 +4,24 @@ Back to the [README](../README.md).
 
 ## What an issue has to say
 
-An issue says what is true when the work is done, never how to get there. It has
-four parts:
+Every issue is written from one template,
+[references/issue-template.md](../references/issue-template.md), in ten sections:
 
-| Part | What it holds |
+| Section | What it holds |
 |---|---|
-| **Why** | What a person cannot do today, with the file and line when known |
-| **Scenarios** | At least one line of "Given, When, Then", each naming the decision, README rule or your own words it rests on |
-| **Out of scope** | What this issue leaves to another |
-| **Questions** | What the sources do not settle, each marked `[NEEDS CLARIFICATION]` |
+| **Why** | The goal from the customer's side, in your words |
+| **What happens** | The customer's steps, numbered, with each choice and answer |
+| **Mockup** | A link to the reviewed mockup, or "No screen." |
+| **Scenarios** | One "Given, When, Then" row per outcome and per what-if, with the exact words shown |
+| **Non-functional requirements** | Targets such as speed, measured by the database designer |
+| **Non-goals, and what must not change** | What this issue leaves to another, and the behavior that stays |
+| **What it touches** | Each component, endpoint, table and test, existing or new, with the designer's SQL |
+| **Telemetry** | What to watch in production to know it works |
+| **Facts and assumptions** | Each statement, marked confirmed with its source, or assumed |
+| **Open questions** | What the sources do not settle, each marked `[NEEDS CLARIFICATION]` |
+
+What a good answer in each looks like is in
+[references/good-issue.md](../references/good-issue.md).
 
 One issue is one pull request, or one landing with the batch run, built and proved
 by one worker in one session.
