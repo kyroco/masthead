@@ -3,6 +3,15 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 1.6.2
+
+| Change | What it means for you |
+|---|---|
+| A worker gets in line before its push check | On the work graph, a worker takes its place in line once its item is built, marked done and reviewed, and runs the push check once when its turn comes. A landing under it can no longer throw a running check away. An item not yet done cannot take a place in line. |
+| Less output fills a run's context | The packet's past-failures search asks for 5 answers, not 20. A CI-file refusal names three commits and a count. The foreman's Korium searches go through one Haiku helper that returns one line per hit. A read two open items need is one graph item, linked to both. |
+| Fewer wrong refusals | A worker no longer pushes its branch at the start, which the push gate refused. A code search for a phrase, a quoted string, a hyphenated word or a key runs. A landing push of work-graph files alone skips the tests and stack checks, and the review lines too unless it marks an item done. |
+| A test rule against the stub that hid a crash | The test rules now say never to stub the database or the code the test is about. |
+
 ## 1.6.1
 
 | Change | What it means for you |
