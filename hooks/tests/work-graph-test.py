@@ -13,6 +13,10 @@ Scenario 3: an agent that edits a check, or deletes an item's file, is refused
 when it tries to land that. The guard is run the way the push gate and the go
 run it: `graph.py guard --base <what landed>`.
 
+MAST-130 S1 to S7: the foreman defers a chapter to a later milestone and resumes
+it there. Its items are kept, nobody can claim them, nothing is added to the
+chapter, and the guard holds them as it holds every item.
+
 Run from anywhere: python3 hooks/tests/work-graph-test.py
 """
 import json
@@ -268,7 +272,111 @@ def scenario_4_packet():
         world.end()
 
 
+def item_at(path, chapter, name):
+    with open(os.path.join(path, "graph", chapter, name + ".json")) as handle:
+        return json.load(handle)
+
+
+def deferred_world():
+    """landing holds save-the-call deferred to 4.5, with save-from-the-ai-tool done before it was, and a
+    chapter share-it whose item needs write-the-summary. Returns the world and the foreman's checkout."""
+    world = World()
+    f = world.worker("f")
+    assert graph(f, "claim", "save-from-the-ai-tool", "--as", "worker-f").returncode == 0
+    sh(f, "git", "merge", "--quiet", "--ff-only", "origin/landing")
+    assert graph(f, "done", "save-from-the-ai-tool").returncode == 0
+    assert graph(f, "add", "share-it", "share-the-summary", "--title", "Share the summary", "--check",
+                 "Given a summary, When it is shared, Then the team sees it.", "--issue", "DEF-13",
+                 "--needs", "write-the-summary").returncode == 0
+    commit_all(f)
+    sh(f, "git", "push", "--quiet", "origin", "HEAD:landing")
+    return world, f
+
+
+def defer(f):
+    r = graph(f, "defer", "save-the-call", "--to", "4.5", "--reason", "Moved to 4.5 by the person.")
+    if r.returncode == 0:
+        commit_all(f, "Defer save-the-call to 4.5 (DEF-12)")
+    return r
+
+
+def scenario_defer():
+    world, f = deferred_world()
+    try:
+        r = defer(f)
+        g = guard(world, f)
+        statuses = {n: item_at(f, "save-the-call", n).get("status") for n in (
+            "save-from-the-ai-tool", "write-the-summary", "pull-out-action-items", "chapter-check")}
+        check("MAST-130 S1: every item not done is deferred, the done item stays done, and the guard passes",
+              r.returncode == 0 and g.returncode == 0 and statuses == {
+                  "save-from-the-ai-tool": "done", "write-the-summary": "deferred",
+                  "pull-out-action-items": "deferred", "chapter-check": "deferred"}
+              and item_at(f, "save-the-call", "chapter-check").get("deferred_to") == "4.5",
+              r.stdout + g.stdout + json.dumps(statuses))
+        sh(f, "git", "push", "--quiet", "origin", "HEAD:landing")
+
+        w = world.worker("w")
+        ready = graph(w, "ready").stdout
+        claim = graph(w, "claim", "write-the-summary", "--as", "worker-w")
+        check("MAST-130 S2: no deferred item is listed ready, and its claim is refused naming the milestone",
+              "save-the-call" not in ready and claim.returncode == 3
+              and "write-the-summary is deferred to 4.5." in claim.stdout
+              and world.landed("graph/claims/write-the-summary.txt") is None, ready + claim.stdout)
+        listed = graph(w, "list").stdout
+        check("MAST-130 S6: an item in another chapter that needs a deferred item stays waiting",
+              "share-the-summary" not in ready and "share-the-summary\twaiting on write-the-summary" in listed,
+              ready + listed)
+
+        x = world.worker("x")
+        edit_item(x, "chapter-check", check="Then anything shows.")
+        commit_all(x)
+        edited = guard(world, x)
+        y = world.worker("y")
+        edit_item(y, "chapter-check", status="dropped", dropped_reason="moved")
+        commit_all(y)
+        dropped = guard(world, y)
+        check("MAST-130 S4: a deferred outcome item whose check is edited, or that is dropped, is refused",
+              edited.returncode == 1 and dropped.returncode == 1, edited.stdout + dropped.stdout)
+
+        added = graph(f, "add", "save-the-call", "save-it-twice", "--title", "Save it twice", "--check",
+                      "Given a call, When it is saved, Then it shows.", "--issue", "DEF-12", "--outcome")
+        check("MAST-130 S7: setting up the graph adds no item to a deferred chapter",
+              added.returncode == 1
+              and not os.path.exists(os.path.join(f, "graph", "save-the-call", "save-it-twice.json")),
+              added.stdout)
+
+        r = graph(f, "resume", "save-the-call")
+        statuses = {n: item_at(f, "save-the-call", n).get("status") for n in (
+            "save-from-the-ai-tool", "write-the-summary", "pull-out-action-items", "chapter-check")}
+        commit_all(f, "Resume save-the-call (DEF-12)")
+        g = guard(world, f)
+        check("MAST-130 S5: a resumed chapter's items are ready, or waiting when they need an item not done",
+              r.returncode == 0 and g.returncode == 0 and statuses == {
+                  "save-from-the-ai-tool": "done", "write-the-summary": "ready",
+                  "pull-out-action-items": "ready", "chapter-check": "waiting"}
+              and "deferred_to" not in item_at(f, "save-the-call", "write-the-summary"),
+              r.stdout + g.stdout + json.dumps(statuses))
+    finally:
+        world.end()
+
+
+def scenario_defer_held():
+    world, f = deferred_world()
+    try:
+        other = world.worker("other")
+        assert graph(other, "claim", "write-the-summary", "--as", "worker-o").returncode == 0
+        sh(f, "git", "pull", "--quiet", "--ff-only", "origin", "landing")
+        r = defer(f)
+        check("MAST-130 S3: a chapter with a held item is not deferred, and the refusal names the item and holder",
+              r.returncode == 1 and "write-the-summary is held by worker-o" in r.stdout
+              and item_at(f, "save-the-call", "pull-out-action-items").get("status") == "ready", r.stdout)
+    finally:
+        world.end()
+
+
 def main():
+    scenario_defer()
+    scenario_defer_held()
     scenario_2_other_item()
     scenario_2_stale_checkout()
     scenario_3()

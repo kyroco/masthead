@@ -17,11 +17,17 @@ small enough for one session:
      "check": "every action item names its owner", "issue": "",
      "needs": ["save-from-the-ai-tool"], "status": "claimed"}
 
-Statuses: ready, claimed, waiting, done, dropped. An item with a need that is
+Statuses: ready, claimed, waiting, done, dropped, deferred. An item with a need that is
 not done is waiting whatever its file says, so finishing an item never has to
 edit another item's file, and two sessions never write the same file. The ready
 list is worked out from the files and stored nowhere, for the same reason, and
 the log is one file per entry.
+
+A deferred item belongs to a chapter whose issue the person moved to a later
+milestone. It is kept, with its check, and names the milestone it waits for in
+`deferred_to`; nobody can claim it, `ready` does not list it, and no item is
+added to its chapter, until that milestone's foreman resumes the chapter. An
+item that needs a deferred item waits, since a deferred item is not done.
 
 Run from a checkout of the repository:
 
@@ -35,6 +41,8 @@ Run from a checkout of the repository:
     graph.py release <item> --reason R  back to ready
     graph.py drop <item> --reason R     an item is never deleted, only dropped
     graph.py asked <item> --question Q  this item waits on the person
+    graph.py defer <chapter> --to M --reason R   its items wait for a later milestone
+    graph.py resume <chapter>           a deferred chapter's items go back to work
     graph.py log [<chapter>]
     graph.py packet <item>              the searches that build its Korium packet
     graph.py packet-check <item>        the packet holds its five parts, outside git
@@ -106,7 +114,7 @@ GRAPH_DEFAULT = "graph"
 SCOPE_FACT = "PROJECT_KORIUM_SCOPE"
 CLAIMS = "claims"
 LOG = "log"
-STATUSES = ("ready", "claimed", "waiting", "done", "dropped")
+STATUSES = ("ready", "claimed", "waiting", "done", "dropped", "deferred")
 # What the guard holds still on an item once it has landed.
 FIXED = ("chapter", "check", "issue", "outcome")
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
@@ -242,7 +250,7 @@ def standing(name, items):
     waiting while any item it needs is not done, and ready once they all are."""
     item = items[name][1]
     status = item.get("status")
-    if status in ("claimed", "done", "dropped"):
+    if status in ("claimed", "done", "dropped", "deferred"):
         return status
     for need in item.get("needs") or []:
         if need not in items or items[need][1].get("status") != "done":
@@ -292,6 +300,10 @@ def cmd_add(args):
     items = load(root)
     chapter = named(args.chapter, "The chapter")
     name = named(args.item, "The item")
+    later = deferred_to(chapter, items)
+    if later:
+        raise Stop("Chapter {} is deferred to {}, so nothing is added to it. Its items are kept; when {} starts, "
+                   "its foreman runs graph.py resume {}.".format(chapter, later, later, chapter))
     if name in items:
         raise Stop("An item named '{}' is already in the graph, at {}. Name this one for its own work."
                    .format(name, items[name][0]))
@@ -336,6 +348,14 @@ def cmd_link(args):
     say("{} needs {}.".format(args.item, ", ".join(needs)))
 
 
+def deferred_to(chapter, items):
+    """The milestone a chapter waits for when any of its items is deferred, or None."""
+    for _path, item in items.values():
+        if item.get("chapter") == chapter and item.get("status") == "deferred":
+            return item.get("deferred_to") or "a later milestone"
+    return None
+
+
 def rows(items, chapter=None):
     for name, (_path, item) in sorted(items.items()):
         if chapter and item.get("chapter") != chapter:
@@ -364,6 +384,8 @@ def cmd_list(args):
         elif status == "waiting":
             extra = " on " + ", ".join(n for n in item.get("needs") or []
                                         if n not in items or items[n][1].get("status") != "done")
+        elif status == "deferred":
+            extra = " to " + (item.get("deferred_to") or "a later milestone")
         mark = " (outcome check)" if item.get("outcome") else ""
         say("{}\t{}{}\t{}\t{}{}".format(name, status, extra, item.get("chapter", ""), item.get("title", ""), mark))
     for chapter in sorted({i.get("chapter") for _n, i, _s in rows(items, args.chapter)}):
@@ -429,6 +451,8 @@ def claim_once(root, name, worker, pile):
             return None
         if status == "claimed":
             raise Lost("{} is claimed by {}. Pick another item.".format(name, holder(tree, name)))
+        if status == "deferred":
+            raise Lost("{} is deferred to {}.".format(name, item.get("deferred_to") or "a later milestone"))
         if status != "ready":
             raise Lost("{} is {}, not ready. Pick another item.".format(name, status))
         item["status"] = "claimed"
@@ -761,6 +785,63 @@ def cmd_asked(args):
     say("Logged. Set the chapter's issue to Needs Human now, and send the question to your foreman.")
 
 
+def cmd_defer(args):
+    """The person moved the chapter's issue to a later milestone: every item of it not done or dropped is
+    kept and waits for that milestone. A held item is refused, since its worker is building it."""
+    root = top()
+    items = load(root)
+    chapter = named(args.chapter, "The chapter")
+    later = " ".join(args.to.split())
+    reason = " ".join(args.reason.split())
+    if not later:
+        raise Stop("Say which milestone the chapter waits for: --to.")
+    if not reason:
+        raise Stop("Say why: --reason, in the person's words. It stays in each item's file and in the log.")
+    names = [n for n, i, _s in rows(items, chapter)]
+    if not names:
+        raise Stop("The graph holds no item in chapter {}.".format(chapter))
+    held = [n for n, _i, s in rows(items, chapter) if s == "claimed"]
+    if held:
+        raise Stop("Chapter {} is not deferred: {}. Its worker finishes or releases it first.".format(
+            chapter, "; ".join("{} is held by {}".format(n, holder(root, n)) for n in held)))
+    moved = []
+    for name in names:
+        path, item = items[name]
+        if item.get("status") in ("done", "dropped"):
+            continue
+        item.update(status="deferred", deferred_to=later, deferred_reason=reason)
+        write_item(root, path, item)
+        log_entry(root, chapter, name, "deferred", "{} deferred to {}: {}".format(name, later, reason))
+        moved.append(name)
+    if not moved:
+        raise Stop("Every item of chapter {} is done or dropped, so there is nothing to defer.".format(chapter))
+    say("Deferred to {}: {}. Commit the graph's files naming the issue, and land them.".format(
+        later, ", ".join(moved)))
+
+
+def cmd_resume(args):
+    """The later milestone has started: each deferred item of the chapter goes back to ready, or waiting."""
+    root = top()
+    items = load(root)
+    chapter = named(args.chapter, "The chapter")
+    names = [n for n, i, s in rows(items, chapter) if s == "deferred"]
+    if not names:
+        raise Stop("No item of chapter {} is deferred.".format(chapter))
+    for name in names:
+        path, item = items[name]
+        for field in ("deferred_to", "deferred_reason"):
+            item.pop(field, None)
+        item["status"] = "ready"
+        items[name] = (path, item)
+    for name in names:
+        path, item = items[name]
+        item["status"] = standing(name, items)
+        write_item(root, path, item)
+        log_entry(root, chapter, name, "resumed", "{} resumed, {}.".format(name, item["status"]))
+        say("{} is {}.".format(name, item["status"]))
+    say("Commit the graph's files naming the issue, and land them.")
+
+
 def cmd_log(args):
     root = top()
     gdir = os.path.join(root, graph_dir(root))
@@ -929,6 +1010,8 @@ def guard_dir(base, head, gdir):
                                .format(path))
             elif not str(item.get("dropped_reason") or "").strip():
                 refused.append("{} is marked dropped with no reason.".format(path))
+        if item.get("status") == "deferred" and not str(item.get("deferred_to") or "").strip():
+            refused.append("{} is marked deferred with no milestone it waits for.".format(path))
         if path not in before or name not in old_items:
             continue
         try:
@@ -1000,6 +1083,14 @@ def main(argv):
         p.add_argument("item")
         p.add_argument("--reason", default="")
         p.set_defaults(run=run)
+    p = sub.add_parser("defer")
+    p.add_argument("chapter")
+    p.add_argument("--to", required=True)
+    p.add_argument("--reason", required=True)
+    p.set_defaults(run=cmd_defer)
+    p = sub.add_parser("resume")
+    p.add_argument("chapter")
+    p.set_defaults(run=cmd_resume)
     p = sub.add_parser("asked")
     p.add_argument("item")
     p.add_argument("--question", required=True)

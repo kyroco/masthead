@@ -37,7 +37,7 @@ and one file per log entry: two workers on two machines never edit the same file
 - `check` is what done means. For an outcome item it is a Given/When/Then copied
   word for word from the issue.
 - `needs` lists the items that must be done first.
-- `status` is one of the five below.
+- `status` is one of the six below.
 
 | Status | Meaning |
 |---|---|
@@ -46,6 +46,7 @@ and one file per log entry: two workers on two machines never edit the same file
 | `waiting` | Something it needs is not done yet. This is worked out from the files, so finishing one item never edits another item's file. |
 | `done` | Its check passed and the work landed. |
 | `dropped` | It will not be built. An item is never deleted, only dropped, with a reason. |
+| `deferred` | Its issue moved to a later milestone. It is kept, with its check, and `deferred_to` names that milestone. Nobody can claim it, and an item that needs it keeps waiting. |
 
 The ready list is worked out from the files each time and stored nowhere.
 
@@ -64,6 +65,8 @@ Run these from a checkout of the repository.
 | `graph.py release <item> --reason R` | Put an item back to ready. |
 | `graph.py drop <item> --reason R` | Drop an item. |
 | `graph.py asked <item> --question Q` | Log that this item waits on the person. |
+| `graph.py defer <chapter> --to M --reason R` | Move every item of a chapter that is not done to the later milestone M. Refused while a worker holds one of its items. |
+| `graph.py resume <chapter>` | When that milestone starts, put the chapter's deferred items back to ready, or waiting. |
 | `graph.py log [<chapter>]` | Read the progress log. |
 | `graph.py packet <item>` / `packet-check <item>` | Print the searches that build the item's Korium packet, then check the packet. |
 | `graph.py turn <item>` / `graph.py line` | Get in line to land, and see who lands now and who waits. |
@@ -72,6 +75,17 @@ Run these from a checkout of the repository.
 Exit codes: 0 when all is well, 1 with the reason when not, 3 when a claim was
 lost to another worker, 4 when `turn` put the item in line and it is not its turn
 yet.
+
+## When an issue moves to a later milestone
+
+When the person moves an issue to a later milestone, its foreman runs
+`graph.py defer <chapter> --to "<milestone>" --reason "<the person's words>"`
+and lands the graph's files. Done items stay done. The rest are deferred: they
+are not dropped, since an outcome check never is, and no worker claims them, so
+nobody has to hold them under a made-up name. The current milestone's
+acceptance and batch do not wait on them, and no item can be added to the
+chapter while it is deferred, so setting up the graph never builds it twice.
+When the later milestone starts, its foreman runs `graph.py resume <chapter>`.
 
 ## How a claim works
 
@@ -143,6 +157,7 @@ The foreman copies status from the graph to the tracker, one way only:
 | Every outcome check of its chapter is done | In Review |
 | A green batch carries it to main | Done |
 | A worker waits on the person | Needs Human (set by the worker at once) |
+| Its chapter is deferred to a later milestone | Todo |
 
 A status changed in the tracker changes nothing in the graph.
 
