@@ -118,8 +118,8 @@ their pull request closes, for the length of a run.
 
 ```mermaid
 flowchart TD
-    A["Your issues or milestone"] --> B["Foreman reads and checks every issue"]
-    B --> C["Questions only you can answer come to you"]
+    A["Your issues or milestone"] --> B["You review each issue with an agent"]
+    B --> C["Foreman starts only issues you said yes to"]
     C --> D["Plan: how many workers run at once"]
     D --> E{"Your yes"}
     E --> F["Workers write the code and its tests, in parallel"]
@@ -137,12 +137,12 @@ flowchart TD
 
 In words:
 
-1. **Read and check.** The foreman reads your project's brief and every issue with
-   every comment. A small agent checks each issue against its sources and fixes
-   only what fails. Big issues are split.
-2. **Ask.** Anything the issue, the decision record, the docs and past answers do
-   not settle comes to you, one question at a time, with a recommendation. Your
-   answer goes onto the issue in your words.
+1. **Review.** Before the run, `/masthead:review-issue` walks you through each
+   drafted issue, one question at a time. Your answers go in word for word, and
+   an issue moves to Todo only on your yes.
+2. **Read.** The foreman reads your project's brief and every issue in Todo with
+   every comment. It never checks or edits an issue, and names any issue not yet
+   reviewed.
 3. **Plan.** The foreman says what it is about to do and asks how many workers to
    run at once. On a work map it runs one worker per ready task instead, and a
    Linear milestone on a work map first gets a description and a roadmap for your yes ([below](#before-a-milestone-starts-the-description-and-your-yes)).
@@ -362,7 +362,7 @@ the same thread.
 | `/work-on #123` or `/work-on DEF-12` | Works one issue with you as the foreman. The worker says what it will build and waits for your go. A worker a foreman started runs `/work-on` on its own, so you never type it there. |
 | `/kickoff milestone 4`, a project name, or several issues | Runs that work with this session as the foreman. Only you can start it. |
 | `/kickoff` | Starts a foreman and asks what to run. |
-| `/masthead:analyze-issues` | Checks a milestone, project or list of issues against their sources before any are built. The foreman runs it for you. |
+| `/masthead:review-issue DEF-12` or `milestone 4` | Walks you through one drafted issue, or each in a milestone, one question at a time, before any is built. Your answers go in word for word, and an issue is ready only on your yes. |
 | `/masthead:review-design` | Checks a decision record, its architecture doc and its mockups against each other and the code, before issues are written. |
 | `/masthead:migrate-issues` | Moves a set of issues from GitHub to Linear or back. It shows the plan and writes nothing until you say yes. See [docs/issues.md](docs/issues.md). |
 | `/plugin configure masthead@masthead` | Changes an install option. |
@@ -472,7 +472,7 @@ Every check, what it refuses, and where it falls short:
 ### What's in the plugin
 
 The skills under `skills/` are the written procedures Claude follows: `kickoff`
-(the foreman), `work-on` (the worker), `review-design`, `analyze-issues`, `github-issues`
+(the foreman), `work-on` (the worker), `review-design`, `review-issue`, `github-issues`
 (how the tracker is used), `linear-issues` (the same for Linear),
 `migrate-issues`, `setup`, and the two Korium skills. `agents/` holds the
 reviewer, the security reviewer, the database designer, the diagnoser, the reader

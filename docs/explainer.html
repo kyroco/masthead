@@ -141,48 +141,23 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   <text x="764" y="129" text-anchor="middle" font-size="12" fill="#92400e">An issue read alone builds the wrong thing.</text>
 </svg>
 </div></figure>
-<p>Then it sends a small agent to every issue, all nine at once. Each one reads its issue and checks it against its sources, on a fixed list. Are the four parts there, in order? Is every line you wrote still quoted under the scenario it rules on? Does each scenario cite a source line that exists, one the agent opens and quotes: a decision that was made, a rule in the README, something you actually said? Can a test show it, "Given this, When that, Then this is true"? Does it say what has to be true when it's done, or does it tell the worker how to do its job? Does it fit one worker session? An issue that passes is left alone: no edit, no comment. One that fails gets only the failing part fixed, on GitHub, and a check in front of the edit refuses a body that drops a line quoted as yours (three or more words in quotes, with your name on the line or on a heading above it), or that adds a question for you without saying where it looked first. Each agent hands the foreman only its verdicts and the open questions. When all nine are done, one more agent, on a stronger model, reads every issue against the decision record, the architecture notes, the mockups and the old body. It puts back anything an edit dropped and fixes the order, each fix resting on a line it can quote. It tells you, without changing anything, when two issues build the same thing, one contradicts the decision record, a decision has nobody building it, or an issue is still too big for one session.</p>
-<figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1075 315" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
+<p>It doesn't check or fix the issues. You did that last week, with an agent: <code>/review-issue</code> on each one. The agent read the issue, your past rulings, the code it touches, and tried the behavior live. It said the why back in one line, walked you through the steps, and asked about each gap one question at a time. Your answers went into the issue in your words, and each issue moved to Todo only on your yes. The foreman starts only issues in Todo, and names any other one to you as not reviewed yet.</p>
+<figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1000 179" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
     <defs><marker id="day3check-m16a34a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="day3check-m6366f1" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker><marker id="day3check-m6b7280" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="day3check-md97706" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="day3check-mdb2777" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="day3check-mdc2626" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
-  <text x="40" y="34" text-anchor="start" font-size="16" font-weight="600" fill="#1f2937">Nine small agents, one per issue, all at once</text>
-  <rect x="40" y="50" width="88" height="28" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="84" y="68" text-anchor="middle" font-size="12" fill="#92400e">agent, #41</text>
-  <rect x="136" y="50" width="88" height="28" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="180" y="68" text-anchor="middle" font-size="12" fill="#92400e">agent, #42</text>
-  <rect x="232" y="50" width="88" height="28" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="276" y="68" text-anchor="middle" font-size="12" fill="#92400e">agent, #43</text>
-  <rect x="328" y="50" width="88" height="28" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="372" y="68" text-anchor="middle" font-size="12" fill="#92400e">agent, #44</text>
-  <rect x="424" y="50" width="88" height="28" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="468" y="68" text-anchor="middle" font-size="12" fill="#92400e">agent, #45</text>
-  <rect x="520" y="50" width="88" height="28" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="564" y="68" text-anchor="middle" font-size="12" fill="#92400e">agent, #46</text>
-  <rect x="616" y="50" width="88" height="28" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="660" y="68" text-anchor="middle" font-size="12" fill="#92400e">agent, #47</text>
-  <rect x="712" y="50" width="88" height="28" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="756" y="68" text-anchor="middle" font-size="12" fill="#92400e">agent, #48</text>
-  <rect x="808" y="50" width="88" height="28" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="852" y="68" text-anchor="middle" font-size="12" fill="#92400e">agent, #49</text>
-  <rect x="40" y="110" width="611" height="105" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="346" y="135" text-anchor="middle" font-size="13" font-weight="600" fill="#78350f">each checks its issue against its sources, and fixes only what fails</text>
-  <text x="346" y="151" text-anchor="middle" font-size="12" fill="#92400e">Are the four parts there? Is every line you wrote still quoted?</text>
-  <text x="346" y="167" text-anchor="middle" font-size="12" fill="#92400e">Does each scenario cite a source line that exists, and can a test show it?</text>
-  <text x="346" y="183" text-anchor="middle" font-size="12" fill="#92400e">Does it say how? Does it fit one session?</text>
-  <text x="346" y="199" text-anchor="middle" font-size="12" fill="#92400e">An issue that passes is left alone: no edit, no comment.</text>
-  <rect x="681" y="110" width="354" height="137" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="858" y="135" text-anchor="middle" font-size="13" font-weight="600" fill="#78350f">then one more agent checks every issue</text>
-  <text x="858" y="151" text-anchor="middle" font-size="12" fill="#92400e">Did an edit drop anything? It puts it back.</text>
-  <text x="858" y="167" text-anchor="middle" font-size="12" fill="#92400e">Are two issues building the same thing?</text>
-  <text x="858" y="183" text-anchor="middle" font-size="12" fill="#92400e">Does one contradict the decision record?</text>
-  <text x="858" y="199" text-anchor="middle" font-size="12" fill="#92400e">Is there a decision nobody is building?</text>
-  <text x="858" y="215" text-anchor="middle" font-size="12" fill="#92400e">Is the order right? It fixes the links.</text>
-  <text x="858" y="231" text-anchor="middle" font-size="12" fill="#92400e">Is one still too big for one session?</text>
-  <rect x="40" y="235" width="995" height="56" rx="10" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
-  <text x="538" y="259" text-anchor="middle" font-size="12" fill="#4b5563">Then: big ones split, questions looked up in the sources,</text>
-  <text x="538" y="275" text-anchor="middle" font-size="12" fill="#4b5563">and only what nothing settles comes to you, one at a time, with a recommendation</text>
+  <text x="40" y="34" text-anchor="start" font-size="16" font-weight="600" fill="#1f2937">Before the run: you and an agent review each issue</text>
+  <rect x="40" y="50" width="467" height="105" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="274" y="75" text-anchor="middle" font-size="13" font-weight="600" fill="#78350f">/review-issue DEF-41</text>
+  <text x="274" y="91" text-anchor="middle" font-size="12" fill="#92400e">It reads the issue, your rulings, the code, and tries it live</text>
+  <text x="274" y="107" text-anchor="middle" font-size="12" fill="#92400e">It says the why back in one line, then walks the steps</text>
+  <text x="274" y="123" text-anchor="middle" font-size="12" fill="#92400e">It asks about each gap, one at a time</text>
+  <text x="274" y="139" text-anchor="middle" font-size="12" fill="#92400e">Your answers go in word for word</text>
+  <rect x="537" y="50" width="352" height="89" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="713" y="75" text-anchor="middle" font-size="13" font-weight="600" fill="#78350f">ready only on your yes</text>
+  <text x="713" y="91" text-anchor="middle" font-size="12" fill="#92400e">The issue moves to Todo, with your yes quoted</text>
+  <text x="713" y="107" text-anchor="middle" font-size="12" fill="#92400e">The foreman starts only issues in Todo</text>
+  <text x="713" y="123" text-anchor="middle" font-size="12" fill="#92400e">Any other is left out and named to you</text>
 </svg>
 </div></figure>
-<p>The big ones get split into sub-issues by the agent that checked them. Every open question gets looked up in the sources first, in order: the issue's own comments, the README, the decision record, the architecture doc, the mockups, the memory. Whatever a source settles is written into the issue with the line quoted, so nobody has to ask twice. Whatever nothing settles comes to you, one question at a time, with a recommendation. You answer in a sentence. It goes on the issue in your words. An issue with a question still open stays out of the run until you've answered it.</p>
 <p>Now the foreman tells you, in one sentence, what it is about to do, and asks how many workers. You pick a number. Say three. It names the three issues that fill those slots, each with what the customer gets, and brings you the questions those issues still carry, one at a time, in plain words. You answer; each answer goes onto the issue in your words. Then it tells you how far the queue of issues with no open question runs behind them, and takes the next questions whenever you want, so the run never waits on one. The order, the effort each worker runs at and what can run side by side are its calls, and it does not hand you a table to judge them by.</p>
 <figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1000 218" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
     <defs><marker id="day4plan-m16a34a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="day4plan-m6366f1" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker><marker id="day4plan-m6b7280" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="day4plan-md97706" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="day4plan-mdb2777" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="day4plan-mdc2626" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
@@ -318,23 +293,23 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </div></figure>
 <figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1198 653" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
     <defs><marker id="workflow-m16a34a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="workflow-m6366f1" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker><marker id="workflow-m6b7280" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="workflow-md97706" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="workflow-mdb2777" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="workflow-mdc2626" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
-  <text x="40" y="40" text-anchor="start" font-size="20" font-weight="600" fill="#1f2937">A run: the issues are checked, a foreman plans, workers build in parallel</text>
-  <rect x="40" y="70" width="366" height="90" rx="10" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
-  <text x="223" y="96" text-anchor="middle" font-size="14" font-weight="600" fill="#374151">the work, written down</text>
-  <text x="223" y="112" text-anchor="middle" font-size="12" fill="#4b5563">project README: why, shape, rules</text>
-  <text x="223" y="128" text-anchor="middle" font-size="12" fill="#4b5563">issues: why, scenarios, out of scope, questions</text>
-  <text x="223" y="144" text-anchor="middle" font-size="12" fill="#4b5563">decision records, mockups</text>
-  <rect x="446" y="70" width="453" height="90" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="673" y="96" text-anchor="middle" font-size="14" font-weight="600" fill="#78350f">/analyze-issues</text>
-  <text x="673" y="112" text-anchor="middle" font-size="12" fill="#92400e">an agent per issue: checks it, fixes only what fails, asks</text>
-  <text x="673" y="128" text-anchor="middle" font-size="12" fill="#92400e">one check of every issue: what was dropped, what is too big</text>
-  <text x="673" y="144" text-anchor="middle" font-size="12" fill="#92400e">asks you only what nothing settles</text>
-  <line x1="406" y1="110" x2="444" y2="110" stroke="#6b7280" stroke-width="2" marker-end="url(#workflow-m6b7280)"/>
-  <rect x="186" y="220" width="568" height="74" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
-  <text x="470" y="246" text-anchor="middle" font-size="14" font-weight="600" fill="#312e81">/kickoff</text>
-  <text x="470" y="262" text-anchor="middle" font-size="12" fill="#4338ca">reads the brief and every issue, works out the order, asks how many workers</text>
-  <text x="470" y="278" text-anchor="middle" font-size="12" fill="#4338ca">you decide how many run at once</text>
-  <path d="M 673 160 L 673 190 L 470 190 L 470 218" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" marker-end="url(#workflow-m6b7280)"/>
+  <text x="40" y="40" text-anchor="start" font-size="20" font-weight="600" fill="#1f2937">A run: you review the issues, a foreman plans, workers build in parallel</text>
+  <rect x="40" y="70" width="359" height="90" rx="10" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
+  <text x="220" y="96" text-anchor="middle" font-size="14" font-weight="600" fill="#374151">the work, written down</text>
+  <text x="220" y="112" text-anchor="middle" font-size="12" fill="#4b5563">project README: why, shape, rules</text>
+  <text x="220" y="128" text-anchor="middle" font-size="12" fill="#4b5563">issues: from one template, drafted by an agent</text>
+  <text x="220" y="144" text-anchor="middle" font-size="12" fill="#4b5563">decision records, mockups</text>
+  <rect x="439" y="70" width="431" height="90" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="655" y="96" text-anchor="middle" font-size="14" font-weight="600" fill="#78350f">/review-issue</text>
+  <text x="655" y="112" text-anchor="middle" font-size="12" fill="#92400e">you and an agent walk each issue, one question at a time</text>
+  <text x="655" y="128" text-anchor="middle" font-size="12" fill="#92400e">your answers go in word for word</text>
+  <text x="655" y="144" text-anchor="middle" font-size="12" fill="#92400e">ready only on your yes</text>
+  <line x1="399" y1="110" x2="437" y2="110" stroke="#6b7280" stroke-width="2" marker-end="url(#workflow-m6b7280)"/>
+  <rect x="171" y="220" width="568" height="74" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="455" y="246" text-anchor="middle" font-size="14" font-weight="600" fill="#312e81">/kickoff</text>
+  <text x="455" y="262" text-anchor="middle" font-size="12" fill="#4338ca">reads the brief and every issue, works out the order, asks how many workers</text>
+  <text x="455" y="278" text-anchor="middle" font-size="12" fill="#4338ca">you decide how many run at once</text>
+  <path d="M 655 160 L 655 190 L 455 190 L 455 218" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" marker-end="url(#workflow-m6b7280)"/>
   <rect x="40" y="364" width="349" height="142" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
   <text x="214" y="392" text-anchor="middle" font-size="14" font-weight="600" fill="#6b7280">worker for issue #41</text>
   <text x="214" y="408" text-anchor="middle" font-size="12" fill="#6b7280">1. read the issue, the README, the decisions</text>
@@ -359,12 +334,12 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   <text x="984" y="456" text-anchor="middle" font-size="12" fill="#6b7280">4. fix by score, test first; one re-check</text>
   <text x="984" y="472" text-anchor="middle" font-size="12" fill="#6b7280">5. push check: tests on this commit</text>
   <text x="984" y="488" text-anchor="middle" font-size="12" fill="#6b7280">6. one pull request, Fixes #45</text>
-  <path d="M 470 294 L 470 334 L 214 334 L 214 362" fill="none" stroke="#6366f1" stroke-width="2" stroke-linejoin="round" marker-end="url(#workflow-m6366f1)"/>
-  <path d="M 470 294 L 470 334 L 599 334 L 599 362" fill="none" stroke="#6366f1" stroke-width="2" stroke-linejoin="round" marker-end="url(#workflow-m6366f1)"/>
-  <path d="M 470 294 L 470 334 L 984 334 L 984 362" fill="none" stroke="#6366f1" stroke-width="2" stroke-linejoin="round" marker-end="url(#workflow-m6366f1)"/>
+  <path d="M 455 294 L 455 334 L 214 334 L 214 362" fill="none" stroke="#6366f1" stroke-width="2" stroke-linejoin="round" marker-end="url(#workflow-m6366f1)"/>
+  <path d="M 455 294 L 455 334 L 599 334 L 599 362" fill="none" stroke="#6366f1" stroke-width="2" stroke-linejoin="round" marker-end="url(#workflow-m6366f1)"/>
+  <path d="M 455 294 L 455 334 L 984 334 L 984 362" fill="none" stroke="#6366f1" stroke-width="2" stroke-linejoin="round" marker-end="url(#workflow-m6366f1)"/>
   <text x="214" y="326" text-anchor="middle" font-size="12" fill="#4338ca">one fresh session per issue, each in its own worktree</text>
-  <path d="M 1128 364 L 1128 257 L 756 257" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#workflow-m6b7280)"/>
-  <text x="766" y="249" text-anchor="start" font-size="11" fill="#6b7280">questions and reports come back to the foreman</text>
+  <path d="M 1128 364 L 1128 257 L 741 257" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#workflow-m6b7280)"/>
+  <text x="751" y="249" text-anchor="start" font-size="11" fill="#6b7280">questions and reports come back to the foreman</text>
   <rect x="40" y="546" width="1118" height="57" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
   <text x="599" y="571" text-anchor="middle" font-size="13" font-weight="600" fill="#14532d">the foreman queues each finished PR, closes its issue, and gives that worker its next issue</text>
   <text x="599" y="587" text-anchor="middle" font-size="12" fill="#166534">the run ends when every issue is merged, parked or skipped, with one line per issue saying which</text>
@@ -374,7 +349,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   <text x="40" y="633" text-anchor="start" font-size="12" fill="#6b7280">A worker that stops on a failure gets one message; a second failure parks the issue with a comment. Memory steps run only when Korium is connected.</text>
 </svg>
 </div>
-<figcaption>The whole run on one page: the issues are checked, the foreman plans, you pick how many workers, each worker follows the same six steps, and the foreman merges and hands out the next issue.</figcaption></figure>
+<figcaption>The whole run on one page: you review the issues, the foreman plans, you pick how many workers, each worker follows the same six steps, and the foreman merges and hands out the next issue.</figcaption></figure>
 <p>The whole time, a set of small checks runs underneath. Nobody, not a worker, not a reviewer, not Claude in a hurry, reads a secret, force-pushes, pushes untested code, or lands a change while a finding the reviewer kept has no fix or ruling. You don't see those checks unless one says no, and when it does, it says why and what to do instead.</p>
 
 <h3>One issue on its own</h3>

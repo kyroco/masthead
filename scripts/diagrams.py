@@ -137,11 +137,11 @@ WORKER_STEPS = [
 
 def workflow():
     c = Canvas(1120, 700)
-    c.text(40, 40, "A run: the issues are checked, a foreman plans, workers build in parallel", size=20, color="#1f2937", bold=True)
+    c.text(40, 40, "A run: you review the issues, a foreman plans, workers build in parallel", size=20, color="#1f2937", bold=True)
     work = c.box(40, 70, [("the work, written down", "title"), ("project README: why, shape, rules", "body"),
-                          ("issues: why, scenarios, out of scope, questions", "body"), ("decision records, mockups", "body")], INK)
-    check = c.box(right(work) + 40, 70, [("/analyze-issues", "title"), ("an agent per issue: checks it, fixes only what fails, asks", "body"),
-                                         ("one check of every issue: what was dropped, what is too big", "body"), ("asks you only what nothing settles", "body")], CHECK)
+                          ("issues: from one template, drafted by an agent", "body"), ("decision records, mockups", "body")], INK)
+    check = c.box(right(work) + 40, 70, [("/review-issue", "title"), ("you and an agent walk each issue, one question at a time", "body"),
+                                         ("your answers go in word for word", "body"), ("ready only on your yes", "body")], CHECK)
     c.arrow(right(work), work[1] + 40, check[0] - 2, work[1] + 40)
     fy = bottom(check) + 60
     foreman = c.box(0, fy, [("/kickoff", "title"), ("reads the brief and every issue, works out the order, asks how many workers", "body"),
@@ -268,20 +268,14 @@ def day2():
 
 def day3():
     c = Canvas(1000, 330)
-    c.text(40, 34, "Nine small agents, one per issue, all at once", size=16, color="#1f2937", bold=True)
-    x = 40
-    for n in range(41, 50):
-        b = c.box(x, 50, [(f"agent, #{n}", "body")], CHECK, pad=8)
-        x = right(b) + 8
-    q = c.box(40, 110, [("each checks its issue against its sources, and fixes only what fails", "title"), ("Are the four parts there? Is every line you wrote still quoted?", "body"),
-                        ("Does each scenario cite a source line that exists, and can a test show it?", "body"), ("Does it say how? Does it fit one session?", "body"),
-                        ("An issue that passes is left alone: no edit, no comment.", "body")], CHECK, title_size=13)
-    m = c.box(right(q) + 30, 110, [("then one more agent checks every issue", "title"), ("Did an edit drop anything? It puts it back.", "body"), ("Are two issues building the same thing?", "body"),
-                                   ("Does one contradict the decision record?", "body"), ("Is there a decision nobody is building?", "body"), ("Is the order right? It fixes the links.", "body"), ("Is one still too big for one session?", "body")], CHECK, title_size=13)
+    c.text(40, 34, "Before the run: you and an agent review each issue", size=16, color="#1f2937", bold=True)
+    q = c.box(40, 50, [("/review-issue DEF-41", "title"), ("It reads the issue, your rulings, the code, and tries it live", "body"),
+                       ("It says the why back in one line, then walks the steps", "body"), ("It asks about each gap, one at a time", "body"),
+                       ("Your answers go in word for word", "body")], CHECK, title_size=13)
+    m = c.box(right(q) + 30, 50, [("ready only on your yes", "title"), ("The issue moves to Todo, with your yes quoted", "body"),
+                                  ("The foreman starts only issues in Todo", "body"), ("Any other is left out and named to you", "body")], CHECK, title_size=13)
     c.w = int(max(c.w, right(m) + 40))
-    then = c.box(40, bottom(q) + 20, [("Then: big ones split, questions looked up in the sources,", "body"),
-                                      ("and only what nothing settles comes to you, one at a time, with a recommendation", "body")], INK, min_w=right(m) - 40)
-    c.h = int(bottom(then) + 24)
+    c.h = int(max(bottom(q), bottom(m)) + 24)
     c.write("day-3-check.svg")
 
 

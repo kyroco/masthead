@@ -74,7 +74,7 @@ sub-team inherits them: Backlog, Todo, In Progress, Needs Human, In Review,
 Done, Canceled, Duplicate. Needs Human means the issue waits on a person: a
 question or a decision. Project statuses: Backlog, Planned, Design Review, In
 Progress, Completed, Canceled. Design Review is when `/review-design` and
-`/analyze-issues` run, just before a project starts; a reviewed project left
+`/review-issue` run, just before a project starts; a reviewed project left
 waiting goes back to Planned. The Linear connector cannot add a status or
 change a team's settings; a person does that in Linear.
 

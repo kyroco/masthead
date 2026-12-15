@@ -26,9 +26,9 @@ What a good answer in each looks like is in
 One issue is one pull request, or one landing with the batch run, built and proved
 by one worker in one session.
 
-You do not have to write issues this way yourself. The `analyze-issues` skill
-checks each issue against this shape and its sources, fixes only the part that
-fails, and splits the ones that are too big.
+You do not have to write issues this way yourself. The issue drafter writes
+them, and `/masthead:review-issue` walks you through each one before it is
+built, one question at a time. An issue is ready only on your yes.
 
 ## Moving issues between GitHub and Linear
 

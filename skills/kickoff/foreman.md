@@ -61,12 +61,11 @@ sub-issues are all closed. Order the rest by their blocked-by links, then by num
 links leave something unclear, work it out from the issues; the order is
 yours to decide.
 
-Run `/analyze-issues` (`${CLAUDE_PLUGIN_ROOT}/skills/analyze-issues/SKILL.md`)
-on the issues every run unless the person says to skip it in this session. It
-checks each issue against its four parts, edits only what fails, splits the
-big ones, and brings the person the questions nothing else answers. An issue
-is ready once its scenarios are written and it carries no `needs-decision`
-label.
+Start only issues in Todo: the person moved each one there with
+`/review-issue` (`${CLAUDE_PLUGIN_ROOT}/skills/review-issue/SKILL.md`), on
+their yes. You never check, edit or split an issue yourself. Leave out any
+other issue and name it to the person: "DEF-14 is not reviewed yet, so it is
+left out. Run /review-issue DEF-14 first."
 
 A worker runs at `medium`. Never start one at `high` or `xhigh` without
 asking the person first, with the reason that issue needs it, and starting it
