@@ -3,6 +3,17 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 1.7.0
+
+| Change | What it means for you |
+|---|---|
+| One template for every issue and milestone | Every issue is written in ten sections, from Why and What happens through Scenarios, What it touches and Open questions, and every milestone in its own ten, from Why to My yes. The templates and the spec for a good issue are in `references/`. |
+| An issue drafter | A Sonnet agent at high effort drafts the issues and the milestone from the templates, lists the tests that already cover each behavior, and leaves every gap as a question for you. |
+| `/review-issue` replaces `/analyze-issues` | You and an agent walk each drafted issue, one question at a time. Your answers go in word for word, and an issue is ready only on your yes. The foreman starts only issues you said yes to, and never checks or edits one itself. |
+| `/post-mortem` | Reads what landed for an issue from its code alone and tells you what it does for a customer. Each bug you name is filed under one Bug fixes issue, in your words. |
+| You settle a disputed review item | When a worker disputes an item a reviewer upholds, the foreman brings you both paths and posts your answer as the ruling. |
+| A worker uses the issue's SQL | When an issue carries the database designer's SQL under Database design, the worker uses it as written. |
+
 ## 1.6.2
 
 | Change | What it means for you |
