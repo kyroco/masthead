@@ -600,6 +600,7 @@ gate_landing_turn() {
 # settle it. Like the CI-change-OK line, the line is trusted, so this catches a mistake, not a lie.
 gate_upheld_findings() {
   local review out dests rc refs pile
+  [ -n "${_GRAPH_ONLY:-}" ] && return 0
   # The early exit below runs before _DESTS is set, so the destinations are read here when it is not.
   dests="${_DESTS:-$(python3 -c "$_CMD_READER" "$_CMD" "" dests 2>/dev/null)}"
   case "$_CMD" in
@@ -1086,7 +1087,7 @@ gate_local_tests() {
   esac
   # A push that adds only work-graph files to the branch it lands on (a done mark for a check an earlier
   # item already satisfied, a question, a release) carries no code of its own, so it needs no test run.
-  if adds_only_graph; then
+  if [ -n "$_GRAPH_ONLY" ]; then
     echo "NOTE: this push changes only the work graph's files on the branch it lands on, so the local tests were not asked for. The work graph's own check still runs." >&2
     return 0
   fi
@@ -1110,6 +1111,10 @@ gate_local_tests() {
 # The quick rungs run first: what the push sends and the test receipt, then the secret scan. A refusal from
 # either one stops the gate here, so it costs seconds and not the minutes the stack rungs can take.
 SLOW="$ELIXIR$NODE$SWIFT$KOTLIN$TF"
+# A push of HEAD that adds only work-graph files to the branch it lands on carries no code, so neither the
+# slow stack checks nor the review lines apply to it: the code it sits on was checked when it landed.
+_GRAPH_ONLY=""
+[ "$(python3 -c "$_CMD_READER" "$_CMD" "$(git rev-parse --verify -q 'HEAD^{tree}' 2>/dev/null)" 2>/dev/null)" = check ] && adds_only_graph && _GRAPH_ONLY=yes
 gate_local_tests
 gate_ci_change || fail=1
 gate_work_graph || fail=1
@@ -1126,7 +1131,7 @@ if [ "$fail" -ne 0 ]; then
   exit 2
 fi
 
-[ -n "$SLOW" ] || exit 0
+[ -n "$SLOW" ] && [ -z "$_GRAPH_ONLY" ] || exit 0
 
 # The slow rungs: each changed stack's own format, compile, lint and tests. They are skipped when this exact
 # state has passed them before.

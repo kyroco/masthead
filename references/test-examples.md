@@ -10,7 +10,8 @@
 2. Rewrite the code without changing what it does, and every test stays green.
 3. A test fails only when something a customer would notice is broken.
 4. Start from the state production starts in, and act the way a user or
-   caller does.
+   caller does. Never stub the database or the code the test is about: a
+   stub returns what you expect, so the test passes while that code crashes.
 5. Same answer every run: no clocks, sleeps or row order.
 6. Its name and its failure say what broke, without reading the code.
 7. Speed, load and query shape aren't tests. The database designer measures

@@ -208,9 +208,8 @@ the merge queue through GitHub, as the `github-issues` skill says.
 - **One command.** `/work-on <key>`, such as `/work-on DEF-12`, from a
   session in the repository the issue belongs to.
 - **The branch** is the one Linear names: `get_issue` returns it as
-  `gitBranchName`. Make it with git (`git switch -c <name>`, then
-  `git push -u origin <name>`); Linear links a branch, and a PR, that carry
-  the key.
+  `gitBranchName`. Make it with `git switch -c <name>`; Linear links the
+  commits, and a PR, that carry the key.
 - **One checkout per issue**, deleted when the pull request merges, or in the
   batch way once its commits reach main, and **one issue per session**.
 - **Status.** `/work-on` sets In Progress. In the pull request way, it sets

@@ -93,8 +93,8 @@ Status to In Progress with
 `${CLAUDE_PLUGIN_ROOT}/skills/work-on/set-status.sh` unless a foreman already
 did. Where the GitHub connector is loaded, set the Status and make every other
 issue and PR call through it instead (the github-issues skill, **Which tool
-makes the call**); with no `gh`, make the branch with git (`git switch -c`,
-then `git push -u origin`), and the record comment of step 10 names the
+makes the call**); with no `gh`, make the branch with `git switch -c`,
+and the record comment of step 10 names the
 branch. The push itself is
 always git.
 
@@ -243,8 +243,8 @@ shown for `DEF-12`:
   it holds the key, so Linear links the branch to the issue. Make
   it with `git switch -c <gitBranchName> origin/landing` (`origin/main` when
   origin has no `landing` yet, and always for a hotfix), after
-  `git fetch origin`, then
-  `git push -u origin <gitBranchName>`, never `gh issue develop`. Set the
+  `git fetch origin`, never `gh issue develop`. Push nothing yet: the
+  commits that name the key link the work to the issue when they land. Set the
   status with `save_issue` with `id` the key and `state` `In Progress`, unless
   a foreman already did, and never `set-status.sh`, which knows only GitHub
   projects.
