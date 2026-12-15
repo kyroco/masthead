@@ -238,21 +238,28 @@ def scenario_2_leaving():
         world.end()
 
 
-def practice_before_the_line():
-    """An item gets in line only once the push check passed on its commit on top of the pile."""
+def in_line_before_the_check():
+    """MAST-121: workers get in line before their push check, and the first in line runs it once and lands."""
     world = World()
     try:
         a = world.worker("worker-a", "one")
+        b = world.worker("worker-b", "two")
         build(a, "one", "lib/one.txt")
+        build(b, "two", "lib/two.txt")
         r = graph(a, "turn", "one")
-        check("2: with no passing push check, the item is refused a place in line", r.returncode == 1,
-              r.stdout + r.stderr)
-        run_tests(a)
-        world.worker("worker-b", "two")
+        check("MAST-121 S1: with no push check run, the first worker gets in line and it is its turn",
+              r.returncode == 0, r.stdout + r.stderr)
+        r = graph(b, "turn", "two")
+        check("MAST-121 S1: with no push check run, the second worker gets in line and waits, exit 4",
+              r.returncode == 4, r.stdout + r.stderr)
         catch_up(a)
-        r = graph(a, "turn", "one")
-        check("2: rebased over a claim, the pass stands and the item gets in line", r.returncode == 0,
-              r.stdout + r.stderr)
+        run_tests(a)
+        r = push(a)
+        runs_file = os.path.join(a, ".git", "test-runs")
+        runs = len(open(runs_file).read().splitlines()) if os.path.exists(runs_file) else 0
+        check("MAST-121 S2: the first in line runs its push check once and lands",
+              r.returncode == 0 and on_landing(world, "lib/one.txt") and runs == 1,
+              "runs={} ".format(runs) + r.stdout + r.stderr)
     finally:
         world.end()
 
@@ -305,7 +312,7 @@ def main():
     scenario_1_a_claim_keeps_the_run()
     scenario_2_turns()
     scenario_2_leaving()
-    practice_before_the_line()
+    in_line_before_the_check()
     scenario_3_graph_only()
     scenario_4_code_moved()
     print("{} passed, {} failed".format(passed, failed))
