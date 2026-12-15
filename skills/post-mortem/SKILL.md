@@ -20,9 +20,10 @@ picture where one helps, and otherwise numbered or bulleted lists.
    `git log --format=%H -E --grep '<key>([^0-9]|$)' <branch>`, where
    `<branch>` is `origin/landing` when the repository has one, and
    `origin/main` too. The pattern keeps DEF-12 from matching DEF-120.
-2. A key with no commits of its own is skipped when the person named it with
-   its sub-issues: a parent is never built, its sub-issues are. When no key
-   has a commit, say "No commits were found for DEF-12." and stop.
+2. Name every key with no commits to the person before you go on: "No
+   commits were found for DEF-14." A parent named with its sub-issues has
+   none, since it is never built; an unbuilt sub-issue has none too, and the
+   person says which it is. When no key has a commit, stop there.
 3. Gather the diffs with the commit messages stripped out.
 4. Do not read the issue, its comments or Korium. You judge what was built,
    not what was meant.
