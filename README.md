@@ -363,6 +363,7 @@ the same thread.
 | `/kickoff milestone 4`, a project name, or several issues | Runs that work with this session as the foreman. Only you can start it. |
 | `/kickoff` | Starts a foreman and asks what to run. |
 | `/masthead:review-issue DEF-12` or `milestone 4` | Walks you through one drafted issue, or each in a milestone, one question at a time, before any is built. Your answers go in word for word, and an issue is ready only on your yes. |
+| `/masthead:post-mortem DEF-12` | Reads what landed for an issue from its code alone and tells you what it does for a customer. You ask the questions; each bug you name is filed under one Bug fixes issue, in your words. |
 | `/masthead:review-design` | Checks a decision record, its architecture doc and its mockups against each other and the code, before issues are written. |
 | `/masthead:migrate-issues` | Moves a set of issues from GitHub to Linear or back. It shows the plan and writes nothing until you say yes. See [docs/issues.md](docs/issues.md). |
 | `/plugin configure masthead@masthead` | Changes an install option. |
@@ -472,7 +473,7 @@ Every check, what it refuses, and where it falls short:
 ### What's in the plugin
 
 The skills under `skills/` are the written procedures Claude follows: `kickoff`
-(the foreman), `work-on` (the worker), `review-design`, `review-issue`, `github-issues`
+(the foreman), `work-on` (the worker), `review-design`, `review-issue`, `post-mortem`, `github-issues`
 (how the tracker is used), `linear-issues` (the same for Linear),
 `migrate-issues`, `setup`, and the two Korium skills. `agents/` holds the
 reviewer, the security reviewer, the database designer, the diagnoser, the reader
