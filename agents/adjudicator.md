@@ -5,7 +5,7 @@ description: >-
   /masthead:setup, once per run: which findings hold, kept or dropped, by
   reading the code at each one, as "A review of existing code" below says.
   It is not sent on an issue's change: there the reviewer's re-check and the
-  foreman settle findings. Diagnose-only: it never edits the code it judges.
+  person settle findings. Diagnose-only: it never edits the code it judges.
 model: opus
 # Opus at high effort: its placement is final and no later step re-checks
 # it. Medium was tried; in a replay of three changes one adjudicator at

@@ -36,8 +36,8 @@ Version 1.6.2. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
   snapshot of your data.
 - **Two reviewers, side by side.** Each scores what it finds from 1 to 10, and one
   merges the two lists. The worker fixes what both found and judges the rest by
-  score, the same reviewer re-checks once, and the foreman, or you, settles what is
-  still disputed. The verifier, the judge and the per-change architecture reviewer
+  score, the same reviewer re-checks once, and you settle what is still
+  disputed. The verifier, the judge and the per-change architecture reviewer
   are gone from an issue's review.
 - **A red batch goes to one helper.** The foreman runs no test. One helper on
   Haiku, Claude's smallest and cheapest model, finds the change that broke the run.

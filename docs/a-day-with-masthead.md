@@ -192,7 +192,7 @@ issue with a comment saying what happened, and the run goes on without it.
 
 When a pull request is ready, or with the batch run a worker's commits land,
 every review item its worker's rule says to fix is already fixed in it, and
-nothing else reaches you unless the foreman cannot settle a disputed item or
+nothing else reaches you unless a worker disputes an item the reviewer kept or
 the decision record and a mockup disagree; that comes one item at a time, and
 you answer it.
 
