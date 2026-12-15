@@ -600,10 +600,14 @@ def outside_graph(old, new, cwd=None):
     out = git("diff-tree", "-r", "-z", "--name-only", "--no-renames", old, new, check=False, cwd=cwd)
     if out.returncode != 0:
         raise Stop("git cannot compare {} with {}: {}".format(old, new, (out.stderr or out.stdout).strip()))
-    # The graph holds item files (.json) and log and claim files (.txt). Anything else in its folder is not
-    # the graph's, and counts as outside it.
-    return sorted(path for path in out.stdout.split("\0")
-                  if path and not (path.startswith(gdir + "/") and path.endswith((".json", ".txt"))))
+    # The graph holds item files (<chapter>/<item>.json), claims (claims/<item>.txt) and log entries
+    # (<chapter>/log/<entry>.txt). Anything else in its folder, such as a product's graph/schema.json, is
+    # not the graph's, and counts as outside it.
+    def graph_file(path):
+        rest = path[len(gdir) + 1:].split("/") if path.startswith(gdir + "/") else []
+        return ((len(rest) == 2 and rest[1].endswith((".json", ".txt")))
+                or (len(rest) == 3 and rest[1] == LOG and rest[2].endswith(".txt")))
+    return sorted(path for path in out.stdout.split("\0") if path and not graph_file(path))
 
 
 def carries(root, base):

@@ -603,7 +603,7 @@ gate_upheld_findings() {
   if [ -n "${_GRAPH_ONLY:-}" ]; then
     local d done=""
     while IFS= read -r d; do
-      [ -n "$d" ] && git diff "refs/remotes/origin/$d" HEAD 2>/dev/null | grep '^+ *"status": "done"' >/dev/null && done=yes
+      [ -n "$d" ] && git diff --no-color "refs/remotes/origin/$d" HEAD 2>/dev/null | grep '^+ *"status": "done"' >/dev/null && done=yes
     done <<<"${_DESTS:-}"
     [ -z "$done" ] && return 0
   fi

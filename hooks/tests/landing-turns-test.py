@@ -310,9 +310,9 @@ def scenario_4_code_moved():
         build(c, "three", "lib/three.txt")
         catch_up(c)
         run_tests(c)
-        write(c, "graph/save-the-call/run.sh", "echo hello\n")
+        write(c, "graph/schema.json", "{}\n")
         sh(c, "git", "add", "-A")
-        sh(c, "git", "commit", "--quiet", "-m", "A script in the graph's folder (DEF-12)")
+        sh(c, "git", "commit", "--quiet", "-m", "A product file in the graph's folder (DEF-12)")
         g = gate(c)
         check("4: a file in the graph's folder that is not an item, a claim or a log entry counts as code",
               g.returncode == 2, g.stderr)
