@@ -208,7 +208,7 @@ def review():
 
     ox = right(merged) + 60
     fix = c.box(ox, 70, [("fixed", "title"), ("every item found by both, and each", "body"), ("single item scored 8 or more, or", "body"), ("rejected with the line that shows it", "body")], GOOD)
-    new = c.box(ox, bottom(fix) + 24, [("to the foreman", "title"), ("what the re-check still keeps:", "body"), ("it decides, or asks you", "body")], INK)
+    new = c.box(ox, bottom(fix) + 24, [("to the foreman", "title"), ("what the re-check still keeps:", "body"), ("it asks you; you rule", "body")], INK)
     out = c.box(ox, bottom(new) + 24, [("dropped", "title"), ("a single item scored under 8;", "body"), ("nothing is filed", "body")], OUTBOX)
     c.arrow(right(merged), merged[1] + 30, fix[0] - 2, fix[1] + fix[3] / 2, color=GOOD["stroke"])
     c.arrow(right(merged), merged[1] + 50, new[0] - 2, new[1] + new[3] / 2)

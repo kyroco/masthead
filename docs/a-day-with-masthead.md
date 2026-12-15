@@ -160,8 +160,8 @@ test first again. A single item scored 8 or more it fixes, or rejects with the
 line of code that shows it wrong; one under 8 it drops. The same reviewer then
 checks the fixes and each rejection, once. It keeps a rejected item only with
 the path from a real entry point to the wrong result, each step at a file and
-line. What it still keeps goes to the foreman, which follows both paths in the
-code and decides, or asks you, and posts the ruling on the issue. A landing is
+line. What it still keeps goes to the foreman, which asks you with both paths
+and posts your answer on the issue as the ruling. A landing is
 refused until each kept item has a fix commit or that ruling. The tests run on
 the final commit and leave a receipt that names it, and nothing can be pushed
 until the receipt matches.

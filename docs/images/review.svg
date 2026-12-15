@@ -35,7 +35,7 @@
   <rect x="973" y="184" width="244" height="74" rx="10" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
   <text x="1095" y="210" text-anchor="middle" font-size="14" font-weight="600" fill="#374151">to the foreman</text>
   <text x="1095" y="226" text-anchor="middle" font-size="12" fill="#4b5563">what the re-check still keeps:</text>
-  <text x="1095" y="242" text-anchor="middle" font-size="12" fill="#4b5563">it decides, or asks you</text>
+  <text x="1095" y="242" text-anchor="middle" font-size="12" fill="#4b5563">it asks you; you rule</text>
   <rect x="973" y="282" width="237" height="74" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
   <text x="1091" y="308" text-anchor="middle" font-size="14" font-weight="600" fill="#6b7280">dropped</text>
   <text x="1091" y="324" text-anchor="middle" font-size="12" fill="#6b7280">a single item scored under 8;</text>

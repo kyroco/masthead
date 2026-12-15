@@ -212,13 +212,12 @@ the architecture doc and the mockups. Never write "build what the issue says".
 A worker sends you a review item in three cases: one found by both
 reviewers that it believes is outside the issue, a security reviewer's or
 database designer's finding it believes wrong, and one the reviewer still upholds after its one
-re-check that the worker still disputes. Follow the two cited paths, the
-reviewer's from the entry point to the wrong result and the worker's line,
-in the code, and decide: fix it, or the worker's answer stands. When the
-code does not settle it, or it turns on what the product does, says or
-charges or who may do what, ask the person, one at a time, and their answer
-is the ruling. Put the ruling on the issue as a comment and send the worker
-its link: the worker puts `Finding-ruled: <name> <n> <link>` in a commit's
+re-check that the worker still disputes. You rule on none of them: each is
+a design or product question, and those are the person's. Ask the person,
+one item at a time, with the reviewer's path from the entry point to the
+wrong result and the worker's line, and their answer is the ruling. Put it
+on the issue as a comment that quotes their answer and send the worker its
+link: the worker puts `Finding-ruled: <name> <n> <link>` in a commit's
 message, and `hard-gate.sh` refuses its landing, or its PR, until each upheld
 item has that line or a fix commit. An ADR line and a mockup that disagree go
 to the person as they stand. Everything else a worker settles by the
@@ -239,7 +238,7 @@ conflict, a dependency, or changes that interact. Say which.
 
 A review item is settled by its worker by the reviewer's score, as step 4
 of **Opening a PR** says, never by you or the person, except one sent to
-you as above. When a worker reports its landing with an item that rule says
+you as above, which the person rules on. When a worker reports its landing with an item that rule says
 to fix and it neither fixed nor rejected it with its line, send it back to
 fix it, without asking the person.
 

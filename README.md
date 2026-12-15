@@ -198,8 +198,8 @@ worker then answers every item:
   foreman when the worker thinks it is wrong.
 
 The first reviewer then re-checks the fixes and rejections, once. What it still
-upholds, the worker fixes or sends to the foreman, which decides or asks you and
-posts the ruling on the issue. Masthead's check before every push refuses a
+upholds, the worker fixes or sends to the foreman, which asks you and posts your
+answer on the issue as the ruling. Masthead's check before every push refuses a
 landing, a hotfix or a pull request while an upheld item has neither a fix
 commit nor that ruling. No issue is ever filed from a review. Every detail is in
 [docs/a-day-with-masthead.md](docs/a-day-with-masthead.md#blind-review).
@@ -421,7 +421,7 @@ one says no, and when it does, it says why and what to do instead. A few of them
 - No push goes out until your tests passed on that exact commit, once setup
   knows your test command.
 - No landing push, hotfix push or pull request goes out while a review item the
-  reviewer still upholds has neither a fix nor the foreman's ruling, except a
+  reviewer still upholds has neither a fix nor your ruling, except a
   landing push of work-graph files alone that marks no item done.
 - No force push, hard reset or other step that throws work away.
 - Reviewers cannot edit files with Claude's editing tools, and their shells
@@ -442,7 +442,7 @@ Every check, what it refuses, and where it falls short:
 | What you see | What to do |
 |---|---|
 | A push is refused because the tests have not passed on this commit | Run your push check (setup's default is `bash .claude/push-check.sh`), then push the same commit. |
-| A landing, hotfix or pull request is refused because a review item is still upheld | The worker fixes the item and puts `Finding-fixed:` in the fix commit's message, or sends it to the foreman and puts `Finding-ruled:` with the link to the ruling in a commit's message. |
+| A landing, hotfix or pull request is refused because a review item is still upheld | The worker fixes the item and puts `Finding-fixed:` in the fix commit's message, or sends it to the foreman, which asks you, and puts `Finding-ruled:` with the link to your ruling in a commit's message. |
 | A cloud thread cannot find Masthead, or `claude plugin list` does not show it | The plugin is not on that machine. Check the setup script's output and `claude plugin list` in the thread. Fix the script, then start a new thread. |
 | A cloud thread runs an older Masthead | Its saved machine predates the release. Change the setup script, which rebuilds the machine. |
 | "Setup script failed" when a thread starts | The script exited with an error. End it with `exit 0` and report failures with a message instead. |

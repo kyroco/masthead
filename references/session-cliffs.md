@@ -163,8 +163,8 @@ format) in its `CLAUDE.md` and `docs/conventions/`.
    message (`<name>` is the part of the findings file's name after
    `findings-masthead-reviewer-`). Send each one you still dispute to the foreman (to
    the user when there is none) with the reviewer's path and your line; the
-   foreman decides or asks the user, and puts its ruling on the issue as a
-   comment. Then put `Finding-ruled: <name> <n> <link to that comment>` in a
+   foreman asks the user and puts the user's answer on the issue as a
+   comment, the ruling. Then put `Finding-ruled: <name> <n> <link to that comment>` in a
    commit's message, and make the fix when the ruling says to. `hard-gate.sh`
    refuses the landing push, and in the pull request way the PR, while an
    upheld item has neither line. In the Landfall way no check sees

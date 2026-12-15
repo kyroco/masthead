@@ -594,7 +594,7 @@ gate_landing_turn() {
 # findings-masthead-reviewer-<name>.json in the checkout's review folder, {"upheld": [{"n": 3, ...}]}. A push to landing
 # or hotfix, or a pull request, is refused until each upheld item has a line in a commit message in the branch's
 # history or in main's, landing's or hotfix's: "Finding-fixed: <name> <n>" on its fix, or "Finding-ruled: <name> <n>
-# <link to the ruling>" for the foreman's ruling. Those piles are read too because a reused checkout keeps an earlier
+# <link to the ruling>" for the person's ruling. Those piles are read too because a reused checkout keeps an earlier
 # issue's findings file, and that issue's lines may sit on a pile this branch does not come from, such as landing for a
 # hotfix branched from main (MAST-119); the name holds the issue and the reviewed commit, so no other review's line can
 # settle it. Like the CI-change-OK line, the line is trusted, so this catches a mistake, not a lie.
@@ -639,7 +639,7 @@ for path in sorted(glob.glob(os.path.join(sys.argv[1], "findings-masthead-review
         if not any(fixed.match(l) or ruled.match(l) for l in lines):
             open_items.append("%s %s" % (name, n))
 if open_items:
-    print("the reviewer still upholds " + ", ".join(open_items) + " after its re-check, with no fix commit and no foreman'"'"'s ruling on this branch. Fix each one and put \"Finding-fixed: <name> <n>\" in the fix commit'"'"'s message, or send it to the foreman and, once it rules, put \"Finding-ruled: <name> <n> <link to the comment that holds the ruling>\" in a commit'"'"'s message.")' "$review")"
+    print("the reviewer still upholds " + ", ".join(open_items) + " after its re-check, with no fix commit and no ruling of the person'"'"'s on this branch. Fix each one and put \"Finding-fixed: <name> <n>\" in the fix commit'"'"'s message, or send it to the foreman, which asks the person, and once they rule, put \"Finding-ruled: <name> <n> <link to the comment that holds the ruling>\" in a commit'"'"'s message.")' "$review")"
   rc=$?
   # A crash prints nothing, and nothing printed must not read as nothing upheld.
   [ "$rc" -ne 0 ] && [ -z "$out" ] && out="the reviewer's findings in $review could not be checked against this branch's commit messages, so the landing waits. Run the push again; if it is refused the same way, tell the foreman."
