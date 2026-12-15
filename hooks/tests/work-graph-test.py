@@ -293,18 +293,25 @@ def deferred_world():
     return world, f
 
 
-def defer(f):
-    r = graph(f, "defer", "save-the-call", "--to", "4.5", "--reason", "Moved to 4.5 by the person.")
+def on_landing(f, *args):
+    """Run a graph command that lands its own commit, then bring the checkout up to it. Returns the run and
+    the commit landing was at before it, for the guard."""
+    before = sh(f, "git", "rev-parse", "origin/landing").stdout.strip()
+    r = graph(f, *args)
     if r.returncode == 0:
-        commit_all(f, "Defer save-the-call to 4.5 (DEF-12)")
-    return r
+        sh(f, "git", "merge", "--quiet", "--ff-only", "origin/landing")
+    return r, before
+
+
+def defer(f):
+    return on_landing(f, "defer", "save-the-call", "--to", "4.5", "--reason", "Moved to 4.5 by the person.")
 
 
 def scenario_defer():
     world, f = deferred_world()
     try:
-        r = defer(f)
-        g = guard(world, f)
+        r, before = defer(f)
+        g = graph(f, "guard", "--base", before)
         statuses = {n: item_at(f, "save-the-call", n).get("status") for n in (
             "save-from-the-ai-tool", "write-the-summary", "pull-out-action-items", "chapter-check")}
         check("MAST-130 S1: every item not done is deferred, the done item stays done, and the guard passes",
@@ -313,7 +320,6 @@ def scenario_defer():
                   "pull-out-action-items": "deferred", "chapter-check": "deferred"}
               and item_at(f, "save-the-call", "chapter-check").get("deferred_to") == "4.5",
               r.stdout + g.stdout + json.dumps(statuses))
-        sh(f, "git", "push", "--quiet", "origin", "HEAD:landing")
 
         w = world.worker("w")
         ready = graph(w, "ready").stdout
@@ -345,11 +351,10 @@ def scenario_defer():
               and not os.path.exists(os.path.join(f, "graph", "save-the-call", "save-it-twice.json")),
               added.stdout)
 
-        r = graph(f, "resume", "save-the-call")
+        r, before = on_landing(f, "resume", "save-the-call")
         statuses = {n: item_at(f, "save-the-call", n).get("status") for n in (
             "save-from-the-ai-tool", "write-the-summary", "pull-out-action-items", "chapter-check")}
-        commit_all(f, "Resume save-the-call (DEF-12)")
-        g = guard(world, f)
+        g = graph(f, "guard", "--base", before)
         check("MAST-130 S5: a resumed chapter's items are ready, or waiting when they need an item not done",
               r.returncode == 0 and g.returncode == 0 and statuses == {
                   "save-from-the-ai-tool": "done", "write-the-summary": "ready",
@@ -365,11 +370,12 @@ def scenario_defer_held():
     try:
         other = world.worker("other")
         assert graph(other, "claim", "write-the-summary", "--as", "worker-o").returncode == 0
-        sh(f, "git", "pull", "--quiet", "--ff-only", "origin", "landing")
-        r = defer(f)
+        # The foreman's checkout is behind: it has not fetched since the worker claimed.
+        r, _before = defer(f)
+        landed = json.loads(world.landed("graph/save-the-call/pull-out-action-items.json") or "{}")
         check("MAST-130 S3: a chapter with a held item is not deferred, and the refusal names the item and holder",
               r.returncode == 1 and "write-the-summary is held by worker-o" in r.stdout
-              and item_at(f, "save-the-call", "pull-out-action-items").get("status") == "ready", r.stdout)
+              and landed.get("status") == "ready", r.stdout)
     finally:
         world.end()
 
