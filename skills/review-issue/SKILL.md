@@ -126,7 +126,8 @@ it in a comment and change the issue by the tracker
 `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --tracker` names:
 
 - Linear: `save_issue` with `state` `Todo`; an issue a worker already
-  started (`get_issue` shows a `startedAt`) goes back to `In Progress`. To
+  started (`get_issue` with `fields` `stateHistory` shows it was In
+  Progress) goes back to `In Progress`. To
   cancel, `state` `Canceled`.
 - GitHub, in a project: `${CLAUDE_PLUGIN_ROOT}/skills/work-on/set-status.sh <n> "Todo"`.
 - GitHub, in no project: the `reviewed` label
@@ -145,15 +146,16 @@ it in a comment and change the issue by the tracker
    milestone's name). When Korium is off, skip it and say so in one line.
 2. List the milestone's issues from the tracker's milestone field: on
    Linear, `list_issues` with the project and `fields` including
-   `projectMilestone` and `startedAt`, calling again with its `cursor` while
+   `projectMilestone`, calling again with its `cursor` while
    `hasNextPage` is true, and keeping those in this milestone; on GitHub,
    `gh issue list --milestone "<name>" --state open --limit 1000`. An issue
    outside that field is not on the list, whatever the handoff or memory
    says.
 3. Show one line per issue: first the ones in flight that stopped with a
    question for the person (the handoff says so; or on Linear it is in Needs
-   Human and has a `startedAt`; or on GitHub it has the `parked` or
-   `needs-decision` label and its Status is In Progress or later), then the ones not yet reviewed (Backlog or Needs Human, or
+   Human and its `stateHistory` shows it was In Progress; or on GitHub it
+   has the `parked` or `needs-decision` label and either a Status of In
+   Progress or later or the `reviewed` label), then the ones not yet reviewed (Backlog or Needs Human, or
    on GitHub no Status and no `reviewed` label). Give no reason for any
    issue left out. Ask which ones to go through.
 4. Go through the ones they pick, one at a time, in blocked-by order.
