@@ -320,12 +320,50 @@ def scenario_4_code_moved():
         world.end()
 
 
+def graph_only_on_a_code_pile():
+    """MAST-123 S3: a push that adds only graph files to landing needs no stack checks and no review lines, even
+    when landing carries code past main and the checkout holds an earlier issue's upheld finding."""
+    world = World()
+    try:
+        code = world.clone("code")
+        sh(code, "git", "switch", "--quiet", "landing")
+        write(code, "mix.exs", "defmodule App.MixProject do\nend\n")
+        write(code, "lib/app.ex", "defmodule App do\nend\n")
+        sh(code, "git", "add", "-A")
+        sh(code, "git", "commit", "--quiet", "-m", "Code on landing (DEF-12)")
+        sh(code, "git", "push", "--quiet", "origin", "HEAD:refs/heads/landing")
+        a = world.worker("worker-a")
+        r = graph(a, "add", "save-the-call", "five", "--title", "Item five",
+                  "--check", "Given a saved call, When five runs, Then it shows.", "--issue", "DEF-12")
+        assert r.returncode == 0, r.stdout + r.stderr
+        sh(a, "git", "add", "-A")
+        sh(a, "git", "commit", "--quiet", "-m", "Add item five (DEF-12)")
+        write(a, ".claude/state/review/findings-masthead-reviewer-def-11-abc1234.json", '{"upheld": [{"n": 1}]}\n')
+        bin_dir = os.path.join(world.root, "bin")
+        write(bin_dir, "mix", "#!/bin/sh\nexit 1\n")
+        os.chmod(os.path.join(bin_dir, "mix"), 0o755)
+        payload = json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": a,
+                              "tool_input": {"command": LAND}})
+        env = clean_env(CLAUDE_PROJECT_DIR=a, GIT_CEILING_DIRECTORIES=os.path.dirname(a),
+                        PATH=bin_dir + os.pathsep + os.environ.get("PATH", ""))
+        g = subprocess.run(["bash", GATE], input=payload, cwd=a, capture_output=True, text=True, env=env)
+        check("MAST-123 S3: a graph-only push to landing passes, though landing carries code past main and an "
+              "earlier issue's finding is upheld", g.returncode == 0, g.stderr)
+        write(a, "lib/app.ex", "defmodule App do\n  def hi, do: :hi\nend\n")
+        sh(a, "git", "commit", "--quiet", "-am", "Change code (DEF-12)")
+        g = subprocess.run(["bash", GATE], input=payload, cwd=a, capture_output=True, text=True, env=env)
+        check("MAST-123 S3: a push that carries code is still checked", g.returncode == 2, g.stderr)
+    finally:
+        world.end()
+
+
 def main():
     scenario_1_a_claim_keeps_the_run()
     scenario_2_turns()
     scenario_2_leaving()
     in_line_before_the_check()
     scenario_3_graph_only()
+    graph_only_on_a_code_pile()
     scenario_4_code_moved()
     print("{} passed, {} failed".format(passed, failed))
     return 1 if failed else 0

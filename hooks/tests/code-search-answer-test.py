@@ -90,6 +90,10 @@ with tempfile.TemporaryDirectory() as tmp:
                     "git grep lookup_user HEAD~0"):
         check(f"runs: {command}", search(command, repo, "a7", env)[0], "allow")
 
+    # MAST-123 S2: text, not a code name, runs: a phrase, a keyword key, a quoted string.
+    for command in ("rg -n 'lookup_user is missing'", "grep -rn 'lookup_user:' .", "rg -n '\"lookup_user\"'"):
+        check(f"MAST-123 S2 runs: {command}", search(command, repo, "a8", env)[0], "allow")
+
 print(f"{passed} passed, {len(failed)} failed")
 for line in failed:
     print("  " + line)
