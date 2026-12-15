@@ -1,6 +1,6 @@
 ---
 name: review-issue
-description: Walk the person through one drafted issue before it is built, so the why and the what are theirs. It gets ready first (rulings, code, a live try), says the why back, walks the steps, asks about each gap one at a time, and writes the person's answers into the issue word for word. The issue is ready only on their yes. /review-issue DEF-12, or /review-issue milestone 4 to go through each issue in turn.
+description: Walk the person through one drafted issue before it is built, or each issue of a milestone, so the why and the what are theirs. A milestone starts where work waits on the person. Each issue opens plainly, today's steps come before any question, one question goes in each message, and only the person's words change the issue. An issue is ready, or canceled, only on their yes to that question. /review-issue DEF-12, or /review-issue milestone 4.
 disable-model-invocation: true
 ---
 
@@ -13,7 +13,24 @@ asks the person about it. It never fills a gap itself.
 
 Everything you write, in the issue and to the person, is plain English for a
 person to read: a picture where one helps, and otherwise numbered or bulleted
-lists that say simply what each thing is and what we mean.
+lists that say simply what each thing is and what we mean. The examples here
+are from a made-up recipe app.
+
+## How you talk
+
+- **One thing in each message:** an opener, today's steps, or one question.
+  A result, a leftover or a side choice waits for its own message; never
+  tuck one into a status line.
+- **A question from the person gets yes or no first**, then the steps if
+  they help. Answer what was asked, and ask nothing back.
+- **Propose nothing of your own:** no new title, scope, rule or step. Show
+  what happens and ask what they want; only their words change the issue.
+- **A settled issue stays settled.** When a ruling the person made on
+  another issue bears on this one, apply it here without quoting it or the
+  other issue to them, and fix this issue's wording to match.
+- **Stay on the case this issue is about.** An edge case from another flow
+  is not raised here. When their answer and the issue agree, say so and go
+  on, with no question comparing it to other issues.
 
 ## 1. Get ready before you talk
 
@@ -26,23 +43,44 @@ lists that say simply what each thing is and what we mean.
 5. Hold the issue against the good-issue spec. List each gap: a missing why,
    a question with fewer than five answers, missing words shown, a missing
    number, a missing non-goal.
-6. Drop from the list anything a ruling, the code or the issue already
-   settles. Keep the quote or file:line that settles it.
+6. Drop from the list anything a ruling of the person's or the issue already
+   settles, and keep the quote that settles it. A step the issue takes from
+   the code, not from the person, stays on the list: you say it first, as
+   "The code does this; you never decided it."
 
-## 2. Say the why back
+## 2. Open the issue
 
-Say the why in one line, in the person's words, with where they said it. If
-they never said it, ask what the issue is for and what it should achieve.
-That is the first question. If they already told you, never ask again.
+Every issue opens in the same three lines:
+
+    Next: DEF-12, "Let a cook share a recipe with a friend."
+    What it's about: A cook taps Share on a recipe. The app sends the friend a link. Today the link opens a blank page.
+    Why, in your words: "I want my sister to cook from my recipes without asking me."
+
+"What it's about" is three short sentences: who does what, what the product
+does, what happens today. The why is the goal they gave, in their words, with
+where they said it; never how the code works. If they never gave one, ask
+what the issue is for and what it should achieve; that is the first
+question. If they already told you, never ask again.
+
+The message ends with today's steps or the one question, never neither, so
+the person never has to ask what comes next.
 
 ## 3. Walk the steps
 
-Give what happens as numbered steps: first this, next this, then the choice
-and each answer.
+Give what happens today as numbered steps: first this, next this, then the
+choice and each answer. Say first anything the issue took from the code and
+not from the person.
+
+While the person is working out how it works, show the steps and ask
+nothing; hold your questions until they say. When they are confused, show
+the whole steps again, or draw them, in place of the next question. When
+they ask to see results, show every one in full.
 
 ## 4. Ask about each gap, one at a time
 
-Each question says three things:
+Each question is alone in its message. It opens with the scene in one line,
+who did what and what they see ("Sam shares a recipe; his friend opens the
+link and sees a blank page."), then says:
 
 1. The problem, in one or two sentences.
 2. What the code does today, with file:line, or "nothing yet".
@@ -52,17 +90,16 @@ Also:
 
 - Define every term with a number or an example before you ask about it.
 - For a limit, show a real case that hits it.
-- Offer the person's own past ruling as a point of reference, never as the
-  answer. A ruling from one feature does not carry over to another unless
-  they say so.
+- A ruling from one feature does not carry over to another unless they say
+  so.
 - If their "yes" fits two choices, ask which.
 - When they give the flow they expect, answer yes or no for each step.
 
-## 5. Let them learn first
+## 5. Several issues, one flow
 
-When the person is working out how something works, answer their yes-or-no
-questions and hold yours until they say. If your words lose them, draw it.
-When they ask to see results, show every one in full.
+When several issues in the list are one flow, first write the whole flow
+once as numbered steps, with every question and each answer the person has
+given, and get their yes. Then check each issue against it.
 
 ## 6. Send a deep question to the expert
 
@@ -72,25 +109,49 @@ the role's own file first. The review waits for it.
 
 ## 7. Write their answers in
 
-Put each answer into the issue section it belongs to, quoting the person
-word for word. Add nothing of your own: no opinion, no extra step. Keep the
-list of open questions current without asking.
+Before you write an answer in, read back in one line where their words go,
+such as "After a no, ask: Send it anyway?", and wait for their yes. Then put
+it into the issue section it belongs to, word for word. Add nothing of your
+own: no opinion, no extra step, no new title. Keep the list of open
+questions current without asking.
 
-## 8. Ready only on their yes
+## 8. Ready, or canceled, only on their yes
 
-When nothing is open, show the issue as it now reads and ask for their yes.
-Only on that yes, quote it in a comment and mark the issue ready, by the
-tracker `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --tracker`
-names:
+Ask only once the issue's description says what they ruled; a failed edit
+means you fix it before you ask. Then ask "Can I mark DEF-12 ready?" (or
+"Can I cancel DEF-12?") in its own message. A yes to the steps, or a reply
+that is a question, is not that yes. Only on a yes to that question, quote
+it in a comment and change the issue by the tracker
+`python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --tracker` names:
 
-- Linear: `save_issue` with `state` `Todo`.
+- Linear: `save_issue` with `state` `Todo`; an issue a worker already
+  started goes back to `In Progress`. To cancel, `state` `Canceled`.
 - GitHub, in a project: `${CLAUDE_PLUGIN_ROOT}/skills/work-on/set-status.sh <n> "Todo"`.
 - GitHub, in no project: the `reviewed` label
   (`gh label create reviewed --force`, then `gh issue edit <n> --add-label reviewed`).
+- GitHub, either way: an issue that stopped to ask loses its
+  `needs-decision` label. To cancel, `gh issue close <n> --reason "not planned"`.
 
 ## A milestone
 
-`/review-issue milestone 4` reviews each of the milestone's issues not yet
-marked ready (in Backlog or Needs Human, or on GitHub with no Status and no
-`reviewed` label), one at a time, in blocked-by order. It skips every
-issue already marked ready, in progress, in review or done.
+`/review-issue milestone 4` starts where work waits on the person:
+
+1. Before you say anything, read the latest foreman handoff for the
+   milestone in Korium (`agent_search` with `thought_type` `handoff` and the
+   milestone's name). When Korium is off, skip it and say so in one line.
+2. List the milestone's issues from the tracker's milestone field: on
+   Linear, `list_issues` with the project and `fields` including
+   `projectMilestone`, keeping those in this milestone; on GitHub,
+   `gh issue list --milestone "<name>"`. An issue outside that field is not
+   on the list, whatever the handoff or memory says.
+3. Show one line per issue: first the ones in flight that stopped with a
+   question for the person (the handoff says so, or the issue is in Needs
+   Human, or on GitHub has the `needs-decision` label, after a worker
+   started it), then the ones not yet reviewed (Backlog or Needs Human, or
+   on GitHub no Status and no `reviewed` label). Give no reason for any
+   issue left out. Ask which ones to go through.
+4. Go through the ones they pick, one at a time, in blocked-by order.
+
+An issue moved out of the milestone leaves the review at once: no more
+questions on it. The review ends when the list is done. It never edits the
+work graph; moving work items is the foreman's.

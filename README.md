@@ -138,8 +138,9 @@ flowchart TD
 In words:
 
 1. **Review.** Before the run, `/masthead:review-issue` walks you through each
-   drafted issue, one question at a time. Your answers go in word for word, and
-   an issue moves to Todo only on your yes.
+   drafted issue, starting with the ones waiting on you: what it is about, your
+   why, the steps today, then one question at a time. Your answers go in word
+   for word, and an issue moves to Todo only on your yes.
 2. **Read.** The foreman reads your project's brief and every issue in Todo with
    every comment. It never checks or edits an issue, and names any issue not yet
    reviewed.
@@ -362,7 +363,7 @@ the same thread.
 | `/work-on #123` or `/work-on DEF-12` | Works one issue with you as the foreman. The worker says what it will build and waits for your go. A worker a foreman started runs `/work-on` on its own, so you never type it there. |
 | `/kickoff milestone 4`, a project name, or several issues | Runs that work with this session as the foreman. Only you can start it. |
 | `/kickoff` | Starts a foreman and asks what to run. |
-| `/masthead:review-issue DEF-12` or `milestone 4` | Walks you through one drafted issue, or each in a milestone, one question at a time, before any is built. Your answers go in word for word, and an issue is ready only on your yes. |
+| `/masthead:review-issue DEF-12` or `milestone 4` | Walks you through one drafted issue, or each in a milestone, before any is built. A milestone starts with the issues waiting on you. Each issue opens with what it is about and your why, then the steps today, then one question at a time. Only your words change it, and an issue is ready only on your yes to "Can I mark it ready?" |
 | `/masthead:post-mortem DEF-12` | Reads what landed for an issue from its code alone and tells you what it does for a customer. You ask the questions; each bug you name is filed under one Bug fixes issue, in your words. |
 | `/masthead:review-design` | Checks a decision record, its architecture doc and its mockups against each other and the code, before issues are written. |
 | `/masthead:migrate-issues` | Moves a set of issues from GitHub to Linear or back. It shows the plan and writes nothing until you say yes. See [docs/issues.md](docs/issues.md). |

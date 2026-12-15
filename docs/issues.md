@@ -28,7 +28,8 @@ by one worker in one session.
 
 You do not have to write issues this way yourself. The issue drafter writes
 them, and `/masthead:review-issue` walks you through each one before it is
-built, one question at a time. An issue is ready only on your yes.
+built: what it is about, your why, the steps today, then one question at a
+time. Only your words change the issue, and it is ready only on your yes.
 
 ## Moving issues between GitHub and Linear
 

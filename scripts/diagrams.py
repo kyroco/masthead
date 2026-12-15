@@ -270,8 +270,8 @@ def day3():
     c = Canvas(1000, 330)
     c.text(40, 34, "Before the run: you and an agent review each issue", size=16, color="#1f2937", bold=True)
     q = c.box(40, 50, [("/review-issue DEF-41", "title"), ("It reads the issue, your rulings, the code, and tries it live", "body"),
-                       ("It says the why back in one line, then walks the steps", "body"), ("It asks about each gap, one at a time", "body"),
-                       ("Your answers go in word for word", "body")], CHECK, title_size=13)
+                       ("It says what it's about and your why, then the steps today", "body"), ("It asks about each gap, one at a time", "body"),
+                       ("Only your words change it, read back first", "body")], CHECK, title_size=13)
     m = c.box(right(q) + 30, 50, [("ready only on your yes", "title"), ("The issue moves to Todo, with your yes quoted", "body"),
                                   ("The foreman starts only issues in Todo", "body"), ("One not reviewed yet is left out and named to you", "body")], CHECK, title_size=13)
     c.w = int(max(c.w, right(m) + 40))

@@ -5,9 +5,9 @@
   <rect x="40" y="50" width="467" height="105" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
   <text x="274" y="75" text-anchor="middle" font-size="13" font-weight="600" fill="#78350f">/review-issue DEF-41</text>
   <text x="274" y="91" text-anchor="middle" font-size="12" fill="#92400e">It reads the issue, your rulings, the code, and tries it live</text>
-  <text x="274" y="107" text-anchor="middle" font-size="12" fill="#92400e">It says the why back in one line, then walks the steps</text>
+  <text x="274" y="107" text-anchor="middle" font-size="12" fill="#92400e">It says what it's about and your why, then the steps today</text>
   <text x="274" y="123" text-anchor="middle" font-size="12" fill="#92400e">It asks about each gap, one at a time</text>
-  <text x="274" y="139" text-anchor="middle" font-size="12" fill="#92400e">Your answers go in word for word</text>
+  <text x="274" y="139" text-anchor="middle" font-size="12" fill="#92400e">Only your words change it, read back first</text>
   <rect x="537" y="50" width="381" height="89" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
   <text x="728" y="75" text-anchor="middle" font-size="13" font-weight="600" fill="#78350f">ready only on your yes</text>
   <text x="728" y="91" text-anchor="middle" font-size="12" fill="#92400e">The issue moves to Todo, with your yes quoted</text>
