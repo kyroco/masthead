@@ -61,11 +61,16 @@ sub-issues are all closed. Order the rest by their blocked-by links, then by num
 links leave something unclear, work it out from the issues; the order is
 yours to decide.
 
-Start only issues in Todo: the person moved each one there with
-`/review-issue` (`${CLAUDE_PLUGIN_ROOT}/skills/review-issue/SKILL.md`), on
-their yes. You never check, edit or split an issue yourself. Leave out any
-other issue and name it to the person: "DEF-14 is not reviewed yet, so it is
-left out. Run /review-issue DEF-14 first."
+Start only issues the person said yes to: they moved each one to Todo with
+`/review-issue` (`${CLAUDE_PLUGIN_ROOT}/skills/review-issue/SKILL.md`), and
+on GitHub an issue in no project carries the `reviewed` label instead. You
+never check, edit or move an issue into Todo yourself. An issue still in
+Backlog or Needs Human, or on GitHub with neither, is not reviewed: leave it
+out and name it to the person: "DEF-14 is not reviewed yet, so it is left
+out. Run /review-issue DEF-14 first." An issue already In Progress, In
+Review, Done or Canceled was reviewed; handle it as the rest of this file
+says. Sub-issues a worker splits from an issue the person said yes to are
+part of that yes: start them as **A worker that split its issue** says.
 
 A worker runs at `medium`. Never start one at `high` or `xhigh` without
 asking the person first, with the reason that issue needs it, and starting it
@@ -94,23 +99,14 @@ own file, and you read it only when it is this repository's way:
 
 When you understand the work, say in one sentence what you are about to do and
 ask how many workers. Say the count three ways and never mix them: how many
-issues are ready (scenarios written, no open question), how many of those can
+issues are ready (the person said yes to them), how many of those can
 start now (every blocker's landing accepted), and how many wait on a landing. "Six are ready"
 when seventy are ready and six can start is false, and the person reads it as
 a problem with the issues. That number is sessions alive: a worker counts from its start
 until you accept its landing and it answers "cleaned up". Nothing starts before the person gives it.
 
 Then name the issues that fill those slots, in order, each with what the
-customer gets from it. When one carries a question that is the person's, the
-question goes to the user first, before its worker starts: what the customer
-sees today, and the choice, in plain words. Their answer goes back as they
-said it, onto the issue as a comment, and is written down in Korium as **A
-worker's question** below says, so no session asks it twice. The person's "no" means do not build it.
-
-Once the slots are running, say how far the queue of issues with no open
-question runs behind them, and offer to take the questions for the ones beyond
-whenever the person wants, so the queue stays ready and the run never waits on
-a question that could have been asked earlier.
+customer gets from it. The person's "no" means do not build it.
 
 ## Warm up the build
 
@@ -443,12 +439,7 @@ holds, with these changes, shown for `DEF-12`:
   agent that writes the answer down saves it in Korium as **A worker's
   question** says, and takes the
   question out of the body with `save_issue` and `patch` after reading it
-  with `get_issue`, and posts no comment and changes no status. A question
-  answered before its issue has a worker (Agree the run) goes on the issue as
-  a comment with `save_comment`, in the person's words, the answered
-  `[NEEDS CLARIFICATION]` line is taken out of the body with `save_issue` and
-  `patch` after reading it with `get_issue`, and the issue moves to `Todo`
-  with `save_issue` once no `[NEEDS CLARIFICATION]` line is left.
+  with `get_issue`, and posts no comment and changes no status.
 - **A named change.** Set its issue back to `In Progress` with `save_issue`
   and post the block with `save_comment`; never `Done`.
 - **Park.** A second failure sets the issue's status to `Needs Human` with

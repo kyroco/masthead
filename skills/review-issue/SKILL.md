@@ -19,7 +19,7 @@ lists that say simply what each thing is and what we mean.
 
 1. Read the issue and every comment on it.
 2. Search Korium with stance "position" for the person's rulings on its
-   subject.
+   subject. When Korium is off, skip this step and say so in one line.
 3. Read the code it touches, and the tests that already cover it.
 4. Try the real behavior where you can, such as a search the feature relies
    on. A live try finds a broken behavior before it is built on.
@@ -79,4 +79,17 @@ list of open questions current without asking.
 ## 8. Ready only on their yes
 
 When nothing is open, show the issue as it now reads and ask for their yes.
-Move it to Todo only on that yes, and quote it in a comment.
+Only on that yes, quote it in a comment and mark the issue ready, by the
+tracker `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --tracker`
+names:
+
+- Linear: `save_issue` with `state` `Todo`.
+- GitHub, in a project: `${CLAUDE_PLUGIN_ROOT}/skills/work-on/set-status.sh <n> "Todo"`.
+- GitHub, in no project: the `reviewed` label
+  (`gh label create reviewed --force`, then `gh issue edit <n> --add-label reviewed`).
+
+## A milestone
+
+`/review-issue milestone 4` reviews each of the milestone's issues still in
+Backlog or Needs Human, one at a time, in blocked-by order. It skips every
+issue already marked ready, in progress, in review or done.
