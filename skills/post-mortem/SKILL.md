@@ -15,11 +15,14 @@ picture where one helps, and otherwise numbered or bulleted lists.
 
 ## 1. Find the code
 
-1. Run `git fetch origin`, then `git log origin/landing --grep <key>` for
-   each key the person named, and `git log origin/main --grep <key>` when the
-   batch has already moved main. Look up sub-issues by number only.
-2. When no commit names a key, say "No commits were found for DEF-12." and
-   stop.
+1. Run `git fetch origin`. For each key the person named, list only the
+   commit hashes, so no commit message reaches you:
+   `git log --format=%H -E --grep '<key>([^0-9]|$)' <branch>`, where
+   `<branch>` is `origin/landing` when the repository has one, and
+   `origin/main` too. The pattern keeps DEF-12 from matching DEF-120.
+2. A key with no commits of its own is skipped when the person named it with
+   its sub-issues: a parent is never built, its sub-issues are. When no key
+   has a commit, say "No commits were found for DEF-12." and stop.
 3. Gather the diffs with the commit messages stripped out.
 4. Do not read the issue, its comments or Korium. You judge what was built,
    not what was meant.
@@ -48,9 +51,13 @@ Then use it to tell the person whether the build is wrong or the issue was.
 
 ## 5. File each bug
 
-1. Each bug is its own sub-issue of one Bug fixes issue for the milestone.
+1. Each bug is its own sub-issue of one Bug fixes issue. Before the first
+   bug, search the tracker by title for an open "Bug fixes" issue and ask the
+   person which issue the bugs go under, offering what you found. Never read
+   the source issue to learn its milestone.
 2. It names the issue it came from, the commit, the code, the bug, and what
-   the person wants, in their words, quoted.
+   the person wants, in their words, quoted. File it in Backlog, as the
+   tracker's skill says, so it is reviewed before anyone builds it.
 3. Keep the Bug fixes issue's list of sub-issues current without asking.
 4. A claim that needs proving becomes an investigation sub-issue. Its result
    comes back to the person, who decides what happens next.
