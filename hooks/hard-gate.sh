@@ -600,7 +600,13 @@ gate_landing_turn() {
 # settle it. Like the CI-change-OK line, the line is trusted, so this catches a mistake, not a lie.
 gate_upheld_findings() {
   local review out dests rc refs pile
-  [ -n "${_GRAPH_ONLY:-}" ] && return 0
+  if [ -n "${_GRAPH_ONLY:-}" ]; then
+    local d done=""
+    while IFS= read -r d; do
+      [ -n "$d" ] && git diff "refs/remotes/origin/$d" HEAD 2>/dev/null | grep '^+ *"status": "done"' >/dev/null && done=yes
+    done <<<"${_DESTS:-}"
+    [ -z "$done" ] && return 0
+  fi
   # The early exit below runs before _DESTS is set, so the destinations are read here when it is not.
   dests="${_DESTS:-$(python3 -c "$_CMD_READER" "$_CMD" "" dests 2>/dev/null)}"
   case "$_CMD" in

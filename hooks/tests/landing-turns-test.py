@@ -332,7 +332,7 @@ def graph_only_on_a_code_pile():
         sh(code, "git", "add", "-A")
         sh(code, "git", "commit", "--quiet", "-m", "Code on landing (DEF-12)")
         sh(code, "git", "push", "--quiet", "origin", "HEAD:refs/heads/landing")
-        a = world.worker("worker-a")
+        a = world.worker("worker-a", "one")
         r = graph(a, "add", "save-the-call", "five", "--title", "Item five",
                   "--check", "Given a saved call, When five runs, Then it shows.", "--issue", "DEF-12")
         assert r.returncode == 0, r.stdout + r.stderr
@@ -349,7 +349,21 @@ def graph_only_on_a_code_pile():
         g = subprocess.run(["bash", GATE], input=payload, cwd=a, capture_output=True, text=True, env=env)
         check("MAST-123 S3: a graph-only push to landing passes, though landing carries code past main and an "
               "earlier issue's finding is upheld", g.returncode == 0, g.stderr)
+        r = graph(a, "done", "one")
+        assert r.returncode == 0, r.stdout + r.stderr
+        sh(a, "git", "commit", "--quiet", "-am", "Mark one done (DEF-12)")
+        g = subprocess.run(["bash", GATE], input=payload, cwd=a, capture_output=True, text=True, env=env)
+        check("MAST-123 S3: a graph-only push that marks an item done still waits on an upheld finding",
+              g.returncode == 2, g.stderr)
+        os.remove(os.path.join(a, ".claude/state/review/findings-masthead-reviewer-def-11-abc1234.json"))
+        write(a, ".claude/settings.json", "{}\n")
         write(a, "lib/app.ex", "defmodule App do\n  def hi, do: :hi\nend\n")
+        moves = json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": a,
+                            "tool_input": {"command": "git commit -qam 'Change code (DEF-12)' && " + LAND}})
+        g = subprocess.run(["bash", GATE], input=moves, cwd=a, capture_output=True, text=True, env=env)
+        check("MAST-123 S3: with no push check named, code committed and pushed to landing in one line gets the "
+              "stack checks", g.returncode == 2, g.stderr)
+        write(a, "lib/app.ex", "defmodule App do\n  def hi, do: :hello\nend\n")
         sh(a, "git", "commit", "--quiet", "-am", "Change code (DEF-12)")
         g = subprocess.run(["bash", GATE], input=payload, cwd=a, capture_output=True, text=True, env=env)
         check("MAST-123 S3: a push that carries code is still checked", g.returncode == 2, g.stderr)

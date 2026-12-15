@@ -421,7 +421,8 @@ one says no, and when it does, it says why and what to do instead. A few of them
 - No push goes out until your tests passed on that exact commit, once setup
   knows your test command.
 - No landing push, hotfix push or pull request goes out while a review item the
-  reviewer still upholds has neither a fix nor the foreman's ruling.
+  reviewer still upholds has neither a fix nor the foreman's ruling, except a
+  landing push of work-graph files alone that marks no item done.
 - No force push, hard reset or other step that throws work away.
 - Reviewers cannot edit files with Claude's editing tools, and their shells
   refuse a typed command that writes, changes git or reaches beyond this machine.

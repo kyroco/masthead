@@ -100,7 +100,8 @@ where each falls short:
   `gh pr create` until the repo's local test receipt matches the commit, when
   the repo names a push check, and refuses the landing or the PR while an
   item the reviewer upheld after its re-check has no `Finding-fixed:` or
-  `Finding-ruled:` line in a commit message.
+  `Finding-ruled:` line in a commit message. A landing push of work-graph
+  files alone that marks no item done is asked for neither.
 - `agent-brief-gates.sh` refuses a security reviewer brief with no claims
   list, and `dispatch-record-gate.sh` records which model each agent ran on.
 - `review-write-fence.py` keeps a reviewer's writes to its own findings file.

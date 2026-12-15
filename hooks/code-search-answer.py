@@ -34,8 +34,6 @@ REGEX_ESCAPE = re.compile(r"\\[A-Za-z]")
 NON_CODE = {"md", "markdown", "txt", "rst", "log", "csv", "tsv", "json", "jsonl", "lock", "html", "htm", "css",
             "svg", "xml", "toml", "ini", "cfg", "conf", "env", "pdf", "png", "jpg", "gif"}
 NON_CODE_TYPES = {"md", "markdown", "txt", "json", "html", "css", "csv", "log", "toml", "xml", "svg"}
-DEFINES = {"def", "defp", "defmodule", "defmacro", "defmacrop", "defprotocol", "defimpl", "defstruct",
-           "function", "func", "fn", "class", "module", "struct", "interface", "type", "alias", "use", "import"}
 # Flags that take the next word as their value, per program; a cluster like -rn takes none.
 VALUE_FLAGS = {
     "grep": {"-e", "-f", "-m", "-A", "-B", "-C", "-d", "-D", "--include", "--exclude", "--exclude-dir",
@@ -54,11 +52,10 @@ WRAPPERS = {"env", "command", "nice", "nohup", "time", "builtin", "caffeinate", 
 
 
 def text_search(pattern):
-    """A phrase (a definition keyword and its name is a name), a quoted string, a hyphenated word or a key:
-    text the index, which holds names, cannot answer."""
+    """A phrase (words split by spaces or a regex \\s), a quoted string, a hyphenated word or a key: text the
+    index, which holds names, cannot answer."""
     for alt in re.split(r"\\?\|", pattern):
-        words = alt.split()
-        if len(words) > 1 and not (len(words) == 2 and words[0] in DEFINES):
+        if len([w for w in re.split(r"\s+|\\s[+*?]?", alt) if w]) > 1:
             return True
         if re.search(r"[\"']|\w-\w|\w:$", alt):
             return True
@@ -220,7 +217,7 @@ def search_words(pattern):
     plain = REGEX_ESCAPE.sub(" ", pattern.replace("\\.", "."))
     found = []
     for w in sorted(WORD.findall(plain), key=len, reverse=True):
-        if len(w.rsplit(".", 1)[-1]) >= 4 and w not in found and w not in DEFINES:
+        if len(w.rsplit(".", 1)[-1]) >= 4 and w not in found:
             found.append(w)
     return found[:WORDS_ASKED]
 
