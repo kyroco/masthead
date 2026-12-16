@@ -241,13 +241,9 @@ In the batch way (`--ships` printed `batch`):
     moved main. A commit message closes nothing. If a red batch names your
     commit, it stays on landing and comes back to you to fix on top.
 11. Once the batch has moved main past your commits, clean up what your own
-    work created, from the main checkout: bring down the test stack and any
-    tunnels as the repo's procedures say, delete the branch's code index
-    (`korium-cli delete <branch>`), `git worktree remove` the worktree (never
-    forced; report what blocks it), delete the branch locally, and name the
-    remote branch for the user to delete when you pushed one. The
-    irreversible-action gate refuses a session that deletes a remote branch,
-    so the user makes that call.
+    work created with the cleanup skill: your test stack, tunnels,
+    code index, worktree and local branch, and the remote branch named for
+    the user to delete.
 
 **Updating main.** Never commit or push directly to main. Build on a branch
 and ship it the way `project_fact.py --ships` names, as **Opening a PR**

@@ -476,7 +476,8 @@ Every check, what it refuses, and where it falls short:
 ### What's in the plugin
 
 The skills under `skills/` are the written procedures Claude follows: `kickoff`
-(the foreman), `work-on` (the worker), `review-design`, `review-issue`, `post-mortem`, `github-issues`
+(the foreman), `work-on` (the worker), `review-design`, `review-issue`, `post-mortem`, `cleanup` (removes
+a session's own worktree, containers, networks and branch once its work is safe), `github-issues`
 (how the tracker is used), `linear-issues` (the same for Linear),
 `migrate-issues`, `setup`, and the two Korium skills. `agents/` holds the
 reviewer, the security reviewer, the database designer, the diagnoser, the reader

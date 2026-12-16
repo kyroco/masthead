@@ -209,9 +209,9 @@ gate to get past it.
 
 ## After the landing
 
-Dispatched: when your foreman accepts your landing, bring down your test
-stack and tunnels and delete your branch's code index, then tell it "cleaned
-up"; the foreman closes the issue once a green batch moves main. Keep your worktree and branch: your foreman may reuse this
+Dispatched: when your foreman accepts your landing, run steps 1 to 4 of the
+cleanup skill (your test stack, tunnels and code index), then tell it
+"cleaned up"; the foreman closes the issue once a green batch moves main. Keep your worktree and branch: your foreman may reuse this
 session. If a red batch names your change and the foreman hands it back, it
 stays on landing: fix it on top, on the same branch from the newest landing,
 and land the fix.

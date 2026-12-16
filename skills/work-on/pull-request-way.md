@@ -40,11 +40,6 @@ step 8. Then:
    issue lives in Linear. Never
    commit or push to main: main changes only by merging the reviewed PR once
    its checks are green.
-10. Once it merges, clean up what your own work created, from the main
-    checkout: bring down the test stack and any tunnels as the repo's
-    procedures say, delete the branch's code index
-    (`korium-cli delete <branch>`), `git worktree remove` the worktree (never
-    forced; report what blocks it), delete the branch locally, and name the
-    remote branch for the user to delete. The irreversible-action gate
-    refuses a session that deletes a remote branch, so the user makes that
-    call.
+10. Once it merges, clean up what your own work created with the cleanup
+    skill: your test stack, tunnels, code index, worktree
+    and local branch, and the remote branch named for the user to delete.
