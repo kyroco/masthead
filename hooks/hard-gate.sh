@@ -1091,6 +1091,19 @@ gate_local_tests() {
       return 0
       ;;
   esac
+  # Landfall 0.3.0: the agent picks and runs its own tests and lists them in its hand-in, so a hand-in
+  # (HEAD's subject "landfall: hand in") pushed to the agent's own work branch, and nowhere else, needs no
+  # receipt (MAST-134).
+  if [ "$(project_fact "$TOP" --ships)" = landfall ] \
+    && [ "$(git log -1 --format=%s HEAD 2>/dev/null)" = "landfall: hand in" ]; then
+    own="$(git branch --show-current 2>/dev/null)"
+    case "$own" in ""|main|landing|hotfix) ;; *)
+      if [ "$_DESTS" = "$own" ]; then
+        echo "NOTE: this is a Landfall hand-in of your own work branch, so the push check's receipt was not asked for: the tests are the ones you chose and ran." >&2
+        return 0
+      fi ;;
+    esac
+  fi
   # A push that adds only work-graph files to the branch it lands on (a done mark for a check an earlier
   # item already satisfied, a question, a release) carries no code of its own, so it needs no test run.
   if [ -n "$_GRAPH_ONLY" ]; then
