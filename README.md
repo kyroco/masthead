@@ -255,7 +255,8 @@ so the map and the code always agree. It is used only in the batch way.
 
 Agents may add, split and link tasks freely: work found along the way is added and
 linked back to the task that found it. A task is never deleted, only dropped with a
-reason. Task statuses, file layout, commands, the brief and how landings take turns
+reason. When you move an issue to a later milestone, its tasks are deferred:
+kept, claimed by no one, and resumed by that milestone's foreman. Task statuses, file layout, commands, the brief and how landings take turns
 are in [docs/work-graph.md](docs/work-graph.md).
 
 ### Before a milestone starts: the description and your yes
@@ -265,7 +266,8 @@ same way. The issue drafter, a Sonnet agent, writes them from
 [references/issue-template.md](references/issue-template.md) and
 [references/milestone-template.md](references/milestone-template.md), by the
 spec for a good issue in [references/good-issue.md](references/good-issue.md),
-and leaves every gap as an open question for you.
+leaves every gap as an open question for you, and marks anything it took from
+the code, not from you, as not your ruling.
 
 A milestone's description has ten sections: Why, What, Roadmap, Open questions,
 Issues, Database changes, CD or Not CD, Can it go to prod in parts, Not in this
