@@ -4,6 +4,7 @@
     "ARCHITECTURE_DOC": "docs/architecture.md",
     "ISSUE_TRACKER": "linear",
     "LINEAR_TEAM_KEY": "MAST",
-    "PROJECT_PUSH_CHECK": ".claude/push-check.sh"
+    "PROJECT_PUSH_CHECK": ".claude/push-check.sh",
+    "PROJECT_LANDFALL": "on"
   }
 }
