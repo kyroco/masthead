@@ -46,59 +46,29 @@ out of room before the first worker starts.
 
 ![The foreman reads the brief and every issue first](images/day-2-read.svg)
 
-### Every issue is checked
+### Every issue was reviewed with you first
 
-Then it sends a small agent to every issue, all nine at once. Each one reads its
-issue and checks it against its sources, on a fixed list. Are the four parts
-there, in order? Is every line you wrote still quoted under the scenario it
-rules on? Does each scenario cite a source line that exists, one the agent opens
-and quotes: a decision that was made, a rule in the README, something you
-actually said? Can a test show it, "Given this, When that, Then this is true"?
-Does it say what has to be true when it's done, or does it tell the worker how
-to do its job? Does it fit one worker session? Is each ruling of yours on its
-area quoted with where you said it? Where the project has an architecture doc,
-three more: does the issue quote the ADR's alignment lines it builds toward,
-does it have a scenario for each build the ADR names that its work reaches, or
-that build named in Out of scope, and does a pattern it says to copy keep to
-that shape?
+The foreman checks no issue and edits none. That happened before the run: the
+issue drafter wrote each issue from the template, and you walked each one with
+`/masthead:review-issue milestone 4`. It opened each issue in three plain
+lines, what it is about and your why, walked the steps today, then asked about
+each gap one question at a time. Only your words went in, read back to you
+first, and an issue moved to Todo only on your yes.
 
-An issue that passes is left alone: no edit, no comment. One that fails gets
-only the failing part fixed, on GitHub, and a check in front of the edit refuses
-a body that drops a line quoted as yours (three or more words in quotes, with
-your name on the line or on a heading above it), or that adds a question for you
-without saying where it looked first.
+So the foreman starts only issues in Todo. One you have not reviewed yet is left
+out and named to you: "DEF-14 is not reviewed yet, so it is left out. Run
+/review-issue DEF-14 first." Pieces a worker splits from an issue you said yes
+to are part of that yes.
 
-Each agent hands the foreman only its verdicts and the open questions.
-
-When all nine are done, one more agent, on a stronger model, reads every issue
-against the decision record, the architecture notes, the mockups and the old
-body. It puts back anything an edit dropped and fixes the order, each fix
-resting on a line it can quote. It tells you, without changing anything, when
-two issues build the same thing, one contradicts the decision record, a decision
-has nobody building it, or an issue is still too big for one session.
-
-![Nine agents, one per issue, and one check of them all](images/day-3-check.svg)
-
-### Open questions
-
-The big ones get split into sub-issues by the agent that checked them. Every
-open question gets looked up in the sources first, in order: the issue's own
-comments, the README, the decision record, the architecture doc, the mockups,
-the memory. Whatever a source settles is written into the issue with the line
-quoted, so nobody has to ask twice. Whatever nothing settles comes to you, one
-question at a time, with a recommendation. You answer in a sentence. It goes on
-the issue in your words. An issue with a question still open stays out of the
-run until you've answered it.
+![Before the run: you and an agent review each issue](images/day-3-check.svg)
 
 ### The plan, and how many workers
 
 Now the foreman tells you, in one sentence, what it is about to do, and asks how
-many workers. You pick a number. Say three. It names the three issues that fill
-those slots, each with what the customer gets, and brings you the questions
-those issues still carry, one at a time, in plain words. You answer; each answer
-goes onto the issue in your words. Then it tells you how far the queue of issues
-with no open question runs behind them, and takes the next questions whenever
-you want, so the run never waits on one. The order, the effort each worker runs
+many workers. It tells you three counts and never mixes them: how many issues are
+ready, how many of those can start now, and how many wait on another's landing.
+You pick a number. Say three. It names the three issues that fill those slots,
+in order, each with what the customer gets. Your "no" means it is not built. The order, the effort each worker runs
 at and what can run side by side are its calls, and it does not hand you a table
 to judge them by.
 
@@ -227,7 +197,7 @@ are now all done, and starts the issues that waited on them. Every session reads
 which way the repository ships from one fact, `project_fact.py --ships`, which
 says `batch` only once setup's two batch files are committed on `landing`.
 
-![A run: issues checked, a foreman plan, workers in parallel, merges](images/workflow.svg)
+![A run: issues reviewed, a foreman plan, workers in parallel, merges](images/workflow.svg)
 
 ### The checks underneath
 
@@ -237,6 +207,15 @@ code, or lands a change while a finding the reviewer kept has no fix or ruling. 
 checks unless one says no, and when it does, it says why and what to do instead.
 
 ![The review: two blind reviewers, one merged list, one re-check](images/review.svg)
+
+### After it lands
+
+`/masthead:post-mortem DEF-41` reads what landed for an issue from its code
+alone and tells you what it does for a customer. You ask the questions; each bug
+you name is filed under one Bug fixes issue, in your words. When a worker is
+done, `/cleanup` takes down only what its session made: its containers,
+networks and data, what it started, its code index, its worktree and its local
+branch, and only once its commits are safe.
 
 ### One issue on its own
 
