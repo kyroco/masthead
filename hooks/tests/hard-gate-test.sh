@@ -244,6 +244,27 @@ ok "$STATUS" "2" "a push of another branch carried over two lines is refused"
 run_gate "$d" "bash -c \"git fetch; git push origin other\""
 ok "$STATUS" "2" "a push of another branch inside a quoted command line is refused"
 
+echo "8b. a Landfall hand-in of the agent's own work branch needs no receipt (MAST-134)"
+d="$(newrepo landfallhandin)"
+mkdir -p "$d/scripts" "$d/.claude"
+echo '{"env": {"PROJECT_PUSH_CHECK": "scripts/local-tests.sh", "PROJECT_LANDFALL": "on"}}' > "$d/.claude/settings.json"
+printf '#!/usr/bin/env bash\n[ "$1" = --check ] || exit 9\nexit 1\n' > "$d/scripts/local-tests.sh"
+( cd "$d" && git add -A && git commit -qm "docs (DEF-1)" && git checkout -qb robert/def-1 \
+    && git commit -q --allow-empty -m "landfall: hand in" -m '{"results":[]}' ) >/dev/null 2>&1
+run_gate "$d" "git push origin HEAD:robert/def-1"
+ok "$STATUS" "0" "S1: a hand-in pushed to the agent's own work branch passes with no receipt"
+run_gate "$d" "git push origin HEAD:landing"
+ok "$STATUS" "2" "S2: a hand-in pushed to landing still needs the receipt"
+run_gate "$d" "git push origin HEAD:robert/someone-else"
+ok "$STATUS" "2" "S2: a hand-in pushed to another agent's branch still needs the receipt"
+( cd "$d" && git commit -q --allow-empty -m "more work (DEF-1)" ) >/dev/null 2>&1
+run_gate "$d" "git push origin HEAD:robert/def-1"
+ok "$STATUS" "2" "S2: a top commit that is not the hand-in still needs the receipt"
+( cd "$d" && git commit -q --allow-empty -m "landfall: hand in" -m '{"results":[]}' ) >/dev/null 2>&1
+echo '{"env": {"PROJECT_PUSH_CHECK": "scripts/local-tests.sh"}}' > "$d/.claude/settings.json"
+run_gate "$d" "git push origin HEAD:robert/def-1"
+ok "$STATUS" "2" "S3: in a repository that does not ship through Landfall, a hand-in still needs the receipt"
+
 echo "9. the slow Elixir rung, and when a remembered pass is stale"
 # A stand-in mix that exits with the code in $TMP/mixcode, and fails `mix help credo` while
 # $TMP/no-credo exists, which is how the gate learns credo is not installed.

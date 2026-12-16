@@ -38,15 +38,12 @@ on GitHub. Every step of `worker.md` holds, with these changes:
   step 3 says.
 - **Step 4, what done is.** Every scenario has a test that passes, if your
   work involves UI every UI element related to this issue is functional, the
-  project's checks pass through Landfall, Landfall has landed your work, and
+  tests you chose pass, Landfall has landed your work, and
   the change's record is a comment on the issue. Then you stop.
 - **Step 6.** **Opening a PR**, with its steps 8 to 11 below: run the
-  checks with `landfall check`, never the push check, hand the work in with
+  tests you chose, never the push check, hand the work in once with
   `landfall done`, and take no turn in any line (`graph.py turn` is not run).
-  When the shared branch moved under your work, the helper runs the checks
-  again on top of it and hands in again by itself; you wait for landed, a
-  clash or a failed check. A clash or a failed check together with another
-  agent's work comes back to you there, with what to do.
+  It answers landed, taken by a merge agent, or a clash, with what to do.
 - **Step 7.** Your report names your work branch, so your foreman can find
   you when another worker's work meets yours.
 - **No work graph.** A repository that lands through Landfall runs no work
@@ -64,24 +61,25 @@ you, as above, and commit there with git as usual. Steps 8 to 11 are these:
 8. Commit. Each commit message is a short summary that names the issue
    (`#<issue>`, or its key, such as `DEF-12`): Landfall keeps every commit
    as it is, and the batch go refuses a pile with a commit that names no
-   issue. Then run the project's checks through Landfall, once, after the
-   last fix is in: `landfall check` runs every
-   check the repository lists in its `landfall.toml`, and `landfall check
-   <name>` runs one. A check that already passed on exactly the same files is
-   answered from what Landfall keeps, without running. Read the output: each
-   check says passed or failed, and a failed one shows what it printed. Fix
-   what failed and check again. Do not run the repository's push check as
-   well: Landfall's checks take its place, and nothing is pushed for the push
-   gate to see.
+   issue. Then, once the last fix is in, decide which tests your change can
+   affect and run them yourself. The choice is yours: `bash
+   hooks/run-tests.sh --since origin/landing` lists the suites that read a
+   file you changed and can guide you, but it does not decide for you. Fix
+   what failed and run those tests again. Write in the change's record which
+   tests you ran and why those. Do not run the repository's push check: the
+   tests you chose take its place, and the push gate lets your hand-in
+   through without its receipt.
 9. Hand the work in: `landfall done`. There is no rebase, no turn and no push
-   of your own: it puts your work and its check results on your work branch,
-   Landfall merges your commits with the newest shared branch and lands them
-   there, and the answer comes back the same way. When the shared branch
-   moved in files your checks read, the helper merges it in, runs those
-   checks and hands in again by itself. It answers one of three ways.
+   of your own: it hands your work in once, on your work branch, Landfall
+   merges your commits with the newest shared branch and lands them there,
+   and the answer comes back the same way. It answers one of three ways,
+   or refuses.
    - `Landed`: your work is on the shared branch as the commit it names.
-   - Not landed because your work and another agent's changed the same lines,
-     or a check failed on the two together: it names the files or the check
+   - Taken by a merge agent: your work and another agent's changed the same
+     lines, and a merge agent on the Landfall machine combines them and lands
+     the result. You are finished; `landfall state` says later whether it
+     landed.
+   - Not landed, a clash, when no merge agent can start: it names the files
      and, when another agent's work is in it, that agent's work branch. Fix
      your side: save your commits
      (`git format-patch -o <a folder outside it> <commit>`, with the commit
