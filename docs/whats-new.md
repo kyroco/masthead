@@ -3,6 +3,12 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 1.7.2
+
+| Change | What it means for you |
+|---|---|
+| `/cleanup` | A session cleans up after its own work: its Docker containers, networks and data, what it started, its code index, its worktree and its local branch. It first proves the work is safe (nothing left uncommitted, and its commits on landing or main, or its pull request merged), and it never runs a prune or anything that reaches another session's work. |
+
 ## 1.7.1
 
 | Change | What it means for you |
