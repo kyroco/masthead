@@ -16,7 +16,7 @@ Version 1.7.2. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## Contents
 
-- [What's new in 1.6.0](#whats-new-in-160)
+- [What's new in 1.7](#whats-new-in-17)
 - [What Masthead does](#what-masthead-does)
 - [Quick start on your own computer](#quick-start-on-your-own-computer)
 - [Words this page uses](#words-this-page-uses)
@@ -29,18 +29,21 @@ Version 1.7.2. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 - [Troubleshooting](#troubleshooting)
 - [Learn more](#learn-more)
 
-## What's new in 1.6.0
+## What's new in 1.7
 
-- **The worker writes its own code and SQL again.** There are no builder agents.
-  The database designer measures each new or changed query when the issue names a
-  snapshot of your data.
-- **Two reviewers, side by side.** Each scores what it finds from 1 to 10, and one
-  merges the two lists. The worker fixes what both found and judges the rest by
-  score, the same reviewer re-checks once, and you settle what is still
-  disputed. The verifier, the judge and the per-change architecture reviewer
-  are gone from an issue's review.
-- **A red batch goes to one helper.** The foreman runs no test. One helper on
-  Haiku, Claude's smallest and cheapest model, finds the change that broke the run.
+- **You review each issue before it is built.** An issue drafter writes every
+  issue and milestone from one template. `/masthead:review-issue` walks you
+  through each one, one question at a time, and only your words change it. An
+  issue is ready only on your yes, and the foreman starts only issues you said
+  yes to. It replaces `/analyze-issues`.
+- **`/masthead:post-mortem` reads what landed.** It tells you what an issue's
+  code does for a customer, and files each bug you name under one Bug fixes
+  issue, in your words.
+- **`/masthead:cleanup` leaves no mess.** A session removes only what it made:
+  its containers, networks and data, its code index, its worktree and its local
+  branch, and only once its commits are safe.
+- **Work can move to a later milestone.** An issue moved later keeps its work
+  items, and the next milestone's foreman picks them up.
 
 Every release's notes: [docs/whats-new.md](docs/whats-new.md).
 
@@ -367,6 +370,7 @@ the same thread.
 | `/kickoff` | Starts a foreman and asks what to run. |
 | `/masthead:review-issue DEF-12` or `milestone 4` | Walks you through one drafted issue, or each in a milestone, before any is built. A milestone starts with the issues waiting on you. Each issue opens with what it is about and your why, then the steps today, then one question at a time. Only your words change it, and an issue is ready only on your yes to "Can I mark it ready?" |
 | `/masthead:post-mortem DEF-12` | Reads what landed for an issue from its code alone and tells you what it does for a customer. You ask the questions; each bug you name is filed under one Bug fixes issue, in your words. |
+| `/masthead:cleanup` | Cleans up after this session's own work: its Docker containers, networks and data, what it started, its code index, its worktree and its local branch. It first proves the work is safe, and never touches another session's work. |
 | `/masthead:review-design` | Checks a decision record, its architecture doc and its mockups against each other and the code, before issues are written. |
 | `/masthead:migrate-issues` | Moves a set of issues from GitHub to Linear or back. It shows the plan and writes nothing until you say yes. See [docs/issues.md](docs/issues.md). |
 | `/plugin configure masthead@masthead` | Changes an install option. |
