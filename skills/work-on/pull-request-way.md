@@ -24,7 +24,8 @@ below, and every other step holds.
   branch. Started by the person, once the PR has merged: check the issue
   closed and its Status reads Done, and fix either if not. Close each parent
   up the chain that has no open sub-issue left. Then do step 10 below.
-- **On Linear.** The branch from `gitBranchName` starts from `origin/main`.
+- **On Linear.** The branch is the key in lowercase, such as `def-12`, never
+  `gitBranchName`, and starts from `origin/main`.
   The PR body says `Fixes DEF-12`; set `In Review` with `save_issue` once the
   PR is open. `Fixes DEF-12` moves the issue to Done when the PR merges:
   check its status reads Done, and set it with `save_issue` if not.

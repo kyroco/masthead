@@ -102,5 +102,5 @@ row per thing in a table. Every row reads Removed, Deleted, Stopped, Left
 |---|---|
 | This worktree's Postgres and Valkey containers, with their data | Removed |
 | The worktree folder | Removed |
-| Local branch robert/kor-960-email-the-billing-owner-a-link-to-pay-when | Deleted |
+| Local branch kor-960 | Deleted |
 | Remote branch | There was none, since the work was pushed straight to landing |

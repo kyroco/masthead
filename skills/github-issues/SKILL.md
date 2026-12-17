@@ -154,7 +154,7 @@ the table above.
 
 - **One command.** `/work-on #<n>` from a session in the repository the issue
   lives in. The skill makes the worktree, reads the issue and its project
-  README, makes a branch linked to the issue (`<user>/<n>-short-title`, with
+  README, makes a branch linked to the issue (`issue-<n>`, with
   `gh issue develop`), and sets the Status to In Progress.
 - **One checkout per issue**, deleted when the pull request merges, or in the
   batch way once its commits reach main.
