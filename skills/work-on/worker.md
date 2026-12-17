@@ -78,16 +78,18 @@ Search Korium for the person's decisions and for code already built nearby.
 Make the branch with `gh issue develop`, which links it to the issue, then
 fetch it and switch to it, each as its own command:
 
-    gh issue develop 1418 --name <user>/1418-<short-slug> --base landing
-    git fetch origin <user>/1418-<short-slug>
-    git switch <user>/1418-<short-slug>
+    gh issue develop 1418 --name issue-1418 --base landing
+    git fetch origin issue-1418
+    git switch issue-1418
 
 The base is `landing`, so your branch starts with every issue already
 landed, the ones that blocked yours among them. When
 origin has no `landing` yet, use `--base main`. A hotfix always starts from
 main, never from `landing`, since it reaches main alone.
 
-The slug is three to six words of the title, lowercase, joined by hyphens.
+The branch is `issue-` and the number, with no `/` and no words of the
+title: Landfall names the worker's folder after the branch, so it stays
+`~/landfall/issue-1418`.
 Delete the `worktree-<name>` branch the worktree was made on. Set the issue's
 Status to In Progress with
 `${CLAUDE_PLUGIN_ROOT}/skills/work-on/set-status.sh` unless a foreman already
@@ -240,9 +242,11 @@ shown for `DEF-12`:
   parent (`parentId`) the same way. The Linear project's description is the
   brief, in place of the project README: read it with `get_project`, and the
   milestone's description where the project has milestones.
-- **Step 3.** The branch is the one `get_issue` returns as `gitBranchName`;
-  it holds the key, so Linear links the branch to the issue. Make
-  it with `git switch -c <gitBranchName> origin/landing` (`origin/main` when
+- **Step 3.** The branch is the key in lowercase and nothing else, such as
+  `def-12`, never `get_issue`'s `gitBranchName`: Landfall names the worker's
+  folder after the branch, so it stays `~/landfall/def-12`. The key is in the
+  name, so Linear still links the branch and its commits to the issue. Make
+  it with `git switch -c def-12 origin/landing` (`origin/main` when
   origin has no `landing` yet, and always for a hotfix), after
   `git fetch origin`, never `gh issue develop`. Push nothing yet: the
   commits that name the key link the work to the issue when they land. Set the

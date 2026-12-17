@@ -139,8 +139,9 @@ the merge queue through GitHub, as the `github-issues` skill says.
 
 - **One command.** `/work-on <key>`, such as `/work-on DEF-12`, from a
   session in the repository the issue belongs to.
-- **The branch** is the one Linear names: `get_issue` returns it as
-  `gitBranchName`. Make it with `git switch -c <name>`; Linear links the
+- **The branch** is the key in lowercase and nothing else, such as `def-12`,
+  never `get_issue`'s `gitBranchName`, so its Landfall folder is
+  `~/landfall/def-12`. Make it with `git switch -c def-12`; Linear links the
   commits, and a PR, that carry the key.
 - **One checkout per issue**, deleted when the pull request merges, or in the
   batch way once its commits reach main, and **one issue per session**.

@@ -37,7 +37,8 @@ these changes. Run each `graph.py` command from your checkout.
   packet's lines send you; the packet points, it does not replace the record.
 - **Step 3.** `git fetch origin landing` again: your branch starts from
   `origin/landing` as it is now, which holds your claim. Name it for the
-  item: `<user>/<item>`. Run the packet steps from that branch.
+  item: `item-<item>`, with no `/`, so its Landfall folder is
+  `~/landfall/item-<item>`. Run the packet steps from that branch.
 - **Step 4, what done is.** The item's `check` is what done means, and it
   stays as written. Until chapters exist it is a Given/When/Then of the
   item's issue. You never edit a check, an issue's scenarios or a chapter's
