@@ -175,11 +175,12 @@ def landfall_on(value):
 def landfall_home(top):
     """The workspace repository whose Landfall folder `top` is, or None.
 
-    Landfall's helper gives each agent its folder at ~/landfall/<agent>, outside the session's workspace,
-    so that folder counts as the one workspace repository that lands through Landfall, as a worktree
-    counts as its main checkout. Facts are then read from that repository, never from the folder."""
+    Landfall's helper gives each agent its folder under ~/landfall, outside the session's workspace:
+    ~/landfall/<agent>, or ~/landfall/<folder>/<agent> from a session's own helper (MAST-135). That folder
+    counts as the one workspace repository that lands through Landfall, as a worktree counts as its main
+    checkout. Facts are then read from that repository, never from the folder."""
     root = os.path.realpath(os.path.expanduser(os.path.join("~", "landfall")))
-    if os.path.dirname(os.path.realpath(top)) != root or not os.path.exists(os.path.join(top, ".git")):
+    if not os.path.realpath(top).startswith(root + os.sep) or not os.path.exists(os.path.join(top, ".git")):
         return None
     space = workspace()
     # A workspace inside the folders root would find itself here again.

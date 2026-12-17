@@ -197,15 +197,23 @@ tree = os.path.join(base, "tree")
 git(work, "worktree", "add", "-q", "-b", "side", tree)
 expect("the folder of a worker in a worktree ships the Landfall way",
        fact_in(folder, tree, home, "--ships"), (0, "landfall"))
+# MAST-135: a session's own helper (--folders ~/landfall/<folder>) gives ~/landfall/<folder>/<agent>.
+nested = os.path.join(home, "landfall", "robert-def-1", "robert-def-1")
+git(base, "clone", "-q", os.path.join(base, "origin"), nested)
+write(nested, ".claude/settings.json", json.dumps({"env": {"ISSUE_TRACKER": "github"}}))
+expect("MAST-135 S1: a session's own helper folder ships the Landfall way",
+       fact_in(nested, work, home, "--ships"), (0, "landfall"))
+expect("MAST-135 S1: and reads the repository's facts, not the folder's",
+       fact_in(nested, work, home, "--tracker"), (0, "linear"))
 # A repository that does not land through Landfall, with the switch written off, works as it does today.
 base, work = repo(landing=OPTED_IN)
 made.append(base)
 write(work, ".claude/settings.json", json.dumps({"env": {"ISSUE_TRACKER": "linear", "PROJECT_LANDFALL": "off"}}))
 home = os.path.join(base, "home")
 expect("Landfall off ships as before", fact_in(work, work, home, "--ships"), (0, "batch"))
-folder = os.path.join(home, "landfall", "ada")
+folder = os.path.join(home, "landfall", "ada", "ada")
 git(base, "clone", "-q", os.path.join(base, "origin"), folder)
-expect("a clone at ~/landfall reads no facts", fact_in(folder, work, home, "--tracker"), (0, "github"))
+expect("MAST-135 S2: a clone under ~/landfall reads no facts", fact_in(folder, work, home, "--tracker"), (0, "github"))
 
 for path in made:
     shutil.rmtree(path, ignore_errors=True)
