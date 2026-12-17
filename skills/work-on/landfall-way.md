@@ -20,19 +20,19 @@ on GitHub. Every step of `worker.md` holds, with these changes:
   work branch is your name to Landfall: in a cloud session it is the branch
   the session may push to, and elsewhere make one named for the issue.
   `<folder>` is your work branch with each / made -. Other sessions may share
-  this machine, so start a helper of your own, with its own socket and its
-  own folders, in your clone, on that branch:
-  `cd <your clone> && git switch <your work branch> && (nohup landfall helper --remote origin --branch landing --socket ~/.landfall/<folder>.sock --folders ~/landfall/<folder> > /tmp/landfall-<folder>.log 2>&1 &)`.
+  this machine, so start a helper of your own, with its own socket, in your
+  clone, on that branch:
+  `cd <your clone> && git switch <your work branch> && (nohup landfall helper --remote origin --branch landing --socket ~/.landfall/<folder>.sock --folders ~/landfall > /tmp/landfall-<folder>.log 2>&1 &)`.
   Give every later `landfall` command the same socket,
   `landfall <command> --socket ~/.landfall/<folder>.sock`, so it reaches
   your helper and never another session's. Then, with your shell outside
   the folder, `landfall start --socket ~/.landfall/<folder>.sock`: it gives
-  your folder, `~/landfall/<folder>/<folder>`, which holds the newest shared
+  your folder, `~/landfall/<folder>`, which holds the newest shared
   branch. Work and commit there with git; Masthead reads
   the repository's settings there as it does in a worktree. The folder is
   outside the session's own folders, so the shell goes back to its start
   folder after each command: put the `cd` and the command in one call
-  (`cd ~/landfall/<folder>/<folder> && git commit ...`), and give the edit tools the
+  (`cd ~/landfall/<folder> && git commit ...`), and give the edit tools the
   folder's full paths.
 - **Step 3.** Make no other branch, and push nothing yourself: `landfall
   done` puts your hand-in on your work branch. Set the issue's status as
@@ -106,4 +106,5 @@ you, as above, and commit there with git as usual. Steps 8 to 11 are these:
     batch moves main past your landing.
 11. Once the batch has moved main past your landing, bring down your test
     stack and tunnels and delete your code index, as in the batch way's step
-    11. There is no worktree or branch of yours to remove.
+    11, and stop your helper as step 3 of `/cleanup` says. There is no
+    worktree or branch of yours to remove.
