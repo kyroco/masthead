@@ -3,6 +3,17 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 1.8.0
+
+| Change | What it means for you |
+|---|---|
+| The agent picks and runs its own tests | In a repository that lands through Landfall, the worker decides which tests its change can affect, runs them itself, and writes which ones and why in its record. It never runs `landfall check` of every check or the repository's push check. |
+| A hand-in skips the full push check | The push gate lets a `landfall: hand in` push of the agent's own work branch through with no push-check receipt. A push to `landing`, `main` or `hotfix`, or of any other commit, still needs it. |
+| `landfall done` hands in once | The Landfall steps match Landfall 0.3: one hand-in, answered landed, taken by a merge agent (the agent is then finished), or a clash. No rerun loop. |
+| Each session has its own Landfall helper | A session starts its helper with a socket of its own, so sessions on one Mac never share a helper. Every session's folder sits under one `~/landfall` root. |
+| `/cleanup` stops the helper | It runs `landfall stop`, which removes the helper's folder, copy, notes and socket. When Landfall refuses, `/cleanup` tells you what it said and forces nothing. |
+| The README is up to date | Its What's new covers the current release, and its commands list `/masthead:cleanup`. |
+
 ## 1.7.2
 
 | Change | What it means for you |
