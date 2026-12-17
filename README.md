@@ -12,11 +12,11 @@ It is for anyone who already uses Claude Code on a real codebase and wants to ha
 it a list of work without watching over its shoulder: a solo developer or a team,
 with issues in GitHub or in Linear.
 
-Version 1.7.2. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
+Version 1.8.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## Contents
 
-- [What's new in 1.7](#whats-new-in-17)
+- [What's new in 1.8](#whats-new-in-18)
 - [What Masthead does](#what-masthead-does)
 - [Quick start on your own computer](#quick-start-on-your-own-computer)
 - [Words this page uses](#words-this-page-uses)
@@ -29,21 +29,17 @@ Version 1.7.2. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 - [Troubleshooting](#troubleshooting)
 - [Learn more](#learn-more)
 
-## What's new in 1.7
+## What's new in 1.8
 
-- **You review each issue before it is built.** An issue drafter writes every
-  issue and milestone from one template. `/masthead:review-issue` walks you
-  through each one, one question at a time, and only your words change it. An
-  issue is ready only on your yes, and the foreman starts only issues you said
-  yes to. It replaces `/analyze-issues`.
-- **`/masthead:post-mortem` reads what landed.** It tells you what an issue's
-  code does for a customer, and files each bug you name under one Bug fixes
-  issue, in your words.
-- **`/masthead:cleanup` leaves no mess.** A session removes only what it made:
-  its containers, networks and data, its code index, its worktree and its local
-  branch, and only once its commits are safe.
-- **Work can move to a later milestone.** An issue moved later keeps its work
-  items, and the next milestone's foreman picks them up.
+- **The agent picks and runs its own tests.** In a repository that lands
+  through Landfall, the worker decides which tests its change can affect, runs
+  them, and writes which ones and why in its record. Its hand-in no longer
+  waits on the full push check.
+- **`landfall done` hands in once.** It answers landed, taken by a merge agent,
+  or a clash, as Landfall 0.3 does.
+- **Each session has its own Landfall helper**, so sessions on one Mac never
+  share one, and `/masthead:cleanup` ends it with `landfall stop`, leaving no
+  folder or socket behind.
 
 Every release's notes: [docs/whats-new.md](docs/whats-new.md).
 
