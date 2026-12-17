@@ -3,6 +3,12 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 1.8.1
+
+| Change | What it means for you |
+|---|---|
+| A worker's branch is the issue key alone | A Linear worker's branch is the key in lowercase, such as `kor-983`, in place of Linear's long suggested name, so its Landfall folder is `~/landfall/kor-983`. Linear still links the branch and its commits to the issue. A GitHub worker's branch is `issue-1418`, and a work-graph item's is `item-<item>`. |
+
 ## 1.8.0
 
 | Change | What it means for you |

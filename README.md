@@ -12,7 +12,7 @@ It is for anyone who already uses Claude Code on a real codebase and wants to ha
 it a list of work without watching over its shoulder: a solo developer or a team,
 with issues in GitHub or in Linear.
 
-Version 1.8.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
+Version 1.8.1. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## Contents
 
@@ -40,6 +40,8 @@ Version 1.8.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 - **Each session has its own Landfall helper**, so sessions on one Mac never
   share one, and `/masthead:cleanup` ends it with `landfall stop`, leaving no
   folder or socket behind.
+- **A worker's branch is the issue key alone**, such as `kor-983` or
+  `issue-1418`, so its Landfall folder is `~/landfall/kor-983`.
 
 Every release's notes: [docs/whats-new.md](docs/whats-new.md).
 
