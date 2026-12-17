@@ -64,6 +64,12 @@ Tunnels, port forwards, dev servers and watchers you started: stop each by the
 process or task id you started it with. If you no longer know the id, report
 it rather than guess by name or port.
 
+A Landfall helper you started: `landfall stop --socket ~/.landfall/<folder>.sock`,
+with the socket you started it with. "Stopped: ..." means its folder, its copy
+of the repository, its notes and its socket are gone, and it has ended. On
+"Refused: ..." (exit 1), tell the person what it said, and leave the helper
+running: never kill it or delete its files yourself.
+
 ## 4. Delete your code index
 
 `korium-cli delete <branch>` when the branch had one.
