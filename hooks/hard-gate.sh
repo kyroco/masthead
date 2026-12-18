@@ -1074,7 +1074,7 @@ gate_local_tests() {
   # pushes to landing itself, so such a push is refused before any receipt is asked for (MAST-140). Only a
   # push to landing asks --ships, so every other push costs what it did before.
   if grep -qx landing <<<"$_DESTS" && [ "$(project_fact "$TOP" --ships)" = landfall ]; then
-    block "this repository lands through Landfall, so an agent does not push to landing. Hand the work in with 'landfall done --socket <your helper socket>', from the folder 'landfall start' gave you, as skills/work-on/landfall-way.md says."
+    block "this repository lands through Landfall, so an agent does not push to landing. Hand the work in with 'landfall done --socket <your helper socket>', from the folder 'landfall start' gave you, as $(cd "$_HOOK_DIR/../skills/work-on" 2>/dev/null && pwd)/landfall-way.md says."
     return 0
   fi
   check_named="$(project_fact "$TOP" PROJECT_PUSH_CHECK)"
