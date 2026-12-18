@@ -108,7 +108,9 @@ with the code.
 
 `graph.py release` removes the task branch from the remote, and the item is ready
 again. A worker releases an item it gives up, and a foreman releases the item of a
-worker whose session ended. An item whose file says `claimed` was claimed before
+worker whose session ended. It refuses a task branch that holds work not yet on the
+shared branch, a hand-in or an open pull request, unless `--discard` says to throw
+that work away. An item whose file says `claimed` was claimed before
 claims moved to task branches; it counts as held, and `release` sets its file back.
 
 This follows Anthropic's account of a C compiler built by many agents working in

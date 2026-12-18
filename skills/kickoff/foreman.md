@@ -227,7 +227,8 @@ A worker on a work graph whose session ended while it held an item: free
 the item, so another worker can take it, from a checkout of the repository
 with `graph.py release <item> --reason "<the worker> ended"`. It removes the
 worker's task branch from the remote; `graph.py list` names who holds each
-item.
+item. It refuses a task branch that holds work not yet landed: that worker
+handed in, so wait for its landing or its pull request instead.
 
 A worker that stops on a failure gets one message naming it. A second failure
 parks the issue: `gh issue edit <n> --add-label parked` and one comment saying

@@ -38,7 +38,7 @@ Run from a checkout of the repository:
     graph.py list [<chapter>]           every item and where it stands
     graph.py claim <item> --as <worker>
     graph.py done <item> [--note N]
-    graph.py release <item> --reason R  back to ready
+    graph.py release <item> --reason R [--discard]   back to ready
     graph.py drop <item> --reason R     an item is never deleted, only dropped
     graph.py asked <item> --question Q  this item waits on the person
     graph.py defer <chapter> --to M --reason R   its items wait for a later milestone
@@ -829,13 +829,8 @@ def set_status(args, status, event, text, need_reason=False, held=()):
         item["dropped_reason"] = reason
     if status == "ready":
         item["status"] = standing(args.item, {**items, args.item: (path, {**item, "status": "ready"})})
-    if status == "done" and args.item in held and not os.path.exists(os.path.join(root, claim_path(root, args.item))):
-        # The claim lands with the code, naming who built it, even when the hand-in started from the shared
-        # branch rather than from the claim's own commit.
-        claim = os.path.join(root, claim_path(root, args.item))
-        os.makedirs(os.path.dirname(claim), exist_ok=True)
-        with open(claim, "w", encoding="utf-8") as handle:
-            handle.write(held[args.item] + "\n")
+    if status == "done" and args.item in held:
+        carry_claim(root, args.item, item["chapter"], held[args.item])
     write_item(root, path, item)
     log_entry(root, item["chapter"], args.item, event, text.format(item=args.item, reason=reason,
                                                                    note=" ".join((getattr(args, "note", None) or "").split())))
@@ -850,6 +845,44 @@ def set_status(args, status, event, text, need_reason=False, held=()):
             freed = []
         if freed:
             say("Now ready: {}.".format(", ".join(freed)))
+
+
+def carry_claim(root, name, chapter, who):
+    """Put the claim file and the claim's log entry in this checkout, so they land with the code, naming who
+    built it, even when the hand-in started from the shared branch rather than from the claim's own commit."""
+    claim = os.path.join(root, claim_path(root, name))
+    if not os.path.exists(claim):
+        os.makedirs(os.path.dirname(claim), exist_ok=True)
+        with open(claim, "w", encoding="utf-8") as handle:
+            handle.write(who + "\n")
+    folder = "{}/{}/{}".format(graph_dir(root), chapter, LOG)
+    listed = git("ls-tree", "-r", "--name-only", task_ref(name), "--", folder, check=False, cwd=root)
+    for rel in listed.stdout.splitlines() if listed.returncode == 0 else []:
+        if not rel.endswith("-{}-claimed.txt".format(name)) or os.path.exists(os.path.join(root, rel)):
+            continue
+        entry = git("show", "{}:{}".format(task_ref(name), rel), check=False, cwd=root)
+        if entry.returncode == 0:
+            os.makedirs(os.path.dirname(os.path.join(root, rel)), exist_ok=True)
+            with open(os.path.join(root, rel), "w", encoding="utf-8") as handle:
+                handle.write(entry.stdout)
+
+
+def unlanded(root, name, shared_ref):
+    """The files the task branch of `name` changes, beyond its claim and log entries, that the shared branch
+    does not hold as the branch has them: work handed in or pushed that has not landed."""
+    tip = task_ref(name)
+    base = git("merge-base", tip, shared_ref, check=False, cwd=root).stdout.strip()
+    if not base:
+        return []
+    changed = git("diff-tree", "-r", "-z", "--name-only", "--no-renames", base, tip, cwd=root).stdout.split("\0")
+    gdir = graph_dir(root)
+    claim = claim_path(root, name)
+    rest = [path for path in changed if path and path != claim
+            and not (path.startswith(gdir + "/") and "/{}/".format(LOG) in path)]
+    if not rest:
+        return []
+    differs = git("diff", "--name-only", "-z", tip, shared_ref, "--", *rest, cwd=root).stdout.split("\0")
+    return sorted(path for path in differs if path)
 
 
 def cmd_done(args):
@@ -872,6 +905,13 @@ def cmd_release(args):
     in_file = items[name][1].get("status") in ("claimed", "done")
     if name not in held and not in_file:
         raise Stop("{} is {}, so there is nothing to release.".format(name, standing(name, items, held)))
+    if name in held and not args.discard:
+        work = unlanded(root, name, fetch_shared(root, shared_branch(root)))
+        if work:
+            raise Stop("{}{} holds work that has not landed: {}{}. If its worker handed it in, wait for the "
+                       "landing; Landfall or the pull request still needs that branch. To throw the work away, "
+                       "release with --discard.".format(TASK, name, ", ".join(work[:5]),
+                                                        " and {} more".format(len(work) - 5) if len(work) > 5 else ""))
     if name in held:
         gone = git("push", "--quiet", REMOTE, "--delete", TASK + name, check=False, cwd=root)
         if gone.returncode != 0 and not re.search(r"remote ref does not exist", gone.stderr or ""):
@@ -1227,6 +1267,8 @@ def main(argv):
         p = sub.add_parser(name)
         p.add_argument("item")
         p.add_argument("--reason", default="")
+        if name == "release":
+            p.add_argument("--discard", action="store_true")
         p.set_defaults(run=run)
     p = sub.add_parser("defer")
     p.add_argument("chapter")

@@ -63,7 +63,7 @@ these changes. Run each `graph.py` command from your checkout.
   and tell your foreman, so that item's worker waits for it.
   When your item cannot finish without it, `graph.py link <your item> --needs <new item>`,
   commit the graph's files and hand them in, since a claim reads the shared
-  branch and finds only what landed there. Then
+  branch and finds only what landed there. Once they have landed,
   `graph.py release <your item> --reason ...`, and claim the new one.
   When it can, leave the new item for the next worker. An item too big for
   one session is split the same way: add the parts, link them, drop or

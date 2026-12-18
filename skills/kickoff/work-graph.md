@@ -58,7 +58,8 @@ worker's claim is its own task branch, `item-<item>`, on the remote.
   turn it was runs its tests again, and the push gate tells it so.
 - **A worker's session ended holding an item.** Release it:
   `graph.py release <item> --reason "<the worker> ended"` removes its task
-  branch from the remote, and the item is ready again.
+  branch from the remote, and the item is ready again. It refuses a branch
+  holding work that has not landed: the worker handed in, so wait for that.
 - **Accept a landing.** As **The batch way** says, and also: the item is
   marked done in the landed commits, and
   `graph.py guard --base origin/main --head origin/landing` passes.
