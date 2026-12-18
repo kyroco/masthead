@@ -244,17 +244,24 @@ ok "$STATUS" "2" "a push of another branch carried over two lines is refused"
 run_gate "$d" "bash -c \"git fetch; git push origin other\""
 ok "$STATUS" "2" "a push of another branch inside a quoted command line is refused"
 
-echo "8b. a Landfall hand-in of the agent's own work branch needs no receipt (MAST-134)"
+echo "8b. Landfall: a hand-in of the agent's own work branch needs no receipt (MAST-134), and no agent pushes to landing (MAST-140)"
 d="$(newrepo landfallhandin)"
 mkdir -p "$d/scripts" "$d/.claude"
 echo '{"env": {"PROJECT_PUSH_CHECK": "scripts/local-tests.sh", "PROJECT_LANDFALL": "on"}}' > "$d/.claude/settings.json"
-printf '#!/usr/bin/env bash\n[ "$1" = --check ] || exit 9\nexit 1\n' > "$d/scripts/local-tests.sh"
-( cd "$d" && git add -A && git commit -qm "docs (DEF-1)" && git checkout -qb robert/def-1 \
-    && git commit -q --allow-empty -m "landfall: hand in" -m '{"results":[]}' ) >/dev/null 2>&1
-run_gate "$d" "git push origin HEAD:robert/def-1"
-ok "$STATUS" "0" "S1: a hand-in pushed to the agent's own work branch passes with no receipt"
+# The receipt passes while $d/.pass exists.
+printf '#!/usr/bin/env bash\n[ "$1" = --check ] || exit 9\n[ -f "%s/.pass" ]\n' "$d" > "$d/scripts/local-tests.sh"
+( cd "$d" && git add -A && git commit -qm "docs (DEF-1)" && git checkout -qb robert/def-1 ) >/dev/null 2>&1
+touch "$d/.pass"
 run_gate "$d" "git push origin HEAD:landing"
-ok "$STATUS" "2" "S2: a hand-in pushed to landing still needs the receipt"
+ok "$STATUS" "2" "MAST-140 S1: with a passing receipt, a push to landing is refused"
+( cd "$d" && git commit -q --allow-empty -m "landfall: hand in" -m '{"results":[]}' ) >/dev/null 2>&1
+run_gate "$d" "git push origin HEAD:landing"
+ok "$STATUS" "2" "MAST-140 S2: a hand-in pushed to landing is refused, receipt or not"
+run_gate "$d" "git push"
+ok "$STATUS" "0" "MAST-140 S4: a push that names no branch is unchanged, and passes on its receipt"
+rm -f "$d/.pass"
+run_gate "$d" "git push origin HEAD:robert/def-1"
+ok "$STATUS" "0" "S1, MAST-140 S3: a hand-in pushed to the agent's own work branch passes with no receipt"
 run_gate "$d" "git push origin HEAD:robert/someone-else"
 ok "$STATUS" "2" "S2: a hand-in pushed to another agent's branch still needs the receipt"
 ( cd "$d" && git commit -q --allow-empty -m "more work (DEF-1)" ) >/dev/null 2>&1
