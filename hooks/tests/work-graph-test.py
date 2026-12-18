@@ -249,6 +249,7 @@ def scenario_4_hand_in():
               done.returncode == 0 and "summary.txt" in landed
               and "graph/save-the-call/write-the-summary.json" in landed and item.get("status") == "done"
               and world.landed("graph/claims/write-the-summary.txt") == "worker-w\n"
+              and any(line.endswith("-write-the-summary-claimed.txt") for line in landed.splitlines())
               and "share-the-summary" in ready and "write-the-summary" not in ready,
               done.stdout + done.stderr + landed + ready)
     finally:
@@ -276,6 +277,22 @@ def scenario_5_6_release():
         assert graph(world.worker("w"), "claim", "write-the-summary", "--as", "worker-w").returncode == 0
         # The worker's session ended; its foreman releases the item from a checkout of its own.
         released("MAST-145 S6", world, world.worker("foreman"))
+    finally:
+        world.end()
+    world = World()
+    try:
+        # This worker handed its work in before its session ended, and it has not landed yet.
+        w = world.worker("w")
+        assert graph(w, "claim", "write-the-summary", "--as", "worker-w").returncode == 0
+        sh(w, "git", "switch", "--quiet", "-c", "item-write-the-summary", "origin/item-write-the-summary")
+        with open(os.path.join(w, "summary.txt"), "w") as handle:
+            handle.write("The summary.\n")
+        commit_all(w, "Write the summary (DEF-12)")
+        sh(w, "git", "push", "--quiet", "origin", "HEAD:refs/heads/item-write-the-summary")
+        handed_in = world.tip("item-write-the-summary")
+        r = graph(world.worker("foreman"), "release", "write-the-summary", "--reason", "worker-w ended")
+        check("MAST-145 S6: a task branch holding work that has not landed is not released",
+              r.returncode == 1 and world.tip("item-write-the-summary") == handed_in, r.stdout + r.stderr)
     finally:
         world.end()
 
