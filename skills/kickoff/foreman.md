@@ -83,12 +83,15 @@ fact: from the main checkout, `git fetch origin`, then
 `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --ships`. It prints one
 of two ways, and **Opening a PR** in `references/session-cliffs.md` says
 which settings decide it. Say the way in the plan you give the person. Each
-way has its own file, and you read only the one that is this repository's way:
+way has its own file, and you read only the one that is this repository's way,
+with the work graph's file when it applies:
 
 - `pull-request` (each worker opens one PR, and you queue it):
   `${CLAUDE_PLUGIN_ROOT}/skills/kickoff/pull-request-way.md`.
 - `landfall` (each worker hands in through Landfall, and a batch run moves
   main): `${CLAUDE_PLUGIN_ROOT}/skills/kickoff/landfall-way.md`.
+- The work you run has items in a work graph, or the person asks for the
+  graph: `${CLAUDE_PLUGIN_ROOT}/skills/kickoff/work-graph.md`.
 
 When you understand the work, say in one sentence what you are about to do and
 ask how many workers. Say the count three ways and never mix them: how many
