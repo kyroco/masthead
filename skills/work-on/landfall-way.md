@@ -83,8 +83,11 @@ you, as above, and commit there with git as usual. Steps 8 to 11 are these:
    - `Landed`: your work is on the shared branch as the commit it names.
    - Taken by a merge agent: your work and another agent's changed the same
      lines, and a merge agent on the Landfall machine combines them and lands
-     the result. You are finished; `landfall state` says later whether it
-     landed.
+     the result. Your code is finished, but your issue is not: run
+     `landfall wait` until `landfall state` says your work landed, then go
+     on to step 10 with the commit it names. When it says the merge agent
+     did not land it, fix it as a clash, below. Keep your helper running
+     until then, since step 11 stops it.
    - Not landed, a clash, when no merge agent can start: it names the files
      and, when another agent's work is in it, that agent's work branch. Fix
      your side: save your commits
@@ -109,7 +112,7 @@ you, as above, and commit there with git as usual. Steps 8 to 11 are these:
     place of the commits you pushed, then set the issue Done and close it
     yourself (in Linear, `save_issue` with `state` `Done`; on GitHub,
     `gh issue close <n>`, then `set-status.sh` with Done). Work a merge agent
-    took has landed only once `landfall state` says so. The landing is the
+    took has landed only once `landfall state` says so (step 9). The landing is the
     end of the issue's work: no batch run is started for it and none is
     waited on. A batch run tests `landing` only when the person says go
     before a deploy to dev, and if it goes red on your change, the foreman
