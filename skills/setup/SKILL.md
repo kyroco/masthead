@@ -232,11 +232,12 @@ startable is a change to `.github/`, so suggest it and never make it here.
 With no Gate stored, say nothing of the batch run. With one stored, run
 `python3 ${CLAUDE_PLUGIN_ROOT}/skills/setup/batch.py check` first and read its
 `"offer"`. When `"offer"` is false, ask nothing and say its `"why"` in one
-line: the batch run is already in place, the stored Gate cannot be started
+line: the repository does not land through Landfall, which the batch run
+serves, the batch run is already in place, the stored Gate cannot be started
 the way the batch run starts it, or the repository is on a personal account,
 which the App steps do not cover. Only when `"offer"` is true ask: "Shall
-Masthead put its batch run into this repository? Work then lands on a branch
-named `landing` and piles up there with no run; when you say go, for a
+Masthead put its batch run into this repository? What Landfall lands on
+`landing` then piles up there with no run; when you say go, for a
 milestone or a set of issues, one Gate run tests the pile, and main moves only
 when that run is green. Main gets locked, so after this nobody, not you, a session or a
 pull request merge, can push main directly; only the batch run moves it. Say
