@@ -67,7 +67,7 @@ def graph(cwd, *args):
 class World:
     """A bare remote whose shared branch holds one chapter of four items, and a checkout per worker. The
     repository lands through Landfall, so the shared branch is `landing`; with `pull_request` it ships the
-    pull request way, has no `landing`, and the graph is on `main`."""
+    pull request way, its `landing` is a leftover with no graph, and the graph is on `main`."""
 
     def __init__(self, pull_request=False):
         self.shared = "main" if pull_request else "landing"
@@ -85,7 +85,10 @@ class World:
             sh(seed, "git", "add", ".claude")
         sh(seed, "git", "commit", "--quiet", "-m", "Start (DEF-1)")
         sh(seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/main")
-        if not pull_request:
+        if pull_request:
+            # A landing branch left from before, with no graph on it: the pull request way still reads main.
+            sh(seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/landing")
+        else:
             sh(seed, "git", "switch", "--quiet", "-c", "landing")
         for item, extra in (
                 ("save-from-the-ai-tool", []),
