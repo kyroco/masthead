@@ -8,7 +8,7 @@ each item; the graph holds only where the work stands.
 
     graph/<chapter>/<item>.json      one item
     graph/<chapter>/log/<entry>.txt  the progress log, one file per entry
-    graph/claims/<item>.txt          who holds a claimed item
+    graph/claims/<item>.txt          who claimed an item
 
 An item is one thing a person can do end to end, with the check that proves it,
 small enough for one session:
@@ -36,9 +36,9 @@ Run from a checkout of the repository:
     graph.py link <item> --needs a,b
     graph.py ready [<chapter>]          the items a worker can claim now
     graph.py list [<chapter>]           every item and where it stands
-    graph.py claim <item> --as <worker> [--pile landing]
+    graph.py claim <item> --as <worker>
     graph.py done <item> [--note N]
-    graph.py release <item> --reason R  back to ready
+    graph.py release <item> --reason R [--discard]   back to ready
     graph.py drop <item> --reason R     an item is never deleted, only dropped
     graph.py asked <item> --question Q  this item waits on the person
     graph.py defer <chapter> --to M --reason R   its items wait for a later milestone
@@ -53,14 +53,19 @@ Run from a checkout of the repository:
     graph.py carries --base <merge base with main>   the push check's last pass stands for HEAD
     graph.py turn-check --pile <branch> [--head <ref>]
 
-A claim is one of the commands that push; the others are a turn, below, and defer and resume, which
-read and land on the pile's newest commit the same way. A worker claims for itself: it writes
-the claim file on top of the pile's newest commit and pushes that one commit.
-If git refuses the push, someone pushed first: when they took this item the
-claim is lost (exit 3) and the worker picks another, otherwise the claim is
-made again on the new tip. Source: Anthropic's post on the C compiler built by
-parallel agents, where each agent claimed a task by committing one small named
-file and git refused the second claimer.
+The graph's files live on the shared branch: `landing`, or `main` in a repository that ships the pull
+request way and has no `landing`. A worker reads them there. A worker claims for itself, and never pushes
+to the shared branch to do it: it writes the claim file in one commit on top of the shared branch's newest
+commit and pushes that commit as a new branch of its own, its task branch, `item-<item>`. If git refuses
+the push, that branch is already there: another worker holds the item, the claim is lost (exit 3), and the
+worker picks another. Source: Anthropic's post on the C compiler built by parallel agents, where each
+agent claimed a task by committing one small named file and git refused the second claimer.
+
+An item is held while its task branch is on the remote and the item is not done on the shared branch, so
+every reader sees who holds what by listing the remote's task branches. The worker builds on that branch
+and hands it in, the done mark in the same hand-in as the code. `release` removes the task branch from
+the remote, which is how a worker gives an item up and how a foreman frees the item of a worker whose
+session ended.
 
 The guard is what keeps passing from being redefined: agents add, split and link items freely,
 but compared with <base>, no item file, log entry or claim is gone, no item's
@@ -85,11 +90,10 @@ out of turn. An item leaves the line when it is done,
 released or dropped, or with `turn --leave`, which anyone may run for a
 worker that is gone.
 
-Claims stay on the pile, and are passed over, and do not move to a branch of
-their own. A claim also sets the item's status in the item's file, so a
-separate branch would split the graph in two and every reader would have to
-join them; one tree with one rule (the graph's folder never undoes a test run)
-is simpler to keep correct.
+Only the claim sits on the task branch until it lands with the code: the items, their checks, their order
+and their done marks stay on the shared branch, so the graph is not split in two. A claim no longer sets
+the item's status in its file; an item file that still says claimed is one claimed before claims moved
+to task branches, and counts as held.
 
 Exit 0 when all is well, 1 with the reason when not, 3 when a claim was lost,
 4 when `turn` put the item in line and it is not its turn yet.
@@ -114,6 +118,8 @@ GRAPH_FACT = "PROJECT_GRAPH_DIR"
 GRAPH_DEFAULT = "graph"
 SCOPE_FACT = "PROJECT_KORIUM_SCOPE"
 CLAIMS = "claims"
+# A worker's task branch, the branch that holds its claim and then its work: item-<item>.
+TASK = "item-"
 LOG = "log"
 STATUSES = ("ready", "claimed", "waiting", "done", "dropped", "deferred")
 # What the guard holds still on an item once it has landed.
@@ -246,17 +252,64 @@ def load(root):
     return items
 
 
-def standing(name, items):
-    """Where an item stands: its file's status, except that an item not yet claimed, done or dropped is
-    waiting while any item it needs is not done, and ready once they all are."""
+def standing(name, items, held=()):
+    """Where an item stands: its file's status, except that an item with a task branch in `held` is claimed
+    unless its file says done, dropped or deferred, and an item not yet claimed, done or dropped is waiting
+    while any item it needs is not done, and ready once they all are."""
     item = items[name][1]
     status = item.get("status")
     if status in ("claimed", "done", "dropped", "deferred"):
         return status
+    if name in held:
+        return "claimed"
     for need in item.get("needs") or []:
         if need not in items or items[need][1].get("status") != "done":
             return "waiting"
     return "ready"
+
+
+def shared_branch(root):
+    """The branch the graph's files live on: `main` in a repository that ships the pull request way,
+    otherwise `landing` when the remote has it, else `main`."""
+    try:
+        if project_fact.trusted(root) and project_fact.ships(root) == project_fact.SHIPS_PR:
+            return "main"
+    except Exception:
+        pass
+    there = git("ls-remote", "--exit-code", "--heads", REMOTE, DEFAULT_PILE, check=False, cwd=root)
+    return DEFAULT_PILE if there.returncode == 0 else "main"
+
+
+def fetch_shared(root, branch):
+    """Fetch the shared branch's newest commit and return its remote ref."""
+    ref = "refs/remotes/{}/{}".format(REMOTE, branch)
+    git("fetch", "--quiet", "--no-tags", REMOTE, "+refs/heads/{0}:{1}".format(branch, ref), cwd=root)
+    return ref
+
+
+def task_ref(name):
+    return "refs/remotes/{}/{}{}".format(REMOTE, TASK, name)
+
+
+def held_items(root):
+    """{item: who holds it} for every task branch on the remote, read as it is now. A task branch whose
+    claim file is gone (the worker's hand-in replaced it) still holds its item."""
+    r = git("fetch", "--quiet", "--no-tags", "--prune", REMOTE,
+            "+refs/heads/{0}*:refs/remotes/{1}/{0}*".format(TASK, REMOTE), check=False, cwd=root)
+    if r.returncode != 0:
+        raise Stop("git cannot read the task branches on {}, so who holds what is unknown: {}".format(
+            REMOTE, (r.stderr or r.stdout).strip()))
+    prefix = "refs/remotes/{}/{}".format(REMOTE, TASK)
+    refs = git("for-each-ref", "--format=%(refname)", prefix + "*", cwd=root).stdout.split()
+    gdir = graph_dir(root)
+    held = {}
+    for ref in refs:
+        name = ref[len(prefix):]
+        if not NAME.fullmatch(name):
+            continue
+        who = git("show", "{}:{}/{}/{}.txt".format(ref, gdir, CLAIMS, name), check=False, cwd=root)
+        held[name] = (who.stdout.strip() if who.returncode == 0 else "") or "nobody named"
+    return held
 
 
 def find(name, items):
@@ -357,17 +410,19 @@ def deferred_to(chapter, items):
     return None
 
 
-def rows(items, chapter=None):
+def rows(items, chapter=None, held=()):
     for name, (_path, item) in sorted(items.items()):
         if chapter and item.get("chapter") != chapter:
             continue
-        yield name, item, standing(name, items)
+        yield name, item, standing(name, items, held)
 
 
 def cmd_ready(args):
-    items = load(top())
+    root = top()
+    items = load(root)
+    held = held_items(root)
     count = 0
-    for name, item, status in rows(items, args.chapter):
+    for name, item, status in rows(items, args.chapter, held):
         if status == "ready":
             count += 1
             say("{}\t{}\t{}\t{}".format(name, item.get("chapter", ""), item.get("issue", ""), item.get("title", "")))
@@ -378,10 +433,11 @@ def cmd_ready(args):
 def cmd_list(args):
     root = top()
     items = load(root)
-    for name, item, status in rows(items, args.chapter):
+    held = held_items(root)
+    for name, item, status in rows(items, args.chapter, held):
         extra = ""
         if status == "claimed":
-            extra = " by " + holder(root, name)
+            extra = " by " + held.get(name, holder(root, name))
         elif status == "waiting":
             extra = " on " + ", ".join(n for n in item.get("needs") or []
                                         if n not in items or items[n][1].get("status") != "done")
@@ -440,58 +496,74 @@ def on_pile(root, pile, change):
         shutil.rmtree(work, ignore_errors=True)
 
 
-def claim_once(root, name, worker, pile):
-    """One try at the claim, on top of the pile's newest commit. Returns the commit it pushed, None when
-    git refused the push because the pile moved, and raises Lost when someone else holds the item."""
-    def change(tree):
-        items = load(tree)
-        path, item = find(name, items)
-        status = standing(name, items)
-        if status == "claimed" and holder(tree, name) == worker:
-            # An earlier push of this same claim went through and its answer was lost on the way back.
-            return None
-        if status == "claimed":
-            raise Lost("{} is claimed by {}. Pick another item.".format(name, holder(tree, name)))
-        if status == "deferred":
-            raise Lost("{} is deferred to {}.".format(name, item.get("deferred_to") or "a later milestone"))
-        if status != "ready":
-            raise Lost("{} is {}, not ready. Pick another item.".format(name, status))
-        item["status"] = "claimed"
-        write_item(tree, path, item)
-        claim = claim_path(tree, name)
-        os.makedirs(os.path.dirname(os.path.join(tree, claim)), exist_ok=True)
-        with open(os.path.join(tree, claim), "w", encoding="utf-8") as handle:
-            handle.write(worker + "\n")
-        entry = log_entry(tree, item["chapter"], name, "claimed", "{} claimed by {}.".format(name, worker))
-        return [path, claim, entry], "Claim {} for {} ({})".format(name, worker, item.get("issue", ""))
-    try:
-        return on_pile(root, pile, change)
-    except Moved:
-        return None
-
-
 def a_pile(root, pile):
     """The pile's name, checked: `landing` or `hotfix`."""
     if pile not in PILES:
-        raise Stop("A claim goes onto a pile, {}, and '{}' is neither.".format(" or ".join(PILES), pile))
+        raise Stop("A pile is {}, and '{}' is neither.".format(" or ".join(PILES), pile))
     return pile
 
 
+def lost_race(refusal):
+    """Whether git refused a push because the ref was there first, or moved: someone pushed first."""
+    return bool(re.search(r"\[rejected\]|non-fast-forward|fetch first|cannot lock ref|already exists", refusal))
+
+
 def cmd_claim(args):
+    """Claim an item on a task branch of its own, item-<item>, on top of the shared branch's newest commit.
+    Nothing is pushed to the shared branch. git refusing the new branch is the lock."""
     root = top()
     name = named(args.item, "The item")
     worker = " ".join(args.worker.split())
     if not worker:
         raise Stop("Say who claims it: --as <your thread or session name>.")
-    a_pile(root, args.pile)
-    for _try in range(CLAIM_TRIES):
-        sha = claim_once(root, name, worker, args.pile)
-        if sha:
-            say("Claimed {} for {}: {} is on {}. Start your branch from it.".format(name, worker, sha[:12], args.pile))
+    shared = shared_branch(root)
+    ref = fetch_shared(root, shared)
+    held = held_items(root)
+    branch = TASK + name
+    work = tempfile.mkdtemp(prefix="masthead-claim-")
+    tree = os.path.join(work, "tree")
+    try:
+        git("worktree", "add", "--quiet", "--detach", tree, ref, cwd=root)
+        items = load(tree)
+        _path, item = find(name, items)
+        status = standing(name, items, held)
+        if status == "claimed" and held.get(name, holder(tree, name)) == worker:
+            say("{} is already yours, {}: build on {}.".format(name, worker, branch))
             return
-        say("git refused the push: {} moved. Looking again.".format(args.pile))
-    raise Stop("{} moved {} times in a row while {} was being claimed. Run the claim again."
-               .format(args.pile, CLAIM_TRIES, name))
+        if status == "claimed":
+            raise Lost("{} is claimed by {}. Pick another item.".format(name, held.get(name, holder(tree, name))))
+        if status == "deferred":
+            raise Lost("{} is deferred to {}.".format(name, item.get("deferred_to") or "a later milestone"))
+        if status != "ready":
+            raise Lost("{} is {}, not ready. Pick another item.".format(name, status))
+        claim = claim_path(tree, name)
+        os.makedirs(os.path.dirname(os.path.join(tree, claim)), exist_ok=True)
+        with open(os.path.join(tree, claim), "w", encoding="utf-8") as handle:
+            handle.write(worker + "\n")
+        entry = log_entry(tree, item["chapter"], name, "claimed", "{} claimed by {}.".format(name, worker))
+        git("add", "--", claim, entry, cwd=tree)
+        git("commit", "--quiet", "-m", "Claim {} for {} ({})".format(name, worker, item.get("issue", "")),
+            "--", claim, entry, cwd=tree)
+        sha = git("rev-parse", "HEAD", cwd=tree).stdout.strip()
+        push = git("push", "--quiet", REMOTE, "{}:refs/heads/{}".format(sha, branch), check=False, cwd=tree)
+        if push.returncode != 0:
+            refusal = (push.stderr or push.stdout).strip()
+            if not lost_race(refusal):
+                raise Stop("git could not push {}, and not because another worker holds it: {}".format(
+                    branch, refusal))
+            # The branch was there first. When an earlier push of this same claim went through and its answer
+            # was lost on the way back, the item is this worker's.
+            who = held_items(root).get(name)
+            if who == worker:
+                say("{} is already yours, {}: build on {}.".format(name, worker, branch))
+                return
+            raise Lost("{} is claimed by {}. Pick another item.".format(name, who or "another worker"))
+        git("update-ref", task_ref(name), sha, cwd=root)
+    finally:
+        git("worktree", "remove", "--force", tree, check=False, cwd=root)
+        shutil.rmtree(work, ignore_errors=True)
+    say("Claimed {} for {}: {} is on {}, on top of {}. Build on that branch.".format(
+        name, worker, sha[:12], branch, shared))
 
 
 # -------------------------------------------------------------------- turns
@@ -523,8 +595,11 @@ def line_of(entries, claimed):
             if event == "turn" and item in claimed]
 
 
-def line_at(ref, cwd=None):
-    """The line to land as the commit `ref` holds it, with who holds each item: [(item, holder)]."""
+def line_at(ref, cwd=None, held=None):
+    """The line to land as the commit `ref` holds it, with who holds each item: [(item, holder)]. An item is
+    held when its file says claimed, or when it has a task branch in `held` and its file does not say done,
+    dropped or deferred."""
+    held = held or {}
     gdir = graph_dir_at_in(ref, cwd)
     ids = tree_ids_in(ref, gdir, cwd)
     claimed = {}
@@ -535,9 +610,10 @@ def line_at(ref, cwd=None):
             item = read_item(git("show", "{}:{}".format(ref, paths[0]), cwd=cwd).stdout, paths[0])
         except Stop:
             continue
-        if item.get("status") == "claimed":
+        status = item.get("status")
+        if status == "claimed" or (name in held and status not in ("done", "dropped", "deferred")):
             who = git("show", "{}:{}/{}/{}.txt".format(ref, gdir, CLAIMS, name), check=False, cwd=cwd)
-            claimed[name] = (who.stdout.strip() if who.returncode == 0 else "") or "nobody named"
+            claimed[name] = held.get(name) or (who.stdout.strip() if who.returncode == 0 else "") or "nobody named"
     return [(item, claimed[item]) for item in line_of(turn_entries(ref, gdir, cwd), claimed)]
 
 
@@ -575,11 +651,12 @@ def cmd_turn(args):
         raise Stop("{} is not marked done in this checkout. Build it, mark it done with graph.py done, commit, "
                    "have it reviewed, then get in line.".format(name))
     state = {}
+    held = held_items(root)
 
     def change(tree):
         items = load(tree)
         _path, item = find(name, items)
-        line = line_at("HEAD", cwd=tree)
+        line = line_at("HEAD", cwd=tree, held=held)
         state["line"] = line
         waiting = name in [i for i, _who in line]
         if args.leave:
@@ -590,10 +667,11 @@ def cmd_turn(args):
             return [entry], "Take {} out of the line to land ({})".format(name, item.get("issue", ""))
         if waiting:
             return None
-        if standing(name, items) != "claimed":
-            raise Stop("{} is {}, and only a claimed item gets in line to land.".format(name, standing(name, items)))
+        if standing(name, items, held) != "claimed":
+            raise Stop("{} is {}, and only a claimed item gets in line to land.".format(
+                name, standing(name, items, held)))
         entry = log_entry(tree, item["chapter"], name, "turn", "{} is in line to land.".format(name))
-        state["line"] = line + [(name, holder(tree, name))]
+        state["line"] = line + [(name, held.get(name) or holder(tree, name))]
         return [entry], "Put {} in line to land ({})".format(name, item.get("issue", ""))
 
     for _try in range(CLAIM_TRIES):
@@ -615,7 +693,7 @@ def cmd_line(args):
     pile = a_pile(root, args.pile)
     ref = "refs/remotes/{}/{}".format(REMOTE, pile)
     git("fetch", "--quiet", "--no-tags", REMOTE, "+refs/heads/{0}:{1}".format(pile, ref), cwd=root)
-    say_line(line_at(ref, cwd=root), pile)
+    say_line(line_at(ref, cwd=root, held=held_items(root)), pile)
 
 
 def outside_graph(old, new, cwd=None):
@@ -692,7 +770,12 @@ def cmd_turn_check(args):
         return
     if not outside_graph(ref, head):
         return
-    line = line_at(ref)
+    try:
+        held = held_items(top())
+    except Stop:
+        # The task branches cannot be read just now: the line is what the files on the pile say.
+        held = {}
+    line = line_at(ref, held=held)
     if not line:
         return
     gdir = graph_dir_at(head)
@@ -727,11 +810,11 @@ def cmd_turn_check(args):
     raise SystemExit(1)
 
 
-def set_status(args, status, event, text, need_reason=False):
+def set_status(args, status, event, text, need_reason=False, held=()):
     root = top()
     items = load(root)
     path, item = find(args.item, items)
-    was = standing(args.item, items)
+    was = standing(args.item, items, held)
     reason = " ".join((getattr(args, "reason", None) or "").split())
     if need_reason and not reason:
         raise Stop("Say why: --reason. The reason stays in the item's file and in the log.")
@@ -746,6 +829,8 @@ def set_status(args, status, event, text, need_reason=False):
         item["dropped_reason"] = reason
     if status == "ready":
         item["status"] = standing(args.item, {**items, args.item: (path, {**item, "status": "ready"})})
+    if status == "done" and args.item in held:
+        carry_claim(root, args.item, item["chapter"], held[args.item])
     write_item(root, path, item)
     log_entry(root, item["chapter"], args.item, event, text.format(item=args.item, reason=reason,
                                                                    note=" ".join((getattr(args, "note", None) or "").split())))
@@ -762,12 +847,83 @@ def set_status(args, status, event, text, need_reason=False):
             say("Now ready: {}.".format(", ".join(freed)))
 
 
+def carry_claim(root, name, chapter, who):
+    """Put the claim file and the claim's log entry in this checkout, so they land with the code, naming who
+    built it, even when the hand-in started from the shared branch rather than from the claim's own commit."""
+    claim = os.path.join(root, claim_path(root, name))
+    if not os.path.exists(claim):
+        os.makedirs(os.path.dirname(claim), exist_ok=True)
+        with open(claim, "w", encoding="utf-8") as handle:
+            handle.write(who + "\n")
+    folder = "{}/{}/{}".format(graph_dir(root), chapter, LOG)
+    listed = git("ls-tree", "-r", "--name-only", task_ref(name), "--", folder, check=False, cwd=root)
+    for rel in listed.stdout.splitlines() if listed.returncode == 0 else []:
+        if not rel.endswith("-{}-claimed.txt".format(name)) or os.path.exists(os.path.join(root, rel)):
+            continue
+        entry = git("show", "{}:{}".format(task_ref(name), rel), check=False, cwd=root)
+        if entry.returncode == 0:
+            os.makedirs(os.path.dirname(os.path.join(root, rel)), exist_ok=True)
+            with open(os.path.join(root, rel), "w", encoding="utf-8") as handle:
+                handle.write(entry.stdout)
+
+
+def unlanded(root, name, shared_ref):
+    """The files the task branch of `name` changes, beyond its claim and log entries, that the shared branch
+    does not hold as the branch has them: work handed in or pushed that has not landed."""
+    tip = task_ref(name)
+    base = git("merge-base", tip, shared_ref, check=False, cwd=root).stdout.strip()
+    if not base:
+        return []
+    changed = git("diff-tree", "-r", "-z", "--name-only", "--no-renames", base, tip, cwd=root).stdout.split("\0")
+    gdir = graph_dir(root)
+    claim = claim_path(root, name)
+    rest = [path for path in changed if path and path != claim
+            and not (path.startswith(gdir + "/") and "/{}/".format(LOG) in path)]
+    if not rest:
+        return []
+    differs = git("diff", "--name-only", "-z", tip, shared_ref, "--", *rest, cwd=root).stdout.split("\0")
+    return sorted(path for path in differs if path)
+
+
 def cmd_done(args):
-    set_status(args, "done", "done", "{item} done. {note}")
+    root = top()
+    set_status(args, "done", "done", "{item} done. {note}", held=held_items(root))
 
 
 def cmd_release(args):
-    set_status(args, "ready", "released", "{item} released: {reason}", need_reason=True)
+    """Give an item up: its task branch goes from the remote, so it is ready again for every worker. An item
+    whose file on this checkout says claimed or done (a claim from before task branches, or an item a red
+    batch sends back) is set back in the file too, and that change lands like any other."""
+    root = top()
+    name = named(args.item, "The item")
+    reason = " ".join((args.reason or "").split())
+    if not reason:
+        raise Stop("Say why: --reason. The foreman reads it, and the log keeps it when the graph's files land.")
+    items = load(root)
+    find(name, items)
+    held = held_items(root)
+    in_file = items[name][1].get("status") in ("claimed", "done")
+    if name not in held and not in_file:
+        raise Stop("{} is {}, so there is nothing to release.".format(name, standing(name, items, held)))
+    if name in held and not args.discard:
+        work = unlanded(root, name, fetch_shared(root, shared_branch(root)))
+        if work:
+            raise Stop("{}{} holds work that has not landed: {}{}. If its worker handed it in, wait for the "
+                       "landing; Landfall or the pull request still needs that branch. To throw the work away, "
+                       "release with --discard.".format(TASK, name, ", ".join(work[:5]),
+                                                        " and {} more".format(len(work) - 5) if len(work) > 5 else ""))
+    if name in held:
+        gone = git("push", "--quiet", REMOTE, "--delete", TASK + name, check=False, cwd=root)
+        if gone.returncode != 0 and not re.search(r"remote ref does not exist", gone.stderr or ""):
+            raise Stop("git could not remove {} from {}: {}".format(TASK + name, REMOTE,
+                                                                    (gone.stderr or gone.stdout).strip()))
+        git("update-ref", "-d", task_ref(name), check=False, cwd=root)
+        say("{}{} is gone from {}, so nobody holds {}. Reason: {}".format(TASK, name, REMOTE, name, reason))
+    if in_file:
+        set_status(args, "ready", "released", "{item} released: {reason}", need_reason=True)
+        say("Commit the graph's files and land them, so every worker sees {} back on the list.".format(name))
+    else:
+        say("{} is ready again.".format(name))
 
 
 def cmd_drop(args):
@@ -810,16 +966,17 @@ def cmd_defer(args):
         raise Stop("Say why: --reason, in the person's words. It stays in each item's file and in the log.")
     pile = a_pile(root, args.pile)
     moved = []
+    branches = held_items(root)
 
     def change(tree):
         items = load(tree)
         names = [n for n, _i, _s in rows(items, chapter)]
         if not names:
             raise Stop("The graph holds no item in chapter {}.".format(chapter))
-        held = [n for n, _i, s in rows(items, chapter) if s == "claimed"]
+        held = [n for n, _i, s in rows(items, chapter, branches) if s == "claimed"]
         if held:
             raise Stop("Chapter {} is not deferred: {}. Its worker finishes or releases it first.".format(
-                chapter, "; ".join("{} is held by {}".format(n, holder(tree, n)) for n in held)))
+                chapter, "; ".join("{} is held by {}".format(n, branches.get(n, holder(tree, n))) for n in held)))
         del moved[:]
         paths = []
         for name in names:
@@ -1101,7 +1258,6 @@ def main(argv):
     p = sub.add_parser("claim")
     p.add_argument("item")
     p.add_argument("--as", dest="worker", required=True)
-    p.add_argument("--pile", default=DEFAULT_PILE)
     p.set_defaults(run=cmd_claim)
     p = sub.add_parser("done")
     p.add_argument("item")
@@ -1111,6 +1267,8 @@ def main(argv):
         p = sub.add_parser(name)
         p.add_argument("item")
         p.add_argument("--reason", default="")
+        if name == "release":
+            p.add_argument("--discard", action="store_true")
         p.set_defaults(run=run)
     p = sub.add_parser("defer")
     p.add_argument("chapter")

@@ -47,8 +47,10 @@ on GitHub. Every step of `worker.md` holds, with these changes:
   It answers landed, taken by a merge agent, or a clash, with what to do.
 - **Step 7.** Your report names your work branch, so your foreman can find
   you when another worker's work meets yours.
-- **No work graph.** A repository that lands through Landfall runs no work
-  graph, since a claim is a push to GitHub: you are started for an issue.
+- **On a work graph.** Started with `/work-on item`, your work branch is
+  your task branch, `item-<item>`, which `graph.py claim` pushed: start your
+  helper on it. That claim is the one push you make yourself, and it never
+  goes to the shared branch. `work-graph.md` says the rest.
 - **After the landing.** Your foreman may give you your next issue in the
   same session: leave the folder and `landfall start` again for it. Until
   your foreman accepts your landing, answer its messages: another agent's

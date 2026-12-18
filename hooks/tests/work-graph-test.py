@@ -5,9 +5,9 @@ Each case builds a throwaway repository (a bare "GitHub" remote and one checkout
 per worker), lands a small graph on `landing`, and runs the real
 skills/work-on/graph.py as a worker would.
 
-Scenario 2: a claim whose push loses a race to another worker's claim is tried
-again and lands; a checkout behind landing cannot claim a taken item. The race
-is real: a pre-push hook in the loser's checkout lands the other claim first.
+MAST-145 S1 to S8: a worker claims an item by pushing its own task branch,
+item-<item>, and never pushes to the shared branch. Two claims of one item race
+for real: a pre-push hook in the loser's checkout pushes the other claim first.
 
 Scenario 3: an agent that edits a check, or deletes an item's file, is refused
 when it tries to land that. The guard is run the way the push gate and the go
@@ -65,9 +65,12 @@ def graph(cwd, *args):
 
 
 class World:
-    """A bare remote whose `landing` holds one chapter of four items, and a checkout per worker."""
+    """A bare remote whose shared branch holds one chapter of four items, and a checkout per worker. The
+    repository lands through Landfall, so the shared branch is `landing`; with `pull_request` it ships the
+    pull request way, its `landing` is a leftover with no graph, and the graph is on `main`."""
 
-    def __init__(self):
+    def __init__(self, pull_request=False):
+        self.shared = "main" if pull_request else "landing"
         self.root = tempfile.mkdtemp(prefix="masthead-graph-test-")
         self.remote = os.path.join(self.root, "remote.git")
         sh(self.root, "git", "init", "--quiet", "--bare", "--initial-branch=main", self.remote)
@@ -75,9 +78,18 @@ class World:
         with open(os.path.join(seed, "README.md"), "w") as handle:
             handle.write("A product.\n")
         sh(seed, "git", "add", "README.md")
+        if not pull_request:
+            os.makedirs(os.path.join(seed, ".claude"))
+            with open(os.path.join(seed, ".claude", "settings.json"), "w") as handle:
+                json.dump({"env": {"PROJECT_LANDFALL": "on"}}, handle)
+            sh(seed, "git", "add", ".claude")
         sh(seed, "git", "commit", "--quiet", "-m", "Start (DEF-1)")
         sh(seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/main")
-        sh(seed, "git", "switch", "--quiet", "-c", "landing")
+        if pull_request:
+            # A landing branch left from before, with no graph on it: the pull request way still reads main.
+            sh(seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/landing")
+        else:
+            sh(seed, "git", "switch", "--quiet", "-c", "landing")
         for item, extra in (
                 ("save-from-the-ai-tool", []),
                 ("write-the-summary", []),
@@ -89,7 +101,7 @@ class World:
             assert r.returncode == 0, r.stdout + r.stderr
         sh(seed, "git", "add", "graph")
         sh(seed, "git", "commit", "--quiet", "-m", "Set up the graph for save-the-call (DEF-12)")
-        sh(seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/landing")
+        sh(seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/" + self.shared)
         self.seed = seed
 
     def clone(self, name):
@@ -99,20 +111,27 @@ class World:
 
     def worker(self, name):
         path = self.clone(name)
-        sh(path, "git", "fetch", "--quiet", "origin", "+refs/heads/landing:refs/remotes/origin/landing")
-        sh(path, "git", "switch", "--quiet", "-c", name + "-work", "origin/landing")
+        ref = "refs/remotes/origin/" + self.shared
+        sh(path, "git", "fetch", "--quiet", "origin", "+refs/heads/{}:{}".format(self.shared, ref))
+        sh(path, "git", "switch", "--quiet", "-c", name + "-work", ref)
         return path
 
-    def landed(self, path):
-        r = sh(self.root, "git", "--git-dir", self.remote, "show", "landing:" + path, ok=False)
+    def landed(self, path, branch=None):
+        r = sh(self.root, "git", "--git-dir", self.remote, "show", "{}:{}".format(branch or self.shared, path),
+               ok=False)
         return r.stdout if r.returncode == 0 else None
+
+    def tip(self, branch=None):
+        r = sh(self.root, "git", "--git-dir", self.remote, "rev-parse", "--verify", "--quiet",
+               "refs/heads/" + (branch or self.shared), ok=False)
+        return r.stdout.strip() or None
 
     def end(self):
         shutil.rmtree(self.root, ignore_errors=True)
 
 
-def lose_the_race(world, loser, winner, winners_item):
-    """Make `loser`'s next push lose: its pre-push hook, once, has `winner` claim `winners_item` first."""
+def lose_the_race(world, loser, winner, item):
+    """Make `loser`'s next push lose: its pre-push hook, once, has `winner` claim `item` first."""
     marker = os.path.join(world.root, "raced-" + os.path.basename(loser))
     log = os.path.join(world.root, "race.log")
     hook = os.path.join(loser, ".git", "hooks", "pre-push")
@@ -124,36 +143,156 @@ unset $(git rev-parse --local-env-vars)
 cd "{winner}" && "{python}" "{graph}" claim {item} --as worker-a >> "{log}" 2>&1
 echo "winner exit $?" >> "{log}"
 exit 0
-""".format(marker=marker, winner=winner, python=sys.executable, graph=GRAPH, item=winners_item, log=log))
+""".format(marker=marker, winner=winner, python=sys.executable, graph=GRAPH, item=item, log=log))
     os.chmod(hook, 0o755)
     return log
 
 
-def scenario_2_other_item():
+def claimed_on_task_branch(label, world, checkout, item="write-the-summary"):
+    """MAST-145 S1, S7 and S8: the claim puts the item's task branch on the remote with the claim file
+    naming the worker, pushes nothing to the shared branch, and every worker then sees the item held."""
+    before = world.tip()
+    r = graph(checkout, "claim", item, "--as", "worker-w")
+    other = world.worker("other-" + label.replace(" ", "-"))
+    listed = graph(other, "list").stdout
+    check(label + ": the claim is its own task branch on the remote, and the shared branch is untouched",
+          r.returncode == 0
+          and world.landed("graph/claims/{}.txt".format(item), "item-" + item) == "worker-w\n"
+          and world.tip() == before
+          and "{}\tclaimed by worker-w".format(item) in listed, r.stdout + r.stderr + listed)
+
+
+def scenario_1_7_8_claim():
     world = World()
     try:
-        a, b = world.worker("a"), world.worker("b")
-        log = lose_the_race(world, b, a, "write-the-summary")
-        r = graph(b, "claim", "pull-out-action-items", "--as", "worker-b")
-        race = open(log).read() if os.path.exists(log) else "(the hook never ran)"
-        check("2: a push that loses to another worker's claim is tried again, and both claims land",
-              "winner exit 0" in race and r.returncode == 0
-              and world.landed("graph/claims/write-the-summary.txt") == "worker-a\n"
-              and world.landed("graph/claims/pull-out-action-items.txt") == "worker-b\n", race + r.stdout + r.stderr)
+        claimed_on_task_branch("MAST-145 S1", world, world.worker("w"))
+    finally:
+        world.end()
+    world = World(pull_request=True)
+    try:
+        claimed_on_task_branch("MAST-145 S7", world, world.worker("w"))
+    finally:
+        world.end()
+    world = World()
+    try:
+        # A Project thread works in a shallow clone of one branch.
+        thread = os.path.join(world.root, "thread")
+        sh(world.root, "git", "clone", "--quiet", "--depth", "1", "--single-branch", "--branch", "landing",
+           "file://" + world.remote, thread)
+        claimed_on_task_branch("MAST-145 S8", world, thread)
     finally:
         world.end()
 
 
-def scenario_2_stale_checkout():
+def scenario_2_race():
     world = World()
     try:
         a, b = world.worker("a"), world.worker("b")
-        assert graph(a, "claim", "write-the-summary", "--as", "worker-a").returncode == 0
-        r = graph(b, "claim", "write-the-summary", "--as", "worker-b")
-        check("2: a worker whose checkout is behind cannot claim a taken item", r.returncode == 3, r.stdout)
-        check("2: the worker's own branch and files are left as they were",
-              sh(b, "git", "status", "--porcelain").stdout == ""
-              and sh(b, "git", "rev-parse", "--abbrev-ref", "HEAD").stdout.strip() == "b-work")
+        before = world.tip()
+        log = lose_the_race(world, b, a, "write-the-summary")
+        lost = graph(b, "claim", "write-the-summary", "--as", "worker-b")
+        race = open(log).read() if os.path.exists(log) else "(the hook never ran)"
+        other = graph(b, "claim", "pull-out-action-items", "--as", "worker-b")
+        check("MAST-145 S2: of two claims of one item, the first wins, the second gets exit 3 and claims another",
+              "winner exit 0" in race and lost.returncode == 3 and other.returncode == 0
+              and world.landed("graph/claims/write-the-summary.txt", "item-write-the-summary") == "worker-a\n"
+              and world.landed("graph/claims/pull-out-action-items.txt", "item-pull-out-action-items")
+              == "worker-b\n"
+              and world.tip() == before
+              and sh(b, "git", "status", "--porcelain").stdout == ""
+              and sh(b, "git", "rev-parse", "--abbrev-ref", "HEAD").stdout.strip() == "b-work",
+              race + lost.stdout + other.stdout + other.stderr)
+    finally:
+        world.end()
+
+
+def scenario_3_held_not_ready():
+    world = World()
+    try:
+        assert graph(world.worker("a"), "claim", "write-the-summary", "--as", "worker-a").returncode == 0
+        b = world.worker("b")
+        ready, listed = graph(b, "ready"), graph(b, "list")
+        check("MAST-145 S3: a held item is not listed ready, and its holder is named",
+              ready.returncode == 0 and "write-the-summary" not in ready.stdout
+              and "pull-out-action-items" in ready.stdout
+              and "write-the-summary\tclaimed by worker-a" in listed.stdout, ready.stdout + listed.stdout)
+    finally:
+        world.end()
+
+
+def scenario_4_hand_in():
+    world = World()
+    try:
+        sh(world.seed, "git", "pull", "--quiet", "--ff-only", "origin", "landing")
+        assert graph(world.seed, "add", "share-it", "share-the-summary", "--title", "Share the summary", "--check",
+                     "Given a summary, When it is shared, Then the team sees it.", "--issue", "DEF-13",
+                     "--needs", "write-the-summary").returncode == 0
+        commit_all(world.seed, "Add share-the-summary (DEF-13)")
+        sh(world.seed, "git", "push", "--quiet", "origin", "HEAD:landing")
+        w = world.worker("w")
+        assert graph(w, "claim", "write-the-summary", "--as", "worker-w").returncode == 0
+        # Landfall gives the worker a folder holding the newest shared branch, not the claim's own commit.
+        with open(os.path.join(w, "summary.txt"), "w") as handle:
+            handle.write("The summary.\n")
+        done = graph(w, "done", "write-the-summary", "--note", "Summary written.")
+        commit_all(w, "Write the summary (DEF-12)")
+        # Landfall puts the hand-in on the task branch in place of what it held, and lands it on the shared
+        # branch. The test does both with plain pushes.
+        sh(w, "git", "push", "--quiet", "origin", "--delete", "item-write-the-summary")
+        sh(w, "git", "push", "--quiet", "origin", "HEAD:refs/heads/item-write-the-summary")
+        sh(w, "git", "push", "--quiet", "origin", "HEAD:refs/heads/landing")
+        landed = sh(world.root, "git", "--git-dir", world.remote, "show", "--name-only", "--format=",
+                    "landing").stdout
+        item = json.loads(world.landed("graph/save-the-call/write-the-summary.json") or "{}")
+        ready = graph(world.worker("next"), "ready").stdout
+        check("MAST-145 S4: the code and the done mark land together, and the item that waited on it is ready",
+              done.returncode == 0 and "summary.txt" in landed
+              and "graph/save-the-call/write-the-summary.json" in landed and item.get("status") == "done"
+              and world.landed("graph/claims/write-the-summary.txt") == "worker-w\n"
+              and any(line.endswith("-write-the-summary-claimed.txt") for line in landed.splitlines())
+              and "share-the-summary" in ready and "write-the-summary" not in ready,
+              done.stdout + done.stderr + landed + ready)
+    finally:
+        world.end()
+
+
+def released(label, world, by):
+    r = graph(by, "release", "write-the-summary", "--reason", "Cannot finish it.")
+    ready = graph(world.worker("after-" + label[-2:]), "ready").stdout
+    check(label + ": the task branch is gone from the remote and the item is ready again",
+          r.returncode == 0 and world.tip("item-write-the-summary") is None and "write-the-summary" in ready
+          and sh(by, "git", "status", "--porcelain").stdout == "", r.stdout + r.stderr + ready)
+
+
+def scenario_5_6_release():
+    world = World()
+    try:
+        w = world.worker("w")
+        assert graph(w, "claim", "write-the-summary", "--as", "worker-w").returncode == 0
+        released("MAST-145 S5", world, w)
+    finally:
+        world.end()
+    world = World()
+    try:
+        assert graph(world.worker("w"), "claim", "write-the-summary", "--as", "worker-w").returncode == 0
+        # The worker's session ended; its foreman releases the item from a checkout of its own.
+        released("MAST-145 S6", world, world.worker("foreman"))
+    finally:
+        world.end()
+    world = World()
+    try:
+        # This worker handed its work in before its session ended, and it has not landed yet.
+        w = world.worker("w")
+        assert graph(w, "claim", "write-the-summary", "--as", "worker-w").returncode == 0
+        sh(w, "git", "switch", "--quiet", "-c", "item-write-the-summary", "origin/item-write-the-summary")
+        with open(os.path.join(w, "summary.txt"), "w") as handle:
+            handle.write("The summary.\n")
+        commit_all(w, "Write the summary (DEF-12)")
+        sh(w, "git", "push", "--quiet", "origin", "HEAD:refs/heads/item-write-the-summary")
+        handed_in = world.tip("item-write-the-summary")
+        r = graph(world.worker("foreman"), "release", "write-the-summary", "--reason", "worker-w ended")
+        check("MAST-145 S6: a task branch holding work that has not landed is not released",
+              r.returncode == 1 and world.tip("item-write-the-summary") == handed_in, r.stdout + r.stderr)
     finally:
         world.end()
 
@@ -213,11 +352,15 @@ def scenario_3():
     try:
         w = world.worker("w")
         other = world.worker("other")
-        r = graph(other, "claim", "pull-out-action-items", "--as", "other")
+        r = graph(other, "add", "save-the-call", "long-calls-time-out", "--title", "Long calls time out",
+                  "--check", "Given a three hour call, When it is saved, Then the summary arrives.",
+                  "--issue", "DEF-12")
         assert r.returncode == 0, r.stdout + r.stderr
+        commit_all(other)
+        sh(other, "git", "push", "--quiet", "origin", "HEAD:landing")
         sh(w, "git", "fetch", "--quiet", "origin", "+refs/heads/landing:refs/remotes/origin/landing")
         r = guard(world, w)
-        check("3: a branch behind landing is not told another worker's claim is gone", r.returncode == 0,
+        check("3: a branch behind landing is not told another worker's landed item is gone", r.returncode == 0,
               r.stdout + r.stderr)
     finally:
         world.end()
@@ -227,8 +370,8 @@ def scenario_3():
         w = world.worker("w")
         # Everything an agent may do: claim, add work found mid-task, link, finish, drop with a reason.
         assert graph(w, "claim", "write-the-summary", "--as", "worker-w").returncode == 0
-        sh(w, "git", "merge", "--quiet", "--ff-only", "origin/landing")
-        base = sh(w, "git", "rev-parse", "origin/landing~1").stdout.strip()
+        sh(w, "git", "merge", "--quiet", "--ff-only", "origin/item-write-the-summary")
+        base = sh(w, "git", "rev-parse", "origin/landing").stdout.strip()
         assert graph(w, "add", "save-the-call", "long-calls-time-out", "--title", "Long calls time out",
                      "--check", "Given a three hour call, When it is saved, Then the summary arrives.",
                      "--issue", "DEF-12", "--found-during", "write-the-summary").returncode == 0
@@ -283,7 +426,7 @@ def deferred_world():
     world = World()
     f = world.worker("f")
     assert graph(f, "claim", "save-from-the-ai-tool", "--as", "worker-f").returncode == 0
-    sh(f, "git", "merge", "--quiet", "--ff-only", "origin/landing")
+    sh(f, "git", "merge", "--quiet", "--ff-only", "origin/item-save-from-the-ai-tool")
     assert graph(f, "done", "save-from-the-ai-tool").returncode == 0
     assert graph(f, "add", "share-it", "share-the-summary", "--title", "Share the summary", "--check",
                  "Given a summary, When it is shared, Then the team sees it.", "--issue", "DEF-13",
@@ -383,8 +526,11 @@ def scenario_defer_held():
 def main():
     scenario_defer()
     scenario_defer_held()
-    scenario_2_other_item()
-    scenario_2_stale_checkout()
+    scenario_1_7_8_claim()
+    scenario_2_race()
+    scenario_3_held_not_ready()
+    scenario_4_hand_in()
+    scenario_5_6_release()
     scenario_3()
     scenario_4_packet()
     print("{} passed, {} failed".format(passed, failed))
