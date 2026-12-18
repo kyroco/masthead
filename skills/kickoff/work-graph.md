@@ -8,7 +8,9 @@ A repository with a work graph keeps the state of the work in its own files
 (`${CLAUDE_PLUGIN_ROOT}/skills/work-on/graph.py`, whose top says how). When
 the work you run has items there, or the person asks for the graph, the graph
 is what you read to know what is next, not the tracker. Every section of `foreman.md`
-holds, with these changes. This is the batch way only.
+holds, with these changes. The graph's files live on the shared branch,
+`landing`, or `main` in a repository that ships the pull request way, and a
+worker's claim is its own task branch, `item-<item>`, on the remote.
 
 - **Before any worker starts.** A milestone's description is written from
   `${CLAUDE_PLUGIN_ROOT}/references/milestone-template.md`, with its roadmap
@@ -39,7 +41,8 @@ holds, with these changes. This is the batch way only.
   in place of an issue. Name no item: each worker claims for itself, and git
   settles two that reach for the same one. You write no claim.
 - **Hear from a worker.** After each landing, `git fetch origin landing` and
-  read `graph.py list` and `graph.py log` from a checkout of it. That, with
+  read `graph.py list` and `graph.py log` from a checkout of it; `list` reads
+  who holds each item from the workers' task branches. That, with
   git's history, is where the work stands; never rebuild it from the tracker.
 - **Landings take turns, and the graph keeps the line.** You order no
   landings. Each worker gets in line with `graph.py turn <item>` once its
@@ -53,6 +56,9 @@ holds, with these changes. This is the batch way only.
   a test run, so workers claim whenever they like. Work that lands from
   outside the graph takes no turn: when it changes code, the worker whose
   turn it was runs its tests again, and the push gate tells it so.
+- **A worker's session ended holding an item.** Release it:
+  `graph.py release <item> --reason "<the worker> ended"` removes its task
+  branch from the remote, and the item is ready again.
 - **Accept a landing.** As **The batch way** says, and also: the item is
   marked done in the landed commits, and
   `graph.py guard --base origin/main --head origin/landing` passes.

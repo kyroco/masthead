@@ -238,13 +238,16 @@ Every agent session starts with no memory of the last one. Without help, each
 worker rebuilds the picture from the issue, its comments, the docs and the code.
 The work map (the code calls it the work graph) keeps the state of the work in
 your repository instead, as small files next to the code. It lands with the code,
-so the map and the code always agree. It is used only in the batch way.
+so the map and the code always agree. It works in every way of shipping,
+Landfall included.
 
 - **No limit on workers.** Nobody hands out work. Each worker claims a ready task
   for itself, so the foreman can run as many workers as there are ready tasks.
 - **No two workers build the same task.** A worker claims a task by pushing a small
-  claim file. If two reach for the same task, git refuses the second push and that
-  worker picks another.
+  claim file on a branch of its own, named for the task. If two reach for the same
+  task, git refuses the second push and that worker picks another. No worker pushes
+  to the shared branch to claim, and a worker gives a task up by removing its
+  branch.
 - **Nobody can redefine "done".** Agents cannot delete a task or change the check
   that says when it passes. Masthead's check before every push refuses it, and so
   does the go.

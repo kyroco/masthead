@@ -13,7 +13,9 @@ stays as it is: a worker's report names its landing commit, and you start
 the batch, accept landings and close issues as **The batch way** in `foreman.md` says,
 reading "commits on `landing`" as that landing. A worker needs no address,
 name or key for Landfall: its work branch is its name there. A repository
-that lands through Landfall runs no work graph: a claim is a push to GitHub.
+that lands through Landfall runs its work graph too: each worker claims a
+task by pushing its own task branch, `item-<item>`, never the shared branch,
+and that branch is its work branch.
 In the Landfall way, every issue with no open blocker starts at once, since
 there is no line, and an issue whose blocker is open waits only until that
 blocker has landed through Landfall: its worker's report names the landing
