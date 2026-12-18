@@ -10,13 +10,13 @@ a folder Landfall gives it and hands its work in by pushing its own work
 branch to GitHub, and Landfall, on the owner's machine, lands it on the
 shared branch on GitHub with no line. A landing ends an issue's work: its
 worker posts the record, sets the issue Done and cleans up at once, and you
-accept the landing from its report, as **The batch way** in `foreman.md`
+accept the landing from its report, as **The batch run** in `foreman.md`
 says, reading "commits on `landing`" as the landing commit the report names.
 You start no batch run for a run of issues and wait for none: a run ends
 when every issue has landed, parked or been skipped. The batch run to main
 stays as it is, as one full check before a deploy to dev, and starts only
 when the person says go. When it goes red, the named change's issue is
-reopened and handed back to a worker (**The batch way**). A worker needs no address,
+reopened and handed back to a worker (**The batch run**). A worker needs no address,
 name or key for Landfall: its work branch is its name there. A repository
 that lands through Landfall runs its work graph too: each worker claims a
 task by pushing its own task branch, `item-<item>`, never the shared branch,

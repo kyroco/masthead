@@ -80,22 +80,15 @@ only on their yes.
 
 First learn which way this repository ships, since the workers read the same
 fact: from the main checkout, `git fetch origin`, then
-`python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --ships`. It prints
-`batch` when the repository opted in to the batch run (the batch way: each
-worker lands its commits on `landing`, and a green batch moves main), and
-**Opening a PR** in `references/session-cliffs.md` says which committed files
-decide it. Say the way in the plan you give the person. Each other way has its
-own file, and you read it only when it is this repository's way:
+`python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --ships`. It prints one
+of two ways, and **Opening a PR** in `references/session-cliffs.md` says
+which settings decide it. Say the way in the plan you give the person. Each
+way has its own file, and you read only the one that is this repository's way:
 
 - `pull-request` (each worker opens one PR, and you queue it):
   `${CLAUDE_PLUGIN_ROOT}/skills/kickoff/pull-request-way.md`.
-- `landfall` (each worker hands in through Landfall):
-  `${CLAUDE_PLUGIN_ROOT}/skills/kickoff/landfall-way.md`.
-- The person told you to land by hand on `landing` before the repository has
-  the batch run: `${CLAUDE_PLUGIN_ROOT}/skills/kickoff/by-hand-way.md`.
-- The work you run has items in a work graph, or the person asks for the
-  graph: `${CLAUDE_PLUGIN_ROOT}/skills/kickoff/work-graph.md`.
-
+- `landfall` (each worker hands in through Landfall, and a batch run moves
+  main): `${CLAUDE_PLUGIN_ROOT}/skills/kickoff/landfall-way.md`.
 
 When you understand the work, say in one sentence what you are about to do and
 ask how many workers. Say the count three ways and never mix them: how many
@@ -160,8 +153,8 @@ For each issue, in order, up to the person's number:
    rules, so never copy them, or any of `worker.md`, into the prompt.
 
 An issue whose blocker is still open waits only until you accept that
-blocker's landing: a worker starts its branch from `landing`, which already
-holds the blocker's commits, so no batch run has to move main first. Only the person starts a batch run,
+blocker's landing: a worker's Landfall folder holds the newest `landing`,
+which already holds the blocker's commits, so no batch run has to move main first. Only the person starts a batch run,
 so never ask the person for a go to unblock an issue in a run they handed
 you.
 
@@ -244,26 +237,23 @@ you as above, which the person rules on. When a worker reports its landing with 
 to fix and it neither fixed nor rejected it with its line, send it back to
 fix it, without asking the person.
 
-### The batch way
+### The batch run
 
-A worker lands its commits on `landing` itself and opens no pull request
-(**Opening a PR**, steps 9 and 10). Accept a landing when all of these hold:
-its commits are on `origin/landing` (`git fetch origin landing`, then
-`git log origin/landing` shows them); every review item the worker's rule
+In the Landfall way, Landfall lands a worker's work on `landing` and no pull
+request is opened (`${CLAUDE_PLUGIN_ROOT}/skills/work-on/landfall-way.md`,
+steps 9 and 10). Accept a landing when all of these hold: the landing commit
+its report names is on `origin/landing` (`git fetch origin landing`, then
+`git log origin/landing` shows it); every review item the worker's rule
 says to fix is fixed, and each one sent to you is ruled on; and the record
 comment on the issue holds an unproven list with nothing a customer would
 see. Otherwise send it
-back with the reason; a second failure parks it. In the Landfall way its
-worker has already set it Done: before you send it back, reopen it and set
-it to In Progress (on GitHub `gh issue reopen <n>`, then `set-status.sh`; in
-Linear `save_issue` with `state` `In Progress`), so a refused or parked issue
-never reads Done. Then tell the worker its
-landing is accepted. It brings down its test stack and deletes its code
-index, and its slot is free once it answers "cleaned up" (its worktree and
-branch stay). In the Landfall way the worker has already set the issue Done
-and cleaned up when it reports its landing
+back with the reason; a second failure parks it. Its worker has already set
+it Done: before you send it back, reopen it and set it to In Progress (on
+GitHub `gh issue reopen <n>`, then `set-status.sh`; in Linear `save_issue`
+with `state` `In Progress`), so a refused or parked issue never reads Done.
+The worker has also cleaned up when it reports its landing
 (`${CLAUDE_PLUGIN_ROOT}/skills/work-on/landfall-way.md`, steps 10 and 11),
-its slot is free at once, and you close each parent up the chain that has
+so its slot is free at once, and you close each parent up the chain that has
 no open sub-issue left. List what it blocked:
 
     gh api repos/{owner}/{repo}/issues/<n>/dependencies/blocking --jq '.[] | "#\(.number) \(.state) \(.title)"'
@@ -327,10 +317,10 @@ When a batch run ends, read it, from a checkout of the repository:
     python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/batch-issues.py merged <run id>
 
 Green, with main at its commit, it lists the issues the batch carried to main:
-each counts as merged. Close each one (on GitHub, `gh issue close <n>`, then
-set it to Done with `set-status.sh`), then each parent up the chain that has
-no open sub-issue left, set to Done the same way. In the Landfall way each
-one is Done since its landing, so close only one still open. On the first batch it may ask for `--since <the
+each counts as merged. Each one is Done since its landing: close any still
+open (on GitHub, `gh issue close <n>`, then set it to Done with
+`set-status.sh`), then each parent up the chain that has no open sub-issue
+left, set to Done the same way. On the first batch it may ask for `--since <the
 commit main was on before this batch>`. List what each closed issue blocked:
 
     gh api repos/{owner}/{repo}/issues/<n>/dependencies/blocking --jq '.[] | "#\(.number) \(.state) \(.title)"'
@@ -471,10 +461,8 @@ holds, with these changes, shown for `DEF-12`:
   label.
 - **Once a landing is accepted.** List what it blocked
   from `get_issue` with `includeRelations` true, its `relations.blocks`, and
-  start those first. The landed issue keeps its status until a green batch
-  moves main, but it counts as finished for every issue it blocks. In the
-  Landfall way its worker has already set it `Done`.
-- **Once a green batch moves main.** For each issue `merged` lists, set the issue to `Done` with
+  start those first. Its worker has already set it `Done`.
+- **Once a green batch moves main.** For each issue `merged` lists that is not `Done`, set it to `Done` with
   `save_issue`, then each parent up the chain with no open sub-issue left, and list what it blocked from `get_issue` with `includeRelations`
   true, its `relations.blocks`.
 

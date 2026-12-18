@@ -123,10 +123,5 @@ start. With none, or more than one, nothing is written and the run goes on.
 A thread cannot sleep while it waits on a batch run, because that would hold the
 thread. The foreman schedules a message to itself for later and ends its turn.
 
-When a worker's push to `landing` is refused because another worker landed first,
-it rebases onto `origin/landing`, runs its check again and pushes again. It never
-merges the landing branch in, even where a thread's own instructions say to merge
-when a push is refused.
-
 Every step that differs between the terminal, the desktop app and a Project is in
 [references/hosts.md](../references/hosts.md).

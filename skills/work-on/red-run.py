@@ -12,7 +12,7 @@ It only reads. It starts nothing on GitHub, and it pushes nothing to landing or 
 - the pile's commits (main to the run's commit), grouped by issue, with the
   files each issue touched.
 
-What the agent and the foreman do with it is in foreman.md, **The batch way**, from "When a batch goes red".
+What the agent and the foreman do with it is in foreman.md, **The batch run**, from "When a batch goes red".
 """
 import json
 import os

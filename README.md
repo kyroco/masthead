@@ -109,7 +109,7 @@ their pull request closes, for the length of a run.
 | **Milestone** | A set of issues that is useful to a customer together. |
 | **Work map** (work graph) | The list of small tasks for a milestone, kept as files in your repository. |
 | **Wave** | A group of tasks that can be built at the same time, because everything they wait on is done in earlier waves. |
-| **`landing`** | A branch where finished work waits before it goes to main, if you use the batch run. |
+| **`landing`** | A branch where Landfall lands finished work, where it waits before it goes to main. |
 | **Batch run** | One run of your CI tests on everything waiting on `landing`. Main moves only when it passes. |
 | **Gate** | Your repository's CI workflow that runs the tests. |
 | **CD** | Continuous delivery: work ships as soon as it lands and passes. |
@@ -127,7 +127,7 @@ flowchart TD
     F --> G["Two blind reviewers check each change"]
     G --> H{"Which way does the repo ship?"}
     H -->|"Pull request way"| I["One pull request per issue, then merge"]
-    H -->|"Batch way"| J["Work lands on the landing branch"]
+    H -->|"Landfall way"| J["Landfall lands the work on the landing branch"]
     J --> K{"You say go"}
     K --> L["One batch run tests it all"]
     L -->|"Green"| M["Main moves"]
@@ -153,25 +153,20 @@ In words:
    failing test in its own commit, then the fix.
 5. **Review.** Two reviewers who never saw the work check it side by side, as
    [Reviews](#reviews-and-the-batch-run) says.
-6. **Ship.** By default each issue becomes one pull request. If you chose the
-   batch run, finished work waits on `landing` until you say go.
+6. **Ship.** By default each issue becomes one pull request. With Landfall,
+   finished work waits on `landing` until you say go.
 
-There are two main ways to ship. Setup offers the batch run once your Gate is
-stored, for a repository an organization owns; without it, the repository ships
-the pull request way.
+There are two ways to ship, and no worker ever pushes to `landing` itself.
 
-| | Pull request way (default) | Batch way (optional) |
+| | Pull request way (default) | Landfall way |
 |---|---|---|
-| Where finished work goes | One pull request per issue | Commits land on the `landing` branch |
+| Where finished work goes | One pull request per issue | Landfall lands it on the `landing` branch |
 | When it is tested together | CI on each pull request | One batch run when you say go |
 | When main moves | Each merge | Once, when the batch run is green |
-| Work map, one worker per ready task | No | Yes, when the work has one |
 
-Two less common ways sit on top of the batch way. With `PROJECT_LANDFALL` set to
-`on`, each worker hands its work to Landfall, a separate program on your machine
-that lands it on the shared branch, and there is no work map. And if you tell the
-foreman to land by hand on `landing` before the batch run is set up, it runs the
-batch way anyway and starts each test run by hand.
+With `PROJECT_LANDFALL` set to `on`, each worker hands its work to Landfall, a
+separate program on your machine that lands it on the shared branch. Any other
+repository ships the pull request way, one that set up the batch run included.
 
 ## Reviews and the batch run
 
@@ -213,7 +208,7 @@ needs one. A query nobody measured is an open item for the reviewers.
 
 ### The batch run (optional)
 
-In the batch way, finished work piles up on the `landing` branch. That waiting
+In the Landfall way, finished work piles up on the `landing` branch. That waiting
 work is called the **pile**. A push there costs nothing and starts nothing.
 
 1. **You say go**, for a milestone, or for a set of issues you name.
@@ -260,7 +255,7 @@ Landfall included.
 Agents may add, split and link tasks freely: work found along the way is added and
 linked back to the task that found it. A task is never deleted, only dropped with a
 reason. When you move an issue to a later milestone, its tasks are deferred:
-kept, claimed by no one, and resumed by that milestone's foreman. Task statuses, file layout, commands, the brief and how landings take turns
+kept, claimed by no one, and resumed by that milestone's foreman. Task statuses, file layout, commands and the brief
 are in [docs/work-graph.md](docs/work-graph.md).
 
 ### Before a milestone starts: the description and your yes
@@ -428,9 +423,9 @@ one says no, and when it does, it says why and what to do instead. A few of them
 - No session reads a secret file, such as `.env` or a key, not even to check it.
 - No push goes out until your tests passed on that exact commit, once setup
   knows your test command.
-- No landing push, hotfix push or pull request goes out while a review item the
-  reviewer still upholds has neither a fix nor your ruling, except a
-  landing push of work-graph files alone that marks no item done.
+- No pull request goes out while a review item the reviewer still upholds has
+  neither a fix nor your ruling, and a worker never hands in to Landfall while
+  one does.
 - No force push, hard reset or other step that throws work away.
 - Reviewers cannot edit files with Claude's editing tools, and their shells
   refuse a typed command that writes, changes git or reaches beyond this machine.
@@ -450,11 +445,10 @@ Every check, what it refuses, and where it falls short:
 | What you see | What to do |
 |---|---|
 | A push is refused because the tests have not passed on this commit | Run your push check (setup's default is `bash .claude/push-check.sh`), then push the same commit. |
-| A landing, hotfix or pull request is refused because a review item is still upheld | The worker fixes the item and puts `Finding-fixed:` in the fix commit's message, or sends it to the foreman, which asks you, and puts `Finding-ruled:` with the link to your ruling in a commit's message. |
+| A pull request is refused because a review item is still upheld | The worker fixes the item and puts `Finding-fixed:` in the fix commit's message, or sends it to the foreman, which asks you, and puts `Finding-ruled:` with the link to your ruling in a commit's message. |
 | A cloud thread cannot find Masthead, or `claude plugin list` does not show it | The plugin is not on that machine. Check the setup script's output and `claude plugin list` in the thread. Fix the script, then start a new thread. |
 | A cloud thread runs an older Masthead | Its saved machine predates the release. Change the setup script, which rebuilds the machine. |
 | "Setup script failed" when a thread starts | The script exited with an error. End it with `exit 0` and report failures with a message instead. |
-| A push to `landing` is refused because another worker landed first | Fetch, rebase onto `origin/landing`, run the check again and push. Never merge the landing branch in. |
 | A worker says its claim was lost | Normal: another worker took that task first. It picks the next ready one. |
 | The go refuses because `landing` holds work of an issue you did not name | Name those issues too, or say go for the whole milestone. |
 | The batch move stopped because main moved while the batch ran | Say the same go again. It brings main in and tests the two together. |
@@ -470,7 +464,7 @@ Every check, what it refuses, and where it falls short:
 | [docs/a-day-with-masthead.md](docs/a-day-with-masthead.md) | Why we built it, and a full run told as one day |
 | [docs/setup.md](docs/setup.md) | Every setup question and install option |
 | [docs/cloud.md](docs/cloud.md) | Cloud threads in detail: a fuller setup script, fast fresh machines, how threads talk |
-| [docs/work-graph.md](docs/work-graph.md) | The work map's files, statuses, commands, claims, turns and briefs |
+| [docs/work-graph.md](docs/work-graph.md) | The work map's files, statuses, commands, claims and briefs |
 | [docs/batch-run-setup.md](docs/batch-run-setup.md) | Turning on the batch run, the GitHub App, and Gate changes |
 | [docs/issues.md](docs/issues.md) | What an issue has to say, and moving issues between GitHub and Linear |
 | [docs/checks.md](docs/checks.md) | Every check, what it refuses, and where it falls short |

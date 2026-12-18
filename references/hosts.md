@@ -131,27 +131,6 @@ is accepted: it set its issue Done and cleaned up before it reported.
   until its issue reaches main (**A worker's issue reached main**), or until
   **End a worker**.
 
-## Catch up with the landing branch
-
-In the batch way a worker brings its branch up to date with the landing
-branch before it lands, and again each time its push is refused because
-another worker landed first. A worker whose work waits on a pile does the
-same with the pile's branch in place of `origin/landing`.
-
-- **Desktop app and terminal:** `git fetch origin`, then
-  `git rebase origin/landing`. Never merge the landing branch into yours.
-- **Project:** `git fetch origin`, then `git rebase origin/landing`. Never
-  merge the landing branch into yours. A thread's own instructions for git
-  say to merge it in when a push is refused. They do not hold for a landing:
-  rebase, run the check again on the new commit, and push again, never
-  forced.
-
-A merge commit names no issue, and the go checks that every commit on the
-pile names one. The go passes over a merge that only joins work already on
-the pile, but it refuses one that was settled or edited by hand, and a
-rebase leaves no merge at all. When a merge cannot be avoided, end its
-subject with the issue's key in brackets, as on any other commit.
-
 ## Reach the foreman
 
 A dispatched worker sends every question and report to its foreman.
@@ -168,9 +147,9 @@ A dispatched worker sends every question and report to its foreman.
 
 - **Desktop app:** rely on the notes the app sends when a worker ends a
   turn, and on `Monitor`, not a shell loop, for a queued PR or a CI run, or
-  in the batch way a batch Gate run.
+  in the Landfall way a batch Gate run.
 - **Terminal:** rely on `notify_when_idle` notices, and on `Monitor`, not a
-  shell loop, for a queued PR or a CI run, or in the batch way a batch Gate
+  shell loop, for a queued PR or a CI run, or in the Landfall way a batch Gate
   run.
 - **Project:** a worker's message arrives in the foreman thread as a turn of
   its own, and its wake names the worker's thread; note each worker's thread
@@ -225,13 +204,12 @@ At the end of the run, every worker still running ends.
 
 ## A worker's issue reached main
 
-Its PR merged, or in the batch way a green batch moved main past its commits.
+Its PR merged, or in the Landfall way Landfall landed it.
 
 - **Desktop app and terminal:** nothing here; the session was already given
   its next issue, or ends at the end of the run (**End a worker**).
 - **Project:** tell that issue's worker thread with `message_thread`; it
-  resolves its own thread with `set_thread_resolved`. In the batch way never
-  sooner, not at its landing: until main moves past its commits, a red batch
-  may still hand its change back to it. In the Landfall way the issue's work
-  ends at its landing: tell its thread once its landing is accepted, and a
-  red batch later goes to it again as **Hand a change back** says.
+  resolves its own thread with `set_thread_resolved`. In the Landfall way the
+  issue's work ends at its landing: tell its thread once its landing is
+  accepted, and a red batch later goes to it again as **Hand a change back**
+  says.

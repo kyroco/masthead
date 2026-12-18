@@ -5,8 +5,8 @@ matters. This page is for maintainers and for anyone reading what the agents do.
 The tool itself is [`skills/work-on/graph.py`](../skills/work-on/graph.py); its
 opening comment is the full reference.
 
-The graph's files live on the shared branch: `landing` in the Landfall and batch
-ways, `main` in a repository that ships the pull request way. A worker's claim is a
+The graph's files live on the shared branch: `landing` in the Landfall
+way, `main` in a repository that ships the pull request way. A worker's claim is a
 branch of its own on the remote, so no worker pushes to the shared branch to claim.
 
 ## Where it lives
@@ -70,12 +70,10 @@ Run these from a checkout of the repository.
 | `graph.py resume <chapter>` | When that milestone starts, put the chapter's deferred items back to ready, or waiting. |
 | `graph.py log [<chapter>]` | Read the progress log. |
 | `graph.py packet <item>` / `packet-check <item>` | Print the searches that build the item's Korium packet, then check the packet. |
-| `graph.py turn <item>` / `graph.py line` | Get in line to land, and see who lands now and who waits. |
 | `graph.py guard --base <ref> [--head <ref>]` | Check that no landed rule was changed (see below). |
 
 Exit codes: 0 when all is well, 1 with the reason when not, 3 when a claim was
-lost to another worker, 4 when `turn` put the item in line and it is not its turn
-yet.
+lost to another worker.
 
 ## When an issue moves to a later milestone
 
@@ -130,21 +128,13 @@ means. Compared with the landed graph:
 runs it on the pile before a batch starts. A wrong item is dropped with a reason,
 and the person is asked when it is an outcome check.
 
-## Landings take turns
+## Graph landings keep a test run
 
 When many workers finish at once, each one's tests can go stale as others land
-first. Two rules prevent that:
-
-1. A commit that changes only the graph's files (a claim, a turn, a question, a
-   done mark with no code) does not undo a test run. The push gate sees that the
-   commit differs from the tested one only in the graph's folder and lets it land.
-   The push check tells the gate which tree passed, as the README's Repository
-   settings say.
-2. Workers get in line with `graph.py turn <item>` before they run the push
-   check. The line is kept in the log, in the order git received the entries.
-   When its turn comes, a worker rebases and runs its tests once; nobody lands
-   code under it meanwhile, so no run is thrown away. A worker that is gone
-   is taken out with `graph.py turn <item> --leave --reason "..."`.
+first. A commit that changes only the graph's files (a claim, a question, a done
+mark with no code) does not undo a test run. The push gate sees that the commit
+differs from the tested one only in the graph's folder and lets it land. The push
+check tells the gate which tree passed, as the README's Repository settings say.
 
 ## The Korium packet
 

@@ -11,9 +11,6 @@ Scenario 1: a worker's tests passed on a commit, another worker's claim reaches
 `landing` first, and the worker lands after a rebase without running its tests
 again.
 
-Scenario 2: two workers are ready to land at once, and the tooling says whose
-turn it is; an item gets in line only with a passing check.
-
 Scenario 3: an item whose done mark changes only graph files lands with no
 test run at all.
 
@@ -21,7 +18,7 @@ Scenario 4, where a failure hides: when what moved on `landing` does touch code
 or tests, a landing that would skip its test run under scenario 1 or 3 is
 refused until the tests have run again.
 
-Run from anywhere: python3 hooks/tests/landing-turns-test.py
+Run from anywhere: python3 hooks/tests/graph-landing-test.py
 """
 import json
 import os
@@ -77,7 +74,7 @@ class World:
     """A bare remote whose `landing` holds one chapter of four ready items and a push check."""
 
     def __init__(self):
-        self.root = tempfile.mkdtemp(prefix="masthead-turns-test-")
+        self.root = tempfile.mkdtemp(prefix="masthead-graph-landing-test-")
         self.remote = os.path.join(self.root, "remote.git")
         sh(self.root, "git", "init", "--quiet", "--bare", "--initial-branch=main", self.remote)
         seed = self.clone("seed")
@@ -188,99 +185,6 @@ def scenario_1_a_claim_keeps_the_run():
         world.end()
 
 
-def scenario_2_turns():
-    world = World()
-    try:
-        a = world.worker("worker-a", "one")
-        b = world.worker("worker-b", "two")
-        build(a, "one", "lib/one.txt")
-        build(b, "two", "lib/two.txt")
-        catch_up(a)
-        run_tests(a)
-        r = graph(a, "turn", "one")
-        check("2: the first worker ready to land is told it is its turn", r.returncode == 0, r.stdout + r.stderr)
-        catch_up(b)
-        run_tests(b)
-        r = graph(b, "turn", "two")
-        check("2: the second is told to wait, exit 4", r.returncode == 4, r.stdout + r.stderr)
-        catch_up(b)
-        run_tests(b)
-        g = gate(b)
-        check("2: a landing out of turn is refused", g.returncode == 2, g.stderr)
-        sh(b, "git", "push", "--quiet", "origin", "HEAD:refs/heads/worker-b-work")
-        write(b, "lib/two.txt", "more\n")
-        sh(b, "git", "commit", "--quiet", "-am", "More of two (DEF-12)")
-        run_tests(b)
-        g = gate(b, "git push origin HEAD:worker-b-work")
-        check("2: a push to the worker's own branch is nobody's turn to take", g.returncode == 0, g.stderr)
-        r = push(a)
-        if r.returncode != 0:
-            catch_up(a)
-            r = push(a)
-        check("2: the worker whose turn it is lands", r.returncode == 0 and on_landing(world, "lib/one.txt"),
-              r.stdout + r.stderr)
-        r = graph(b, "turn", "two")
-        check("2: once it has landed, the turn passes to the next in line", r.returncode == 0, r.stdout + r.stderr)
-    finally:
-        world.end()
-
-
-def scenario_2_leaving():
-    world = World()
-    try:
-        a = world.worker("worker-a", "one")
-        b = world.worker("worker-b", "two")
-        build(a, "one", "lib/one.txt")
-        build(b, "two", "lib/two.txt")
-        catch_up(a)
-        run_tests(a)
-        graph(a, "turn", "one")
-        catch_up(b)
-        run_tests(b)
-        graph(b, "turn", "two")
-        r = graph(b, "turn", "one", "--leave", "--reason", "worker-a is gone")
-        check("2: anyone can take a worker that is gone out of the line, and the next is first",
-              r.returncode == 0 and graph(b, "turn", "two").returncode == 0, r.stdout + r.stderr)
-    finally:
-        world.end()
-
-
-def in_line_before_the_check():
-    """MAST-121: workers get in line before their push check, and the first in line runs it once and lands."""
-    world = World()
-    try:
-        a = world.worker("worker-a", "one")
-        b = world.worker("worker-b", "two")
-        r = graph(a, "turn", "one")
-        check("MAST-121: an item not yet built and marked done is refused a place in line", r.returncode == 1,
-              r.stdout + r.stderr)
-        build(a, "one", "lib/one.txt")
-        build(b, "two", "lib/two.txt")
-        r = graph(a, "turn", "one")
-        check("MAST-121 S1: with no push check run, the first worker gets in line and it is its turn",
-              r.returncode == 0, r.stdout + r.stderr)
-        r = graph(b, "turn", "two")
-        check("MAST-121 S1: with no push check run, the second worker gets in line and waits, exit 4",
-              r.returncode == 4, r.stdout + r.stderr)
-        c = world.worker("worker-c", "three")
-        build(c, "three", "lib/three.txt")
-        catch_up(c)
-        run_tests(c)
-        g = gate(c)
-        check("MAST-121 S2: a worker that never got in line cannot land its done item while another is first",
-              g.returncode == 2, g.stderr)
-        catch_up(a)
-        run_tests(a)
-        r = push(a)
-        runs_file = os.path.join(a, ".git", "test-runs")
-        runs = len(open(runs_file).read().splitlines()) if os.path.exists(runs_file) else 0
-        check("MAST-121 S2: the first in line runs its push check once and lands",
-              r.returncode == 0 and on_landing(world, "lib/one.txt") and runs == 1,
-              "runs={} ".format(runs) + r.stdout + r.stderr)
-    finally:
-        world.end()
-
-
 def scenario_3_graph_only():
     world = World()
     try:
@@ -378,9 +282,6 @@ def graph_only_on_a_code_pile():
 
 def main():
     scenario_1_a_claim_keeps_the_run()
-    scenario_2_turns()
-    scenario_2_leaving()
-    in_line_before_the_check()
     scenario_3_graph_only()
     graph_only_on_a_code_pile()
     scenario_4_code_moved()

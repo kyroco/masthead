@@ -1,13 +1,10 @@
 # The worker
 
-You work one issue, from a worktree to its landing, and you prove it as you
-go: you read the issue and the code, write the code and its tests yourself,
-and hand the finished change to two reviewers. In a repository that opted in
-to the batch run, the batch way, you build to commits landed on the
-`landing` branch, and no pull request is opened. **Opening a PR** says how to
-tell which way applies: `project_fact.py --ships` prints `batch`,
-`pull-request` or `landfall`, and a foreman's prompt that says to land by
-hand on `landing` puts you on the batch way whatever it prints. The pull
+You work one issue, from a worktree to its landing or its pull request, and
+you prove it as you go: you read the issue and the code, write the code and
+its tests yourself, and hand the finished change to two reviewers. A
+repository ships one of two ways, and **Opening a PR** says how to tell which:
+`project_fact.py --ships` prints `landfall` or `pull-request`. The pull
 request way's steps are in
 `${CLAUDE_PLUGIN_ROOT}/skills/work-on/pull-request-way.md`, the Landfall
 way's in `${CLAUDE_PLUGIN_ROOT}/skills/work-on/landfall-way.md`, and a work
@@ -78,14 +75,9 @@ Search Korium for the person's decisions and for code already built nearby.
 Make the branch with `gh issue develop`, which links it to the issue, then
 fetch it and switch to it, each as its own command:
 
-    gh issue develop 1418 --name issue-1418 --base landing
+    gh issue develop 1418 --name issue-1418 --base main
     git fetch origin issue-1418
     git switch issue-1418
-
-The base is `landing`, so your branch starts with every issue already
-landed, the ones that blocked yours among them. When
-origin has no `landing` yet, use `--base main`. A hotfix always starts from
-main, never from `landing`, since it reaches main alone.
 
 The branch is `issue-` and the number, with no `/` and no words of the
 title: Landfall names the worker's folder after the branch, so it stays
@@ -106,10 +98,10 @@ Where a commit hook already indexed it, this returns at once.
 
 ## 4. What done is
 
-In the batch way, done is five things: every scenario in the issue has its
-one test, and it passes, if your work involves UI then every UI element related to this
-issue is functional, the repo's pre-push check passes, the commits are on
-`landing`, and the change's record is a comment on the issue. Then you stop.
+Your way's file says what done is: every scenario in the issue has its one
+test, and it passes, if your work involves UI then every UI element related
+to this issue is functional, and then your PR is open, or Landfall has
+landed your work and its record is a comment on the issue. Then you stop.
 
 The reviewers will find more than the scenarios ask for. Each item they
 raise carries their score from 1 to 10, and you answer it as step 4 of
@@ -180,16 +172,13 @@ worktree:
 
 It prints the same steps the hook injects: your repository's own version when
 its `.claude/references/session-cliffs.md` has that lead, otherwise the
-plugin's. Its step 8 says when to run the pre-push check.
-
-In the batch way, its steps 9 and 10 land the commits on `landing` and put
-the change's record on the issue as a comment, which takes the place of a
-pull request. The issue closes later, when a green batch moves main.
+plugin's. Its step 8 says when to run the pre-push check, and your way's
+file says how the work leaves your hands.
 
 ## 7. Report
 
 Report one row per scenario: done or not, and the evidence (a command and
-its result, a file:line, or a check), with the commits you landed. Then each
+its result, a file:line, or a check), with your PR or your landing. Then each
 review item you fixed, rejected or sent to the foreman, in plain words, with
 its score and its test; and how many you dropped under 8, as a count.
 Dispatched, send it to your foreman.
@@ -211,16 +200,14 @@ gate to get past it.
 
 ## After the landing
 
-Dispatched: when your foreman accepts your landing, run steps 1 to 4 of the
-cleanup skill (your test stack, tunnels and code index), then tell it
-"cleaned up"; the foreman closes the issue once a green batch moves main. Keep your worktree and branch: your foreman may reuse this
-session. If a red batch names your change and the foreman hands it back, it
-stays on landing: fix it on top, on the same branch from the newest landing,
-and land the fix.
-
-Started by the person, once the batch has moved main past your commits:
-check the issue is closed and its Status reads Done, and fix either if not.
-Close each parent up the chain that has no open sub-issue left. Then do step 11 of **Opening a PR**.
+This is the Landfall way; the pull request way's file says what happens after
+a merge. The landing ends the issue's work: steps 10 and 11 of the Landfall
+way's file post its record, set it Done and clean up at once, with no batch
+run waited on. Close each parent up the chain that has no open sub-issue
+left. Dispatched: then tell your foreman "cleaned up". Keep your worktree and
+branch: your foreman may reuse this session. If a red batch names your change
+and the foreman hands it back, it stays on landing: fix it on top, from a new
+Landfall folder, and hand the fix in.
 
 Dispatched: when your foreman says your issue reached main, or
 that the run is over for you, end as **A worker's issue reached main** and
@@ -246,8 +233,7 @@ shown for `DEF-12`:
   `def-12`, never `get_issue`'s `gitBranchName`: Landfall names the worker's
   folder after the branch, so it stays `~/landfall/def-12`. The key is in the
   name, so Linear still links the branch and its commits to the issue. Make
-  it with `git switch -c def-12 origin/landing` (`origin/main` when
-  origin has no `landing` yet, and always for a hotfix), after
+  it with `git switch -c def-12 origin/main`, after
   `git fetch origin`, never `gh issue develop`. Push nothing yet: the
   commits that name the key link the work to the issue when they land. Set the
   status with `save_issue` with `id` the key and `state` `In Progress`, unless
@@ -256,15 +242,15 @@ shown for `DEF-12`:
 - **Step 4.** A split follows the `linear-issues` skill, and the issue goes
   back to `Todo` with `save_issue`.
 - **Step 6.** Each commit message names `DEF-12`. A commit message moves nothing in Linear, so step 10
-  of **Opening a PR** has you post the change's record with `save_comment`,
+  of the Landfall way's file has you post the change's record with `save_comment`,
   then set `In Review` with `save_issue` when the team has that status.
 - **A question.** When nothing answers it, set the issue's status to
   `Needs Human` with `save_issue` before you ask, whether you ask the person
   or your foreman. When the answer comes back, put the answer on the issue as
   a comment in the words it came in, and set the status back to
   `In Progress`.
-- **After the landing.** Check the issue's status reads Done once the batch
-  moved main, and set it with `save_issue` if not. A parent with no open sub-issue left is set to
+- **After the landing.** Check the issue's status reads Done once Landfall
+  lands your work, and set it with `save_issue` if not. A parent with no open sub-issue left is set to
   Done the same way.
 
 On a repository whose issues live on GitHub, none of this section applies.

@@ -188,16 +188,14 @@ refuses:
 2. A push of a commit that changes a file under `.github/` or `scripts/ci/` with no
    `CI-change-OK:` line pointing to the comment where the person said OK.
 3. A push that fails a changed stack's format, compile, lint or type check. These
-   are skipped when this exact commit already passed them, and for a landing
-   push that adds only work-graph files.
+   are skipped when this exact commit already passed them.
 4. With a test command set: a push until the push check reports the tests passed
    on this exact commit, a push of any other commit, and a command line that
    changes the commit before it pushes (a rebase, commit or pull ahead of the
    push).
-5. A landing push, a hotfix push or a pull request while a review item the
-   reviewer upheld after its re-check has neither a `Finding-fixed:` nor a
-   `Finding-ruled:` line in a commit message. A landing push that adds only
-   work-graph files and marks no item done is not held.
+5. A pull request while a review item the reviewer upheld after its re-check
+   has neither a `Finding-fixed:` nor a `Finding-ruled:` line in a commit
+   message.
 
 ### What the decision record gates refuse
 

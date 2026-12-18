@@ -85,9 +85,10 @@ once the code exists. Where a mockup
 page has become a template in the app, the worker starts that screen from the
 template and keeps its words and layout. A worker is done when every scenario
 has a test that passes, the screens the issue touches work, the push check
-passes and the pull request is open. In a repository that chose the optional
-batch run, it instead lands its commits on the `landing` branch and posts the
-change's record on the issue, and no pull request is opened. Then it stops.
+passes and the pull request is open. In a repository that lands through
+Landfall, it instead hands its work in to Landfall, which lands it on the
+`landing` branch, posts the change's record on the issue, and no pull request is
+opened. Then it stops.
 
 ![Three workers, each with its own session and its own copy of the repository](images/day-5-workers.svg)
 
@@ -139,8 +140,8 @@ until the receipt matches.
 Then one pull request goes up, with `Fixes #41` and the list of what wasn't
 proved, and the issue moves to In Review.
 
-With the batch run, the worker instead rebases onto the `landing` branch, runs
-the push check on that commit, and pushes it there, with no pull request. A
+With Landfall, the worker instead runs the tests it chose and hands its work in
+with `landfall done`, and Landfall lands it on `landing`, with no pull request. A
 comment on the issue holds the change's record: what wasn't proved, and each
 review item it fixed, rejected or sent to the foreman with its score, and the
 issue moves to In Review.
@@ -186,16 +187,17 @@ open until its work reaches main, so a change a batch finds broken goes back to
 the thread that made it. The few steps that differ between the terminal, the
 desktop app and a Project are in `references/hosts.md`.
 
-### With the batch run
+### With Landfall and the batch run
 
-With the batch run, the foreman instead accepts the landing and starts the next
+With Landfall, the foreman instead accepts the landing and starts the next
 issue in that worker. Main moves forward only from `landing`, or from `hotfix`
 for an urgent fix that does not wait for the milestone: once a batch of landed
 commits is in, one run of the repo's Gate tests it, and when a green batch moves
 main, the foreman closes each issue it carried, and any big issue whose pieces
 are now all done, and starts the issues that waited on them. Every session reads
 which way the repository ships from one fact, `project_fact.py --ships`, which
-says `batch` only once setup's two batch files are committed on `landing`.
+says `landfall` when the repository's settings turn Landfall on, and
+`pull-request` for anything else.
 
 ![A run: issues reviewed, a foreman plan, workers in parallel, merges](images/workflow.svg)
 

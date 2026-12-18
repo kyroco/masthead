@@ -79,4 +79,4 @@ What goes in each:
 
 Done is the same for every issue and is not restated in one: every scenario
 has a passing test, and the repository's pre-push check passes on the PR's
-head, or in the batch way on the commit it lands.
+head, or in the Landfall way the tests the worker chose pass on the work it hands in.
