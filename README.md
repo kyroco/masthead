@@ -197,8 +197,8 @@ worker then answers every item:
 The first reviewer then re-checks the fixes and rejections, once. What it still
 upholds, the worker fixes or sends to the foreman, which asks you and posts your
 answer on the issue as the ruling. Masthead's check before every push refuses a
-landing, a hotfix or a pull request while an upheld item has neither a fix
-commit nor that ruling. No issue is ever filed from a review. Every detail is in
+pull request while an upheld item has neither a fix commit nor that ruling, and
+a worker never hands in to Landfall while one does. No issue is ever filed from a review. Every detail is in
 [docs/a-day-with-masthead.md](docs/a-day-with-masthead.md#blind-review).
 
 When the issue's database design names a snapshot of your data, the database
@@ -223,8 +223,7 @@ work is called the **pile**. A push there costs nothing and starts nothing.
    back to a worker on its issue, who fixes it on top. Nothing is taken off
    `landing`.
 
-An urgent fix uses its own pile, the `hotfix` branch, which goes to main without
-waiting for a go. Setup walks you through turning the batch run on, the GitHub App
+Setup walks you through turning the batch run on, the GitHub App
 and any changes your Gate needs: [docs/batch-run-setup.md](docs/batch-run-setup.md).
 
 ## The work map

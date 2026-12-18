@@ -190,8 +190,7 @@ desktop app and a Project are in `references/hosts.md`.
 ### With Landfall and the batch run
 
 With Landfall, the foreman instead accepts the landing and starts the next
-issue in that worker. Main moves forward only from `landing`, or from `hotfix`
-for an urgent fix that does not wait for the milestone: once a batch of landed
+issue in that worker. Main moves forward only from `landing`: once a batch of landed
 commits is in, one run of the repo's Gate tests it, and when a green batch moves
 main, the foreman closes each issue it carried, and any big issue whose pieces
 are now all done, and starts the issues that waited on them. Every session reads

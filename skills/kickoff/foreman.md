@@ -261,7 +261,7 @@ no open sub-issue left. List what it blocked:
 Then give that worker its next ready issue, those first, as **Give a free
 worker its next issue** in `hosts.md` says.
 
-Main moves forward only from `landing`, or from `hotfix` for a hotfix, by one
+Main moves forward only from `landing`, by one
 run of the repo's Gate on the batch, never by a worker and never by you. You queue nothing and open nothing
 on GitHub: no pull request, no merge queue, no merge. Landed work piles up on
 `landing`, and a push starts no run. The run starts only when the person says
@@ -283,34 +283,6 @@ already going on that commit starts nothing, a run whose Gate passed there and
 whose move failed gets only its move run again, and a run already red there
 starts nothing and points at reading the red run below. A pile of only documents runs
 no Gate. Say what it printed.
-
-A hotfix has its own pile, the branch `hotfix`, and does not wait for a go. An issue is a hotfix only
-when the person calls it one. Tell its worker in its prompt that the issue is
-a hotfix and lands on `hotfix`, not on `landing` (**Opening a PR**, step 9).
-Accept its landing as any other, on `origin/hotfix`, and start its run at
-once:
-
-    python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/batch-go.py --hotfix <issue> ...
-
-A green run moves main to the hotfix alone, and `landing` is left as it is.
-The next go on `landing` brings main, with the hotfix, into the pile with one
-merge before its run starts, so a green run moves main to both. When that go
-stops because main and the pile change the same lines, or because the merge
-changes a CI file in a way neither side did, a worker merges `origin/main`
-into `landing` by hand (with the person's OK line for a CI file) and lands
-the merge; then start the go again. Read a finished hotfix run with
-`batch-issues.py merged <run id>` like any batch run. When its Gate failed,
-the hotfix goes back to its worker to fix on top on `hotfix`, then start its
-run again.
-
-Each pile runs on its own, so the other pile can reach main while a batch
-runs. Its Gate then passes on code that lacks what main now holds, and its
-move stops, saying main moved while the batch ran and nothing in it is to
-blame. Run the same go again at once, the person's go still standing:
-`--hotfix` for a hotfix, the same milestone or issues for `landing`. It
-brings main in with one merge and tests the two together. When that go stops
-because git cannot put the two together on its own, a worker merges by hand
-as above; otherwise hand nothing back to a worker for it.
 
 When a batch run ends, read it, from a checkout of the repository:
 
@@ -380,8 +352,7 @@ these steps, word for word, and nothing else:
 
 A red that looks like a machine fault (a runner with no Chrome, a refused
 image download, timeouts with no test named) is read the same way: find its
-cause, and rerun nothing on GitHub. A hotfix's red run is read the same way,
-and its fix lands on top on `hotfix`. When the agent reports that the test
+cause, and rerun nothing on GitHub. When the agent reports that the test
 passes on the pile, tell the person what it found.
 
 The bad change stays on the pile and its worker fixes it on top, and main
