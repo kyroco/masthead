@@ -253,7 +253,11 @@ its commits are on `origin/landing` (`git fetch origin landing`, then
 says to fix is fixed, and each one sent to you is ruled on; and the record
 comment on the issue holds an unproven list with nothing a customer would
 see. Otherwise send it
-back with the reason; a second failure parks it. Then tell the worker its
+back with the reason; a second failure parks it. In the Landfall way its
+worker has already set it Done: before you send it back, reopen it and set
+it to In Progress (on GitHub `gh issue reopen <n>`, then `set-status.sh`; in
+Linear `save_issue` with `state` `In Progress`), so a refused or parked issue
+never reads Done. Then tell the worker its
 landing is accepted. It brings down its test stack and deletes its code
 index, and its slot is free once it answers "cleaned up" (its worktree and
 branch stay). In the Landfall way the worker has already set the issue Done
@@ -274,7 +278,9 @@ on GitHub: no pull request, no merge queue, no merge. Landed work piles up on
 go, whenever they choose: for a milestone, or, where no milestone exists,
 for the issues they name. Never start one on your own. In the Landfall way
 the person says go before a deploy to dev, and a run of issues ends at its
-landings, with no batch run started or waited on. On a go, read the milestone's
+landings, with no batch run started or waited on. Its landed issues are
+closed, so read the milestone's closed issues too (`gh issue list --state
+all`). On a go, read the milestone's
 issues from the tracker, or take the ones named, and start the run at once:
 
     python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/batch-go.py --milestone "<name>" <issue> ...
