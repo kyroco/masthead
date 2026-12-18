@@ -88,6 +88,11 @@ class World:
             write(seed, CHECK, handle.read().replace("__STATE_DIR__", ".claude/state"))
         write(seed, ".claude/push-check.cmd", 'echo run >> "$(git rev-parse --absolute-git-dir)/test-runs"\n')
         write(seed, ".gitignore", ".claude/state/\n")
+        # The batch way: a stored Gate and the batch starter file, so the graph lives on landing.
+        write(seed, ".claude/gate.json", json.dumps({"workflow": ".github/workflows/gate.yml",
+                                                     "starts": ["workflow_call"]}))
+        write(seed, ".github/workflows/gate.yml", "on: workflow_call\n")
+        write(seed, ".github/workflows/masthead-batch.yml", "on: workflow_dispatch\n")
         with open(os.path.join(seed, "README.md"), "w") as handle:
             handle.write("A product.\n")
         sh(seed, "git", "add", "-A")
