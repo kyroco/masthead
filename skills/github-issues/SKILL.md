@@ -167,7 +167,9 @@ the table above.
   In the batch way, once the worker's commits are on
   the landing branch, it posts the change's record as a comment and sets In
   Review, as step 10 of **Opening a PR** says. The issue closes, and its
-  Status reads Done, once a green batch moves main. `project_fact.py --ships`
+  Status reads Done, once a green batch moves main. In the Landfall way the
+  worker closes it and sets Done itself once Landfall lands its work, and a
+  red batch later reopens it. `project_fact.py --ships`
   says which way a repository ships (**Opening a PR**).
 - **`refs #<n>`** when a change touches an issue without finishing it.
 - **"Close it" means closed as completed** when the issue's work shipped.

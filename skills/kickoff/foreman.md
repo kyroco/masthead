@@ -253,10 +253,18 @@ its commits are on `origin/landing` (`git fetch origin landing`, then
 says to fix is fixed, and each one sent to you is ruled on; and the record
 comment on the issue holds an unproven list with nothing a customer would
 see. Otherwise send it
-back with the reason; a second failure parks it. Then tell the worker its
+back with the reason; a second failure parks it. In the Landfall way its
+worker has already set it Done: before you send it back, reopen it and set
+it to In Progress (on GitHub `gh issue reopen <n>`, then `set-status.sh`; in
+Linear `save_issue` with `state` `In Progress`), so a refused or parked issue
+never reads Done. Then tell the worker its
 landing is accepted. It brings down its test stack and deletes its code
 index, and its slot is free once it answers "cleaned up" (its worktree and
-branch stay). List what it blocked:
+branch stay). In the Landfall way the worker has already set the issue Done
+and cleaned up when it reports its landing
+(`${CLAUDE_PLUGIN_ROOT}/skills/work-on/landfall-way.md`, steps 10 and 11),
+its slot is free at once, and you close each parent up the chain that has
+no open sub-issue left. List what it blocked:
 
     gh api repos/{owner}/{repo}/issues/<n>/dependencies/blocking --jq '.[] | "#\(.number) \(.state) \(.title)"'
 
@@ -268,7 +276,11 @@ run of the repo's Gate on the batch, never by a worker and never by you. You que
 on GitHub: no pull request, no merge queue, no merge. Landed work piles up on
 `landing`, and a push starts no run. The run starts only when the person says
 go, whenever they choose: for a milestone, or, where no milestone exists,
-for the issues they name. Never start one on your own. On a go, read the milestone's
+for the issues they name. Never start one on your own. In the Landfall way
+the person says go before a deploy to dev, and a run of issues ends at its
+landings, with no batch run started or waited on. Its landed issues are
+closed, so read the milestone's closed issues too (`gh issue list --state
+all`). On a go, read the milestone's
 issues from the tracker, or take the ones named, and start the run at once:
 
     python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/batch-go.py --milestone "<name>" <issue> ...
@@ -317,7 +329,8 @@ When a batch run ends, read it, from a checkout of the repository:
 Green, with main at its commit, it lists the issues the batch carried to main:
 each counts as merged. Close each one (on GitHub, `gh issue close <n>`, then
 set it to Done with `set-status.sh`), then each parent up the chain that has
-no open sub-issue left, set to Done the same way. On the first batch it may ask for `--since <the
+no open sub-issue left, set to Done the same way. In the Landfall way each
+one is Done since its landing, so close only one still open. On the first batch it may ask for `--since <the
 commit main was on before this batch>`. List what each closed issue blocked:
 
     gh api repos/{owner}/{repo}/issues/<n>/dependencies/blocking --jq '.[] | "#\(.number) \(.state) \(.title)"'
@@ -395,6 +408,8 @@ on it first, and to comment on both issues once its fix lands. A worker's fix on
 that is still red goes back the same way. Hand it back:
 
 1. Never set the issue Done. Set it back to In Progress (`set-status.sh`).
+   In the Landfall way it is Done since its landing: reopen it first
+   (`gh issue reopen <n>`), then set it to In Progress.
 2. Post the block on the issue as a comment, word for word. That comment is
    the record: you and any session that reads the issue find it there.
 3. Send the block, whole and unedited, to a worker on that issue, as
@@ -403,7 +418,7 @@ that is still red goes back the same way. Hand it back:
 
 The fix lands on top like any other commit and its landing is accepted as any
 other. The issue closes only once a green batch carries it to main and
-`merged` lists it.
+`merged` lists it; in the Landfall way, once the fix lands, as any landing.
 
 Every report to the person carries the count of issues closed after a green
 batch in the run. A split is not a stop: its sub-issues join the run like any
@@ -411,7 +426,8 @@ other issue.
 
 ## End the run
 
-Every issue is on main, parked or skipped. End any
+Every issue is on main, parked or skipped; in the Landfall way, landed,
+parked or skipped, and the run starts no batch run. End any
 remaining workers (**End a worker**, `hosts.md`), remove the
 warm trees with `${CLAUDE_PLUGIN_ROOT}/skills/work-on/warm-build.sh end`, capture one
 Korium handoff (what reached main, what parked and why, and the ids of the notes that hold the person's answers;
@@ -447,15 +463,17 @@ holds, with these changes, shown for `DEF-12`:
   question** says, and takes the
   question out of the body with `save_issue` and `patch` after reading it
   with `get_issue`, and posts no comment and changes no status.
-- **A named change.** Set its issue back to `In Progress` with `save_issue`
-  and post the block with `save_comment`; never `Done`.
+- **A named change.** Set its issue back to `In Progress` with `save_issue`,
+  which reopens it when it was `Done`, and post the block with
+  `save_comment`; never `Done`.
 - **Park.** A second failure sets the issue's status to `Needs Human` with
   `save_issue` and adds one comment saying what happened, never a `parked`
   label.
 - **Once a landing is accepted.** List what it blocked
   from `get_issue` with `includeRelations` true, its `relations.blocks`, and
   start those first. The landed issue keeps its status until a green batch
-  moves main, but it counts as finished for every issue it blocks.
+  moves main, but it counts as finished for every issue it blocks. In the
+  Landfall way its worker has already set it `Done`.
 - **Once a green batch moves main.** For each issue `merged` lists, set the issue to `Done` with
   `save_issue`, then each parent up the chain with no open sub-issue left, and list what it blocked from `get_issue` with `includeRelations`
   true, its `relations.blocks`.

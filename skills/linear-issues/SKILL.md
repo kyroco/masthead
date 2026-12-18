@@ -152,6 +152,8 @@ the merge queue through GitHub, as the `github-issues` skill says.
   worker's commits are on the landing branch, it posts the change's record as
   a comment and sets In Review, as step 10 of **Opening a PR** says: a commit
   message moves nothing in Linear. Done waits until a green batch moves main.
+  In the Landfall way the worker sets Done itself once Landfall lands its
+  work, and a red batch later reopens it.
   `project_fact.py --ships` says which way a repository ships (**Opening a
   PR**).
 - **`refs <key>`** when a change touches an issue without finishing it.
