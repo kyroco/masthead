@@ -1,6 +1,6 @@
 ---
 name: work-on
-description: Work one GitHub or Linear issue as its worker in this repo, to commits landed on the `landing` branch in the batch way, or to one PR in the pull request way. /work-on #1418 or /work-on DEF-12 shows the person a brief and waits for their go. Add dispatched (or /work-on item dispatched on a work graph) when a foreman started this session, and it builds without waiting; a worker runs this skill itself from its start prompt. A run of several issues, a milestone or a project starts with /kickoff.
+description: Work one GitHub or Linear issue as its worker in this repo, to its hand-in through Landfall in the Landfall way, or to one PR in the pull request way. /work-on #1418 or /work-on DEF-12 shows the person a brief and waits for their go. Add dispatched (or /work-on item dispatched on a work graph) when a foreman started this session, and it builds without waiting; a worker runs this skill itself from its start prompt. A run of several issues, a milestone or a project starts with /kickoff.
 ---
 
 # Work on an issue
@@ -96,9 +96,9 @@ where each falls short:
 
 - `gate-edit` refuses the first edit until a Korium search has run, with the
   Korium memory option on.
-- `hard-gate.sh` refuses `git push`, the landing push included, and
-  `gh pr create` until the repo's local test receipt matches the commit, when
-  the repo names a push check, and refuses the landing or the PR while an
+- `hard-gate.sh` refuses `git push` and `gh pr create` until the repo's
+  local test receipt matches the commit, when the repo names a push check
+  (a Landfall hand-in of the worker's own branch excepted), and refuses the PR while an
   item the reviewer upheld after its re-check has no `Finding-fixed:` or
   `Finding-ruled:` line in a commit message. A landing push of work-graph
   files alone that marks no item done is asked for neither.

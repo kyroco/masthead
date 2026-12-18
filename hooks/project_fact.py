@@ -607,7 +607,6 @@ STARTER_FILE = ".github/workflows/masthead-batch.yml"
 SHIPS_REF = "origin/landing"
 # A shallow checkout that never fetched landing (a single-branch cloud clone) fetches it by name.
 SHIPS_FETCH_TIMEOUT = 60
-SHIPS_BATCH = "batch"
 SHIPS_PR = "pull-request"
 SHIPS_LANDFALL = "landfall"
 
@@ -665,9 +664,9 @@ def fetch_landing_once(top):
     says nothing about the remote. A full clone, and a checkout that already has the
     ref, keep landing as last fetched, as before. Landing's tip is fetched by name, and
     when the remote has it, landing joins the branches the clone fetches, so every later
-    plain `git fetch origin` of the batch way keeps origin/landing current (arch-1). A
+    plain `git fetch origin` keeps origin/landing current (arch-1). A
     remote with no landing, or no network, leaves the ref missing and the clone's fetch
-    as it was, and the answer stays the pull request way."""
+    as it was, and the answer is no batch run."""
     known = subprocess.run(["git", "-C", top, "rev-parse", "-q", "--verify", "refs/remotes/" + SHIPS_REF],
                            capture_output=True, timeout=10)
     if known.returncode == 0:
@@ -687,18 +686,17 @@ def fetch_landing_once(top):
 
 
 def ships(root=None):
-    """Which way a change reaches main here: "landfall", "batch" or "pull-request".
+    """Which way a change reaches main here: "landfall" or "pull-request".
 
     "landfall" when the repository's settings say it lands through Landfall (PROJECT_LANDFALL): the
-    worker hands its work to Landfall. Otherwise "batch" when the repository opted in to the batch run
-    (batch_run), and "pull-request" for anything else, the way Masthead 0.3.1 ships. 
+    worker hands its work to Landfall. Anything else is "pull-request": one reviewed PR per issue. A
+    repository that opted in to the batch run but has no Landfall ships the pull request way too; the
+    batch run itself stays for a Landfall repository (batch_run below).
     """
     root = root or project_root()
-    if not trusted(root):
-        return SHIPS_PR
-    if landfall(root):
+    if trusted(root) and landfall(root):
         return SHIPS_LANDFALL
-    return SHIPS_BATCH if batch_run(root) else SHIPS_PR
+    return SHIPS_PR
 
 
 def batch_run(root=None):
@@ -800,7 +798,7 @@ def main(argv):
             return 1
         print(json.dumps(stored))
         return 0
-    # --ships prints landfall, batch or pull-request: which way a change reaches main here
+    # --ships prints landfall or pull-request: which way a change reaches main here
     # (references/session-cliffs.md, Opening a PR). Read after git fetch origin.
     if argv == ["--ships"]:
         print(ships(root))

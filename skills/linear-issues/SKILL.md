@@ -97,7 +97,7 @@ every section an issue has and what goes in each, and done.
 and is not dispatched. When the question is answered, put the answer on the
 issue as a comment in the person's words and move it back to Todo.
 
-**Size.** One issue is one PR, or one landing in the batch way, built and proved by one worker in one fresh
+**Size.** One issue is one PR, or one landing in the Landfall way, built and proved by one worker in one fresh
 session, sliced and merged as the `github-issues` skill's Size rule says.
 
 ## Which Linear call makes each action
@@ -144,16 +144,14 @@ the merge queue through GitHub, as the `github-issues` skill says.
   `~/landfall/def-12`. Make it with `git switch -c def-12`; Linear links the
   commits, and a PR, that carry the key.
 - **One checkout per issue**, deleted when the pull request merges, or in the
-  batch way once its commits reach main, and **one issue per session**.
+  Landfall way once Landfall lands it, and **one issue per session**.
 - **Status.** `/work-on` sets In Progress. In the pull request way, it sets
   In Review once the PR is open: Linear does not move it there on its own.
   `Fixes <key>` in the PR body moves the issue to Done when the PR merges.
-  When it did not, set Done yourself and say so. In the batch way, once the
-  worker's commits are on the landing branch, it posts the change's record as
-  a comment and sets In Review, as step 10 of **Opening a PR** says: a commit
-  message moves nothing in Linear. Done waits until a green batch moves main.
-  In the Landfall way the worker sets Done itself once Landfall lands its
-  work, and a red batch later reopens it.
+  When it did not, set Done yourself and say so. In the Landfall way, once
+  Landfall has landed the worker's work, it posts the change's record as
+  a comment and sets Done itself, as step 10 of the Landfall way's file says:
+  a commit message moves nothing in Linear. A red batch later reopens it.
   `project_fact.py --ships` says which way a repository ships (**Opening a
   PR**).
 - **`refs <key>`** when a change touches an issue without finishing it.

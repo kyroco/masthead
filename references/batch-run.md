@@ -1,11 +1,11 @@
 # The batch run
 
 How a repository's commits on `landing`, or a hotfix's on `hotfix`, reach main. In a
-repository that opted in, workers land verified commits on `landing` with no
-pull request. A repository opted in when `project_fact.py --ships` prints
-`batch`: its stored Gate and this starter file are both committed on
-`origin/landing`. Every other repository ships the pull request
-way and has no batch run. Commits pile up on `landing`, and a push starts
+repository that lands through Landfall, Landfall lands each worker's work on
+`landing` with no pull request. A repository opted in to the batch run when its
+stored Gate and this starter file are both committed on `origin/landing`. A
+repository with no Landfall ships the pull request way, whether or not it
+opted in. Commits pile up on `landing`, and a push starts
 nothing. When the person says go, one run of the repository's own Gate tests
 the whole pile, together, and main moves to the pile's last commit only when
 the run is green. A hotfix has a pile of its own, `hotfix`, whose run starts

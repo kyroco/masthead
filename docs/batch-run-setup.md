@@ -17,6 +17,11 @@ when:
 
 Say no and nothing changes: the repository ships the way it does today.
 
+The batch run moves main for a repository that lands through Landfall
+(`PROJECT_LANDFALL` on): Landfall lands each worker's work on `landing`, and the
+batch run tests the pile. A repository with the batch run and no Landfall still
+ships the pull request way: no worker pushes to `landing` itself.
+
 ## What changes when you say yes
 
 | Before | With the batch run |

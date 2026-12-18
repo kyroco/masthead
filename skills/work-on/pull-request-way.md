@@ -7,7 +7,6 @@ below, and every other step holds.
 
 ## The worker's steps
 
-- **Step 3.** Make the branch with `--base main`, never `landing`.
 - **Step 4, what done is.** Four things: every scenario in the issue has its
   one test, and it passes, if your work involves UI then every UI element
   related to this issue is functional, the repo's pre-push check passes, and
@@ -32,8 +31,7 @@ below, and every other step holds.
 
 ## Opening a PR, steps 9 and 10
 
-Steps 1 to 8 of **Opening a PR** hold, without the batch way's rebase in
-step 8. Then:
+Steps 1 to 8 of **Opening a PR** hold. Then:
 
 9. Push and open one PR to main. Its body gives the unproven list, each
    review item fixed, rejected or sent to the foreman with its score, and

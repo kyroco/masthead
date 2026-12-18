@@ -126,7 +126,7 @@ def run_step(script, cwd, env):
 class Repo:
     """A bare remote opted in to the batch run, a checkout of it, and a gh that logs each call."""
 
-    def __init__(self, top, linear=True, opted_in=True, starter=None, gh_fails="", gate=PLAIN_GATE):
+    def __init__(self, top, linear=True, opted_in=True, starter=None, gh_fails="", gate=PLAIN_GATE, landfall=False):
         self.top = top
         self.remote = os.path.join(top, "remote.git")
         self.work = os.path.join(top, "work")
@@ -136,6 +136,8 @@ class Repo:
         git(top, "clone", "-q", self.remote, self.work)
         git(self.work, "switch", "-q", "-c", "main")
         env = {"ISSUE_TRACKER": "linear", "LINEAR_TEAM_KEY": "ABC"} if linear else {}
+        if landfall:
+            env["PROJECT_LANDFALL"] = "on"
         self.write(".claude/settings.json", json.dumps({"env": env}))
         self.write(GATE, gate)
         self.write(".claude/gate.json", json.dumps({"workflow": GATE, "starts": ["workflow_call", "workflow_dispatch"]}))
@@ -280,9 +282,10 @@ def parents(repo, sha):
     return git(repo.remote, "rev-list", "--parents", "-n", "1", sha).split()[1:]
 
 
-# ---- A go for a milestone: one run on landing's head, and a green run moves main there ----------
+# ---- MAST-143 S4: in a Landfall repository, a go for a milestone is one run on landing's head, and a green run
+# moves main there ----------
 with tempfile.TemporaryDirectory() as top:
-    repo = Repo(top)
+    repo = Repo(top, landfall=True)
     repo.land("Add the go script (ABC-285)")
     repo.land("Give a hotfix its own pile\n\nFixes ABC-286")
     c = repo.land("Follow up on the go script (ABC-285)")

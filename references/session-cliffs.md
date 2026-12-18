@@ -74,29 +74,19 @@ HEAD is where your work is.
 
 **Opening a PR.** Every change reaches main in this order, and the
 repository's committed facts say which way. Run `git fetch origin`, then
-`python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --ships`. It prints
-`batch` only when the repository opted in to Masthead's batch run: the stored
-Gate (`.claude/gate.json`) and the batch starter file
-(`.github/workflows/masthead-batch.yml`) are both committed on
-`origin/landing`. That is the batch way: commits land on the landing branch
-with no pull request. When a shallow checkout never fetched `landing`,
-as a single-branch cloud clone has not, `--ships` fetches it by name first
-and, when origin has it, adds it to the branches `git fetch origin` brings.
-When the person has told the foreman to land by hand on `landing` before the
-repository has the batch run, the foreman's prompt to you says so, and you
-follow the batch way's steps whatever `--ships` prints; by hand is the
-person's choice, never inferred from a `landing` branch alone. Two other
-ways have their own file, read only when `--ships` prints that way. Anything
-else, a repository part way through setting up the batch run included,
-prints `pull-request`: one reviewed PR per issue, and
-`${CLAUDE_PLUGIN_ROOT}/skills/work-on/pull-request-way.md` holds its steps 9
-and 10. It prints `landfall` when the repository's settings say it lands
-through Landfall (`PROJECT_LANDFALL`): steps 1 to 7 hold, and
+`python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --ships`. It prints one
+of two ways, and each has its own file, read only when `--ships` prints that
+way. It prints `landfall` when the repository's settings say it lands through
+Landfall (`PROJECT_LANDFALL`): steps 1 to 7 hold, and
 `${CLAUDE_PLUGIN_ROOT}/skills/work-on/landfall-way.md` takes the place of
-steps 8 to 11. The lead keeps its old name so a repository's own version
-still replaces it. The steps live here and in those two files and nowhere
-else; a repo supplies only its own facts (its pre-push check, its changelog
-format) in its `CLAUDE.md` and `docs/conventions/`.
+steps 8 to 11. Anything else prints `pull-request`, a repository that opted
+in to the batch run included: one reviewed PR per issue, and
+`${CLAUDE_PLUGIN_ROOT}/skills/work-on/pull-request-way.md` holds its steps 9
+and 10. No worker rebases onto `landing`, waits for a turn or pushes to
+`landing`. The lead keeps its old name so a repository's own version still
+replaces it. The steps live here and in those two files and nowhere else; a
+repo supplies only its own facts (its pre-push check, its changelog format)
+in its `CLAUDE.md` and `docs/conventions/`.
 
 1. Build on a branch and commit, testing by the five test rules in **Build
    it** of the worker's steps (`skills/work-on/worker.md`). Keep one list:
@@ -167,25 +157,13 @@ format) in its `CLAUDE.md` and `docs/conventions/`.
    foreman asks the user and puts the user's answer on the issue as a
    comment, the ruling. Then put `Finding-ruled: <name> <n> <link to that comment>` in a
    commit's message, and make the fix when the ruling says to. `hard-gate.sh`
-   refuses the landing push, and in the pull request way the PR, while an
-   upheld item has neither line. In the Landfall way no check sees
+   refuses the PR while an upheld item has neither line. In the Landfall way no check sees
    `landfall done`, so never hand in while an upheld item has neither line.
 6. Log nothing and file nothing. There is no Nit log: an item is fixed,
    rejected, brought to the foreman, or dropped.
 7. Add the changelog entry when the repo keeps one, or its label for internal
    work.
-8. Commit. In the batch way, then bring your branch up to date with the
-   landing branch before you run the check, since its receipt is for the tree
-   you push:
-   `git fetch origin`, then `git rebase origin/landing`. When origin has no
-   `landing` yet, rebase onto `origin/main` instead; your push creates it
-   in step 9. When the rebase stops on a conflict, keep both sides' intent,
-   finish it, and put each conflict you settled on your did-not-prove list.
-   Do this as **Catch up with the landing branch** in
-   `${CLAUDE_PLUGIN_ROOT}/references/hosts.md` says for your host, and never
-   merge it into your branch: a merge names no issue, and the go refuses one
-   that was settled or edited by hand.
-   Then run the repo's pre-push check on that last commit: the script
+8. Commit, then run the repo's pre-push check on that last commit: the script
    its settings name as `PROJECT_PUSH_CHECK` (`settings.local.json` over
    `settings.json`, as `hooks/project_fact.py` reads them), or its own
    test command when it names none, in one command with nothing sourced. Run
@@ -195,59 +173,18 @@ format) in its `CLAUDE.md` and `docs/conventions/`.
    because its receipt names a commit that is no longer the last one. Read
    the output, not the exit code. When it cannot reach its test stack, do what
    it prints, and stop and report only when that fails too. `hard-gate.sh`
-   refuses the push, and in the pull request way the PR, until the check's
-   receipt matches the commit;
+   refuses the push and the PR until the check's receipt matches the commit;
    it reads the receipt before its slower checks, so a refusal comes back in
    seconds. This run settles each not-sure item that needed a database. One
-   it does not cover goes on your did-not-prove list.
-
-In the batch way (`--ships` printed `batch`):
-
-9. Land your commits on the landing branch, `landing`, with no pull request:
-   `git push origin HEAD:landing`. Each commit message
-   is a short summary that names the issue (`#<issue>`, or its key, such as
-   `DEF-12`). A commit that changes a file under `.github/` or `scripts/ci/`
-   needs the person's OK first: ask, with the reason for the change, and once
-   they say OK in a comment on the issue, add the line
-   `CI-change-OK: <link to that comment>` to that commit's message;
-   `hard-gate.sh` refuses the push without it. Push as soon as the check
-   passes, with no fetch in between: the gate notes the commit the check
-   passed on when it sees that push. When the push is refused because
-   `landing` moved (another worker landed first), fetch, rebase onto
-   `origin/landing` again, run the check again on the new commit, and push
-   again (on a work graph, `skills/work-on/work-graph.md` says when the
-   earlier tests still stand). Never force-push
-   `landing`. Never commit or push to main: main moves forward only from
-   `landing`, or from `hotfix` for a hotfix, after one run of the repo's Gate
-   passes on the batch, and the foreman does that, not you. When your foreman's prompt says the issue is
-   a hotfix, it has its own pile, `hotfix`, and nothing of it lands on
-   `landing`: in step 8, rebase onto the branch
-   `python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/batch-go.py --hotfix --base`
-   prints in place of `origin/landing`, and land with
-   `git push origin HEAD:hotfix`, never forced. The foreman starts the
-   hotfix's own run once your landing is accepted.
-10. Post the change's record on the issue as a comment as soon as your
-    commits land, in plain words: the commits you landed, what you did not
-    prove, each review item you fixed, rejected or sent to the foreman with
-    its score, and each check the repo lacks. In
-    Linear: post it with `save_comment`, then move the issue with
-    `save_issue` to the status named In Review, when `list_issue_statuses`
-    shows the team has one; with none, leave it In Progress. On GitHub:
-    `gh issue comment <n> --body "<record>"`, then set the project Status to
-    In Review with `set-status.sh`. Never set Done and never close the issue
-    yourself: your commit is not proven until a batch passes, so the
-    foreman closes it and sets Done once a green batch moves main past your
-    commits. With no foreman, you do that yourself, only after the batch
-    moved main. A commit message closes nothing. If a red batch names your
-    commit, it stays on landing and comes back to you to fix on top.
-11. Once the batch has moved main past your commits, clean up what your own
-    work created with the cleanup skill: your test stack, tunnels,
-    code index, worktree and local branch, and the remote branch named for
-    the user to delete.
+   it does not cover goes on your did-not-prove list. A commit that changes a
+   file under `.github/` or `scripts/ci/` needs the person's OK first: ask,
+   with the reason for the change, and once they say OK in a comment on the
+   issue, add the line `CI-change-OK: <link to that comment>` to that
+   commit's message; `hard-gate.sh` refuses the push without it.
 
 **Updating main.** Never commit or push directly to main. Build on a branch
 and ship it the way `project_fact.py --ships` names, as **Opening a PR**
 says. In the pull request way, open a PR, and let main change only by merging
-the reviewed PR once its checks are green. In the batch way, land it on
-`landing`; main moves forward only from `landing`, when one run of the repo's
-Gate passes on the batch.
+the reviewed PR once its checks are green. In the Landfall way, hand it in;
+main moves forward only from `landing`, when one run of the repo's Gate passes
+on the batch.

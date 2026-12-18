@@ -44,23 +44,11 @@ worker's claim is its own task branch, `item-<item>`, on the remote.
   read `graph.py list` and `graph.py log` from a checkout of it; `list` reads
   who holds each item from the workers' task branches. That, with
   git's history, is where the work stands; never rebuild it from the tracker.
-- **Landings take turns, and the graph keeps the line.** You order no
-  landings. Each worker gets in line with `graph.py turn <item>` once its
-  item is built, marked done and reviewed, before any push check, and runs
-  the check once when its turn comes; `graph.py line` (with `--pile <branch>` on a pile)
-  prints who lands now and who waits. After each landing, read the line and
-  tell the worker it names first that its turn has come. A worker that is
-  gone, or that sits first in line and cannot land, is taken out with
-  `graph.py turn <item> --leave --reason "<why>"`, which anyone may run. A
-  claim, a turn and any other landing of graph files alone costs no worker
-  a test run, so workers claim whenever they like. Work that lands from
-  outside the graph takes no turn: when it changes code, the worker whose
-  turn it was runs its tests again, and the push gate tells it so.
 - **A worker's session ended holding an item.** Release it:
   `graph.py release <item> --reason "<the worker> ended"` removes its task
   branch from the remote, and the item is ready again. It refuses a branch
   holding work that has not landed: the worker handed in, so wait for that.
-- **Accept a landing.** As **The batch way** says, and also: the item is
+- **Accept a landing.** As **The batch run** says, and also: the item is
   marked done in the landed commits, and
   `graph.py guard --base origin/main --head origin/landing` passes.
 - **An issue moves to a later milestone.** When the person moves an issue out
@@ -84,7 +72,7 @@ worker's claim is its own task branch, `item-<item>`, on the remote.
   the one change to the graph you land yourself: on a branch from
   `origin/landing`, `graph.py release <item> --reason "<the failed check>"`,
   commit the graph's files naming the issue, and land them. Then start a
-  worker for it, with the block of **The batch way** in its prompt.
+  worker for it, with the block of **The batch run** in its prompt.
 - **The count is not yours.** A batch run's summary page counts how often
   agents waited on the person. It is the person's alone: never read it,
   never work it out, never pass it to a worker.

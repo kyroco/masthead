@@ -571,25 +571,6 @@ gate_work_graph() {
   return 1
 }
 
-# Landings take turns. In the first run through the work graph the foreman ordered the landings by
-# hand, because each one moved the branch under every other worker's test run. graph.py turn keeps the line
-# in the graph, and this rung refuses a push that marks an item done while another item is first in line.
-# A repository with no graph, a push to anything but landing or hotfix, and a branch with nobody in line
-# all pass at once.
-gate_landing_turn() {
-  local dest out failed=0
-  [ -f "$_GRAPH_PY" ] || return 0
-  while IFS= read -r dest; do
-    # Only where work lands: a worker's own branch holds a copy of the line and is nobody's turn to take.
-    case "$dest" in landing|hotfix) ;; *) continue ;; esac
-    git fetch --quiet --no-tags origin "+refs/heads/$dest:refs/remotes/origin/$dest" 2>/dev/null || true
-    out="$(python3 "$_GRAPH_PY" turn-check --pile "$dest" 2>&1)" && continue
-    echo "BLOCK: $out" >&2
-    failed=1
-  done <<<"$_DESTS"
-  return "$failed"
-}
-
 # A landing waits on what the reviewer still upholds (MAST-118). After its one re-check the reviewer writes
 # findings-masthead-reviewer-<name>.json in the checkout's review folder, {"upheld": [{"n": 3, ...}]}. A push to landing
 # or hotfix, or a pull request, is refused until each upheld item has a line in a commit message in the branch's
@@ -1144,7 +1125,6 @@ _GRAPH_ONLY=""
 gate_local_tests
 gate_ci_change || fail=1
 gate_work_graph || fail=1
-gate_landing_turn || fail=1
 gate_upheld_findings || fail=1
 [ -n "$SECRETSCAN" ] && gate_secrets
 if [ "$fail" -ne 0 ]; then

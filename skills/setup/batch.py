@@ -461,7 +461,13 @@ def check(top, repo, app_id):
 
 
 def offer(top, repo, found):
-    """Whether setup should ask the batch run question here, and why not (F1, F4)."""
+    """Whether setup should ask the batch run question here, and why not (F1, F4).
+
+    Only a repository that lands through Landfall is asked: the lock lets only the batch App move main, and in any
+    other repository workers open pull requests, which could then never merge (MAST-143)."""
+    if not project_fact.landfall(top):
+        return False, ("The batch run tests what Landfall lands on `landing`, and this repository does not land "
+                       "through Landfall, so it keeps shipping the pull request way.")
     _, error = gate.starter(top)
     if error:
         return False, error

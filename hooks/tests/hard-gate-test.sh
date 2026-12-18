@@ -228,9 +228,9 @@ run_gate "$d" "git push origin other"
 ok "$STATUS" "2" "pushing another branch is refused"
 run_gate "$d" "git push --all origin"
 ok "$STATUS" "2" "pushing every branch is refused"
-run_gate "$d" "git fetch origin && git rebase origin/landing && git push origin HEAD:landing"
+run_gate "$d" "git fetch origin && git rebase origin/main && git push -u origin $cur"
 ok "$STATUS" "2" "a rebase before the push in one line is refused though the check passes"
-run_gate "$d" "git fetch origin && git push origin HEAD:landing"
+run_gate "$d" "git fetch origin && git push -u origin $cur"
 ok "$STATUS" "0" "a fetch before the push moves no commit and passes"
 run_gate "$d" "git push -u origin $cur 2>&1 | tail -3"
 ok "$STATUS" "0" "2>&1 and a pipe after the branch still push the branch"
@@ -362,43 +362,43 @@ ci_repo() {
   d="$(newrepo "$1")"
   ( cd "$d" && mkdir -p .github/workflows scripts/ci && echo 'on: push' > .github/workflows/gate.yml \
       && echo 'echo ci' > scripts/ci/run.sh && echo base > README.md && git add -A && git commit -qm base \
-      && git update-ref refs/remotes/origin/main HEAD && git update-ref refs/remotes/origin/landing HEAD ) >/dev/null 2>&1
+      && git update-ref refs/remotes/origin/main HEAD && git checkout -qb issue-1 ) >/dev/null 2>&1
   printf '%s' "$d"
 }
 d="$(ci_repo ci-workflow)"
 ( cd "$d" && echo 'jobs: {}' >> .github/workflows/gate.yml && git commit -qam "Add a lane (ABC-1)" ) >/dev/null 2>&1
-run_gate "$d" "git push origin HEAD:landing"
+run_gate "$d" "git push -u origin HEAD"
 ok "$STATUS" "2" "a commit that changes a workflow, with no OK, is refused"
 d="$(ci_repo ci-ok)"
 ( cd "$d" && echo 'jobs: {}' >> .github/workflows/gate.yml && git commit -qam "Add a lane (ABC-1)" -m "$OKLINE" ) >/dev/null 2>&1
-run_gate "$d" "git push origin HEAD:landing"
+run_gate "$d" "git push -u origin HEAD"
 ok "$STATUS" "0" "the same commit with a line pointing to the OK comment goes through"
 d="$(ci_repo ci-ok-not-a-comment)"
 ( cd "$d" && echo 'jobs: {}' >> .github/workflows/gate.yml \
     && git commit -qam "Add a lane (ABC-1)" -m "CI-change-OK: https://linear.app/acme/issue/ABC-274/x" ) >/dev/null 2>&1
-run_gate "$d" "git push origin HEAD:landing"
+run_gate "$d" "git push -u origin HEAD"
 ok "$STATUS" "2" "a line that points to the issue, not to a comment on it, is refused"
 d="$(ci_repo ci-each)"
 ( cd "$d" && echo 'jobs: {}' >> .github/workflows/gate.yml && git commit -qam "Add a lane (ABC-1)" \
     && echo 'echo more' >> scripts/ci/run.sh && git commit -qam "Change a CI script (ABC-1)" -m "$OKLINE" ) >/dev/null 2>&1
-run_gate "$d" "git push origin HEAD:landing"
+run_gate "$d" "git push -u origin HEAD"
 ok "$STATUS" "2" "each commit needs its own OK: a later commit's line does not cover an earlier one"
 d="$(ci_repo ci-already-sent)"
 ( cd "$d" && echo 'jobs: {}' >> .github/workflows/gate.yml && git commit -qam "Add a lane (ABC-1)" \
-    && git update-ref refs/remotes/origin/landing HEAD && echo more >> README.md && git commit -qam "Docs (ABC-2)" ) >/dev/null 2>&1
-run_gate "$d" "git push origin HEAD:landing"
+    && git update-ref refs/remotes/origin/issue-1 HEAD && echo more >> README.md && git commit -qam "Docs (ABC-2)" ) >/dev/null 2>&1
+run_gate "$d" "git push -u origin HEAD"
 ok "$STATUS" "0" "a CI commit origin already has is not this push's business"
 d="$(ci_repo ci-commit-and-push)"
 echo 'jobs: {}' >> "$d/.github/workflows/gate.yml"
-run_gate "$d" "git commit -qam 'Add a lane' && git push origin HEAD:landing"
+run_gate "$d" "git commit -qam 'Add a lane' && git push -u origin HEAD"
 ok "$STATUS" "2" "a CI edit committed in the same line as the push is refused"
 ( cd "$d" && git checkout -q .github ) >/dev/null 2>&1
 echo more >> "$d/README.md"
-run_gate "$d" "git commit -qam 'Docs' && git push origin HEAD:landing"
+run_gate "$d" "git commit -qam 'Docs' && git push -u origin HEAD"
 ok "$STATUS" "0" "a docs edit committed in the same line as the push goes through"
 d="$(ci_repo ci-merge-main)"
 ( cd "$d" && git checkout -qb feature && echo more >> README.md && git commit -qam "Docs" \
-    && git checkout -q - && echo 'jobs: {}' >> .github/workflows/gate.yml \
+    && git checkout -q issue-1 && echo 'jobs: {}' >> .github/workflows/gate.yml \
     && git commit -qam "Add a lane" -m "$OKLINE" && git update-ref refs/remotes/origin/main HEAD \
     && git checkout -q feature && git merge -q --no-edit "$(git rev-parse refs/remotes/origin/main)" ) >/dev/null 2>&1
 run_gate "$d" "git push -u origin HEAD"

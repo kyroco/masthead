@@ -232,11 +232,12 @@ startable is a change to `.github/`, so suggest it and never make it here.
 With no Gate stored, say nothing of the batch run. With one stored, run
 `python3 ${CLAUDE_PLUGIN_ROOT}/skills/setup/batch.py check` first and read its
 `"offer"`. When `"offer"` is false, ask nothing and say its `"why"` in one
-line: the batch run is already in place, the stored Gate cannot be started
+line: the repository does not land through Landfall, which the batch run
+serves, the batch run is already in place, the stored Gate cannot be started
 the way the batch run starts it, or the repository is on a personal account,
 which the App steps do not cover. Only when `"offer"` is true ask: "Shall
-Masthead put its batch run into this repository? Work then lands on a branch
-named `landing` and piles up there with no run; when you say go, for a
+Masthead put its batch run into this repository? What Landfall lands on
+`landing` then piles up there with no run; when you say go, for a
 milestone or a set of issues, one Gate run tests the pile, and main moves only
 when that run is green. Main gets locked, so after this nobody, not you, a session or a
 pull request merge, can push main directly; only the batch run moves it. Say
@@ -321,7 +322,7 @@ batch run can move it would never move again.
    comment>` to the commit's message; `hard-gate.sh` refuses the push
    without it. When the repository names a push check, run it on that
    commit. Then push to `landing` (`git push origin HEAD:landing`), with no
-   pull request, as the batch way's steps 8 and 9 of **Opening a PR** say.
+   pull request.
    The push starts no run: GitHub runs the starter only from a commit on that
    branch, and only when the person says go (`skills/work-on/batch-go.py`,
    `references/batch-run.md`). GitHub starts a workflow by hand only when its
@@ -330,10 +331,10 @@ batch run can move it would never move again.
    `.github/workflows/masthead-batch.yml` yet, put that same commit on main
    once as well, by the repository's usual way to change main (a pull
    request where main needs one), before step 6 locks main. That first go is
-   the first proof it works. This push is the switch: `project_fact.py --ships` prints `batch` only
-   once both files are committed on `origin/landing`, and until then every
-   session ships the pull request way (**Opening a PR** in
-   `references/session-cliffs.md`).
+   the first proof it works. This push is the switch: `batch-go.py` starts a
+   batch only once both files are committed on `origin/landing`. A
+   repository with the batch run and no Landfall still ships the pull
+   request way (**Opening a PR** in `references/session-cliffs.md`).
 6. The lock, last, with a yes of its own. Ask "Shall I lock main so only the
    batch App (App ID <n>) can move it?" On yes, run
    `batch.py lock --app-id <n>`. It refuses until the landing branch on

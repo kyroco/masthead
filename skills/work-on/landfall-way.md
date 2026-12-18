@@ -44,7 +44,7 @@ on GitHub. Every step of `worker.md` holds, with these changes:
   (steps 10 and 11 below). Then you stop. No batch run is part of done.
 - **Step 6.** **Opening a PR**, with its steps 8 to 11 below: run the
   tests you chose, never the push check, hand the work in once with
-  `landfall done`, and take no turn in any line (`graph.py turn` is not run).
+  `landfall done`.
   It answers landed, taken by a merge agent, or a clash, with what to do.
 - **Step 7.** Your report names your work branch, so your foreman can find
   you when another worker's work meets yours.
@@ -75,7 +75,7 @@ you, as above, and commit there with git as usual. Steps 8 to 11 are these:
    tests you ran and why those. Do not run the repository's push check: the
    tests you chose take its place, and the push gate lets your hand-in
    through without its receipt.
-9. Hand the work in: `landfall done`. There is no rebase, no turn and no push
+9. Hand the work in: `landfall done`. There is no rebase and no push
    of your own: it hands your work in once, on your work branch, Landfall
    merges your commits with the newest shared branch and lands them there,
    and the answer comes back the same way. It answers one of three ways,
@@ -107,9 +107,11 @@ you, as above, and commit there with git as usual. Steps 8 to 11 are these:
    `landfall state` says where the shared branch is and what landed since
    your work started, and `landfall wait` waits for news: a landing that
    changed files one of your checks read.
-10. Once your work has landed, post the change's record on the issue as in
-    the batch way's step 10, with the landing commit `landfall done` named in
-    place of the commits you pushed, then set the issue Done and close it
+10. Once your work has landed, post the change's record on the issue as a
+    comment, in plain words: the landing commit `landfall done` named, the
+    tests you ran and why those, what you did not prove, each review item you
+    fixed, rejected or sent to the foreman with its score, and each check the
+    repo lacks. Then set the issue Done and close it
     yourself (in Linear, `save_issue` with `state` `Done`; on GitHub,
     `gh issue close <n>`, then `set-status.sh` with Done). Work a merge agent
     took has landed only once `landfall state` says so (step 9). The landing is the
@@ -121,8 +123,8 @@ you, as above, and commit there with git as usual. Steps 8 to 11 are these:
     close nothing, since your foreman sets the issue Done once every item of
     its chapter has landed (`work-graph.md`).
 11. Clean up at once, without waiting for any batch run: bring down your
-    test stack and tunnels and delete your code index, as in the batch way's
-    step 11, and stop your helper as step 3 of `/cleanup` says, which removes
+    test stack and tunnels and delete your code index with the cleanup skill,
+    and stop your helper as step 3 of `/cleanup` says, which removes
     your Landfall folder. There is no worktree or branch of yours to remove.
     A change handed back after a red batch starts again from step 1: a new
     helper and a new folder, with the fix handed in on top.

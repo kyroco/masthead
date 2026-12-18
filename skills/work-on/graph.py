@@ -47,11 +47,8 @@ Run from a checkout of the repository:
     graph.py packet <item>              the searches that build its Korium packet
     graph.py packet-check <item>        the packet holds its five parts, outside git
     graph.py guard --base <ref> [--head <ref>]
-    graph.py turn <item> [--pile landing|hotfix] [--leave --reason R]
-    graph.py line [--pile landing|hotfix]   who lands now, and who waits
     graph.py same-code <old> <new>      the two differ only in the graph's files
     graph.py carries --base <merge base with main>   the push check's last pass stands for HEAD
-    graph.py turn-check --pile <branch> [--head <ref>]
 
 The graph's files live on the shared branch: `landing`, or `main` in a repository that ships the pull
 request way and has no `landing`. A worker reads them there. A worker claims for itself, and never pushes
@@ -73,30 +70,18 @@ check, chapter, issue or outcome mark has changed, and an outcome check is
 never dropped. The push gate runs it on every push, and the go runs it on the
 pile before a batch starts.
 
-Landing takes turns. In the first run through the graph, twenty
-workers lost six finished test runs because the pile moved under them, and the
-foreman ordered the landings by hand. Two things replace that. First, a commit
-that changes only the graph's files (a claim, a turn, a question, a done mark
-with no code) does not undo a test run: `same-code` tells the push gate that
-the commit to push differs from the one the tests passed on only in the
-graph's folder, and the gate lets it land. Second, `turn` puts an item in line
-to land: one log entry pushed onto the pile, as a claim is. The line is the
-claimed items whose last such entry says turn, in the order those entries
-reached the pile, which is git's order and nobody's clock. A worker gets in
-line before it runs the push check. When `turn` says the turn is its own, it
-rebases and runs the check once, and nobody lands code under it meanwhile;
-`turn-check` is how the push gate refuses a landing that marks an item done
-out of turn. An item leaves the line when it is done,
-released or dropped, or with `turn --leave`, which anyone may run for a
-worker that is gone.
+A commit that changes only the graph's files (a question, a done mark with no
+code) does not undo a test run: `same-code` tells the push gate that the commit
+to push differs from the one the tests passed on only in the graph's folder,
+and the gate lets it land. In the first run through the graph, twenty workers
+lost six finished test runs because the pile moved under them.
 
 Only the claim sits on the task branch until it lands with the code: the items, their checks, their order
 and their done marks stay on the shared branch, so the graph is not split in two. A claim no longer sets
 the item's status in its file; an item file that still says claimed is one claimed before claims moved
 to task branches, and counts as held.
 
-Exit 0 when all is well, 1 with the reason when not, 3 when a claim was lost,
-4 when `turn` put the item in line and it is not its turn yet.
+Exit 0 when all is well, 1 with the reason when not, 3 when a claim was lost.
 """
 import argparse
 import datetime
@@ -130,9 +115,6 @@ PILES = ("landing", "hotfix")
 TESTED_RECORD = "masthead-push-check-passed"
 CLAIM_TRIES = 5
 LOST = 3
-WAIT = 4
-# A turn is a log entry like any other: <stamp>-<item>-turn.txt gets in line, <stamp>-<item>-left.txt leaves it.
-TURN_ENTRY = re.compile(r"\d{8}T\d{12}Z-([a-z0-9][a-z0-9-]{0,79})-(turn|left)\.txt")
 PACKET_DIR = "masthead-packets"
 PACKET_PARTS = ("The story and chapter", "The person's decisions", "Past failures", "Code nearby",
                 "Decision record lines")
@@ -566,136 +548,6 @@ def cmd_claim(args):
         name, worker, sha[:12], branch, shared))
 
 
-# -------------------------------------------------------------------- turns
-
-def turn_entries(ref, gdir, cwd=None):
-    """Every turn and left entry in the commit `ref`, oldest first by when it reached this history:
-    [(item, event)]. git's own order decides, so a worker's clock never does; entries one commit added
-    together, or that were there when a shallow history starts, fall back to their names."""
-    spec = ":(glob){}/*/{}/*".format(gdir, LOG)
-    out = git("log", "--format=%x01", "--name-only", "--diff-filter=A", "--no-renames", ref, "--", spec,
-              check=False, cwd=cwd)
-    if out.returncode != 0:
-        raise Stop("git cannot read {}: {}".format(ref, (out.stderr or out.stdout).strip()))
-    found = []
-    for commit in reversed(out.stdout.split("\x01")):
-        for path in sorted(line for line in commit.splitlines() if line.strip()):
-            match = TURN_ENTRY.fullmatch(path.rsplit("/", 1)[-1])
-            if match:
-                found.append((match.group(1), match.group(2)))
-    return found
-
-
-def line_of(entries, claimed):
-    """The line to land: the items of `claimed` whose last entry says turn, in the order of that entry."""
-    last = {}
-    for place, (item, event) in enumerate(entries):
-        last[item] = (place, event)
-    return [item for item, (_place, event) in sorted(last.items(), key=lambda kv: kv[1][0])
-            if event == "turn" and item in claimed]
-
-
-def line_at(ref, cwd=None, held=None):
-    """The line to land as the commit `ref` holds it, with who holds each item: [(item, holder)]. An item is
-    held when its file says claimed, or when it has a task branch in `held` and its file does not say done,
-    dropped or deferred."""
-    held = held or {}
-    gdir = graph_dir_at_in(ref, cwd)
-    ids = tree_ids_in(ref, gdir, cwd)
-    claimed = {}
-    for name, paths in item_paths(sorted(ids), gdir).items():
-        if len(paths) != 1:
-            continue
-        try:
-            item = read_item(git("show", "{}:{}".format(ref, paths[0]), cwd=cwd).stdout, paths[0])
-        except Stop:
-            continue
-        status = item.get("status")
-        if status == "claimed" or (name in held and status not in ("done", "dropped", "deferred")):
-            who = git("show", "{}:{}/{}/{}.txt".format(ref, gdir, CLAIMS, name), check=False, cwd=cwd)
-            claimed[name] = held.get(name) or (who.stdout.strip() if who.returncode == 0 else "") or "nobody named"
-    return [(item, claimed[item]) for item in line_of(turn_entries(ref, gdir, cwd), claimed)]
-
-
-def nth(place):
-    return {1: "first", 2: "second", 3: "third"}.get(place, "number {}".format(place))
-
-
-def say_line(line, pile, name=None):
-    """Says where `name` stands, or the whole line. Returns whether it is `name`'s turn."""
-    if not line:
-        say("Nobody is in line to land on {}.".format(pile))
-        return False
-    if name is None:
-        for place, (item, who) in enumerate(line, 1):
-            say("{}\t{}\t{}\t{}".format(place, item, who, "lands now" if place == 1 else "waits"))
-        return False
-    place = [item for item, _who in line].index(name) + 1
-    if place == 1:
-        say("It is {}'s turn to land on {}. Fetch, rebase onto origin/{}, run the push check and push."
-            .format(name, pile, pile))
-        return True
-    say("{} is {} in line on {}. {} lands first, held by {}. Run this again when it has landed."
-        .format(name, nth(place), pile, line[0][0], line[0][1]))
-    return False
-
-
-def cmd_turn(args):
-    root = top()
-    name = named(args.item, "The item")
-    pile = a_pile(root, args.pile)
-    reason = " ".join((args.reason or "").split())
-    if args.leave and not reason:
-        raise Stop("Say why it leaves the line: --reason. The reason stays in the log.")
-    if not args.leave and find(name, load(root))[1].get("status") != "done":
-        raise Stop("{} is not marked done in this checkout. Build it, mark it done with graph.py done, commit, "
-                   "have it reviewed, then get in line.".format(name))
-    state = {}
-    held = held_items(root)
-
-    def change(tree):
-        items = load(tree)
-        _path, item = find(name, items)
-        line = line_at("HEAD", cwd=tree, held=held)
-        state["line"] = line
-        waiting = name in [i for i, _who in line]
-        if args.leave:
-            if not waiting:
-                return None
-            entry = log_entry(tree, item["chapter"], name, "left", "{} left the line to land: {}".format(name, reason))
-            state["line"] = [(i, who) for i, who in line if i != name]
-            return [entry], "Take {} out of the line to land ({})".format(name, item.get("issue", ""))
-        if waiting:
-            return None
-        if standing(name, items, held) != "claimed":
-            raise Stop("{} is {}, and only a claimed item gets in line to land.".format(
-                name, standing(name, items, held)))
-        entry = log_entry(tree, item["chapter"], name, "turn", "{} is in line to land.".format(name))
-        state["line"] = line + [(name, held.get(name) or holder(tree, name))]
-        return [entry], "Put {} in line to land ({})".format(name, item.get("issue", ""))
-
-    for _try in range(CLAIM_TRIES):
-        try:
-            on_pile(root, pile, change)
-        except Moved:
-            say("git refused the push: {} moved. Looking again.".format(pile))
-            continue
-        if args.leave:
-            say("{} is out of the line to land on {}.".format(name, pile))
-            say_line(state["line"], pile)
-            return 0
-        return 0 if say_line(state["line"], pile, name) else WAIT
-    raise Stop("{} moved {} times in a row. Run this again.".format(pile, CLAIM_TRIES))
-
-
-def cmd_line(args):
-    root = top()
-    pile = a_pile(root, args.pile)
-    ref = "refs/remotes/{}/{}".format(REMOTE, pile)
-    git("fetch", "--quiet", "--no-tags", REMOTE, "+refs/heads/{0}:{1}".format(pile, ref), cwd=root)
-    say_line(line_at(ref, cwd=root, held=held_items(root)), pile)
-
-
 def outside_graph(old, new, cwd=None):
     """The files that differ between two commits (or trees) outside the graph's folder. The folder is the
     one `new` names; when `old` names another, the settings file that names it differs, and it is outside."""
@@ -758,56 +610,6 @@ def cmd_same_code(args):
         say(outside_line(outside))
         raise SystemExit(1)
     say("Only the work graph's files differ.")
-
-
-def cmd_turn_check(args):
-    """For the push gate: a push that marks an item done while another item is first in line is refused.
-    A push that changes only the graph's files is nobody's landing, and a push that marks nothing done is
-    not ordered: work outside the graph lands when it lands, and the tests run again for whoever it passes."""
-    head = args.head or "HEAD"
-    ref = "refs/remotes/{}/{}".format(REMOTE, args.pile)
-    if git("rev-parse", "--verify", "--quiet", ref + "^{commit}", check=False).returncode != 0:
-        return
-    if not outside_graph(ref, head):
-        return
-    try:
-        held = held_items(top())
-    except Stop:
-        # The task branches cannot be read just now: the line is what the files on the pile say.
-        held = {}
-    line = line_at(ref, held=held)
-    if not line:
-        return
-    gdir = graph_dir_at(head)
-    before, after = tree_ids(ref, gdir), tree_ids(head, gdir)
-    landing = []
-    for name, paths in sorted(item_paths(sorted(after), gdir).items()):
-        path = paths[0]
-        if len(paths) != 1 or before.get(path) == after[path]:
-            continue
-        try:
-            if read_item(blob(head, path), path).get("status") != "done":
-                continue
-            if path in before and read_item(blob(ref, path), path).get("status") == "done":
-                continue
-        except Stop:
-            continue
-        landing.append(name)
-    first, who = line[0]
-    if not landing or first in landing:
-        return
-    say("It is {}'s turn to land on {} (held by {}), and this push lands {}.".format(
-        first, args.pile, who, ", ".join(landing)))
-    waiting = [item for item, _who in line]
-    for name in landing:
-        if name in waiting:
-            say("  {} is {} in line. Push when graph.py turn {} says it is its turn.".format(
-                name, nth(waiting.index(name) + 1), name))
-        else:
-            say("  {} is not in line. Get in line: graph.py turn {}{}".format(
-                name, name, "" if args.pile == DEFAULT_PILE else " --pile " + args.pile))
-    say("A worker that is gone is taken out of the line with: graph.py turn {} --leave --reason \"...\"".format(first))
-    raise SystemExit(1)
 
 
 def set_status(args, status, event, text, need_reason=False, held=()):
@@ -1292,15 +1094,6 @@ def main(argv):
     p.add_argument("--base", required=True)
     p.add_argument("--head")
     p.set_defaults(run=cmd_guard)
-    p = sub.add_parser("turn")
-    p.add_argument("item")
-    p.add_argument("--pile", default=DEFAULT_PILE)
-    p.add_argument("--leave", action="store_true")
-    p.add_argument("--reason", default="")
-    p.set_defaults(run=cmd_turn)
-    p = sub.add_parser("line")
-    p.add_argument("--pile", default=DEFAULT_PILE)
-    p.set_defaults(run=cmd_line)
     p = sub.add_parser("same-code")
     p.add_argument("old")
     p.add_argument("new")
@@ -1308,10 +1101,6 @@ def main(argv):
     p = sub.add_parser("carries")
     p.add_argument("--base", required=True)
     p.set_defaults(run=cmd_carries)
-    p = sub.add_parser("turn-check")
-    p.add_argument("--pile", required=True)
-    p.add_argument("--head")
-    p.set_defaults(run=cmd_turn_check)
     args = parser.parse_args(argv)
     try:
         return args.run(args) or 0
