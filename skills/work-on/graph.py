@@ -595,8 +595,11 @@ def line_of(entries, claimed):
             if event == "turn" and item in claimed]
 
 
-def line_at(ref, cwd=None):
-    """The line to land as the commit `ref` holds it, with who holds each item: [(item, holder)]."""
+def line_at(ref, cwd=None, held=None):
+    """The line to land as the commit `ref` holds it, with who holds each item: [(item, holder)]. An item is
+    held when its file says claimed, or when it has a task branch in `held` and its file does not say done,
+    dropped or deferred."""
+    held = held or {}
     gdir = graph_dir_at_in(ref, cwd)
     ids = tree_ids_in(ref, gdir, cwd)
     claimed = {}
@@ -607,9 +610,10 @@ def line_at(ref, cwd=None):
             item = read_item(git("show", "{}:{}".format(ref, paths[0]), cwd=cwd).stdout, paths[0])
         except Stop:
             continue
-        if item.get("status") == "claimed":
+        status = item.get("status")
+        if status == "claimed" or (name in held and status not in ("done", "dropped", "deferred")):
             who = git("show", "{}:{}/{}/{}.txt".format(ref, gdir, CLAIMS, name), check=False, cwd=cwd)
-            claimed[name] = (who.stdout.strip() if who.returncode == 0 else "") or "nobody named"
+            claimed[name] = held.get(name) or (who.stdout.strip() if who.returncode == 0 else "") or "nobody named"
     return [(item, claimed[item]) for item in line_of(turn_entries(ref, gdir, cwd), claimed)]
 
 
@@ -647,11 +651,12 @@ def cmd_turn(args):
         raise Stop("{} is not marked done in this checkout. Build it, mark it done with graph.py done, commit, "
                    "have it reviewed, then get in line.".format(name))
     state = {}
+    held = held_items(root)
 
     def change(tree):
         items = load(tree)
         _path, item = find(name, items)
-        line = line_at("HEAD", cwd=tree)
+        line = line_at("HEAD", cwd=tree, held=held)
         state["line"] = line
         waiting = name in [i for i, _who in line]
         if args.leave:
@@ -662,10 +667,11 @@ def cmd_turn(args):
             return [entry], "Take {} out of the line to land ({})".format(name, item.get("issue", ""))
         if waiting:
             return None
-        if standing(name, items) != "claimed":
-            raise Stop("{} is {}, and only a claimed item gets in line to land.".format(name, standing(name, items)))
+        if standing(name, items, held) != "claimed":
+            raise Stop("{} is {}, and only a claimed item gets in line to land.".format(
+                name, standing(name, items, held)))
         entry = log_entry(tree, item["chapter"], name, "turn", "{} is in line to land.".format(name))
-        state["line"] = line + [(name, holder(tree, name))]
+        state["line"] = line + [(name, held.get(name) or holder(tree, name))]
         return [entry], "Put {} in line to land ({})".format(name, item.get("issue", ""))
 
     for _try in range(CLAIM_TRIES):
@@ -687,7 +693,7 @@ def cmd_line(args):
     pile = a_pile(root, args.pile)
     ref = "refs/remotes/{}/{}".format(REMOTE, pile)
     git("fetch", "--quiet", "--no-tags", REMOTE, "+refs/heads/{0}:{1}".format(pile, ref), cwd=root)
-    say_line(line_at(ref, cwd=root), pile)
+    say_line(line_at(ref, cwd=root, held=held_items(root)), pile)
 
 
 def outside_graph(old, new, cwd=None):
@@ -764,7 +770,12 @@ def cmd_turn_check(args):
         return
     if not outside_graph(ref, head):
         return
-    line = line_at(ref)
+    try:
+        held = held_items(top())
+    except Stop:
+        # The task branches cannot be read just now: the line is what the files on the pile say.
+        held = {}
+    line = line_at(ref, held=held)
     if not line:
         return
     gdir = graph_dir_at(head)
