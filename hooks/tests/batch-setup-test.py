@@ -90,6 +90,12 @@ def repo_with_gate(top, gate_text="name: Gate\non: [pull_request, workflow_call]
     return work
 
 
+def lands_through_landfall(work):
+    """The repository's settings say it lands through Landfall, the only kind the batch run serves (MAST-143)."""
+    with open(os.path.join(work, ".claude", "settings.json"), "w", encoding="utf-8") as handle:
+        json.dump({"env": {"PROJECT_LANDFALL": "on"}}, handle)
+
+
 def starter_text(work):
     env = dict(os.environ)
     env.pop("CLAUDE_PROJECT_DIR", None)
@@ -283,7 +289,11 @@ with tempfile.TemporaryDirectory() as top:
     gh = GitHub(top)
     work = repo_with_gate(top)
     ok, why = offer(batch(gh, work, "check"))
-    check("check offers the batch run in an organization's repository whose Gate can be started", ok is True, why)
+    check("MAST-143: check does not offer the batch run in a repository with no Landfall", ok is False, why)
+    lands_through_landfall(work)
+    ok, why = offer(batch(gh, work, "check"))
+    check("check offers the batch run in an organization's Landfall repository whose Gate can be started",
+          ok is True, why)
     run = batch(gh, work, "check")
     p = parts(run)
     check("check on a repository with nothing set up fails every part",
@@ -293,6 +303,7 @@ with tempfile.TemporaryDirectory() as top:
 with tempfile.TemporaryDirectory() as top:
     gh = GitHub(top, owner_type="User")
     work = repo_with_gate(top)
+    lands_through_landfall(work)
     ok, why = offer(batch(gh, work, "check"))
     check("check does not offer the batch run for a repository on a personal account", ok is False, why)
 
