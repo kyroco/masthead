@@ -39,8 +39,9 @@ on GitHub. Every step of `worker.md` holds, with these changes:
   step 3 says.
 - **Step 4, what done is.** Every scenario has a test that passes, if your
   work involves UI every UI element related to this issue is functional, the
-  tests you chose pass, Landfall has landed your work, and
-  the change's record is a comment on the issue. Then you stop.
+  tests you chose pass, Landfall has landed your work, the change's record
+  is a comment on the issue, the issue is Done, and you have cleaned up
+  (steps 10 and 11 below). Then you stop. No batch run is part of done.
 - **Step 6.** **Opening a PR**, with its steps 8 to 11 below: run the
   tests you chose, never the push check, hand the work in once with
   `landfall done`, and take no turn in any line (`graph.py turn` is not run).
@@ -52,9 +53,11 @@ on GitHub. Every step of `worker.md` holds, with these changes:
   helper on it. That claim is the one push you make yourself, and it never
   goes to the shared branch. `work-graph.md` says the rest.
 - **After the landing.** Your foreman may give you your next issue in the
-  same session: leave the folder and `landfall start` again for it. Until
-  your foreman accepts your landing, answer its messages: another agent's
-  clash with your work comes to you through it, to agree a fix.
+  same session: start a helper and a folder again for it, as step 1 says.
+  Until your foreman accepts your landing, answer its messages: another
+  agent's clash with your work comes to you through it, to agree a fix. This
+  replaces `worker.md`'s **After the landing**: you set Done and clean up at
+  the landing, not when a batch moves main.
 
 ## Opening a PR, steps 8 to 11
 
@@ -101,12 +104,19 @@ you, as above, and commit there with git as usual. Steps 8 to 11 are these:
    `landfall state` says where the shared branch is and what landed since
    your work started, and `landfall wait` waits for news: a landing that
    changed files one of your checks read.
-10. Post the change's record on the issue as in the batch way's step 10, with
-    the landing commit `landfall done` named in place of the commits you
-    pushed. Never set Done and never close the issue yourself: the batch run
-    to main stays the safety net, and the foreman closes it once a green
-    batch moves main past your landing.
-11. Once the batch has moved main past your landing, bring down your test
-    stack and tunnels and delete your code index, as in the batch way's step
-    11, and stop your helper as step 3 of `/cleanup` says. There is no
-    worktree or branch of yours to remove.
+10. Once your work has landed, post the change's record on the issue as in
+    the batch way's step 10, with the landing commit `landfall done` named in
+    place of the commits you pushed, then set the issue Done and close it
+    yourself (in Linear, `save_issue` with `state` `Done`; on GitHub,
+    `gh issue close <n>`, then `set-status.sh` with Done). Work a merge agent
+    took has landed only once `landfall state` says so. The landing is the
+    end of the issue's work: no batch run is started for it and none is
+    waited on. A batch run tests `landing` only when the person says go
+    before a deploy to dev, and if it goes red on your change, the foreman
+    reopens the issue and hands the change back to you.
+11. Clean up at once, without waiting for any batch run: bring down your
+    test stack and tunnels and delete your code index, as in the batch way's
+    step 11, and stop your helper as step 3 of `/cleanup` says, which removes
+    your Landfall folder. There is no worktree or branch of yours to remove.
+    A change handed back after a red batch starts again from step 1: a new
+    helper and a new folder, with the fix handed in on top.

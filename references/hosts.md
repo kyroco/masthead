@@ -117,7 +117,8 @@ foreman starts one per ready item, with no cap
 ## Give a free worker its next issue
 
 A worker is free once its PR merged, its landing was accepted in the batch
-way, or it split its issue.
+way, or it split its issue. In the Landfall way it is free once its landing
+is accepted: it set its issue Done and cleaned up before it reported.
 
 - **Desktop app:** from any turn: `clear_session`, set its effort, send the
   prompt of **Start a worker** with `SendMessage`; a cleared session
@@ -231,4 +232,6 @@ Its PR merged, or in the batch way a green batch moved main past its commits.
 - **Project:** tell that issue's worker thread with `message_thread`; it
   resolves its own thread with `set_thread_resolved`. In the batch way never
   sooner, not at its landing: until main moves past its commits, a red batch
-  may still hand its change back to it.
+  may still hand its change back to it. In the Landfall way the issue's work
+  ends at its landing: tell its thread once its landing is accepted, and a
+  red batch later goes to it again as **Hand a change back** says.

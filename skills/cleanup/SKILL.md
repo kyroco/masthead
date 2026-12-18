@@ -1,6 +1,6 @@
 ---
 name: cleanup
-description: Clean up after this session's own work so it leaves no mess - its Docker containers, networks and data, the tunnels and servers it started, its branch's code index, its worktree and its local branch - and only once its commits are safe. Use when an issue's work has landed and the batch moved main past it, a pull request merged, a foreman's check worktree is done, a session is about to end, or the person says to clean up. /cleanup
+description: Clean up after this session's own work so it leaves no mess - its Docker containers, networks and data, the tunnels and servers it started, its branch's code index, its worktree and its local branch - and only once its commits are safe. Use when an issue's work has landed and the batch moved main past it, Landfall landed it (in the Landfall way, at once), a pull request merged, a foreman's check worktree is done, a session is about to end, or the person says to clean up. /cleanup
 ---
 
 # Clean up after yourself
