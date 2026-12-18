@@ -113,7 +113,10 @@ you, as above, and commit there with git as usual. Steps 8 to 11 are these:
     end of the issue's work: no batch run is started for it and none is
     waited on. A batch run tests `landing` only when the person says go
     before a deploy to dev, and if it goes red on your change, the foreman
-    reopens the issue and hands the change back to you.
+    reopens the issue and hands the change back to you. On a work graph
+    (`/work-on item`) you build one item, not the issue: set no status and
+    close nothing, since your foreman sets the issue Done once every item of
+    its chapter has landed (`work-graph.md`).
 11. Clean up at once, without waiting for any batch run: bring down your
     test stack and tunnels and delete your code index, as in the batch way's
     step 11, and stop your helper as step 3 of `/cleanup` says, which removes

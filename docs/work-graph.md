@@ -174,6 +174,7 @@ The foreman copies status from the graph to the tracker, one way only:
 | The issue's first item is claimed | In Progress |
 | Every outcome check of its chapter is done | In Review |
 | A green batch carries it to main | Done |
+| In the Landfall way: every outcome check of its chapter is done and landed | Done |
 | A worker waits on the person | Needs Human (set by the worker at once) |
 | Its chapter is deferred to a later milestone | Todo |
 

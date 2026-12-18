@@ -75,7 +75,9 @@ worker's claim is its own task branch, `item-<item>`, on the remote.
   the graph says: `In Progress` when its first item is claimed, `In Review`
   when every outcome check of its chapter is done, `Todo` when its chapter is
   deferred, `Done` when a green batch
-  carries it to main. Never the other way: a status in the tracker changes
+  carries it to main. In the Landfall way, `Done` in place of `In Review`,
+  once every outcome check of its chapter is done and landed, with no batch
+  run; a red batch later sets it back to `In Progress` and reopens it. Never the other way: a status in the tracker changes
   nothing in the graph. The one exception is the worker's: it sets
   `Needs Human` the moment it waits on the person.
 - **A red batch.** The named change's item goes back to ready, and this is
