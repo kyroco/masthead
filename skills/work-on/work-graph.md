@@ -76,8 +76,8 @@ these changes. Run each `graph.py` command from your checkout.
 - **A hand-in of graph files only.** When your item's check was already
   satisfied by an earlier item, so that marking it done changes nothing but
   the graph's files, or when you add a new item, commit the graph's files on
-  your task branch and hand them in as your way says (`landfall done`, or
-  your pull request), with no test run: no code changed.
+  your task branch and hand them in as your way says (the hand-in of
+  `landfall-way.md` step 9, or your pull request), with no test run: no code changed.
 - **Giving an item up.** When you cannot finish your item, run
   `graph.py release <item> --reason "..."`. It removes your task branch from
   the remote, so the item is ready again for every worker. Tell your foreman
