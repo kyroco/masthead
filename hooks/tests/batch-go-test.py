@@ -377,7 +377,8 @@ with tempfile.TemporaryDirectory() as top:
 # ---- MAST-146 S3: a hotfix run is not there to ask for ------------------------------------------
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
-    repo.land("Add the go script (ABC-285)")
+    # A hotfix branch an older setup left, holding only the named issue's work: the run it asked for could start.
+    repo.land("Stop the sign-in page crashing (ABC-290)", branch="hotfix", onto="origin/main")
     code, out = repo.go("--hotfix", "ABC-290")
     check("MAST-146 S3: --hotfix is refused as an unknown option, with nothing started",
           code != 0 and dispatches(repo.calls()) == [], out)
