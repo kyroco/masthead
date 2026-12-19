@@ -200,16 +200,18 @@ def workflow():
     by = bottom(lf) + 46
     bw = max(width_of(t, 12) for t in ("one batch run tests all of landing; green moves main",
                                          "red: a helper names the change; its issue is reopened and fixed on top")) + 28
-    batch = c.box(right(lf) - bw, by, [("you say go, before a deploy to dev", "title"),
+    batch = c.box(lf[0] + 48, by, [("you say go, before a deploy to dev", "title"),
                                        ("one batch run tests all of landing; green moves main", "body"),
                                        ("red: a helper names the change; its issue is reopened and fixed on top", "body")], YOU, title_size=13)
     c.arrow(mid(batch), bottom(lf), mid(batch), by - 2, color=YOU["stroke"], dash=True)
+    if right(batch) + 40 > c.w:
+        c.w = int(right(batch) + 40)
 
     end = c.box(40, by, [("then the foreman gives that worker its next issue", "body"),
                          ("the run ends when every issue is merged or landed,", "body"),
                          ("parked or skipped, one line per issue", "body")], FOREMAN, min_w=half)
     c.arrow(mid(pr), bottom(pr), mid(pr), by - 2, color=FOREMAN["stroke"])
-    c.path(f"M {lf[0] + 24:.0f} {bottom(lf):.0f} L {lf[0] + 24:.0f} {end[1] + end[3] / 2:.0f} L {right(end) + 2:.0f} {end[1] + end[3] / 2:.0f}", color=FOREMAN["stroke"])
+    c.path(f"M {lf[0] + 20:.0f} {bottom(lf):.0f} L {lf[0] + 20:.0f} {end[1] + end[3] / 2:.0f} L {right(end) + 2:.0f} {end[1] + end[3] / 2:.0f}", color=FOREMAN["stroke"])
     low = max(bottom(batch), bottom(end))
     c.text(40, low + 30, "A worker that stops on a failure gets one message; a second failure parks the issue with a comment. Memory steps run only when Korium is connected.", size=12)
     c.h = int(low + 50)
