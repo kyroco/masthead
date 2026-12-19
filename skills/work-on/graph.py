@@ -110,7 +110,6 @@ STATUSES = ("ready", "claimed", "waiting", "done", "dropped", "deferred")
 # What the guard holds still on an item once it has landed.
 FIXED = ("chapter", "check", "issue", "outcome")
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
-PILES = ("landing", "hotfix")
 # The one line a push check writes, in the checkout's own git folder, when its tests pass.
 TESTED_RECORD = "masthead-push-check-passed"
 CLAIM_TRIES = 5
@@ -479,9 +478,9 @@ def on_pile(root, pile, change):
 
 
 def a_pile(root, pile):
-    """The pile's name, checked: `landing` or `hotfix`."""
-    if pile not in PILES:
-        raise Stop("A pile is {}, and '{}' is neither.".format(" or ".join(PILES), pile))
+    """The pile's name, checked: `landing`."""
+    if pile != DEFAULT_PILE:
+        raise Stop("The pile is {}, and '{}' is not it.".format(DEFAULT_PILE, pile))
     return pile
 
 

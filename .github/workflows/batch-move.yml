@@ -5,7 +5,7 @@
 # that commit, forward only, as the GitHub App the main ruleset lets through
 # (proven in). It
 # never moves main when the Gate did not pass, when the commit is not on the
-# pile's branch (`landing`, or `hotfix` for a hotfix's own pile), or
+# `landing` branch, or
 # when main holds a commit the batch does not.
 #
 # The one move without a Gate run: the plan found the batch changes
@@ -41,7 +41,7 @@ on:
 jobs:
   move:
     runs-on: ubuntu-latest
-    # The App key lives in this environment, which only `landing` and `hotfix` may use, and
+    # The App key lives in this environment, which only `landing` may use, and
     # GitHub hands its secrets only to a job that names it: this one, not the
     # repository's Gate, which the starter calls with `secrets: inherit`.
     environment: masthead-batch
@@ -145,10 +145,9 @@ jobs:
           elif [ "$GATE_RESULT" != "success" ]; then
             stop "The Gate ended '$GATE_RESULT' on $SHA, so main does not move."
           fi
-          # The milestone pile on landing, or a hotfix's own pile on hotfix.
           case "${GITHUB_REF:-}" in
-            refs/heads/landing | refs/heads/hotfix) branch="${GITHUB_REF#refs/heads/}" ;;
-            *) stop "The batch run moves main only from the landing or hotfix branch, and this run is on ${GITHUB_REF:-no branch}. Main does not move." ;;
+            refs/heads/landing) branch="${GITHUB_REF#refs/heads/}" ;;
+            *) stop "The batch run moves main only from the landing branch, and this run is on ${GITHUB_REF:-no branch}. Main does not move." ;;
           esac
           case "$SHA" in
             *[!0-9a-f]* | "") stop "'$SHA' is not a full commit id, so main does not move." ;;
@@ -165,10 +164,10 @@ jobs:
             printf 'Main is already at %s; nothing to move.\n' "$SHA" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
             exit 0
           fi
-          # The two piles run apart, so the other one can reach main while this batch runs.
+          # Main can move while this batch runs.
           # The Gate passed on code that lacks what main now holds: it is retested, never blamed (s2-J1).
           git merge-base --is-ancestor "$main" "$SHA" ||
-            stop "Main moved to $main while this batch ran, and holds work batch $SHA was not tested with (most often the other pile, landing or hotfix, reached main first), so moving it would drop work. Main does not move. Nothing in this batch is to blame: give the same go again. It brings main in with one merge and tests the two together, or, when it cannot make or push that merge on its own, it stops and says to merge by hand first."
+            stop "Main moved to $main while this batch ran, and holds work batch $SHA was not tested with, so moving it would drop work. Main does not move. Nothing in this batch is to blame: give the same go again. It brings main in with one merge and tests the two together, or, when it cannot make or push that merge on its own, it stops and says to merge by hand first."
           if [ -n "$documents" ]; then
             why="$(documents_only "$main" "$SHA")" ||
               stop "The Gate did not run on $SHA, and main ($main) does not move: $why"

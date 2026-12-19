@@ -5,7 +5,7 @@ Run by /masthead:setup, each part only after the person's yes:
 
     batch.py write        write the starter file, .github/workflows/masthead-batch.yml
     batch.py landing      make the landing branch from main, when it is missing
-    batch.py environment  make the masthead-batch environment, open to `landing` and `hotfix` only
+    batch.py environment  make the masthead-batch environment, open to `landing` only
     batch.py lock --app-id N   lock main: only the batch App may update, force-push or delete it;
                                refused until landing holds the starter and the environment both secrets
     batch.py check [--app-id N]   say, as JSON, which parts are in place and whether to offer the batch run; changes nothing
@@ -16,7 +16,7 @@ Every command takes [--root DIR] (the repository's checkout) and
 
 The App key lives as two secrets of the masthead-batch environment. GitHub
 hands an environment's secrets only to a job that names the environment, and
-the environment lets only `landing` and `hotfix` (a hotfix's own pile) use it, so the move job of the batch run is the one workflow that
+the environment lets only `landing` use it, so the move job of the batch run is the one workflow that
 can read the key: not the repository's own Gate, not a workflow on any other
 branch (scenario 5, SEC-270-2). A person stores the
 two secrets; no session may (`gh secret set` is refused by Masthead's gates).
@@ -38,8 +38,8 @@ PLUGIN = os.path.dirname(os.path.dirname(HERE))
 STARTER_PATH = project_fact.STARTER_FILE  # project_fact.ships reads the same file
 ENVIRONMENT = "masthead-batch"
 LANDING = "landing"
-# The branches whose batch run may move main: the milestone pile and a hotfix's own pile.
-PILES = (LANDING, "hotfix")
+# The branches whose batch run may move main: the pile, landing.
+PILES = (LANDING,)
 MAIN = "refs/heads/main"
 RULESET = "Masthead batch: only the batch run moves main"
 SECRETS = ("BATCH_APP_ID", "BATCH_APP_PRIVATE_KEY")
@@ -252,7 +252,7 @@ def environment(repo):
         if pile not in have:
             gh_api("-X", "POST", "repos/{}/environments/{}/deployment-branch-policies".format(repo, ENVIRONMENT),
                    body={"name": pile, "type": "branch"})
-    return "The {} environment is open to the landing and hotfix branches only.".format(ENVIRONMENT)
+    return "The {} environment is open to the landing branch only.".format(ENVIRONMENT)
 
 
 def app_bypass(app_id):
@@ -385,12 +385,12 @@ def check(top, repo, app_id):
             opened = [pile_rule(r) for r in rules]
             only = bool(custom and None not in opened and sorted(opened) == sorted(PILES))
             if only:
-                say = "Only the landing and hotfix branches may use the {} environment.".format(ENVIRONMENT)
-            elif custom and None not in opened and set(opened) < set(PILES):
-                say = ("Only {} may use the {} environment, so a hotfix's run could not move main. Run batch.py "
-                       "environment.".format(" and ".join(sorted(set(opened))) or "no branch", ENVIRONMENT))
+                say = "Only the landing branch may use the {} environment.".format(ENVIRONMENT)
+            elif custom and not opened:
+                say = ("No branch may use the {} environment, so the batch run could not move main. Run batch.py "
+                       "environment.".format(ENVIRONMENT))
             else:
-                say = ("Branches other than landing and hotfix may use the {} environment, so they could read the "
+                say = ("Branches other than landing may use the {} environment, so they could read the "
                        "App key. Run batch.py environment.".format(ENVIRONMENT))
             part("environment", only, say)
 

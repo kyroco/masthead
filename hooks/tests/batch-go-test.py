@@ -190,12 +190,10 @@ class Repo:
         git(self.work, "push", "-q", "origin", "HEAD:refs/heads/" + branch)
         return git(self.work, "rev-parse", "HEAD")
 
-    def land_hotfix(self, message, name=None, text=None):
-        """A hotfix worker: rebase onto what `--hotfix --base` prints, then push to hotfix."""
-        code, out = self.go("--hotfix", "--base")
-        if code != 0:
-            raise SystemExit("--hotfix --base failed: " + out)
-        return self.land(message, name=name, branch="hotfix", onto=out.splitlines()[0], text=text)
+    def push_main(self, message, name=None, text=None):
+        """A person's own push to main, in a repository whose main is not locked: main holds a commit landing does
+        not."""
+        return self.land(message, name=name, branch="main", text=text)
 
     def join(self, message, edit=None):
         """A worker that merged landing into its own branch before it pushed: its commit is made on the pile
@@ -287,7 +285,7 @@ def parents(repo, sha):
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top, landfall=True)
     repo.land("Add the go script (ABC-285)")
-    repo.land("Give a hotfix its own pile\n\nFixes ABC-286")
+    repo.land("Name the pile's issues\n\nFixes ABC-286")
     c = repo.land("Follow up on the go script (ABC-285)")
     code, out = repo.go("--milestone", "Batch on go", "ABC-285", "abc-286", "ABC-287")
     runs = dispatches(repo.calls())
@@ -376,52 +374,41 @@ with tempfile.TemporaryDirectory() as top:
     code, out = repo.go("ABC-285")
     check("a Fixes line and a refs line naming another team's issues stop the go", code != 0 and repo.calls() == [], out)
 
-# ---- A hotfix has its own pile that lands and goes straight to main ---------------------------
+# ---- MAST-146 S3: a hotfix run is not there to ask for ------------------------------------------
+with tempfile.TemporaryDirectory() as top:
+    repo = Repo(top)
+    # A hotfix branch an older setup left, holding only the named issue's work: the run it asked for could start.
+    repo.land("Stop the sign-in page crashing (ABC-290)", branch="hotfix", onto="origin/main")
+    code, out = repo.go("--hotfix", "ABC-290")
+    check("MAST-146 S3: --hotfix is refused as an unknown option, with nothing started",
+          code != 0 and dispatches(repo.calls()) == [], out)
+
+# ---- Main holds a commit landing does not: the go brings main in with one merge --------------------
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
     repo.land("Add the go script (ABC-285)")
     b = repo.land("Follow up on the go script (ABC-285)")
-    bases = [repo.go("--hotfix", "--base")[1].splitlines()[0]]
-    hot = repo.land_hotfix("Stop the sign-in page crashing (ABC-290)")
-    bases += [repo.go("--hotfix", "--base")[1].splitlines()[0], repo.go("--base")[1].splitlines()[0]]
-
-    code, out = repo.go("--hotfix", "ABC-290")
-    runs = dispatches(repo.calls())
-    call = runs[0] if runs else ["workflow", "run", "", "--ref", "hotfix"]
-    check("a hotfix go starts one run, on hotfix, for the hotfix's head",
-          code == 0 and len(runs) == 1 and call[2:5] == ["masthead-batch.yml", "--ref", "hotfix"]
-          and repo.inputs(call).get("sha") == hot, (out, runs))
-    where, code, out = repo.run_batch(call)
-    check("a green hotfix run moves main to the hotfix alone",
-          where == "move" and code == 0 and git(repo.remote, "rev-list", "{}..main".format(repo.base)).split() == [hot], out)
-    bases.append(repo.go("--hotfix", "--base")[1].splitlines()[0])
-    check("--base names origin/main with no hotfix waiting, origin/hotfix while one waits, origin/landing for a "
-          "milestone worker, and origin/main once the hotfix is on main",
-          bases == ["origin/main", "origin/hotfix", "origin/landing", "origin/main"], bases)
-
-    # A later go brings main into the untouched pile with one merge, and main ends at that merge.
+    ahead = repo.push_main("Fix a typo on main")
     code, out = repo.go("--check", "--milestone", "Batch on go", "ABC-285")
-    check("--check after a hotfix pushes nothing and starts nothing",
-          code == 0 and repo.ref("landing") == b and len(dispatches(repo.calls())) == 1, out)
+    check("--check with main ahead pushes nothing and starts nothing",
+          code == 0 and repo.ref("landing") == b and dispatches(repo.calls()) == [], out)
     code, out = repo.go("--milestone", "Batch on go", "ABC-285")
     runs = dispatches(repo.calls())
     head = repo.ref("landing")
-    check("the go makes one merge of the pile and the hotfix, and the run tests that merge",
-          code == 0 and len(runs) == 2 and parents(repo, head) == [b, hot] and repo.inputs(runs[-1]).get("sha") == head,
-          (out, parents(repo, head)))
+    check("the go makes one merge of the pile and main, and the run tests that merge",
+          code == 0 and len(runs) == 1 and parents(repo, head) == [b, ahead]
+          and repo.inputs(runs[-1]).get("sha") == head, (out, parents(repo, head)))
     where, code, out = repo.run_batch(runs[-1])
     check("a green run moves main to that merge", where == "move" and code == 0 and repo.ref("main") == head, out)
 
-# A hotfix that touches the same lines as the pile: the go stops, pushes nothing, starts nothing.
+# Main and the pile change the same lines: the go stops, pushes nothing, starts nothing.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
     b = repo.land("Change the greeting (ABC-285)", name="greeting.txt", text="hello from the milestone")
-    repo.land_hotfix("Fix the greeting (ABC-290)", name="greeting.txt", text="hello from the hotfix")
-    repo.go("--hotfix", "ABC-290")
-    repo.run_batch(dispatches(repo.calls())[0])
+    repo.push_main("Fix the greeting", name="greeting.txt", text="hello from main")
     code, out = repo.go("ABC-285")
-    check("a pile and a hotfix changing the same lines stop the go, with nothing pushed or started",
-          code != 0 and repo.ref("landing") == b and len(dispatches(repo.calls())) == 1, out)
+    check("a pile and main changing the same lines stop the go, with nothing pushed or started",
+          code != 0 and repo.ref("landing") == b and dispatches(repo.calls()) == [], out)
 
 # Both sides changing one CI file leaves the merge's file unlike either side, and the push check refuses it.
 with tempfile.TemporaryDirectory() as top:
@@ -434,13 +421,11 @@ with tempfile.TemporaryDirectory() as top:
     repo.base = repo.ref("main")
     before = repo.land("Tune lint (ABC-285)\n\nCI-change-OK: https://linear.app/x/issue/ABC-285/x#comment-2",
                        name=".github/workflows/lint.yml", text=lint.replace("line 20", "line twenty"))
-    repo.land_hotfix("Fix lint (ABC-290)\n\nCI-change-OK: https://linear.app/x/issue/ABC-290/x#comment-1",
-                     name=".github/workflows/lint.yml", text=lint.replace("line 1\n", "line one\n", 1))
-    repo.go("--hotfix", "ABC-290")
-    repo.run_batch(dispatches(repo.calls())[-1])
+    repo.push_main("Fix lint\n\nCI-change-OK: https://linear.app/x/issue/ABC-290/x#comment-1",
+                   name=".github/workflows/lint.yml", text=lint.replace("line 1\n", "line one\n", 1))
     code, out = repo.go("ABC-285")
     check("a merge whose CI file differs from both sides stops the go, with nothing pushed or started",
-          code != 0 and repo.ref("landing") == before and len(dispatches(repo.calls())) == 1, out)
+          code != 0 and repo.ref("landing") == before and dispatches(repo.calls()) == [], out)
 
 # The merge's push loses the race with a worker landing at the same moment: the go makes the merge again on
 # the new pile, never forcing. A hook on the remote lands a commit just before the go's push is applied, once.
@@ -457,9 +442,7 @@ git update-ref refs/heads/landing "$new" "$old"
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top)
     b = repo.land("Add the go script (ABC-285)")
-    hot = repo.land_hotfix("Stop the sign-in page crashing (ABC-290)")
-    repo.go("--hotfix", "ABC-290")
-    repo.run_batch(dispatches(repo.calls())[-1])
+    ahead = repo.push_main("Fix a typo on main")
     hook = os.path.join(repo.remote, "hooks", "pre-receive")
     with open(hook, "w") as handle:
         handle.write(RACE_HOOK.format(marker=os.path.join(repo.top, "raced"), message="Follow up on the go script (ABC-285)"))
@@ -468,9 +451,9 @@ with tempfile.TemporaryDirectory() as top:
     head = repo.ref("landing")
     racer = parents(repo, head)[0] if parents(repo, head) else ""
     check("a merge push that loses the race is made again on the new pile, and the go starts",
-          code == 0 and len(dispatches(repo.calls())) == 2, out)
+          code == 0 and len(dispatches(repo.calls())) == 1, out)
     check("the merge sits on the commit that won the race, and the run tests it",
-          racer != b and parents(repo, racer) == [b] and parents(repo, head) == [racer, hot]
+          racer != b and parents(repo, racer) == [b] and parents(repo, head) == [racer, ahead]
           and repo.inputs(dispatches(repo.calls())[-1]).get("sha") == head, (head, racer))
 
 

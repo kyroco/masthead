@@ -60,7 +60,7 @@ Each part waits for your yes.
 |---|---|
 | Starter file | `.github/workflows/masthead-batch.yml`, a small file that calls the batch run kept in the Masthead repository |
 | `landing` branch | Made from main if it is missing |
-| `masthead-batch` environment | Holds the App's two secrets. Only `landing` and `hotfix` may use it. `hotfix` is an urgent fix's own pile, which moves main without waiting for a go. |
+| `masthead-batch` environment | Holds the App's two secrets. Only `landing` may use it. |
 | Lock on main | A ruleset whose only bypass is your batch App, so no person, session or pull request merge can push main again. It has a yes of its own. |
 
 Setup locks main only after you have stored the secrets and the starter file is
@@ -111,7 +111,7 @@ Gate's code stays the same, but GitHub tells it different things in a batch run:
 | | A batch run |
 |---|---|
 | Event | `workflow_dispatch` |
-| Ref | `refs/heads/landing`, or `refs/heads/hotfix` for a hotfix |
+| Ref | `refs/heads/landing` |
 | `github.workflow_ref` | Names `masthead-batch.yml`, not your Gate |
 | `github.event.before` | Empty |
 | Check names | `gate / <job>`, such as `gate / test` |
@@ -137,8 +137,6 @@ scripts. Masthead changes none of these files: they are yours.
    ```yaml
    || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/landing'
    && endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/landing'))
-   || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/hotfix'
-   && endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/hotfix'))
    ```
 
    In a shell script, Kyroco passes the three in as `GATE_EVENT_NAME`, `GATE_REF`

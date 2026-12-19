@@ -264,8 +264,7 @@ batch run can move it would never move again.
 2. Say what the next three change, and ask one question, "Shall I make
    these?": the starter file `.github/workflows/masthead-batch.yml`, the
    `landing` branch (made from main through GitHub's API, only when missing),
-   and the `masthead-batch` environment that only `landing` and `hotfix` (a
-   hotfix's own pile) may use. On yes,
+   and the `masthead-batch` environment that only `landing` may use. On yes,
    run `batch.py write`, `batch.py landing` and `batch.py environment`. A
    repository that deletes a branch when its pull request merges loses
    `landing` if anyone merges a pull request from it; the batch run never
@@ -285,8 +284,7 @@ batch run can move it would never move again.
      batch run; one keyed on `github.workflow_ref` (a runner picker, a plan
      check) is false. The match for a batch run: event `workflow_dispatch`,
      ref `refs/heads/landing`, and `github.workflow_ref` ending in
-     `masthead-batch.yml@refs/heads/landing`, and the same three with
-     `hotfix` for a hotfix's own run. A batch arm keyed on the event
+     `masthead-batch.yml@refs/heads/landing`. A batch arm keyed on the event
      `push`, as Kyroco's first was, is never true now.
    - The diff base. A go is not a push, so `github.event.before` is empty.
      Diff a batch run against main.

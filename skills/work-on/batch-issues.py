@@ -6,11 +6,10 @@ it queues nothing, opens nothing and changes nothing on GitHub or in git.
 
     python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/batch-issues.py merged <run id> [--since <commit>]
 
-  Reads one batch run on `landing`, or on `hotfix`, a hotfix's own pile
-. When it is green and main has reached its commit, it lists each
+  Reads one batch run on `landing`. When it is green and main has reached its commit, it lists each
   issue the batch carried to main: those are merged, and the foreman closes them
   and sets them Done. The batch is the commits after the last earlier green
-  batch run on either pile, or after `--since`, up to the run's commit. A merge
+  batch run, or after `--since`, up to the run's commit. A merge
   that brought main into the pile carries no issue of its own: what it brought
   was merged by its own run.
 
@@ -34,8 +33,6 @@ _spec.loader.exec_module(bc)
 project_fact = bc.project_fact
 
 MAIN_REF = "refs/remotes/{}/{}".format(bc.REMOTE, bc.MAIN)
-# The piles a batch run moves main from: the milestone pile and a hotfix's own pile.
-PILES = (bc.LANDING, "hotfix")
 
 say = bc.say
 git = bc.git
@@ -52,9 +49,6 @@ def fetch():
     git("fetch", "--quiet", "--no-tags", bc.REMOTE,
         "+refs/heads/{0}:refs/remotes/{1}/{0}".format(bc.MAIN, bc.REMOTE),
         "+refs/heads/{0}:refs/remotes/{1}/{0}".format(bc.LANDING, bc.REMOTE))
-    # The hotfix pile may not exist; a green run's commit is read from main either way.
-    git("fetch", "--quiet", "--no-tags", bc.REMOTE, "+refs/heads/hotfix:refs/remotes/{}/hotfix".format(bc.REMOTE),
-        check=False)
 
 
 def commits(spec):
@@ -76,14 +70,11 @@ RUN_FIELDS = "databaseId,status,conclusion,headSha,headBranch,url,workflowName,c
 
 
 def earlier_green(run):
-    """The commit of the newest earlier green batch run of the same workflow, on either pile, that is
-    an ancestor of this run's commit, or None. A hotfix's green run counts, so a later batch that brought
-    main in does not carry the hotfix again."""
-    listed = []
-    for pile in PILES:
-        listed += bc.gh_json("run", "list", "--workflow", run.get("workflowName") or "", "--branch", pile,
-                             "--status", "success", "--limit", "100",
-                             "--json", "databaseId,headSha,conclusion,createdAt") or []
+    """The commit of the newest earlier green batch run of the same workflow that is an ancestor of
+    this run's commit, or None."""
+    listed = bc.gh_json("run", "list", "--workflow", run.get("workflowName") or "", "--branch", bc.LANDING,
+                        "--status", "success", "--limit", "100",
+                        "--json", "databaseId,headSha,conclusion,createdAt") or []
     head = run["headSha"]
     for other in sorted(listed, key=lambda r: int(r.get("databaseId") or 0), reverse=True):
         sha = other.get("headSha") or ""
@@ -101,18 +92,13 @@ def merged(run_id, since, root):
         raise Stop("gh found no run {}.".format(run_id))
     head = run.get("headSha") or ""
     url = run.get("url") or run_id
-    if run.get("headBranch") not in PILES:
-        raise Stop("Run {} is not a batch run on landing or hotfix (it ran on {}), so nothing counts as merged."
+    if run.get("headBranch") != bc.LANDING:
+        raise Stop("Run {} is not a batch run on landing (it ran on {}), so nothing counts as merged."
                    .format(url, run.get("headBranch")))
     if run.get("status") != "completed":
         raise Stop("Run {} has not finished, so nothing counts as merged yet. Read it again when it ends."
                    .format(url))
     if run.get("conclusion") != "success":
-        if run.get("headBranch") != bc.LANDING:
-            raise Stop("Run {} is {}, not green, so nothing counts as merged and main did not move. Read the "
-                       "run. When its Gate failed, hand the hotfix back to its worker "
-                       "to fix on top on hotfix; when only its move failed because main moved, start its go again."
-                       .format(url, run.get("conclusion")))
         raise Stop("Run {} is {}, not green, so nothing counts as merged and main did not move. Have one Haiku agent read it "
                    "(red-run.py {}) and find the change that turned it red, as foreman.md says, then hand it back to its worker."
                    .format(url, run.get("conclusion"), run_id))
@@ -121,7 +107,7 @@ def merged(run_id, since, root):
                    "yet. Read the run's move job.".format(url, head[:9]))
     base = since or earlier_green(run)
     if not base:
-        raise Stop("No earlier green batch run on landing or hotfix is an ancestor of {}, so where this batch "
+        raise Stop("No earlier green batch run on landing is an ancestor of {}, so where this batch "
                    "starts is not known. Run again with --since <the commit main was on before this batch>."
                    .format(head[:9]))
     if not known(base):

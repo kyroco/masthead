@@ -1,6 +1,6 @@
 # The batch run
 
-How a repository's commits on `landing`, or a hotfix's on `hotfix`, reach main. In a
+How a repository's commits on `landing` reach main. In a
 repository that lands through Landfall, Landfall lands each worker's work on
 `landing` with no pull request. A repository opted in to the batch run when its
 stored Gate and this starter file are both committed on `origin/landing`. A
@@ -8,18 +8,17 @@ repository with no Landfall ships the pull request way, whether or not it
 opted in. Commits pile up on `landing`, and a push starts
 nothing. When the person says go, one run of the repository's own Gate tests
 the whole pile, together, and main moves to the pile's last commit only when
-the run is green. A hotfix has a pile of its own, `hotfix`, whose run starts
-as soon as it lands (see The hotfix pile).
+the run is green.
 
 ## The parts
 
 | Part | Where it lives | What it does |
 |---|---|---|
-| The go | `skills/work-on/batch-go.py`, run by the foreman when the person says go, or with `--hotfix` as soon as a hotfix lands | Checks the pile on `landing` (or `hotfix`) belongs to the issues the go names, brings main in with one merge when main holds work the pile does not, then starts the starter file on that branch, once, unless a run already tested or is testing that commit |
-| The starter file | the repository's `.github/workflows/`, written by setup from `skills/setup/batch-starter.yml` | Starts only on a go (`workflow_dispatch`), never on a push, keeps one batch running at a time on each pile, and runs the three jobs below |
-| `plan` | `kyroco/masthead/.github/workflows/batch-plan.yml` | Stops a run on any branch but `landing` and `hotfix`, a run no go started, or one whose pile moved after the go; reads `.claude/gate.json` at the batch's commit and stops when no Gate is stored or the starter runs another one |
+| The go | `skills/work-on/batch-go.py`, run by the foreman when the person says go | Checks the pile on `landing` belongs to the issues the go names, brings main in with one merge when main holds work the pile does not, then starts the starter file on `landing`, once, unless a run already tested or is testing that commit |
+| The starter file | the repository's `.github/workflows/`, written by setup from `skills/setup/batch-starter.yml` | Starts only on a go (`workflow_dispatch`), never on a push, keeps one batch running at a time, and runs the three jobs below |
+| `plan` | `kyroco/masthead/.github/workflows/batch-plan.yml` | Stops a run on any branch but `landing`, a run no go started, or one whose pile moved after the go; reads `.claude/gate.json` at the batch's commit and stops when no Gate is stored or the starter runs another one |
 | `gate` | the repository's own Gate, the workflow `.claude/gate.json` names | Tests the batch's last commit, started with `workflow_call`; skipped when the plan finds the batch changes only documents, or nothing |
-| `move` | `kyroco/masthead/.github/workflows/batch-move.yml` | When the Gate passed, or was skipped for documents and the move finds that true again, moves main forward to exactly that commit, as the batch App, when it is still on the run's own pile |
+| `move` | `kyroco/masthead/.github/workflows/batch-move.yml` | When the Gate passed, or was skipped for documents and the move finds that true again, moves main forward to exactly that commit, as the batch App, when it is still on `landing` |
 
 GitHub runs only workflow files that live in the repository, so the
 repository holds the small starter file and Masthead holds the rest. The
@@ -70,38 +69,19 @@ checked too.
 
 ## One run per batch
 
-The starter's `concurrency` group lets one batch run at a time on each pile.
-A go while a batch runs waits; a newer go replaces the one waiting (GitHub's
-concurrency rule, `cancel-in-progress: false`). The group is named for the
-branch (`masthead-batch-${{ github.ref_name }}`), so a hotfix never waits
-behind a milestone's run, and a milestone's go never replaces a hotfix's
-waiting run.
+The starter's `concurrency` group lets one batch run at a time. A go while a
+batch runs waits; a newer go replaces the one waiting (GitHub's concurrency
+rule, `cancel-in-progress: false`).
 
-## The hotfix pile
+## When main holds work landing does not
 
-An urgent fix does not wait for the milestone's go. A hotfix has its own pile, the branch `hotfix`:
-
-1. The person says the issue is a hotfix, and the foreman tells its worker to
-   land on `hotfix`. The worker rebases onto what
-   `batch-go.py --hotfix --base` prints (`origin/main`, or `origin/hotfix`
-   while another hotfix waits there) and lands with
-   `git push origin HEAD:hotfix`. Nothing lands on `landing`, and a push to
-   `hotfix` starts nothing.
-2. As soon as the landing is accepted, the foreman starts the hotfix's own
-   run, with no wait for a go:
-   `batch-go.py --hotfix <issue> ...`. It checks the `hotfix` pile as a go
-   checks `landing`, and starts the starter on `hotfix`. A green run moves
-   main to the hotfix's last commit, so main gains the hotfix and nothing of
-   the milestone pile. A red one leaves main alone; the hotfix's worker fixes
-   it on top on `hotfix`, and the foreman starts the hotfix's run again.
-3. `landing` is not touched. Main now holds the hotfix and `landing` does
-   not, so the next go on `landing` first makes one merge of main into it,
-   with no checkout, and pushes it plainly, never forced. The run tests that
-   merge, the milestone pile with the hotfix, and a green run moves main to
-   both. The pile check passes over a merge whose other parents are all on
-   main: it carries no issue of its own. When the push of the merge loses the
-   race with a worker landing at the same moment, the go reads the new pile,
-   checks it again and makes the merge on it, up to three tries.
+When main holds a commit `landing` does not, a go first makes one merge of
+main into `landing`, with no checkout, and pushes it plainly, never forced.
+The run tests that merge, and a green run moves main to it. The pile check
+passes over a merge whose other parents are all on main: it carries no issue
+of its own. When the push of the merge loses the race with a worker landing
+at the same moment, the go reads the new pile, checks it again and makes the
+merge on it, up to three tries.
 
 The go stops, and pushes nothing, when git cannot put main and the pile
 together on its own: they change the same lines of a file, or one deletes or
@@ -111,12 +91,6 @@ the merge leaves a file under `.github/`
 or `scripts/ci/` unlike both sides, which push check refuses
 without the person's OK. A change to the CI checks on one side only is
 already OKed there and passes.
-
-A hotfix's run has event `workflow_dispatch`, ref `refs/heads/hotfix`, and a
-`github.workflow_ref` ending `/.github/workflows/masthead-batch.yml@refs/heads/hotfix`.
-A Gate arm that matches a batch run on `refs/heads/landing` alone does not
-match it, and treats it as a run started by hand on a branch; `gate.py snags`
-points at such an arm (see What the Gate sees in a batch run).
 
 ## Never the same code twice
 
@@ -212,7 +186,7 @@ Setup's part, each after the person's yes, through
 `skills/setup/batch.py`: the starter file as `python3 skills/setup/gate.py
 starter` prints it, written to `.github/workflows/masthead-batch.yml`; the
 `landing` branch, made from main through GitHub's API when missing; an
-environment named `masthead-batch` that only `landing` and `hotfix` may use, holding the
+environment named `masthead-batch` that only `landing` may use, holding the
 App's id and key as the secrets `BATCH_APP_ID` and `BATCH_APP_PRIVATE_KEY`,
 which a person stores; and, last, the lock on main, a ruleset refusing every
 update, force push and delete of main whose only bypass is the batch App.
@@ -253,15 +227,14 @@ three ways. Any Gate that routes by event meets the same three.
 
 | What the Gate reads | In a batch run | What breaks | Kyroco's fix |
 |---|---|---|---|
-| `github.event_name`, `github.workflow_ref` | `workflow_dispatch`, and the ref of `masthead-batch.yml@refs/heads/landing`, because the starter calls the Gate as a job | A test keyed on `workflow_dispatch` alone is true, but one on `github.workflow_ref` naming the Gate is false; a batch arm keyed on `push` is never true | Match a batch run on all three: event `workflow_dispatch`, `github.ref` `refs/heads/landing`, and `github.workflow_ref` ending in `masthead-batch.yml@refs/heads/landing`; and the same three with `hotfix` for a hotfix's own run |
+| `github.event_name`, `github.workflow_ref` | `workflow_dispatch`, and the ref of `masthead-batch.yml@refs/heads/landing`, because the starter calls the Gate as a job | A test keyed on `workflow_dispatch` alone is true, but one on `github.workflow_ref` naming the Gate is false; a batch arm keyed on `push` is never true | Match a batch run on all three: event `workflow_dispatch`, `github.ref` `refs/heads/landing`, and `github.workflow_ref` ending in `masthead-batch.yml@refs/heads/landing` |
 | `github.event.before` | Empty: a go is not a push | A diff from there sees nothing of the batch | Diff a batch run against main, as a run started by hand does |
 | The check's and the run's names | Each check is `gate / <job>`, the starter's job `gate` then the Gate's own job name (Kyroco's verdict job is `gate`, so its check is `gate / gate`); the run is `Masthead batch`, not `Gate` | A script looking for the check by the job's name alone, or a `workflow_run` helper listening to "Gate", sees nothing | Match both names: `workflows: [Gate, Masthead batch]`, and both `gate` and `gate / gate` |
 
 Kyroco's first batch run started on a push, before. The batch arms
 of its plan-check test, part of the `if:` in its `gate.yml` (the whole test
 adds two more conditions), match a batch run started by a go once the last
-arm tests `workflow_dispatch`, not `push`, and a hotfix's run once an arm for
-`hotfix` stands beside it:
+arm tests `workflow_dispatch`, not `push`:
 
 ```yaml
 if: >-
@@ -269,8 +242,6 @@ if: >-
   || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
   || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/landing'
   && endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/landing'))
-  || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/hotfix'
-  && endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/hotfix'))
 ```
 
 `python3 skills/setup/gate.py snags` points at each line that keys on one of
@@ -282,9 +253,7 @@ a line with its own fix within four lines counts as fixed: a batch arm naming
 a test for `== 'Masthead batch'` beside a test of the run's name, or
 `gate / <job>` beside a lookup of that job's check. A test for a `push` beside
 `refs/heads/landing` or `masthead-batch` is a batch arm from before 
-and is pointed at: it is never true now. A batch arm naming
-`masthead-batch.yml@refs/heads/landing` with no `hotfix` within four lines is
-from before and is pointed at as `hotfix`: it misses a hotfix's run. And every other workflow of the
+and is pointed at: it is never true now. And every other workflow of the
 repository that starts on a push to `landing` (a push trigger with no branch
 filter, or one that takes `landing`) is named as `landing-push`: it runs on
 each landed change and uses minutes outside the batch run, until it is kept

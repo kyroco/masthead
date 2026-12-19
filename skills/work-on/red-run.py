@@ -159,8 +159,6 @@ def read(run_id, root):
     git("fetch", "--quiet", "--no-tags", REMOTE,
         "+refs/heads/{0}:refs/remotes/{1}/{0}".format(MAIN, REMOTE),
         "+refs/heads/{0}:refs/remotes/{1}/{0}".format(LANDING, REMOTE))
-    git("fetch", "--quiet", "--no-tags", REMOTE, "+refs/heads/hotfix:refs/remotes/{}/hotfix".format(REMOTE),
-        check=False)
     if git("cat-file", "-e", head + "^{commit}", check=False).returncode != 0:
         raise Stop("The run's commit {} is not in this checkout, so the pile cannot be listed.".format(head[:9]))
     spec = "refs/remotes/{}/{}..{}".format(REMOTE, MAIN, head)
