@@ -12,18 +12,21 @@ OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
 FONT = "-apple-system, Segoe UI, Helvetica, Arial, sans-serif"
 MONO = "Menlo, Consolas, monospace"
 
-# Palette: one color per actor, used the same way in every picture.
-INK = {"fill": "#f3f4f6", "stroke": "#9ca3af", "text": "#374151", "sub": "#4b5563"}      # documents, neutral
-YOU = {"fill": "#fce7f3", "stroke": "#db2777", "text": "#9d174d", "sub": "#9d174d"}      # the person
-FOREMAN = {"fill": "#eef2ff", "stroke": "#6366f1", "text": "#312e81", "sub": "#4338ca"}  # the foreman and workers
-CHECK = {"fill": "#fef3c7", "stroke": "#d97706", "text": "#78350f", "sub": "#92400e"}    # readers, checks, reviewers
-MEMORY = {"fill": "#f5f3ff", "stroke": "#7c3aed", "text": "#4c1d95", "sub": "#5b21b6"}   # optional memory
-GOOD = {"fill": "#dcfce7", "stroke": "#16a34a", "text": "#14532d", "sub": "#166534"}     # merged, the fix list
+# Palette: one color per actor, used the same way in every picture, in the style of Landfall's drawing.
+INK = {"fill": "#f8fafc", "stroke": "#334155", "text": "#0f172a", "sub": "#475569"}      # documents, GitHub, neutral
+YOU = {"fill": "#fdf2f8", "stroke": "#db2777", "text": "#831843", "sub": "#9d174d"}      # the person
+FOREMAN = {"fill": "#f5f3ff", "stroke": "#7c3aed", "text": "#3b0764", "sub": "#6b21a8"}  # the foreman
+WORKER = {"fill": "#eff6ff", "stroke": "#3b82f6", "text": "#0f172a", "sub": "#0f172a"}   # a worker, an agent
+CHECK = {"fill": "#fffbeb", "stroke": "#d97706", "text": "#78350f", "sub": "#92400e"}    # readers, checks, reviewers
+MEMORY = {"fill": "#f0fdfa", "stroke": "#0d9488", "text": "#134e4a", "sub": "#115e59"}   # optional memory
+GOOD = {"fill": "#f0fdf4", "stroke": "#16a34a", "text": "#14532d", "sub": "#14532d"}     # landed, merged, the fix list
 JUDGE = {"fill": "#ecfeff", "stroke": "#0891b2", "text": "#164e63", "sub": "#155e75"}
 WARN = {"fill": "#fff7ed", "stroke": "#ea580c", "text": "#7c2d12", "sub": "#7c2d12"}
-RED = {"fill": "#fee2e2", "stroke": "#dc2626", "text": "#7f1d1d", "sub": "#7f1d1d"}
-OUTBOX = {"fill": "#f9fafb", "stroke": "#d1d5db", "text": "#6b7280", "sub": "#6b7280"}
-GREY = "#6b7280"
+RED = {"fill": "#fef2f2", "stroke": "#dc2626", "text": "#7f1d1d", "sub": "#7f1d1d"}
+OUTBOX = {"fill": "#ffffff", "stroke": "#94a3b8", "text": "#0f172a", "sub": "#475569"}
+GREY = "#334155"
+DARK = "#0f172a"
+SOFT = "#475569"
 
 
 def width_of(text, size, bold=False):
@@ -32,18 +35,26 @@ def width_of(text, size, bold=False):
 
 class Canvas:
     def __init__(self, w, h):
-        self.w, self.h, self.parts = w, h, []
+        self.w, self.h, self.parts, self.title = w, h, [], None
+
+    def heading(self, title, sub):
+        """A centered title and one line under it, drawn at the final width, as Landfall's drawing has."""
+        self.title = (title, sub)
+
+    def step(self, x, y, n, color=DARK):
+        self.add(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="13" fill="{color}"/>')
+        self.text(x, y + 5, str(n), size=13, color="#ffffff", anchor="middle", bold=True)
 
     def add(self, s):
         self.parts.append(s)
 
-    def text(self, x, y, s, size=12, color=GREY, anchor="start", bold=False, mono=False):
-        weight = ' font-weight="600"' if bold else ""
+    def text(self, x, y, s, size=13, color=SOFT, anchor="start", bold=False, mono=False):
+        weight = ' font-weight="700"' if bold else ""
         family = f' font-family="{MONO}"' if mono else ""
         shown = s.replace(" ", "\u00a0") if mono else s
         self.add(f'<text x="{x:.0f}" y="{y:.0f}" text-anchor="{anchor}" font-size="{size}"{weight}{family} fill="{color}">{esc(shown)}</text>')
 
-    def box(self, x, y, lines, style, min_w=0, pad=14, dash=False, title_size=14, body_size=12, gap=4):
+    def box(self, x, y, lines, style, min_w=0, pad=14, dash=False, title_size=14, body_size=13, gap=5):
         """lines: [(text, kind)] with kind 'title', 'body' or 'mono'. Returns (x, y, w, h)."""
         widths = [width_of(t, title_size if k == "title" else body_size, bold=(k == "title")) for t, k in lines]
         w = max(min_w, max(widths) + 2 * pad)
@@ -62,16 +73,20 @@ class Canvas:
 
     def arrow(self, x1, y1, x2, y2, color=GREY, dash=False):
         dashed = ' stroke-dasharray="5 4"' if dash else ""
-        self.add(f'<line x1="{x1:.0f}" y1="{y1:.0f}" x2="{x2:.0f}" y2="{y2:.0f}" stroke="{color}" stroke-width="2"{dashed} marker-end="url(#m{color[1:]})"/>')
+        self.add(f'<line x1="{x1:.0f}" y1="{y1:.0f}" x2="{x2:.0f}" y2="{y2:.0f}" stroke="{color}" stroke-width="1.8"{dashed} marker-end="url(#m{color[1:]})"/>')
 
     def path(self, d, color=GREY, dash=False, arrow=True):
         dashed = ' stroke-dasharray="5 4"' if dash else ""
         head = f' marker-end="url(#m{color[1:]})"' if arrow else ""
-        self.add(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="2" stroke-linejoin="round"{dashed}{head}/>')
+        self.add(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="1.8" stroke-linejoin="round"{dashed}{head}/>')
 
     def write(self, name):
-        colors = {GREY, FOREMAN["stroke"], GOOD["stroke"], YOU["stroke"], CHECK["stroke"], RED["stroke"]}
-        defs = "".join(f'<marker id="m{c[1:]}" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="{c}"/></marker>' for c in sorted(colors))
+        if self.title:
+            t, sub = self.title
+            self.parts.insert(0, f'<text x="{self.w / 2:.0f}" y="70" text-anchor="middle" font-size="15" fill="{SOFT}">{esc(sub)}</text>')
+            self.parts.insert(0, f'<text x="{self.w / 2:.0f}" y="42" text-anchor="middle" font-size="26" font-weight="700" fill="{DARK}">{esc(t)}</text>')
+        colors = {GREY, FOREMAN["stroke"], GOOD["stroke"], YOU["stroke"], CHECK["stroke"], RED["stroke"], WORKER["stroke"]}
+        defs = "".join(f'<marker id="m{c[1:]}" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="{c}"/></marker>' for c in sorted(colors))
         body = "\n  ".join(self.parts)
         svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.w}" height="{self.h}" viewBox="0 0 {self.w} {self.h}" font-family="{FONT}" font-size="14">\n'
                f'  <rect width="{self.w}" height="{self.h}" fill="#ffffff"/>\n  <defs>{defs}</defs>\n  {body}\n</svg>\n')
@@ -98,19 +113,19 @@ def right(b):
 # ---------------------------------------------------------------- gates.svg
 def gates():
     c = Canvas(1000, 400)
-    c.text(40, 40, "A rule written in prose", size=20, color="#1f2937", bold=True)
-    c.text(40, 66, '"Never push without running the tests."', size=14, color="#4b5563")
+    c.text(40, 40, "A rule written in prose", size=20, color=DARK, bold=True)
+    c.text(40, 66, '"Never push without running the tests."', size=14, color=SOFT)
     c.add('<rect x="40" y="90" width="400" height="150" rx="10" fill="#f9fafb" stroke="#d1d5db"/>')
     c.text(60, 116, "How strongly Claude follows it", size=13, color="#374151")
     c.add('<line x1="60" y1="216" x2="420" y2="216" stroke="#9ca3af"/>')
     c.text(60, 234, "hour 1", size=12); c.text(240, 234, "hour 2", size=12, anchor="middle"); c.text(420, 234, "hour 3", size=12, anchor="end")
     c.add('<path d="M 60 134 C 160 136, 240 164, 300 194 S 400 216, 420 216" fill="none" stroke="#dc2626" stroke-width="4" stroke-linecap="round"/>')
-    c.text(40, 276, "It fades as the session gets long, and nobody notices", size=14, color="#4b5563")
-    c.text(40, 298, "until something has already slipped through.", size=14, color="#4b5563")
+    c.text(40, 276, "It fades as the session gets long, and nobody notices", size=14, color=SOFT)
+    c.text(40, 298, "until something has already slipped through.", size=14, color=SOFT)
 
-    c.text(520, 40, "The same rule as a check", size=20, color="#1f2937", bold=True)
-    c.text(520, 66, "A small check runs before the action, every time.", size=14, color="#4b5563")
-    claude = c.box(520, 100, [("Claude", "title")], FOREMAN, min_w=100)
+    c.text(520, 40, "The same rule as a check", size=20, color=DARK, bold=True)
+    c.text(520, 66, "A small check runs before the action, every time.", size=14, color=SOFT)
+    claude = c.box(520, 100, [("Claude", "title")], WORKER, min_w=100)
     gate = c.box(680, 92, [("the check", "title"), ("tests passed on", "body"), ("this commit?", "body")], CHECK)
     c.arrow(right(claude), claude[1] + claude[3] / 2, gate[0] - 2, claude[1] + claude[3] / 2)
     c.text((right(claude) + gate[0]) / 2, claude[1] + claude[3] / 2 - 8, "git push", size=12, anchor="middle")
@@ -120,8 +135,8 @@ def gates():
     refused = c.box(mid(gate) - 130, bottom(gate) + 50, [("refused, with the reason", "title"), ('"run the tests, then push again"', "body")], RED, min_w=260)
     c.arrow(mid(gate), bottom(gate), mid(gate), refused[1] - 2, color=RED["stroke"])
     c.text(mid(gate) + 12, bottom(gate) + 28, "no", size=12, color=RED["stroke"])
-    c.text(520, bottom(refused) + 40, "Claude reads the reason and does the right thing instead.", size=14, color="#4b5563")
-    c.text(520, bottom(refused) + 62, "The check runs the same way at hour one and at hour ten.", size=14, color="#4b5563")
+    c.text(520, bottom(refused) + 40, "Claude reads the reason and does the right thing instead.", size=14, color=SOFT)
+    c.text(520, bottom(refused) + 62, "The check runs the same way at hour one and at hour ten.", size=14, color=SOFT)
     c.text(520, bottom(refused) + 90, "In the Landfall way, a worker's hand-in of its own branch", size=12)
     c.text(520, bottom(refused) + 106, "needs no receipt: it ran the tests it chose.", size=12)
     c.text(520, bottom(refused) + 122, "A git push to landing typed by an agent is refused.", size=12)
@@ -140,10 +155,10 @@ WORKER_STEPS = [
 
 def workflow():
     c = Canvas(1120, 700)
-    c.text(40, 40, "A run: you review the issues, a foreman plans, workers build in parallel", size=20, color="#1f2937", bold=True)
-    work = c.box(40, 70, [("the work, written down", "title"), ("project README: why, shape, rules", "body"),
+    c.heading("A run, from your issues to main", "You review the issues, a foreman plans, workers build side by side, and the work ships one of two ways.")
+    work = c.box(40, 110, [("the work, written down", "title"), ("project README: why, shape, rules", "body"),
                           ("issues: from one template, drafted by an agent", "body"), ("decision records, mockups", "body")], INK)
-    check = c.box(right(work) + 40, 70, [("/review-issue", "title"), ("you and an agent walk each issue, one question at a time", "body"),
+    check = c.box(right(work) + 40, 110, [("/review-issue", "title"), ("you and an agent walk each issue, one question at a time", "body"),
                                          ("your answers go in word for word", "body"), ("ready only on your yes", "body")], CHECK)
     c.arrow(right(work), work[1] + 40, check[0] - 2, work[1] + 40)
     fy = bottom(check) + 60
@@ -160,7 +175,7 @@ def workflow():
     x = 40
     for n in ("41", "42", "45"):
         lines = [(f"worker for issue #{n}", "title")] + [(s, "body") for s in WORKER_STEPS]
-        b = c.box(x, wy, lines, OUTBOX, pad=16)
+        b = c.box(x, wy, lines, WORKER, pad=16)
         cols.append(b)
         x = right(b) + 36
     total = right(cols[-1])
@@ -221,11 +236,11 @@ def workflow():
 # --------------------------------------------------------------- review.svg
 def review():
     c = Canvas(1100, 620)
-    c.text(40, 40, "The review: two reviewers who read cold, one merged list, one re-check", size=20, color="#1f2937", bold=True)
-    worker = c.box(40, 120, [("the worker", "title"), ("finishes the change and sends", "body"), ("the issue, the diff, the design", "body")], FOREMAN)
+    c.heading("The review", "Two reviewers who read cold, one merged list, one re-check.")
+    worker = c.box(40, 170, [("the worker", "title"), ("finishes the change and sends", "body"), ("the issue, the diff, the design", "body")], WORKER)
     rx = right(worker) + 50
     revs = []
-    y = 70
+    y = 110
     for n in ("reviewer A", "reviewer B"):
         b = c.box(rx, y, [(n, "title"), ("scenario by scenario, then design,", "body"), ("queries and tests; scores 1 to 10", "body")], CHECK, min_w=230, pad=10)
         revs.append(b); y = bottom(b) + 8
@@ -237,12 +252,12 @@ def review():
     c.arrow(right(worker), worker[1] + 40, revs[0][0] - 2, worker[1] + 40)
 
     jx = right(revs[0]) + 70
-    merged = c.box(jx, 110, [("one merged list", "title"), ("reviewer B folds in A's list:", "body"), ("the same line and fault is", "body"), ("one item, found by both", "body")], JUDGE)
+    merged = c.box(jx, 150, [("one merged list", "title"), ("reviewer B folds in A's list:", "body"), ("the same line and fault is", "body"), ("one item, found by both", "body")], JUDGE)
     c.arrow(right(revs[0]), revs[0][1] + 30, merged[0] - 2, merged[1] + 30)
     c.arrow(right(revs[1]), revs[1][1] + 30, merged[0] - 2, merged[1] + 60)
 
     ox = right(merged) + 60
-    fix = c.box(ox, 70, [("fixed", "title"), ("every item found by both, and each", "body"), ("single item scored 8 or more, or", "body"), ("rejected with the line that shows it", "body")], GOOD)
+    fix = c.box(ox, 110, [("fixed", "title"), ("every item found by both, and each", "body"), ("single item scored 8 or more, or", "body"), ("rejected with the line that shows it", "body")], GOOD)
     new = c.box(ox, bottom(fix) + 24, [("to the foreman", "title"), ("what the re-check still keeps:", "body"), ("it asks you; you rule", "body")], INK)
     out = c.box(ox, bottom(new) + 24, [("dropped", "title"), ("a single item scored under 8;", "body"), ("nothing is filed", "body")], OUTBOX)
     c.arrow(right(merged), merged[1] + 30, fix[0] - 2, fix[1] + fix[3] / 2, color=GOOD["stroke"])
@@ -256,11 +271,11 @@ def review():
     ay = max(bottom(out), bottom(note)) + 30
     lines = [("the same reviewer re-checks the fixes and each rejection, once;", "body"), ("the work leaves only once each item it keeps is fixed or ruled on", "body")]
     aw = max(width_of(t, 12) for t, _ in lines) + 28
-    again = c.box(mid(merged) - aw / 2, ay, lines, FOREMAN)
+    again = c.box(mid(merged) - aw / 2, ay, lines, CHECK)
     loop_y = bottom(again) + 30
-    c.path(f"M {right(fix):.0f} {fix[1] + 20:.0f} L {widest + 24:.0f} {fix[1] + 20:.0f} L {widest + 24:.0f} {loop_y} L {mid(worker):.0f} {loop_y} L {mid(worker):.0f} {bottom(worker) + 2:.0f}", color=FOREMAN["stroke"])
-    c.text(40, loop_y + 40, "Then, in the pull request way: the push check passes on the final commit, and one pull request goes up.", size=13, color="#4b5563")
-    c.text(40, loop_y + 60, "In the Landfall way: the worker runs the tests it chose, hands its own branch in with git, and Landfall lands it.", size=13, color="#4b5563")
+    c.path(f"M {right(fix):.0f} {fix[1] + 20:.0f} L {widest + 24:.0f} {fix[1] + 20:.0f} L {widest + 24:.0f} {loop_y} L {mid(worker):.0f} {loop_y} L {mid(worker):.0f} {bottom(worker) + 2:.0f}", color=CHECK["stroke"])
+    c.text(40, loop_y + 40, "Then, in the pull request way: the push check passes on the final commit, and one pull request goes up.", size=13, color=SOFT)
+    c.text(40, loop_y + 60, "In the Landfall way: the worker runs the tests it chose, hands its own branch in with git, and Landfall lands it.", size=13, color=SOFT)
     c.h = int(loop_y + 80)
     c.write("review.svg")
 
@@ -304,7 +319,7 @@ def day2():
 
 def day3():
     c = Canvas(1000, 330)
-    c.text(40, 34, "Before the run: you and an agent review each issue", size=16, color="#1f2937", bold=True)
+    c.text(40, 34, "Before the run: you and an agent review each issue", size=17, color=DARK, bold=True)
     q = c.box(40, 50, [("/review-issue DEF-41", "title"), ("It reads the issue, your rulings, the code, and tries it live", "body"),
                        ("It says what it's about and your why, then the steps today", "body"), ("It asks about each gap, one at a time", "body"),
                        ("Only your words change it, read back first", "body")], CHECK, title_size=13)
@@ -344,7 +359,7 @@ def day5():
     ws = []
     y = 40
     for n in ("41", "42", "44"):
-        b = c.box(right(fore) + 70, y, [(f"worker for #{n}", "title"), ("its own session, its own copy of the repo", "body")], OUTBOX, title_size=13, pad=10)
+        b = c.box(right(fore) + 70, y, [(f"worker for #{n}", "title"), ("its own session, its own copy of the repo", "body")], WORKER, title_size=13, pad=10)
         ws.append(b); y = bottom(b) + 12
     for b in ws:
         c.arrow(right(fore), fore[1] + fore[3] / 2, b[0] - 2, b[1] + b[3] / 2, color=FOREMAN["stroke"])
@@ -370,7 +385,7 @@ def day6():
     c.add('<path d="M 128 56 h 26 v 20 a 6 6 0 0 1 -6 6 h -14 a 6 6 0 0 1 -6 -6 z" fill="#fde68a" stroke="#d97706"/><path d="M 154 62 h 6 a 5 5 0 0 1 0 10 h -6" fill="none" stroke="#d97706"/>')
     c.text(90, 180, "having coffee", size=12, anchor="middle")
     fore = c.box(330, 60, [("the foreman", "title"), ("relays your earlier answer", "body")], FOREMAN)
-    ask = c.box(right(fore) + 110, 50, [("a worker asks", "title"), ('"does the limit count drafts, or only saved notes?"', "body"), ("it already re-read the issue's comments", "body")], OUTBOX, title_size=13)
+    ask = c.box(right(fore) + 110, 50, [("a worker asks", "title"), ('"does the limit count drafts, or only saved notes?"', "body"), ("it already re-read the issue's comments", "body")], WORKER, title_size=13)
     c.arrow(ask[0], ask[1] + 36, right(fore) + 2, ask[1] + 36)
     found = c.box(fore[0], bottom(fore) + 36, [("found in the decision record, line quoted:", "body"), ('"saved notes only." Written on the issue.', "body")], INK, pad=10)
     c.arrow(mid(fore), bottom(fore), mid(fore), found[1] - 2)
@@ -383,7 +398,113 @@ def day6():
     c.write("day-6-coffee.svg")
 
 
+# ------------------------------------------------------------- work-map.svg
+def workmap():
+    c = Canvas(1000, 500)
+    c.heading("A work map", "Example: an online shop's checkout. Each box is one task, kept as a file next to the code.")
+    DONE = GOOD
+    WAIT = OUTBOX
+    waves = [
+        ("wave 1: 2 workers", [
+            ("pay-by-card", "Pay by card", "done: its check passed and it landed", DONE, []),
+            ("address-form", "Enter a delivery address", "claimed: worker A pushed item-address-form", WORKER, []),
+        ]),
+        ("wave 2: 2 workers", [
+            ("save-card", "Save the card for next time", "ready: anyone may claim it", CHECK, ["pay-by-card"]),
+            ("receipt-email", "Email the receipt", "waiting on address-form", WAIT, ["address-form"]),
+        ]),
+        ("wave 3: 1 worker", [
+            ("buy-again", "Buy again in one click", "waiting on save-card", WAIT, ["save-card"]),
+        ]),
+    ]
+    boxes = {}
+    x = 40
+    top = 110
+    for title, items in waves:
+        y = top
+        col = []
+        for key, name, state, style, needs in items:
+            lines = [(name, "title"), (f"task: {key}", "body"), (state, "body")]
+            b = c.box(x, y, lines, style, min_w=270, title_size=13, pad=12)
+            boxes[key] = b
+            col.append(b)
+            y = bottom(b) + 30
+        c.text(x, top - 14, title, size=13, color=DARK, bold=True)
+        x = max(right(b) for b in col) + 70
+    for title, items in waves:
+        for key, name, state, style, needs in items:
+            b = boxes[key]
+            for n in needs:
+                a = boxes[n]
+                c.arrow(right(a), a[1] + a[3] / 2, b[0] - 2, b[1] + b[3] / 2)
+    low = max(bottom(b) for b in boxes.values())
+    c.w = int(max(right(b) for b in boxes.values()) + 40)
+    c.text(40, low + 34, "An arrow means the task on the right waits for the one on the left. A task is ready the moment everything it waits on has landed.", size=12)
+    c.text(40, low + 52, "A worker claims a ready task by pushing its own branch, item-<task>. If two reach for the same one, git refuses the second push.", size=12)
+    c.h = int(low + 72)
+    c.write("work-map.svg")
+
+
+# ------------------------------------------------------- how-masthead-works.svg (the README's flow)
+def howitworks():
+    c = Canvas(1100, 900)
+    c.heading("How Masthead works", "Workers build your issues side by side, two reviewers check each one, and the work ships one of two ways.")
+    y0 = 110
+    issues = c.box(56, y0, [("your issues", "title"), ("or a milestone, each written", "body"), ("from one template", "body")], INK)
+    review = c.box(right(issues) + 60, y0, [("/review-issue", "title"), ("you and an agent walk each issue;", "body"), ("ready only on your yes", "body")], YOU)
+    fore = c.box(right(review) + 60, y0, [("/kickoff: the foreman", "title"), ("reads the brief and every issue,", "body"), ("plans the order, asks how many", "body")], FOREMAN)
+    for a, b in ((issues, review), (review, fore)):
+        c.arrow(right(a), a[1] + a[3] / 2, b[0] - 2, b[1] + b[3] / 2)
+    for n, b in enumerate((issues, review, fore), 1):
+        c.step(b[0] - 20, b[1] + 14, n)
+
+    yes = c.box(0, bottom(fore) + 50, [("your yes: start 3 workers", "title")], YOU, pad=12)
+    c.parts = c.parts[:-2]
+    cx = (40 + right(fore)) / 2
+    yes = c.box(cx - yes[2] / 2, bottom(fore) + 50, [("your yes: start 3 workers", "title")], YOU, pad=12)
+    c.path(f"M {mid(fore):.0f} {bottom(fore):.0f} L {mid(fore):.0f} {bottom(fore) + 25:.0f} L {mid(yes):.0f} {bottom(fore) + 25:.0f} L {mid(yes):.0f} {yes[1] - 2:.0f}")
+    c.step(yes[0] - 20, yes[1] + yes[3] / 2, 4)
+
+    # three lanes, each a worker that writes, then two reviewers that check
+    lw, gap = 300, 24
+    lx = cx - (3 * lw + 2 * gap) / 2
+    ly = bottom(yes) + 60
+    lanes = []
+    for i in range(3):
+        x = lx + i * (lw + gap)
+        c.add(f'<rect x="{x:.0f}" y="{ly:.0f}" width="{lw}" height="196" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>')
+        c.text(x + lw / 2, ly + 24, f"Worker {i + 1}", size=14, color=DARK, anchor="middle", bold=True)
+        w = c.box(x + 16, ly + 36, [("writes the code and its tests", "title"), ("in its own copy of the repository", "body")], WORKER, min_w=lw - 32, title_size=13, pad=10)
+        r = c.box(x + 16, bottom(w) + 30, [("two blind reviewers check it", "title"), ("the worker fixes what they find", "body")], CHECK, min_w=lw - 32, title_size=13, pad=10)
+        c.arrow(mid(w), bottom(w), mid(w), r[1] - 2)
+        c.path(f"M {mid(yes):.0f} {bottom(yes):.0f} L {mid(yes):.0f} {ly - 26:.0f} L {x + lw / 2:.0f} {ly - 26:.0f} L {x + lw / 2:.0f} {ly - 2:.0f}", color=FOREMAN["stroke"])
+        lanes.append((x, ly, lw, 196))
+    c.step(lx - 20, ly + 18, 5)
+
+    # ship, one of two ways
+    sy = ly + 196 + 64
+    bar = sy - 30
+    for l in lanes:
+        c.path(f"M {mid(l):.0f} {bottom(l):.0f} L {mid(l):.0f} {bar:.0f}", arrow=False)
+    c.path(f"M {mid(lanes[0]):.0f} {bar:.0f} L {mid(lanes[2]):.0f} {bar:.0f}", arrow=False)
+    c.text(mid(lanes[0]) + 14, bar - 8, "which way does the repo ship?", size=12)
+    half = (right(lanes[2]) - lanes[0][0] - 30) / 2
+    pr = c.box(lanes[0][0], sy, [("the pull request way", "title"), ("one pull request per issue", "body"),
+                                 ("each merge moves main, and the issue is Done", "body")], GOOD, min_w=half)
+    lf = c.box(right(pr) + 30, sy, [("the Landfall way", "title"), ("the worker hands in with git;", "body"),
+                                    ("Landfall lands it on landing in seconds,", "body"), ("and the issue is Done", "body")], GOOD, min_w=half)
+    c.arrow(mid(pr), bar, mid(pr), sy - 2, color=GOOD["stroke"])
+    c.arrow(mid(lf), bar, mid(lf), sy - 2, color=GOOD["stroke"])
+    c.step(pr[0] - 20, sy + 18, 6, color=GOOD["stroke"])
+    go = c.box(lf[0], bottom(lf) + 40, [("you say go, before a deploy to dev", "title"), ("one batch run tests all of landing;", "body"),
+                                        ("green moves main, red goes back to its worker", "body")], YOU, min_w=lf[2])
+    c.arrow(mid(lf), bottom(lf), mid(lf), go[1] - 2, color=YOU["stroke"], dash=True)
+    c.w = int(max(right(fore), right(go), right(lanes[2])) + 40)
+    c.h = int(bottom(go) + 30)
+    c.write("how-masthead-works.svg")
+
+
 if __name__ == "__main__":
-    for draw in (gates, workflow, review, day1, day2, day3, day4, day5, day6):
+    for draw in (gates, workflow, review, day1, day2, day3, day4, day5, day6, workmap, howitworks):
         draw()
     print("drawn:", ", ".join(sorted(os.listdir(OUT))))

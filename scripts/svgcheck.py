@@ -24,7 +24,7 @@ def run(path):
         if g and len(g) > gclose and "font-size" not in a:
             ga = attrs(g[-1].group(1))
             if "font-size" in ga: fs = float(ga["font-size"])
-        factor = 0.66 if a.get("font-weight") == "600" else 0.6
+        factor = 0.66 if a.get("font-weight") in ("600", "700") else 0.6
         w = len(txt) * fs * factor
         x, y = float(a["x"]), float(a["y"])
         anchor = a.get("text-anchor", "start")

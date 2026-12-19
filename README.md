@@ -9,6 +9,8 @@ reaches main as its own pull request, or, if your repository ships through
 Landfall, waits on a `landing` branch until you say go and one test run checks
 everything together. You make only the decisions that are yours to make.
 
+![A run, from your issues to main: you review the issues, a foreman plans, workers build side by side, and the work ships as a pull request or through Landfall](docs/images/workflow.svg)
+
 It is for anyone who already uses Claude Code on a real codebase and wants to hand
 it a list of work without watching over its shoulder: a solo developer or a team,
 with issues in GitHub or in Linear.
@@ -32,8 +34,8 @@ Version 2.0.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## What's new in 2.0
 
-- **Two ways to ship.** Each issue becomes one pull request, or Landfall lands
-  it on the `landing` branch. The turns are gone. The Landfall way needs
+- **Two ways to ship.** Each issue becomes one pull request, or
+  [Landfall](https://github.com/kyroco/landfall) lands it on the `landing` branch. The turns are gone. The Landfall way needs
   Landfall 0.3.7 or later; the pull request way needs no Landfall.
 - **Hand in with git alone.** In the Landfall way a worker runs
   `hand-in.py commit`, pushes its own work branch with plain `git push`, and
@@ -110,6 +112,7 @@ their pull request closes, for the length of a run.
 | **Milestone** | A set of issues that is useful to a customer together. |
 | **Work map** (work graph) | The list of small tasks for a milestone, kept as files in your repository. |
 | **Wave** | A group of tasks that can be built at the same time, because everything they wait on is done in earlier waves. |
+| **Landfall** | [Landfall](https://github.com/kyroco/landfall) is Kyroco's program that lets many agents land their work on one shared branch at the same time, with no waiting line. It runs on your Mac. Each agent hands in by pushing its own branch to GitHub, and Landfall merges it onto the shared branch in about a second. When two changes edit the same lines, it starts a merge agent to combine them, and after a landing a check agent runs the tests the change could break. Optional: only the Landfall way needs it. |
 | **`landing`** | A branch where Landfall lands finished work, where it waits before it goes to main. |
 | **Batch run** | One run of your CI tests on everything waiting on `landing`. Main moves only when it passes. |
 | **Gate** | Your repository's CI workflow that runs the tests. |
@@ -118,33 +121,7 @@ their pull request closes, for the length of a run.
 
 ## How work flows from issue to main
 
-```mermaid
-flowchart TD
-    A["Your issues or milestone"] --> B["You review each issue with an agent"]
-    B --> C["Foreman starts only issues you said yes to"]
-    C --> D["Plan: how many workers run at once"]
-    D --> E{"Your yes: start 3 workers"}
-    E --> W1 & W2 & W3
-    subgraph L1["Worker 1"]
-        W1["Writes the code and its tests"] --> R1["Two blind reviewers check it"]
-    end
-    subgraph L2["Worker 2"]
-        W2["Writes the code and its tests"] --> R2["Two blind reviewers check it"]
-    end
-    subgraph L3["Worker 3"]
-        W3["Writes the code and its tests"] --> R3["Two blind reviewers check it"]
-    end
-    R1 & R2 & R3 --> H{"Which way does the repo ship?"}
-    H -->|"Pull request way"| I["One pull request per issue, then merge"]
-    H -->|"Landfall way"| J["Landfall lands the work on the landing branch"]
-    J --> J2["The worker sets the issue Done and cleans up"]
-    J2 --> K{"You say go, before a deploy to dev"}
-    K --> L["One batch run tests it all"]
-    L -->|"Green"| M["Main moves"]
-    L -->|"Red"| N["A helper finds the bad change; its issue is reopened and its worker fixes it on top"]
-    N --> K
-    I --> M
-```
+![How Masthead works: you review your issues, the foreman plans, your yes starts three workers that each write and then get two blind reviews, and the work ships as a pull request or through Landfall](docs/images/how-masthead-works.svg)
 
 In words:
 
@@ -175,8 +152,8 @@ There are two ways to ship, and no worker ever pushes to `landing` itself.
 | When it is tested together | CI on each pull request | One batch run when you say go |
 | When main moves | Each merge | Once, when the batch run is green |
 
-With `PROJECT_LANDFALL` set to `on`, each worker hands its work to Landfall, a
-separate program on your machine that lands it on the shared branch. Any other
+With `PROJECT_LANDFALL` set to `on`, each worker hands its work to
+[Landfall](https://github.com/kyroco/landfall), a separate program on your machine that lands it on the shared branch. Any other
 repository ships the pull request way, one that set up the batch run included.
 
 ## Reviews and the batch run
@@ -248,6 +225,8 @@ The work map (the code calls it the work graph) keeps the state of the work in
 your repository instead, as small files next to the code. It lands with the code,
 so the map and the code always agree. It works in every way of shipping,
 Landfall included.
+
+![A work map: an online shop's checkout split into five tasks across three waves, each task done, claimed, ready or waiting on another](docs/images/work-map.svg)
 
 - **No limit on workers.** Nobody hands out work. Each worker claims a ready task
   for itself, so the foreman can run as many workers as there are ready tasks.
