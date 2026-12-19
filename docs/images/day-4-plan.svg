@@ -1,22 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="236" viewBox="0 0 1000 236" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
-  <rect width="1000" height="236" fill="#ffffff"/>
-  <defs><marker id="m16a34a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="m6366f1" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker><marker id="m6b7280" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="md97706" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="mdb2777" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="mdc2626" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
-  <rect x="40" y="30" width="327" height="158" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
-  <text x="204" y="58" text-anchor="middle" font-size="14" font-weight="600" fill="#312e81">the foreman, in a sentence</text>
-  <text x="204" y="74" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#4338ca">Got it: this repo ships through Landfall.</text>
-  <text x="204" y="90" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#4338ca">9 issues are ready, 3 can start now,</text>
-  <text x="204" y="106" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#4338ca">6 wait until #41 lands. How many workers?</text>
-  <text x="204" y="122" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#4338ca"></text>
-  <text x="204" y="138" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#4338ca">#41  the sign-in page remembers the email</text>
-  <text x="204" y="154" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#4338ca">#42  export a month as a file</text>
-  <text x="204" y="170" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#4338ca">#44  show who can read a note</text>
-  <line x1="367" y1="120" x2="417" y2="120" stroke="#6b7280" stroke-width="2" marker-end="url(#m6b7280)"/>
-  <circle cx="527" cy="70" r="26" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
-  <text x="527" y="75" text-anchor="middle" font-size="13" font-weight="600" fill="#9d174d">you</text>
-  <text x="527" y="34" text-anchor="middle" font-size="12" fill="#6b7280">you pick how many run at once</text>
-  <rect x="447" y="120" width="323" height="74" rx="10" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
-  <text x="609" y="146" text-anchor="middle" font-size="14" font-weight="600" fill="#9d174d">"three"</text>
-  <text x="609" y="162" text-anchor="middle" font-size="12" fill="#9d174d">nothing starts until you say a number</text>
-  <text x="609" y="178" text-anchor="middle" font-size="12" fill="#9d174d">your no to an issue means it is not built</text>
-  <text x="40" y="216" text-anchor="start" font-size="12" fill="#6b7280">In the pull request way the plan says so, and the 6 wait until #41's pull request merges.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="250" viewBox="0 0 1000 250" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
+  <rect width="1000" height="250" fill="#ffffff"/>
+  <defs><marker id="m16a34a" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="m334155" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="m3b82f6" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/></marker><marker id="m7c3aed" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="md97706" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="mdb2777" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="mdc2626" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
+  <rect x="40" y="30" width="352" height="172" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="216" y="58" text-anchor="middle" font-size="14" font-weight="700" fill="#3b0764">the foreman, in a sentence</text>
+  <text x="216" y="76" text-anchor="middle" font-size="13" font-family="Menlo, Consolas, monospace" fill="#6b21a8">Got it: this repo ships through Landfall.</text>
+  <text x="216" y="94" text-anchor="middle" font-size="13" font-family="Menlo, Consolas, monospace" fill="#6b21a8">9 issues are ready, 3 can start now,</text>
+  <text x="216" y="112" text-anchor="middle" font-size="13" font-family="Menlo, Consolas, monospace" fill="#6b21a8">6 wait until #41 lands. How many workers?</text>
+  <text x="216" y="130" text-anchor="middle" font-size="13" font-family="Menlo, Consolas, monospace" fill="#6b21a8"></text>
+  <text x="216" y="148" text-anchor="middle" font-size="13" font-family="Menlo, Consolas, monospace" fill="#6b21a8">#41  the sign-in page remembers the email</text>
+  <text x="216" y="166" text-anchor="middle" font-size="13" font-family="Menlo, Consolas, monospace" fill="#6b21a8">#42  export a month as a file</text>
+  <text x="216" y="184" text-anchor="middle" font-size="13" font-family="Menlo, Consolas, monospace" fill="#6b21a8">#44  show who can read a note</text>
+  <line x1="392" y1="120" x2="442" y2="120" stroke="#334155" stroke-width="1.8" marker-end="url(#m334155)"/>
+  <circle cx="552" cy="70" r="26" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="552" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#831843">you</text>
+  <text x="552" y="34" text-anchor="middle" font-size="12" fill="#475569">you pick how many run at once</text>
+  <rect x="472" y="120" width="348" height="78" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="1.5"/>
+  <text x="646" y="146" text-anchor="middle" font-size="14" font-weight="700" fill="#831843">"three"</text>
+  <text x="646" y="164" text-anchor="middle" font-size="13" fill="#9d174d">nothing starts until you say a number</text>
+  <text x="646" y="182" text-anchor="middle" font-size="13" fill="#9d174d">your no to an issue means it is not built</text>
+  <text x="40" y="230" text-anchor="start" font-size="12" fill="#475569">In the pull request way the plan says so, and the 6 wait until #41's pull request merges.</text>
 </svg>

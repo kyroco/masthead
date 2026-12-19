@@ -1,76 +1,77 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1234" height="804" viewBox="0 0 1234 804" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
-  <rect width="1234" height="804" fill="#ffffff"/>
-  <defs><marker id="m16a34a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="m6366f1" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker><marker id="m6b7280" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="md97706" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="mdb2777" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="mdc2626" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
-  <text x="40" y="40" text-anchor="start" font-size="20" font-weight="600" fill="#1f2937">A run: you review the issues, a foreman plans, workers build in parallel</text>
-  <rect x="40" y="70" width="359" height="90" rx="10" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
-  <text x="220" y="96" text-anchor="middle" font-size="14" font-weight="600" fill="#374151">the work, written down</text>
-  <text x="220" y="112" text-anchor="middle" font-size="12" fill="#4b5563">project README: why, shape, rules</text>
-  <text x="220" y="128" text-anchor="middle" font-size="12" fill="#4b5563">issues: from one template, drafted by an agent</text>
-  <text x="220" y="144" text-anchor="middle" font-size="12" fill="#4b5563">decision records, mockups</text>
-  <rect x="439" y="70" width="431" height="90" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="655" y="96" text-anchor="middle" font-size="14" font-weight="600" fill="#78350f">/review-issue</text>
-  <text x="655" y="112" text-anchor="middle" font-size="12" fill="#92400e">you and an agent walk each issue, one question at a time</text>
-  <text x="655" y="128" text-anchor="middle" font-size="12" fill="#92400e">your answers go in word for word</text>
-  <text x="655" y="144" text-anchor="middle" font-size="12" fill="#92400e">ready only on your yes</text>
-  <line x1="399" y1="110" x2="437" y2="110" stroke="#6b7280" stroke-width="2" marker-end="url(#m6b7280)"/>
-  <rect x="135" y="220" width="640" height="74" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
-  <text x="455" y="246" text-anchor="middle" font-size="14" font-weight="600" fill="#312e81">/kickoff</text>
-  <text x="455" y="262" text-anchor="middle" font-size="12" fill="#4338ca">reads the brief and every issue, learns which way the repo ships, works out the order</text>
-  <text x="455" y="278" text-anchor="middle" font-size="12" fill="#4338ca">you decide how many workers run at once</text>
-  <path d="M 655 160 L 655 190 L 455 190 L 455 218" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" marker-end="url(#m6b7280)"/>
-  <rect x="40" y="364" width="349" height="110" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
-  <text x="214" y="392" text-anchor="middle" font-size="14" font-weight="600" fill="#6b7280">worker for issue #41</text>
-  <text x="214" y="408" text-anchor="middle" font-size="12" fill="#6b7280">1. read the issue, the README, the decisions</text>
-  <text x="214" y="424" text-anchor="middle" font-size="12" fill="#6b7280">2. build, test first; search memory</text>
-  <text x="214" y="440" text-anchor="middle" font-size="12" fill="#6b7280">3. two reviewers side by side, lists merged</text>
-  <text x="214" y="456" text-anchor="middle" font-size="12" fill="#6b7280">4. fix by score, test first; one re-check</text>
-  <rect x="425" y="364" width="349" height="110" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
-  <text x="599" y="392" text-anchor="middle" font-size="14" font-weight="600" fill="#6b7280">worker for issue #42</text>
-  <text x="599" y="408" text-anchor="middle" font-size="12" fill="#6b7280">1. read the issue, the README, the decisions</text>
-  <text x="599" y="424" text-anchor="middle" font-size="12" fill="#6b7280">2. build, test first; search memory</text>
-  <text x="599" y="440" text-anchor="middle" font-size="12" fill="#6b7280">3. two reviewers side by side, lists merged</text>
-  <text x="599" y="456" text-anchor="middle" font-size="12" fill="#6b7280">4. fix by score, test first; one re-check</text>
-  <rect x="810" y="364" width="349" height="110" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
-  <text x="984" y="392" text-anchor="middle" font-size="14" font-weight="600" fill="#6b7280">worker for issue #45</text>
-  <text x="984" y="408" text-anchor="middle" font-size="12" fill="#6b7280">1. read the issue, the README, the decisions</text>
-  <text x="984" y="424" text-anchor="middle" font-size="12" fill="#6b7280">2. build, test first; search memory</text>
-  <text x="984" y="440" text-anchor="middle" font-size="12" fill="#6b7280">3. two reviewers side by side, lists merged</text>
-  <text x="984" y="456" text-anchor="middle" font-size="12" fill="#6b7280">4. fix by score, test first; one re-check</text>
-  <path d="M 455 294 L 455 334 L 214 334 L 214 362" fill="none" stroke="#6366f1" stroke-width="2" stroke-linejoin="round" marker-end="url(#m6366f1)"/>
-  <path d="M 455 294 L 455 334 L 599 334 L 599 362" fill="none" stroke="#6366f1" stroke-width="2" stroke-linejoin="round" marker-end="url(#m6366f1)"/>
-  <path d="M 455 294 L 455 334 L 984 334 L 984 362" fill="none" stroke="#6366f1" stroke-width="2" stroke-linejoin="round" marker-end="url(#m6366f1)"/>
-  <text x="214" y="326" text-anchor="middle" font-size="12" fill="#4338ca">one fresh session per issue, each in its own worktree</text>
-  <path d="M 1128 364 L 1128 257 L 777 257" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#m6b7280)"/>
-  <text x="787" y="249" text-anchor="start" font-size="11" fill="#6b7280">questions and reports come back to the foreman</text>
-  <path d="M 214 474 L 214 504" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M 599 474 L 599 504" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M 984 474 L 984 504" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M 214 504 L 984 504" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round"/>
-  <text x="226" y="498" text-anchor="start" font-size="12" fill="#6b7280">which way does the repo ship?  project_fact.py --ships</text>
-  <rect x="40" y="530" width="544" height="105" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
-  <text x="312" y="555" text-anchor="middle" font-size="13" font-weight="600" fill="#14532d">the pull request way</text>
-  <text x="312" y="571" text-anchor="middle" font-size="12" fill="#166534">5. the push check passes on the final commit</text>
-  <text x="312" y="587" text-anchor="middle" font-size="12" fill="#166534">6. one pull request, Fixes #41; the issue moves to In Review</text>
-  <text x="312" y="603" text-anchor="middle" font-size="12" fill="#166534">the foreman queues it once its checks pass and the worker cleaned up</text>
-  <text x="312" y="619" text-anchor="middle" font-size="12" fill="#166534">the merge moves main, and the issue is Done</text>
-  <rect x="614" y="530" width="544" height="105" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
-  <text x="886" y="555" text-anchor="middle" font-size="13" font-weight="600" fill="#14532d">the Landfall way</text>
-  <text x="886" y="571" text-anchor="middle" font-size="12" fill="#166534">5. runs the tests it chose, and says which and why</text>
-  <text x="886" y="587" text-anchor="middle" font-size="12" fill="#166534">6. hand-in.py commit, git push of its own branch, hand-in.py answer</text>
-  <text x="886" y="603" text-anchor="middle" font-size="12" fill="#166534">Landfall lands it on landing; the worker posts its record,</text>
-  <text x="886" y="619" text-anchor="middle" font-size="12" fill="#166534">sets the issue Done and cleans up; the foreman accepts the landing</text>
-  <line x1="312" y1="504" x2="312" y2="528" stroke="#16a34a" stroke-width="2" marker-end="url(#m16a34a)"/>
-  <line x1="886" y1="504" x2="886" y2="528" stroke="#16a34a" stroke-width="2" marker-end="url(#m16a34a)"/>
-  <rect x="662" y="681" width="532" height="73" rx="10" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
-  <text x="928" y="706" text-anchor="middle" font-size="13" font-weight="600" fill="#9d174d">you say go, before a deploy to dev</text>
-  <text x="928" y="722" text-anchor="middle" font-size="12" fill="#9d174d">one batch run tests all of landing; green moves main</text>
-  <text x="928" y="738" text-anchor="middle" font-size="12" fill="#9d174d">red: a helper names the change; its issue is reopened and fixed on top</text>
-  <line x1="928" y1="635" x2="928" y2="679" stroke="#db2777" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#mdb2777)"/>
-  <rect x="40" y="681" width="544" height="72" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
-  <text x="312" y="705" text-anchor="middle" font-size="12" fill="#4338ca">then the foreman gives that worker its next issue</text>
-  <text x="312" y="721" text-anchor="middle" font-size="12" fill="#4338ca">the run ends when every issue is merged or landed,</text>
-  <text x="312" y="737" text-anchor="middle" font-size="12" fill="#4338ca">parked or skipped, one line per issue</text>
-  <line x1="312" y1="635" x2="312" y2="679" stroke="#6366f1" stroke-width="2" marker-end="url(#m6366f1)"/>
-  <path d="M 634 635 L 634 717 L 586 717" fill="none" stroke="#6366f1" stroke-width="2" stroke-linejoin="round" marker-end="url(#m6366f1)"/>
-  <text x="40" y="784" text-anchor="start" font-size="12" fill="#6b7280">A worker that stops on a failure gets one message; a second failure parks the issue with a comment. Memory steps run only when Korium is connected.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1315" height="874" viewBox="0 0 1315 874" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
+  <rect width="1315" height="874" fill="#ffffff"/>
+  <defs><marker id="m16a34a" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="m334155" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="m3b82f6" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/></marker><marker id="m7c3aed" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="md97706" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="mdb2777" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="mdc2626" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
+  <text x="658" y="42" text-anchor="middle" font-size="26" font-weight="700" fill="#0f172a">A run, from your issues to main</text>
+  <text x="658" y="70" text-anchor="middle" font-size="15" fill="#475569">You review the issues, a foreman plans, workers build side by side, and the work ships one of two ways.</text>
+  <rect x="40" y="110" width="387" height="96" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+  <text x="233" y="136" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">the work, written down</text>
+  <text x="233" y="154" text-anchor="middle" font-size="13" fill="#475569">project README: why, shape, rules</text>
+  <text x="233" y="172" text-anchor="middle" font-size="13" fill="#475569">issues: from one template, drafted by an agent</text>
+  <text x="233" y="190" text-anchor="middle" font-size="13" fill="#475569">decision records, mockups</text>
+  <rect x="467" y="110" width="465" height="96" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+  <text x="699" y="136" text-anchor="middle" font-size="14" font-weight="700" fill="#78350f">/review-issue</text>
+  <text x="699" y="154" text-anchor="middle" font-size="13" fill="#92400e">you and an agent walk each issue, one question at a time</text>
+  <text x="699" y="172" text-anchor="middle" font-size="13" fill="#92400e">your answers go in word for word</text>
+  <text x="699" y="190" text-anchor="middle" font-size="13" fill="#92400e">ready only on your yes</text>
+  <line x1="427" y1="150" x2="465" y2="150" stroke="#334155" stroke-width="1.8" marker-end="url(#m334155)"/>
+  <rect x="166" y="266" width="691" height="78" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="511" y="292" text-anchor="middle" font-size="14" font-weight="700" fill="#3b0764">/kickoff</text>
+  <text x="511" y="310" text-anchor="middle" font-size="13" fill="#6b21a8">reads the brief and every issue, learns which way the repo ships, works out the order</text>
+  <text x="511" y="328" text-anchor="middle" font-size="13" fill="#6b21a8">you decide how many workers run at once</text>
+  <path d="M 699 206 L 699 236 L 511 236 L 511 264" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m334155)"/>
+  <rect x="40" y="414" width="375" height="118" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="228" y="442" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">worker for issue #41</text>
+  <text x="228" y="460" text-anchor="middle" font-size="13" fill="#0f172a">1. read the issue, the README, the decisions</text>
+  <text x="228" y="478" text-anchor="middle" font-size="13" fill="#0f172a">2. build, test first; search memory</text>
+  <text x="228" y="496" text-anchor="middle" font-size="13" fill="#0f172a">3. two reviewers side by side, lists merged</text>
+  <text x="228" y="514" text-anchor="middle" font-size="13" fill="#0f172a">4. fix by score, test first; one re-check</text>
+  <rect x="451" y="414" width="375" height="118" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="639" y="442" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">worker for issue #42</text>
+  <text x="639" y="460" text-anchor="middle" font-size="13" fill="#0f172a">1. read the issue, the README, the decisions</text>
+  <text x="639" y="478" text-anchor="middle" font-size="13" fill="#0f172a">2. build, test first; search memory</text>
+  <text x="639" y="496" text-anchor="middle" font-size="13" fill="#0f172a">3. two reviewers side by side, lists merged</text>
+  <text x="639" y="514" text-anchor="middle" font-size="13" fill="#0f172a">4. fix by score, test first; one re-check</text>
+  <rect x="862" y="414" width="375" height="118" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="1050" y="442" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">worker for issue #45</text>
+  <text x="1050" y="460" text-anchor="middle" font-size="13" fill="#0f172a">1. read the issue, the README, the decisions</text>
+  <text x="1050" y="478" text-anchor="middle" font-size="13" fill="#0f172a">2. build, test first; search memory</text>
+  <text x="1050" y="496" text-anchor="middle" font-size="13" fill="#0f172a">3. two reviewers side by side, lists merged</text>
+  <text x="1050" y="514" text-anchor="middle" font-size="13" fill="#0f172a">4. fix by score, test first; one re-check</text>
+  <path d="M 511 344 L 511 384 L 228 384 L 228 412" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m7c3aed)"/>
+  <path d="M 511 344 L 511 384 L 639 384 L 639 412" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m7c3aed)"/>
+  <path d="M 511 344 L 511 384 L 1050 384 L 1050 412" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m7c3aed)"/>
+  <text x="228" y="376" text-anchor="middle" font-size="12" fill="#6b21a8">one fresh session per issue, each in its own worktree</text>
+  <path d="M 1208 414 L 1208 305 L 859 305" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#m334155)"/>
+  <text x="869" y="297" text-anchor="start" font-size="11" fill="#334155">questions and reports come back to the foreman</text>
+  <path d="M 228 532 L 228 562" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M 639 532 L 639 562" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M 1050 532 L 1050 562" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M 228 562 L 1050 562" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
+  <text x="240" y="556" text-anchor="start" font-size="12" fill="#334155">which way does the repo ship?  project_fact.py --ships</text>
+  <rect x="40" y="588" width="584" height="113" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="332" y="613" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">the pull request way</text>
+  <text x="332" y="631" text-anchor="middle" font-size="13" fill="#14532d">5. the push check passes on the final commit</text>
+  <text x="332" y="649" text-anchor="middle" font-size="13" fill="#14532d">6. one pull request, Fixes #41; the issue moves to In Review</text>
+  <text x="332" y="667" text-anchor="middle" font-size="13" fill="#14532d">the foreman queues it once its checks pass and the worker cleaned up</text>
+  <text x="332" y="685" text-anchor="middle" font-size="13" fill="#14532d">the merge moves main, and the issue is Done</text>
+  <rect x="654" y="588" width="584" height="113" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="946" y="613" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">the Landfall way</text>
+  <text x="946" y="631" text-anchor="middle" font-size="13" fill="#14532d">5. runs the tests it chose, and says which and why</text>
+  <text x="946" y="649" text-anchor="middle" font-size="13" fill="#14532d">6. hand-in.py commit, git push of its own branch, hand-in.py answer</text>
+  <text x="946" y="667" text-anchor="middle" font-size="13" fill="#14532d">Landfall lands it on landing; the worker posts its record,</text>
+  <text x="946" y="685" text-anchor="middle" font-size="13" fill="#14532d">sets the issue Done and cleans up; the foreman accepts the landing</text>
+  <line x1="332" y1="562" x2="332" y2="586" stroke="#16a34a" stroke-width="1.8" marker-end="url(#m16a34a)"/>
+  <line x1="946" y1="562" x2="946" y2="586" stroke="#16a34a" stroke-width="1.8" marker-end="url(#m16a34a)"/>
+  <rect x="702" y="747" width="574" height="77" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="1.5"/>
+  <text x="989" y="772" text-anchor="middle" font-size="13" font-weight="700" fill="#831843">you say go, before a deploy to dev</text>
+  <text x="989" y="790" text-anchor="middle" font-size="13" fill="#9d174d">one batch run tests all of landing; green moves main</text>
+  <text x="989" y="808" text-anchor="middle" font-size="13" fill="#9d174d">red: a helper names the change; its issue is reopened and fixed on top</text>
+  <line x1="989" y1="701" x2="989" y2="745" stroke="#db2777" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#mdb2777)"/>
+  <rect x="40" y="747" width="584" height="77" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="332" y="772" text-anchor="middle" font-size="13" fill="#6b21a8">then the foreman gives that worker its next issue</text>
+  <text x="332" y="790" text-anchor="middle" font-size="13" fill="#6b21a8">the run ends when every issue is merged or landed,</text>
+  <text x="332" y="808" text-anchor="middle" font-size="13" fill="#6b21a8">parked or skipped, one line per issue</text>
+  <line x1="332" y1="701" x2="332" y2="745" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#m7c3aed)"/>
+  <path d="M 674 701 L 674 786 L 626 786" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m7c3aed)"/>
+  <text x="40" y="854" text-anchor="start" font-size="12" fill="#475569">A worker that stops on a failure gets one message; a second failure parks the issue with a comment. Memory steps run only when Korium is connected.</text>
 </svg>

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1111" height="358" viewBox="0 0 1111 358" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
+  <rect width="1111" height="358" fill="#ffffff"/>
+  <defs><marker id="m16a34a" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="m334155" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="m3b82f6" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/></marker><marker id="m7c3aed" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="md97706" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="mdb2777" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="mdc2626" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
+  <text x="556" y="42" text-anchor="middle" font-size="26" font-weight="700" fill="#0f172a">A work map</text>
+  <text x="556" y="70" text-anchor="middle" font-size="15" fill="#475569">Example: an online shop's checkout. Each box is one task, kept as a file next to the code.</text>
+  <rect x="40" y="110" width="305" height="73" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="192" y="133" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">Pay by card</text>
+  <text x="192" y="151" text-anchor="middle" font-size="13" fill="#14532d">task: pay-by-card</text>
+  <text x="192" y="169" text-anchor="middle" font-size="13" fill="#14532d">done: its check passed and it landed</text>
+  <rect x="40" y="213" width="352" height="73" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="216" y="236" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Enter a delivery address</text>
+  <text x="216" y="254" text-anchor="middle" font-size="13" fill="#0f172a">task: address-form</text>
+  <text x="216" y="272" text-anchor="middle" font-size="13" fill="#0f172a">claimed: worker A pushed item-address-form</text>
+  <text x="40" y="96" text-anchor="start" font-size="13" font-weight="700" fill="#0f172a">wave 1: 2 workers</text>
+  <rect x="462" y="110" width="270" height="73" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+  <text x="597" y="133" text-anchor="middle" font-size="13" font-weight="700" fill="#78350f">Save the card for next time</text>
+  <text x="597" y="151" text-anchor="middle" font-size="13" fill="#92400e">task: save-card</text>
+  <text x="597" y="169" text-anchor="middle" font-size="13" fill="#92400e">ready: anyone may claim it</text>
+  <rect x="462" y="213" width="270" height="73" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="597" y="236" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Email the receipt</text>
+  <text x="597" y="254" text-anchor="middle" font-size="13" fill="#475569">task: receipt-email</text>
+  <text x="597" y="272" text-anchor="middle" font-size="13" fill="#475569">waiting on address-form</text>
+  <text x="462" y="96" text-anchor="start" font-size="13" font-weight="700" fill="#0f172a">wave 2: 2 workers</text>
+  <rect x="802" y="110" width="270" height="73" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="937" y="133" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Buy again in one click</text>
+  <text x="937" y="151" text-anchor="middle" font-size="13" fill="#475569">task: buy-again</text>
+  <text x="937" y="169" text-anchor="middle" font-size="13" fill="#475569">waiting on save-card</text>
+  <text x="802" y="96" text-anchor="start" font-size="13" font-weight="700" fill="#0f172a">wave 3: 1 worker</text>
+  <line x1="345" y1="146" x2="460" y2="146" stroke="#334155" stroke-width="1.8" marker-end="url(#m334155)"/>
+  <line x1="392" y1="250" x2="460" y2="250" stroke="#334155" stroke-width="1.8" marker-end="url(#m334155)"/>
+  <line x1="732" y1="146" x2="800" y2="146" stroke="#334155" stroke-width="1.8" marker-end="url(#m334155)"/>
+  <text x="40" y="320" text-anchor="start" font-size="12" fill="#475569">An arrow means the task on the right waits for the one on the left. A task is ready the moment everything it waits on has landed.</text>
+  <text x="40" y="338" text-anchor="start" font-size="12" fill="#475569">A worker claims a ready task by pushing its own branch, item-&lt;task&gt;. If two reach for the same one, git refuses the second push.</text>
+</svg>
