@@ -200,8 +200,10 @@ worker then answers every item:
 The first reviewer then re-checks the fixes and rejections, once. What it still
 upholds, the worker fixes or sends to the foreman, which asks you and posts your
 answer on the issue as the ruling. Masthead's check before every push refuses a
-pull request while an upheld item has neither a fix commit nor that ruling, and
-a worker never hands in to Landfall while one does. No issue is ever filed from a review. Every detail is in
+pull request while an upheld item has neither a fix commit nor that ruling. No
+check looks at a Landfall hand-in for them: the worker's own steps say never to
+hand in while one is open, and the foreman checks each item again before it
+accepts the landing. No issue is ever filed from a review. Every detail is in
 [docs/a-day-with-masthead.md](docs/a-day-with-masthead.md#blind-review).
 
 When the issue's database design names a snapshot of your data, the database
@@ -432,8 +434,8 @@ one says no, and when it does, it says why and what to do instead. A few of them
   record.
 - In a repository that ships through Landfall, no agent pushes to `landing`.
 - No pull request goes out while a review item the reviewer still upholds has
-  neither a fix nor your ruling, and a worker never hands in to Landfall while
-  one does.
+  neither a fix nor your ruling. A Landfall hand-in is not checked for this; the
+  worker's steps and the foreman's acceptance of the landing hold it instead.
 - No force push, hard reset or other step that throws work away.
 - Reviewers cannot edit files with Claude's editing tools, and their shells
   refuse a typed command that writes, changes git or reaches beyond this machine.
