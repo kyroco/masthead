@@ -122,6 +122,10 @@ def gates():
     c.text(mid(gate) + 12, bottom(gate) + 28, "no", size=12, color=RED["stroke"])
     c.text(520, bottom(refused) + 40, "Claude reads the reason and does the right thing instead.", size=14, color="#4b5563")
     c.text(520, bottom(refused) + 62, "The check runs the same way at hour one and at hour ten.", size=14, color="#4b5563")
+    c.text(520, bottom(refused) + 90, "In the Landfall way, a worker's hand-in of its own branch", size=12)
+    c.text(520, bottom(refused) + 106, "needs no receipt: it ran the tests it chose.", size=12)
+    c.text(520, bottom(refused) + 122, "An agent's push to landing is refused outright.", size=12)
+    c.h = int(bottom(refused) + 142)
     c.write("gates.svg")
 
 
@@ -131,7 +135,6 @@ WORKER_STEPS = [
     "2. build, test first; search memory",
     "3. two reviewers side by side, lists merged",
     "4. fix by score, test first; one re-check",
-    "5. push check: tests on this commit",
 ]
 
 
@@ -144,29 +147,25 @@ def workflow():
                                          ("your answers go in word for word", "body"), ("ready only on your yes", "body")], CHECK)
     c.arrow(right(work), work[1] + 40, check[0] - 2, work[1] + 40)
     fy = bottom(check) + 60
-    foreman = c.box(0, fy, [("/kickoff", "title"), ("reads the brief and every issue, works out the order, asks how many workers", "body"),
-                            ("you decide how many run at once", "body")], FOREMAN)
-    # centre the foreman under the two boxes above
-    fx = (right(check) + 40) / 2 - foreman[2] / 2
-    c.parts = c.parts[:-4]  # redraw at the centred x
-    foreman = c.box(fx, fy, [("/kickoff", "title"), ("reads the brief and every issue, works out the order, asks how many workers", "body"),
-                             ("you decide how many run at once", "body")], FOREMAN)
+    lines = [("/kickoff", "title"), ("reads the brief and every issue, learns which way the repo ships, works out the order", "body"),
+             ("you decide how many workers run at once", "body")]
+    fw = max(width_of(t, 14 if k == "title" else 12, bold=(k == "title")) for t, k in lines) + 28
+    foreman = c.box((right(check) + 40) / 2 - fw / 2, fy, lines, FOREMAN)
     ey = (bottom(check) + foreman[1]) / 2
     c.path(f"M {mid(check):.0f} {bottom(check):.0f} L {mid(check):.0f} {ey:.0f} L {mid(foreman):.0f} {ey:.0f} L {mid(foreman):.0f} {foreman[1] - 2:.0f}")
 
-    # three workers, each sized from the longest step
+    # three workers, the same four steps in both ways
     wy = bottom(foreman) + 70
     cols = []
     x = 40
     for n in ("41", "42", "45"):
-        lines = [(f"worker for issue #{n}", "title")] + [(s, "body") for s in WORKER_STEPS] + [(f"6. one pull request, Fixes #{n}", "body")]
+        lines = [(f"worker for issue #{n}", "title")] + [(s, "body") for s in WORKER_STEPS]
         b = c.box(x, wy, lines, OUTBOX, pad=16)
         cols.append(b)
         x = right(b) + 36
     total = right(cols[-1])
     if total + 40 > c.w:
         c.w = int(total + 40)
-    # the foreman to each worker, and the workers back to the foreman
     for b in cols:
         c.path(f"M {mid(foreman):.0f} {bottom(foreman):.0f} L {mid(foreman):.0f} {wy - 30} L {mid(b):.0f} {wy - 30} L {mid(b):.0f} {wy - 2}", color=FOREMAN["stroke"])
     c.text(mid(cols[0]), wy - 38, "one fresh session per issue, each in its own worktree", size=12, color=FOREMAN["sub"], anchor="middle")
@@ -174,14 +173,46 @@ def workflow():
     c.path(f"M {rx:.0f} {wy:.0f} L {rx:.0f} {foreman[1] + foreman[3] / 2:.0f} L {right(foreman) + 2:.0f} {foreman[1] + foreman[3] / 2:.0f}", color=GREY, dash=True)
     c.text(right(foreman) + 12, foreman[1] + foreman[3] / 2 - 8, "questions and reports come back to the foreman", size=11, color=GREY)
 
-    # merge bar
-    my = bottom(cols[0]) + 40
-    bar = c.box(40, my, [("the foreman queues each finished PR, closes its issue, and gives that worker its next issue", "title"),
-                         ("the run ends when every issue is merged, parked or skipped, with one line per issue saying which", "body")], GOOD, min_w=total - 40, title_size=13)
+    # the fork: which way the repository ships
+    sy = bottom(cols[0]) + 56
     for b in cols:
-        c.arrow(mid(b), bottom(b), mid(b), my - 2, color=GOOD["stroke"])
-    c.text(40, bottom(bar) + 30, "A worker that stops on a failure gets one message; a second failure parks the issue with a comment. Memory steps run only when Korium is connected.", size=12)
-    c.h = int(bottom(bar) + 50)
+        c.path(f"M {mid(b):.0f} {bottom(b):.0f} L {mid(b):.0f} {sy - 26}", color=GREY, arrow=False)
+    c.path(f"M {mid(cols[0]):.0f} {sy - 26} L {mid(cols[-1]):.0f} {sy - 26}", color=GREY, arrow=False)
+    c.text(mid(cols[0]) + 12, sy - 32, "which way does the repo ship?  project_fact.py --ships", size=12, color=GREY)
+    half = (total - 40 - 30) / 2
+    pr = c.box(40, sy, [("the pull request way", "title"),
+                        ("5. the push check passes on the final commit", "body"),
+                        ("6. one pull request, Fixes #41; the issue moves to In Review", "body"),
+                        ("the foreman queues it once its checks pass and the worker cleaned up", "body"),
+                        ("the merge moves main, and the issue is Done", "body")], GOOD, min_w=half, title_size=13)
+    lf = c.box(right(pr) + 30, sy, [("the Landfall way", "title"),
+                                    ("5. runs the tests it chose, and says which and why", "body"),
+                                    ("6. hand-in.py commit, git push of its own branch, hand-in.py answer", "body"),
+                                    ("Landfall lands it on landing; the worker posts its record,", "body"),
+                                    ("sets the issue Done and cleans up; the foreman accepts the landing", "body")], GOOD, min_w=half, title_size=13)
+    c.arrow(mid(pr), sy - 26, mid(pr), sy - 2, color=GOOD["stroke"])
+    c.arrow(mid(lf), sy - 26, mid(lf), sy - 2, color=GOOD["stroke"])
+    for b in (pr, lf):
+        if right(b) + 40 > c.w:
+            c.w = int(right(b) + 40)
+
+    # the batch run, only on your go
+    by = bottom(lf) + 46
+    bw = max(width_of(t, 12) for t in ("one batch run tests all of landing; green moves main",
+                                         "red: a helper names the change; its issue is reopened and fixed on top")) + 28
+    batch = c.box(right(lf) - bw, by, [("you say go, before a deploy to dev", "title"),
+                                       ("one batch run tests all of landing; green moves main", "body"),
+                                       ("red: a helper names the change; its issue is reopened and fixed on top", "body")], YOU, title_size=13)
+    c.arrow(mid(batch), bottom(lf), mid(batch), by - 2, color=YOU["stroke"], dash=True)
+
+    end = c.box(40, by, [("then the foreman gives that worker its next issue", "body"),
+                         ("the run ends when every issue is merged or landed,", "body"),
+                         ("parked or skipped, one line per issue", "body")], FOREMAN, min_w=half)
+    c.arrow(mid(pr), bottom(pr), mid(pr), by - 2, color=FOREMAN["stroke"])
+    c.path(f"M {lf[0] + 24:.0f} {bottom(lf):.0f} L {lf[0] + 24:.0f} {end[1] + end[3] / 2:.0f} L {right(end) + 2:.0f} {end[1] + end[3] / 2:.0f}", color=FOREMAN["stroke"])
+    low = max(bottom(batch), bottom(end))
+    c.text(40, low + 30, "A worker that stops on a failure gets one message; a second failure parks the issue with a comment. Memory steps run only when Korium is connected.", size=12)
+    c.h = int(low + 50)
     c.write("workflow.svg")
 
 
@@ -197,7 +228,9 @@ def review():
         b = c.box(rx, y, [(n, "title"), ("scenario by scenario, then design,", "body"), ("queries and tests; scores 1 to 10", "body")], CHECK, min_w=230, pad=10)
         revs.append(b); y = bottom(b) + 8
     sec = c.box(rx, y, [("security reviewer, when needed", "body")], RED, min_w=230, pad=10)
-    revs.append(sec); y = bottom(sec) + 10
+    revs.append(sec); y = bottom(sec) + 8
+    dbd = c.box(rx, y, [("database designer, when tables change", "body")], CHECK, min_w=230, pad=10)
+    revs.append(dbd); y = bottom(dbd) + 10
     note = c.box(rx, y, [("each reads alone: no author's notes,", "body"), ("no editing, no network", "body")], OUTBOX, pad=10)
     c.arrow(right(worker), worker[1] + 40, revs[0][0] - 2, worker[1] + 40)
 
@@ -219,13 +252,14 @@ def review():
 
     # back to the worker, around the outside
     ay = max(bottom(out), bottom(note)) + 30
-    lines = [("the same reviewer re-checks the fixes and each rejection, once;", "body"), ("a landing waits until each item it keeps is fixed or ruled on", "body")]
+    lines = [("the same reviewer re-checks the fixes and each rejection, once;", "body"), ("the work leaves only once each item it keeps is fixed or ruled on", "body")]
     aw = max(width_of(t, 12) for t, _ in lines) + 28
     again = c.box(mid(merged) - aw / 2, ay, lines, FOREMAN)
     loop_y = bottom(again) + 30
     c.path(f"M {right(fix):.0f} {fix[1] + 20:.0f} L {widest + 24:.0f} {fix[1] + 20:.0f} L {widest + 24:.0f} {loop_y} L {mid(worker):.0f} {loop_y} L {mid(worker):.0f} {bottom(worker) + 2:.0f}", color=FOREMAN["stroke"])
-    c.text(40, loop_y + 40, "Then: the tests run on the final commit, and the change lands, or one pull request goes up.", size=13, color="#4b5563")
-    c.h = int(loop_y + 60)
+    c.text(40, loop_y + 40, "Then, in the pull request way: the push check passes on the final commit, and one pull request goes up.", size=13, color="#4b5563")
+    c.text(40, loop_y + 60, "In the Landfall way: the worker runs the tests it chose, hands its own branch in with git, and Landfall lands it.", size=13, color="#4b5563")
+    c.h = int(loop_y + 80)
     c.write("review.svg")
 
 
@@ -281,22 +315,24 @@ def day3():
 
 def day4():
     c = Canvas(1000, 260)
-    rows = ["Got it: 9 issues, the first three can start today,",
-            "the rest wait on #41. How many workers?",
+    rows = ["Got it: this repo ships through Landfall.",
+            "9 issues are ready, 3 can start now,",
+            "6 wait until #41 lands. How many workers?",
             "",
-            "#41  a member shares a memory into a workspace",
-            "#42  the owner stops sharing it again",
-            "#44  the Inbox lists what needs your answer",
-            "#41 has one question for you; the other two have none"]
+            "#41  the sign-in page remembers the email",
+            "#42  export a month as a file",
+            "#44  show who can read a note"]
     plan = c.box(40, 30, [("the foreman, in a sentence", "title")] + [(r, "mono") for r in rows], FOREMAN, pad=16)
     c.arrow(right(plan), plan[1] + 90, right(plan) + 50, plan[1] + 90)
     cx = right(plan) + 100
     c.add(f'<circle cx="{cx + 60:.0f}" cy="{plan[1] + 40:.0f}" r="26" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>')
     c.text(cx + 60, plan[1] + 45, "you", size=13, color=YOU["text"], anchor="middle", bold=True)
     c.text(cx + 60, plan[1] + 4, "you pick how many run at once", size=12, anchor="middle")
-    ans = c.box(cx - 20, plan[1] + 90, [('"three"', "title"), ("nothing starts until you say a number", "body")], YOU)
+    ans = c.box(cx - 20, plan[1] + 90, [('"three"', "title"), ("nothing starts until you say a number", "body"),
+                                        ("your no to an issue means it is not built", "body")], YOU)
     c.w = int(max(c.w, right(ans) + 40))
-    c.h = int(bottom(plan) + 30)
+    c.text(40, bottom(plan) + 28, "In the pull request way the plan says so, and the 6 wait until #41's pull request merges.", size=12)
+    c.h = int(bottom(plan) + 48)
     c.write("day-4-plan.svg")
 
 
@@ -310,15 +346,18 @@ def day5():
         ws.append(b); y = bottom(b) + 12
     for b in ws:
         c.arrow(right(fore), fore[1] + fore[3] / 2, b[0] - 2, b[1] + b[3] / 2, color=FOREMAN["stroke"])
-    plan = c.box(right(ws[0]) + 50, 40, [("a worker's first message: a question, a split or its PR", "title"),
-                                        ("scenario 1: change sign_in/form.ex,", "mono"), ("  test: remembers the email on reload", "mono"),
-                                        ("scenario 2: change sign_in/cookie.ex,", "mono"), ("  test: the cookie expires after 30 days", "mono"),
-                                        ("it read its issue and the decisions, and built; two reviewers check the code", "body")], INK, title_size=13)
+    plan = c.box(right(ws[0]) + 50, 40, [("a worker writes no plan and waits for no go", "title"),
+                                        ("it reads its issue and the decisions, and builds;", "body"),
+                                        ("two reviewers check the code", "body"),
+                                        ("its first message is a question, a split, or its report:", "body"),
+                                        ("its pull request, or the landing Landfall made", "body")], INK, title_size=13)
     c.arrow(right(ws[1]), ws[1][1] + ws[1][3] / 2, plan[0] - 2, ws[1][1] + ws[1][3] / 2)
     c.w = int(max(c.w, right(plan) + 40))
     low = max(bottom(plan), bottom(ws[-1]))
-    c.text(40, low + 34, "A worker is done when every scenario has a passing test and its PR is open. A line the sources don't settle is a question for you, not a guess.", size=12)
-    c.h = int(low + 54)
+    c.text(40, low + 34, "Done, in the pull request way: every scenario has a passing test, the push check passes, and its pull request is open.", size=12)
+    c.text(40, low + 52, "Done, in the Landfall way: every scenario has a passing test, it landed, its record is on the issue, the issue is Done, and it cleaned up.", size=12)
+    c.text(40, low + 70, "A line the sources don't settle is a question for you, not a guess.", size=12)
+    c.h = int(low + 90)
     c.write("day-5-workers.svg")
 
 
@@ -337,7 +376,7 @@ def day6():
     c.text(160, 142, "what you have not answered", size=11, color=YOU["text"], anchor="middle")
     parked = c.box(right(found) + 30, found[1], [("a worker fails twice: the issue is parked,", "body"), ("with a comment saying what happened", "body")], WARN, pad=10)
     c.w = int(max(c.w, right(ask) + 40, right(parked) + 40))
-    end = c.box(40, max(bottom(found), bottom(parked)) + 24, [("end of day: #41 merged, #42 merged, #43 merged, #44 parked (needs a decision), #45 merged ... one line per issue", "body")], GOOD, min_w=c.w - 80, pad=10)
+    end = c.box(40, max(bottom(found), bottom(parked)) + 24, [("end of day: #41 landed, #42 landed, #43 landed, #44 parked (needs a decision), #45 landed ... one line per issue", "body"), ("in the pull request way each line says merged", "body")], GOOD, min_w=c.w - 80, pad=10)
     c.h = int(bottom(end) + 24)
     c.write("day-6-coffee.svg")
 
