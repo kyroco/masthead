@@ -1051,11 +1051,11 @@ receipt_carries() {
 
 # Local tests: require the push-check script's receipt for HEAD, and refuse a push of any other commit.
 gate_local_tests() {
-  # In a repository that lands through Landfall, an agent hands its work in with `landfall done` and never
+  # In a repository that lands through Landfall, an agent hands its work in on its own work branch and never
   # pushes to landing itself, so such a push is refused before any receipt is asked for (MAST-140). Only a
   # push to landing asks --ships, so every other push costs what it did before.
   if grep -qx landing <<<"$_DESTS" && [ "$(project_fact "$TOP" --ships)" = landfall ]; then
-    block "this repository lands through Landfall, so an agent does not push to landing. Hand the work in with 'landfall done --socket <your helper socket>', from the folder 'landfall start' gave you, as $(cd "$_HOOK_DIR/../skills/work-on" 2>/dev/null && pwd)/landfall-way.md says."
+    block "this repository lands through Landfall, so an agent does not push to landing. Hand the work in on your own work branch, as step 9 of $(cd "$_HOOK_DIR/../skills/work-on" 2>/dev/null && pwd)/landfall-way.md says."
     return 0
   fi
   check_named="$(project_fact "$TOP" PROJECT_PUSH_CHECK)"
@@ -1081,13 +1081,15 @@ gate_local_tests() {
   esac
   # Landfall 0.3.0: the agent picks and runs its own tests and lists them in its hand-in, so a hand-in
   # (HEAD's subject "landfall: hand in") pushed to the agent's own work branch, and nowhere else, needs no
-  # receipt (MAST-134).
+  # receipt (MAST-134), and runs none of the slow stack checks either, since the agent pushes it itself with
+  # git (MAST-142).
   if [ "$(project_fact "$TOP" --ships)" = landfall ] \
     && [ "$(git log -1 --format=%s HEAD 2>/dev/null)" = "landfall: hand in" ]; then
     own="$(git branch --show-current 2>/dev/null)"
     case "$own" in ""|main|landing|hotfix) ;; *)
       if [ "$_DESTS" = "$own" ]; then
-        echo "NOTE: this is a Landfall hand-in of your own work branch, so the push check's receipt was not asked for: the tests are the ones you chose and ran." >&2
+        echo "NOTE: this is a Landfall hand-in of your own work branch, so the push check's receipt and the slow checks were not asked for: the tests are the ones you chose and ran." >&2
+        _HAND_IN=yes
         return 0
       fi ;;
     esac
@@ -1121,6 +1123,7 @@ SLOW="$ELIXIR$NODE$SWIFT$KOTLIN$TF"
 # A push of HEAD that adds only work-graph files to the branch it lands on carries no code, so neither the
 # slow stack checks nor the review lines apply to it: the code it sits on was checked when it landed.
 _GRAPH_ONLY=""
+_HAND_IN=""
 [ "$(python3 -c "$_CMD_READER" "$_CMD" "$(git rev-parse --verify -q 'HEAD^{tree}' 2>/dev/null)" 2>/dev/null)" = check ] && adds_only_graph && _GRAPH_ONLY=yes
 gate_local_tests
 gate_ci_change || fail=1
@@ -1137,7 +1140,7 @@ if [ "$fail" -ne 0 ]; then
   exit 2
 fi
 
-[ -n "$SLOW" ] && [ -z "$_GRAPH_ONLY" ] || exit 0
+[ -n "$SLOW" ] && [ -z "$_GRAPH_ONLY" ] && [ -z "$_HAND_IN" ] || exit 0
 
 # The slow rungs: each changed stack's own format, compile, lint and tests. They are skipped when this exact
 # state has passed them before.
