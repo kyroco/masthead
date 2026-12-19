@@ -123,10 +123,18 @@ flowchart TD
     A["Your issues or milestone"] --> B["You review each issue with an agent"]
     B --> C["Foreman starts only issues you said yes to"]
     C --> D["Plan: how many workers run at once"]
-    D --> E{"Your yes"}
-    E --> F["Workers write the code and its tests, in parallel"]
-    F --> G["Two blind reviewers check each change"]
-    G --> H{"Which way does the repo ship?"}
+    D --> E{"Your yes: start 3 workers"}
+    E --> W1 & W2 & W3
+    subgraph L1["Worker 1"]
+        W1["Writes the code and its tests"] --> R1["Two blind reviewers check it"]
+    end
+    subgraph L2["Worker 2"]
+        W2["Writes the code and its tests"] --> R2["Two blind reviewers check it"]
+    end
+    subgraph L3["Worker 3"]
+        W3["Writes the code and its tests"] --> R3["Two blind reviewers check it"]
+    end
+    R1 & R2 & R3 --> H{"Which way does the repo ship?"}
     H -->|"Pull request way"| I["One pull request per issue, then merge"]
     H -->|"Landfall way"| J["Landfall lands the work on the landing branch"]
     J --> J2["The worker sets the issue Done and cleans up"]
