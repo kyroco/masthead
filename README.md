@@ -9,6 +9,8 @@ reaches main as its own pull request, or, if your repository ships through
 Landfall, waits on a `landing` branch until you say go and one test run checks
 everything together. You make only the decisions that are yours to make.
 
+![A run, from your issues to main: you review the issues, a foreman plans, workers build side by side, and the work ships as a pull request or through Landfall](docs/images/workflow.svg)
+
 It is for anyone who already uses Claude Code on a real codebase and wants to hand
 it a list of work without watching over its shoulder: a solo developer or a team,
 with issues in GitHub or in Linear.
