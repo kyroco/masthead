@@ -318,8 +318,8 @@ def starter(top):
 # What a go after a red batch hands the Gate, when the Gate takes both: the red run's commit and the jobs
 # that failed in it (MAST-113). The Gate decides what runs from them.
 RERUN_INPUTS = ("since", "rerun")
-RERUN_WITH = """    # A go after a red batch reruns only what failed and what the fix touched. Setup keeps
-    # these lines only when the Gate takes since and rerun as workflow_call inputs.
+RERUN_WITH = """    # Setup keeps these lines only when the Gate takes since and rerun as workflow_call inputs,
+    # so a go after a red batch reruns only what failed and what the fix touched.
     with:
       since: ${{ inputs.since }}
       rerun: ${{ inputs.rerun }}

@@ -1,10 +1,6 @@
-# Masthead batch run: one Gate run per batch of commits landed on `landing`,
-# and main moves to the batch only when that run is green. A push to landing
-# starts nothing: the run starts only when the person says go, for a milestone
-# or a set of issues, through skills/work-on/batch-go.py in kyroco/masthead.
-# Written by Masthead's setup; the batch run itself lives in kyroco/masthead
-# (references/batch-run.md there). `gate.py starter` fills in the Gate stored in
-# .claude/gate.json and the token permissions that Gate asks for.
+# Masthead's setup wrote this file from the Gate stored in `.claude/gate.json`: a go given
+# through `skills/work-on/batch-go.py` in kyroco/masthead, never a push, starts one Gate run
+# for what landed on `landing`, and main moves only when that run is green.
 name: Masthead batch
 
 on:
@@ -33,8 +29,7 @@ on:
         type: string
         default: ""
 
-# One batch at a time. A go while a batch runs waits; a newer go replaces the
-# one waiting.
+# One batch runs at a time, so a go given while one runs waits and a newer go replaces the one waiting.
 concurrency:
   group: masthead-batch-${{ github.ref_name }}
   cancel-in-progress: false
@@ -53,8 +48,8 @@ jobs:
     # What the Gate's jobs ask of the token; a called workflow may ask no more than this.
     permissions: __GATE_PERMISSIONS__
     uses: ./__GATE__
-    # A go after a red batch reruns only what failed and what the fix touched. Setup keeps
-    # these lines only when the Gate takes since and rerun as workflow_call inputs.
+    # Setup keeps these lines only when the Gate takes since and rerun as workflow_call inputs,
+    # so a go after a red batch reruns only what failed and what the fix touched.
     with:
       since: ${{ inputs.since }}
       rerun: ${{ inputs.rerun }}
