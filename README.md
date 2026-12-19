@@ -432,7 +432,9 @@ one says no, and when it does, it says why and what to do instead. A few of them
   knows your test command. The one exception is a Landfall hand-in of a worker's
   own work branch: the worker ran the tests it chose, and wrote which ones in its
   record.
-- In a repository that ships through Landfall, no agent pushes to `landing`.
+- In a repository that ships through Landfall, a `git push` to `landing` typed by
+  an agent is refused. The foreman's own steps still write to `landing`: a go
+  that brings main in, and moving work map tasks to a later milestone or back.
 - No pull request goes out while a review item the reviewer still upholds has
   neither a fix nor your ruling. A Landfall hand-in is not checked for this; the
   worker's steps and the foreman's acceptance of the landing hold it instead.

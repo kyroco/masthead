@@ -124,7 +124,7 @@ def gates():
     c.text(520, bottom(refused) + 62, "The check runs the same way at hour one and at hour ten.", size=14, color="#4b5563")
     c.text(520, bottom(refused) + 90, "In the Landfall way, a worker's hand-in of its own branch", size=12)
     c.text(520, bottom(refused) + 106, "needs no receipt: it ran the tests it chose.", size=12)
-    c.text(520, bottom(refused) + 122, "An agent's push to landing is refused outright.", size=12)
+    c.text(520, bottom(refused) + 122, "A git push to landing typed by an agent is refused.", size=12)
     c.h = int(bottom(refused) + 142)
     c.write("gates.svg")
 

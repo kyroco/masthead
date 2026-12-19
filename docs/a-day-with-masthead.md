@@ -173,8 +173,10 @@ opened, and no program but git is needed. The answer is one of four:
 - **Refused:** the answer says in one sentence what to do, and the worker does
   it.
 
-The push gate refuses any agent's push to `landing` itself, before any test
-runs.
+The push gate refuses a `git push` to `landing` that an agent types, before any
+test runs. Only the foreman's own steps write to `landing` outside Landfall: a
+go that brings main in, and moving work map tasks to a later milestone or
+back.
 
 ### While you have coffee
 
@@ -254,7 +256,8 @@ for a later go that runs green.
 The whole time, a set of small checks runs underneath. Nobody, not a worker, not
 a reviewer, not Claude in a hurry, reads a secret, force-pushes, pushes code its
 tests have not passed on (a Landfall hand-in carries the tests its worker chose
-instead), pushes to `landing` in a repository that ships through Landfall, or
+instead), types a push to `landing` in a repository that ships through
+Landfall, or
 opens a pull request while a finding the reviewer kept has no fix or ruling. You
 don't see those checks unless one says no, and when it does, it says why and
 what to do instead.
