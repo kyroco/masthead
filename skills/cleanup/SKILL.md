@@ -24,8 +24,10 @@ containers are yours to take down.
 2. `git fetch origin`, then check the branch's last commit is on landing or
    main: `git merge-base --is-ancestor <last commit> origin/landing` (or
    `origin/main`). A pull request that was squash merged fails this check;
-   then `gh pr view <branch> --json state` must read `MERGED`. If neither
-   holds, stop and say which commits are not safe.
+   then `gh pr view <branch> --json state` must read `MERGED`. When the last
+   commit is a Landfall hand-in (titled `landfall: hand in`), Landfall landed
+   its first parent, not the hand-in itself: check `<last commit>^1` in its
+   place. If none of these holds, stop and say which commits are not safe.
 
 A foreman's check worktree, made detached with nothing committed, skips this
 step.

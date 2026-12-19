@@ -206,8 +206,8 @@ way's file post its record, set it Done and clean up at once, with no batch
 run waited on. Close each parent up the chain that has no open sub-issue
 left. Dispatched: then tell your foreman "cleaned up". Keep your worktree and
 branch: your foreman may reuse this session. If a red batch names your change
-and the foreman hands it back, it stays on landing: fix it on top, from a new
-Landfall folder, and hand the fix in.
+and the foreman hands it back, it stays on landing: fix it on top, on the same
+work branch, and hand the fix in, as step 11 of the Landfall way's file says.
 
 Dispatched: when your foreman says your issue reached main, or
 that the run is over for you, end as **A worker's issue reached main** and

@@ -141,7 +141,8 @@ Then one pull request goes up, with `Fixes #41` and the list of what wasn't
 proved, and the issue moves to In Review.
 
 With Landfall, the worker instead runs the tests it chose and hands its work in
-with `landfall done`, and Landfall lands it on `landing`, with no pull request. A
+by pushing its own branch with git, and Landfall lands it on `landing`, with no
+pull request. A
 comment on the issue holds the change's record: what wasn't proved, and each
 review item it fixed, rejected or sent to the foreman with its score, and the
 issue moves to In Review.

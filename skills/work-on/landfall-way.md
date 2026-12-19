@@ -18,8 +18,13 @@ repository's own remote, with the git sign-in you already have. Every step of
 
 - **Step 1.** Work in the checkout your session already has: your worktree,
   or a thread's own clone. Install nothing and start nothing for Landfall.
-- **Step 3.** Your work branch is the branch step 3 makes; in a cloud
-  session it is the branch the session may push to. It is your name to
+- **Step 3.** Your work branch is the branch step 3 makes, but made from
+  the newest shared branch, never from main: `--base landing` with
+  `gh issue develop`, and `git switch -c <key> origin/landing` in Linear,
+  after `git fetch origin`. It then holds every issue that has landed,
+  your blockers among them. In a cloud session it is the branch the session
+  may push to, brought up to `origin/landing` with `git rebase` before you
+  build. It is your name to
   Landfall, which answers on `refs/landfall/answers/<your work branch>`.
   Push nothing until you hand in, and never push to the shared branch. Set
   the issue's status as step 3 says.
@@ -38,7 +43,8 @@ repository's own remote, with the git sign-in you already have. Every step of
   is the only other push you make, and neither goes to the shared branch.
   `work-graph.md` says the rest.
 - **After the landing.** Your foreman may give you your next issue in the
-  same session: start it on a new work branch, as step 3 says.
+  same session: start it on a new work branch from the newest shared
+  branch, as step 3 above says.
   Until your foreman accepts your landing, answer its messages: another
   agent's clash with your work comes to you through it, to agree a fix. This
   replaces `worker.md`'s **After the landing**: you set Done and clean up at

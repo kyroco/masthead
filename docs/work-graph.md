@@ -100,7 +100,7 @@ the shared branch to claim.
 An item is held while its task branch is on the remote and the item is not done on
 the shared branch. `graph.py ready` and `graph.py list` read the remote's task
 branches each time, so every worker sees who holds what. The worker builds on that
-branch and hands it in: in the Landfall way `landfall done` puts the hand-in on it,
+branch and hands it in: in the Landfall way the worker pushes its hand-in on it with git,
 and in the pull request way it is the pull request's branch. The done mark lands
 with the code.
 

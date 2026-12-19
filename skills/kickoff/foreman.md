@@ -156,8 +156,8 @@ For each issue, in order, up to the person's number:
    rules, so never copy them, or any of `worker.md`, into the prompt.
 
 An issue whose blocker is still open waits only until you accept that
-blocker's landing: a worker's Landfall folder holds the newest `landing`,
-which already holds the blocker's commits, so no batch run has to move main first. Only the person starts a batch run,
+blocker's landing: a Landfall worker starts its branch from the newest
+`landing`, which already holds the blocker's commits, so no batch run has to move main first. Only the person starts a batch run,
 so never ask the person for a go to unblock an issue in a run they handed
 you.
 
