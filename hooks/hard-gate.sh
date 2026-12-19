@@ -572,12 +572,12 @@ gate_work_graph() {
 }
 
 # A landing waits on what the reviewer still upholds (MAST-118). After its one re-check the reviewer writes
-# findings-masthead-reviewer-<name>.json in the checkout's review folder, {"upheld": [{"n": 3, ...}]}. A push to landing
-# or hotfix, or a pull request, is refused until each upheld item has a line in a commit message in the branch's
-# history or in main's, landing's or hotfix's: "Finding-fixed: <name> <n>" on its fix, or "Finding-ruled: <name> <n>
-# <link to the ruling>" for the person's ruling. Those piles are read too because a reused checkout keeps an earlier
-# issue's findings file, and that issue's lines may sit on a pile this branch does not come from, such as landing for a
-# hotfix branched from main (MAST-119); the name holds the issue and the reviewed commit, so no other review's line can
+# findings-masthead-reviewer-<name>.json in the checkout's review folder, {"upheld": [{"n": 3, ...}]}. A push to
+# landing, or a pull request, is refused until each upheld item has a line in a commit message in the branch's
+# history or in main's or landing's: "Finding-fixed: <name> <n>" on its fix, or "Finding-ruled: <name> <n>
+# <link to the ruling>" for the person's ruling. Those branches are read too because a reused checkout keeps an earlier
+# issue's findings file, and that issue's lines may sit on a branch this one does not come from, such as landing for a
+# branch made from main (MAST-119); the name holds the issue and the reviewed commit, so no other review's line can
 # settle it. Like the CI-change-OK line, the line is trusted, so this catches a mistake, not a lie.
 gate_upheld_findings() {
   local review out dests rc refs pile
@@ -592,12 +592,12 @@ gate_upheld_findings() {
   dests="${_DESTS:-$(python3 -c "$_CMD_READER" "$_CMD" "" dests 2>/dev/null)}"
   case "$_CMD" in
     *"pr create"*|*create-pr*) ;;
-    *) printf '%s\n' "$dests" | grep -qxE 'landing|hotfix' || return 0 ;;
+    *) printf '%s\n' "$dests" | grep -qx 'landing' || return 0 ;;
   esac
   review="$(project_fact "$TOP" --state-path)/review"
   [ -d "$review" ] || return 0
   refs=HEAD
-  for pile in main landing hotfix; do
+  for pile in main landing; do
     git rev-parse -q --verify "refs/remotes/origin/$pile" >/dev/null && refs="$refs refs/remotes/origin/$pile"
   done
   # $refs is split on purpose: each name is one argument to git log.
@@ -1065,7 +1065,7 @@ gate_local_tests() {
   if [ "$(git log -1 --format=%s HEAD 2>/dev/null)" = "landfall: hand in" ] \
     && [ "$(project_fact "$TOP" --ships)" = landfall ]; then
     own="$(git branch --show-current 2>/dev/null)"
-    case "$own" in ""|main|landing|hotfix) ;; *) [ "$_DESTS" = "$own" ] && _HAND_IN=yes ;; esac
+    case "$own" in ""|main|landing) ;; *) [ "$_DESTS" = "$own" ] && _HAND_IN=yes ;; esac
   fi
   check_named="$(project_fact "$TOP" PROJECT_PUSH_CHECK)"
   [ -n "$check_named" ] || return 0

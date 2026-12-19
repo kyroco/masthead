@@ -115,8 +115,7 @@ def ready_for_lock(gh, work, **leave_out):
     state["refs"]["landing"] = MAIN_SHA
     secrets = [s for s in ("BATCH_APP_ID", "BATCH_APP_PRIVATE_KEY") if s not in leave_out.get("secrets", ())]
     state["environments"]["masthead-batch"] = {"custom": True, "protected": False, "secrets": secrets,
-                                               "policies": [{"id": 1, "name": "landing", "type": "branch"},
-                                                            {"id": 2, "name": "hotfix", "type": "branch"}]}
+                                               "policies": [{"id": 1, "name": "landing", "type": "branch"}]}
     if not leave_out.get("starter"):
         state.setdefault("files", {}).setdefault("landing", {})[STARTER_PATH] = leave_out.get("starter_text") or starter_text(work)
     gh.save(state)
@@ -221,21 +220,21 @@ with tempfile.TemporaryDirectory() as top:
     state["environments"] = {"masthead-batch": {"custom": True, "protected": False, "secrets": [],
                                                 "policies": [{"id": 1, "name": "*", "type": "branch"},
                                                              {"id": 2, "name": "landing", "type": "branch"},
-                                                             {"id": 3, "name": "landing", "type": "tag"}]}}
+                                                             {"id": 3, "name": "landing", "type": "tag"},
+                                                             {"id": 4, "name": "hotfix", "type": "branch"}]}}
     gh.save(state)
     run = batch(gh, work, "environment")
     env = gh.state()["environments"].get("masthead-batch", {})
-    check("environment opens masthead-batch to the landing and hotfix branches only, removing wider rules",
+    check("MAST-146 S2: environment opens masthead-batch to the landing branch only, removing wider rules",
           run.returncode == 0 and env.get("custom") is True and env.get("protected") is False
-          and sorted((p["name"], p["type"]) for p in env.get("policies", [])) == [("hotfix", "branch"), ("landing", "branch")],
+          and sorted((p["name"], p["type"]) for p in env.get("policies", [])) == [("landing", "branch")],
           env)
     batch(gh, work, "environment")
-    check("running it again adds nothing", len(gh.state()["environments"]["masthead-batch"]["policies"]) == 2, gh.state())
+    check("running it again adds nothing", len(gh.state()["environments"]["masthead-batch"]["policies"]) == 1, gh.state())
 
 # ---- check: every part in place, and each way a part fails --------------------------
 READY = {"masthead-batch": {"custom": True, "protected": False, "secrets": ["BATCH_APP_ID", "BATCH_APP_PRIVATE_KEY"],
-                            "policies": [{"id": 1, "name": "landing", "type": "branch"},
-                                         {"id": 2, "name": "hotfix", "type": "branch"}]}}
+                            "policies": [{"id": 1, "name": "landing", "type": "branch"}]}}
 with tempfile.TemporaryDirectory() as top:
     gh = GitHub(top, environments=READY, refs={"main": MAIN_SHA, "landing": MAIN_SHA})
     work = repo_with_gate(top)

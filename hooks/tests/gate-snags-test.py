@@ -132,8 +132,6 @@ jobs:
       || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
       || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/landing'
       && endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/landing'))
-      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/hotfix'
-      && endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/hotfix'))
     runs-on: ubuntu-latest
     steps:
       - run: echo plan
@@ -141,11 +139,6 @@ jobs:
     needs: [plan-checks]
     uses: ./.github/workflows/gate-plan.yml
 """
-# The batch arm as advised before a hotfix had its own pile.
-LANDING_ONLY = AFTER.replace(
-    "      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/hotfix'\n"
-    "      && endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/hotfix'))\n", "")
-
 # The helper fixed, not deleted: it lists both names and its test matches both.
 RETRY_AFTER = RETRY.replace("workflows: [Gate]", "workflows: [Gate, Masthead batch]").replace(
     "    if: github.event.workflow_run.name == 'Gate'\n",
@@ -160,7 +153,7 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     env:
-      BASE: ${{ ((github.ref == 'refs/heads/landing' && endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/landing')) || (github.ref == 'refs/heads/hotfix' && endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/hotfix'))) && 'origin/main' || github.event.before }}
+      BASE: ${{ (github.ref == 'refs/heads/landing' && endsWith(github.workflow_ref, '/.github/workflows/masthead-batch.yml@refs/heads/landing')) && 'origin/main' || github.event.before }}
     steps:
       - run: gh api "repos/x/y/commits/$SHA/check-runs" --jq '.check_runs[] | select(.name == "gate" or .name == "gate / gate")'
 """
@@ -201,14 +194,6 @@ root = repo({".claude/gate.json": STORED, ".github/workflows/gate.yml": PUSH_ARM
 code, out, err = snags(root)
 check("the old push arm is pointed at, and only that line",
       [(s["line"], s["kind"]) for s in (out or {}).get("snags", [])] == [(18, "push")], out or err)
-
-# A hotfix's run is on refs/heads/hotfix, so a batch arm that matches landing alone misses it.
-root = repo({".claude/gate.json": STORED, ".github/workflows/gate.yml": LANDING_ONLY,
-             ".github/workflows/gate-plan.yml": PLAN_AFTER, ".github/workflows/retry.yml": RETRY_AFTER})
-code, out, err = snags(root)
-check("a batch arm that matches landing alone is pointed at, and only that arm",
-      [(s["workflow"], s["line"], s["kind"]) for s in (out or {}).get("snags", [])]
-      == [(".github/workflows/gate.yml", 19, "hotfix")], out or err)
 
 print("{} passed, {} failed".format(passed, failed))
 sys.exit(1 if failed else 0)

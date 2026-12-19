@@ -115,10 +115,9 @@ class Repo:
     def landing(self):
         return git(self.remote, "rev-parse", "refs/heads/landing")
 
-    def batch_run(self, green, branch="landing"):
-        """Record a batch run on the pile's tip (landing, or hotfix for a hotfix's own pile), as the
-        starter's run shows it. Green moves main there."""
-        sha = git(self.remote, "rev-parse", "refs/heads/" + branch)
+    def batch_run(self, green):
+        """Record a batch run on the pile's tip, as the starter's run shows it. Green moves main there."""
+        sha = git(self.remote, "rev-parse", "refs/heads/landing")
         run_id = str(self.next_run)
         self.next_run += 1
         if green:
@@ -134,7 +133,7 @@ class Repo:
         state = self.load()
         state["runs"][run_id] = {"databaseId": int(run_id), "status": "completed",
                                  "conclusion": "success" if green else "failure", "headSha": sha,
-                                 "headBranch": branch, "attempt": 1, "workflow": "Masthead batch",
+                                 "headBranch": "landing", "attempt": 1, "workflow": "Masthead batch",
                                  "workflowName": "Masthead batch", "event": "push",
                                  "url": "https://github.com/example/repo/actions/runs/" + run_id, "jobs": jobs}
         self.save(state)
@@ -198,31 +197,6 @@ r.land({"a": "1\n"}, "Add a (#31)")
 r.land({"b": "2\n"}, "Add b (#32)")
 out = r.foreman("merged", r.batch_run(green=True), "--since", r.base)
 check("on GitHub, the green batch carries both issues to main", merged_line(out.stdout) == ["#31", "#32"], out.stdout)
-r.done()
-
-# ---- A hotfix's own run is read like any batch run ----------------------------------
-# A later milestone batch that brought main in with one merge carries only its own issues.
-r = Repo()
-r.land({"a": "1\n"}, "Add a (ABC-11)")
-r.batch_run(green=True)
-git(r.work, "fetch", "--quiet", "origin")
-git(r.work, "switch", "--quiet", "--detach", "origin/main")
-r.write("hot", "fixed\n")
-git(r.work, "add", "-A")
-git(r.work, "commit", "--quiet", "-m", "Stop the sign-in page crashing (ABC-290)")
-git(r.work, "push", "--quiet", "origin", "HEAD:refs/heads/hotfix")
-hot = git(r.work, "rev-parse", "HEAD")
-out = r.foreman("merged", r.batch_run(green=True, branch="hotfix"))
-check("a green hotfix run lists the hotfix's issue",
-      out.returncode == 0 and merged_line(out.stdout) == ["ABC-290"], out.stdout + out.stderr)
-git(r.work, "switch", "--quiet", "landing")
-r.land({"c": "3\n"}, "Add c (ABC-13)")
-pile = r.landing()
-tree = git(r.work, "merge-tree", "--write-tree", pile, hot).split()[0]
-merge = git(r.work, "commit-tree", tree, "-p", pile, "-p", hot, "-m", "Bring main into landing for the go (ABC-290)")
-git(r.work, "push", "--quiet", "origin", merge + ":refs/heads/landing")
-out = r.foreman("merged", r.batch_run(green=True))
-check("the later milestone batch lists only its own issue", merged_line(out.stdout) == ["ABC-13"], out.stdout)
 r.done()
 
 # ---- The first green run with nothing to start from -----------------------------------

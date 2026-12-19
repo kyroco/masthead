@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Start one batch run when the person says go, and a hotfix's run as soon as it lands.
+"""Start one batch run when the person says go.
 
 Commits pile up on `landing` with no run at all; a push starts nothing. The
 batch run starts only when the person says go, whenever they choose, for a
@@ -50,23 +50,15 @@ plan skips the Gate and the move checks that again (batch-plan.yml).
 
 `--check` checks the pile and starts nothing.
 
-A hotfix has its own pile, the branch `hotfix`. Its worker lands it on `hotfix`, cut from main, and
-the foreman starts its run as soon as it lands, with no wait for a go:
-
-    python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/batch-go.py --hotfix <issue> [<issue> ...]
-
-The same checks run on `hotfix` instead of `landing`, and a green run moves main
-to the hotfix alone. The milestone pile on `landing` is left as it is. Main then
-holds the hotfix and `landing` does not, so the next go on a pile behind main
-first makes one merge of main into it (with no checkout, and pushed plainly,
-never forced; a push that loses the race with a worker landing is made again
-on the new head) and starts the run on that merge. The run then tests the pile
-with the hotfix, and a green run moves main to both. The pile check passes
-over a merge that brings in only commits main already holds.
+When main holds work `landing` does not, a go first makes one merge of main
+into `landing` (with no checkout, and pushed plainly, never forced; a push that
+loses the race with a worker landing is made again on the new head) and starts
+the run on that merge. The pile check passes over a merge that brings in only
+commits main already holds.
 
 `--base` prints the branch a worker rebases onto before it lands on the pile:
-`origin/landing`, or with `--hotfix`, `origin/hotfix` while a hotfix waits
-there and `origin/main` otherwise. It starts nothing.
+`origin/landing`, or `origin/main` while GitHub has no `landing` yet. It starts
+nothing.
 """
 import datetime
 import importlib.util
@@ -97,7 +89,6 @@ graph = _load("graph", os.path.join(PLUGIN, "skills", "work-on", "graph.py"))
 
 REMOTE = "origin"
 LANDING = "landing"
-HOTFIX = "hotfix"
 MAIN = "main"
 STARTER = "masthead-batch.yml"
 # The push check of, run on the merge a go makes before it is pushed.
@@ -229,7 +220,7 @@ def pile(pattern, head):
     """[(sha, subject, issue, merge)] for each commit of `head` past main, oldest first. `merge` says
     what a merge that is passed over is, and is empty for every other commit. Two kinds are passed
     over, and neither belongs to an issue. One whose other parents are all on main brings in only work
-    main already holds, such as a hotfix. One that is a plain join is made when a worker merges the landing
+    main already holds. One that is a plain join is made when a worker merges the landing
     branch into its own before it pushes: every commit it joins is on the pile and is checked here by
     itself, and the merge adds nothing to them. A merge someone edited by hand is neither: it holds a
     change of its own, so it is a worker's commit like any other and must name its issue. A red batch
@@ -277,9 +268,6 @@ def fetch(branch):
 def base(branch):
     """The branch a worker rebases onto before it lands on the pile, and what to do next."""
     present = fetch(branch)
-    if branch == HOTFIX and (not present or is_ancestor(tracking(HOTFIX), tracking(MAIN))):
-        return "{}/{}".format(REMOTE, MAIN), ("No hotfix waits on {0}, so rebase onto main, then land with "
-                                              "git push origin HEAD:{0}.".format(HOTFIX))
     if not present:
         return "{}/{}".format(REMOTE, MAIN), ("GitHub has no {0} yet, so rebase onto main; your push of "
                                               "HEAD:{0} makes it.".format(branch))
@@ -546,7 +534,7 @@ def starter_skips_documents(branch):
 
 
 def go(argv):
-    milestone, check_only, hotfix, want_base, words = None, False, False, False, []
+    milestone, check_only, want_base, words = None, False, False, []
     i = 0
     while i < len(argv):
         arg = argv[i]
@@ -558,8 +546,6 @@ def go(argv):
             continue
         if arg == "--check":
             check_only = True
-        elif arg == "--hotfix":
-            hotfix = True
         elif arg == "--base":
             want_base = True
         elif arg in ("-h", "--help"):
@@ -570,9 +556,7 @@ def go(argv):
         else:
             words.append(arg)
         i += 1
-    branch = HOTFIX if hotfix else LANDING
-    if hotfix and milestone:
-        raise Stop("A hotfix has its own pile and is not part of a milestone; name only its issues with --hotfix.")
+    branch = LANDING
 
     try:
         top = project_fact.repo_root(None, os.getcwd())
@@ -586,16 +570,12 @@ def go(argv):
         return 0
 
     keys = keys_of(words)
-    name = ("hotfix " + " ".join(keys)) if hotfix else (
-        "milestone {}".format(milestone) if milestone else "issues " + " ".join(keys))
+    name = "milestone {}".format(milestone) if milestone else "issues " + " ".join(keys)
     fetch(LANDING)
     if not project_fact.batch_run(top):
         raise Stop("This repository has no batch run: landing on GitHub holds no {} starter with a stored Gate, so "
                    "nothing starts. Run /masthead:setup to opt in, or start the Gate on landing by hand."
                    .format(STARTER))
-    if hotfix and not fetch(HOTFIX):
-        raise Stop("GitHub has no {0} branch, so there is no hotfix to send and nothing starts. The hotfix's worker "
-                   "lands it with git push origin HEAD:{0} first.".format(HOTFIX))
     pattern = key_pattern(keys, project_fact.linear_team(top))
 
     for attempt in range(1, PUSH_TRIES + 1):

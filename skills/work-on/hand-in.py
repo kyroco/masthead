@@ -40,7 +40,7 @@ TAKEN = "landfall: taken"
 ANSWERS = "refs/landfall/answers/"
 REDS = "refs/landfall/reds"
 REDS_FILE = "reds.json"
-SHARED = ("main", "landing", "hotfix")
+SHARED = ("main", "landing")
 EVERY = 2
 
 
