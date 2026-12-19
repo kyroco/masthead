@@ -206,12 +206,15 @@ try:
     sh(w, "git", "add", "notes.txt")
     sh(w, "git", "rebase", "--continue")
     again = hands_in(world, w, "def-5")
+    # Read before Landfall answers the new hand-in: the clash answer to the old one is still on the ref.
+    early = hand_in(w, "answer")
     world.serve("def-5")
     told = hand_in(w, "answer")
     check("MAST-142 S5: a clash lands nothing and names the files, and the worker's steps then land it",
           clash.returncode == CLASH and clashed.get("files") == ["notes.txt"] and nothing_landed
-          and again and told.returncode == LANDED and world.holds("by another agent and by def-5"),
-          clash.stdout + told.stdout)
+          and again and early.returncode == NO_ANSWER and told.returncode == LANDED
+          and world.holds("by another agent and by def-5"),
+          clash.stdout + early.stdout + told.stdout)
 finally:
     world.done()
 
