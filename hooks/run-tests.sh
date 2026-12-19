@@ -170,6 +170,7 @@ run "batch go"                "$BATCH skills/work-on/graph.py" python3 "$here/te
 run "batch setup"             "skills/setup/batch.py skills/setup/gate.py skills/setup/batch-starter.yml hooks/tests/fake_gh.py" python3 "$here/tests/batch-setup-test.py"
 run "batch issues"            "skills/work-on/batch-issues.py skills/work-on/red-run.py hooks/tests/fake-gh.py" python3 "$here/tests/batch-issues-test.py"
 run "work graph"              "skills/work-on/graph.py" python3 "$here/tests/work-graph-test.py"
+run "hand in"                 "skills/work-on/hand-in.py" python3 "$here/tests/hand-in-test.py"
 run "helper gate"             "hooks/helper-gate.py agents/*.md $ENGRAM $SHELL_SCOPE" python3 "$here/tests/helper-gate-test.py"
 run "state folder"            "hooks/run.sh hooks/project_fact.py hooks/skill-review-gate.py hooks/commit-attribution-gate.py" python3 "$here/tests/state-folder-test.py"
 run "architecture alignment"  "$ADR" python3 "$here/tests/architecture-alignment-test.py"
