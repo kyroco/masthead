@@ -1058,6 +1058,15 @@ gate_local_tests() {
     block "this repository lands through Landfall, so an agent does not push to landing. Hand the work in on your own work branch, as step 9 of $(cd "$_HOOK_DIR/../skills/work-on" 2>/dev/null && pwd)/landfall-way.md says."
     return 0
   fi
+  # Landfall 0.3.0: the agent picks and runs its own tests and lists them in its hand-in, so a hand-in
+  # (HEAD's subject "landfall: hand in") pushed to the agent's own work branch, and nowhere else, needs no
+  # receipt (MAST-134), and runs none of the slow stack checks either, since the agent pushes it itself with
+  # git (MAST-142). It is noted before the push check is looked up, so a repository with none skips them too.
+  if [ "$(git log -1 --format=%s HEAD 2>/dev/null)" = "landfall: hand in" ] \
+    && [ "$(project_fact "$TOP" --ships)" = landfall ]; then
+    own="$(git branch --show-current 2>/dev/null)"
+    case "$own" in ""|main|landing|hotfix) ;; *) [ "$_DESTS" = "$own" ] && _HAND_IN=yes ;; esac
+  fi
   check_named="$(project_fact "$TOP" PROJECT_PUSH_CHECK)"
   [ -n "$check_named" ] || return 0
   check_script="$(project_fact "$TOP" --path PROJECT_PUSH_CHECK)"
@@ -1079,20 +1088,9 @@ gate_local_tests() {
       return 0
       ;;
   esac
-  # Landfall 0.3.0: the agent picks and runs its own tests and lists them in its hand-in, so a hand-in
-  # (HEAD's subject "landfall: hand in") pushed to the agent's own work branch, and nowhere else, needs no
-  # receipt (MAST-134), and runs none of the slow stack checks either, since the agent pushes it itself with
-  # git (MAST-142).
-  if [ "$(project_fact "$TOP" --ships)" = landfall ] \
-    && [ "$(git log -1 --format=%s HEAD 2>/dev/null)" = "landfall: hand in" ]; then
-    own="$(git branch --show-current 2>/dev/null)"
-    case "$own" in ""|main|landing|hotfix) ;; *)
-      if [ "$_DESTS" = "$own" ]; then
-        echo "NOTE: this is a Landfall hand-in of your own work branch, so the push check's receipt and the slow checks were not asked for: the tests are the ones you chose and ran." >&2
-        _HAND_IN=yes
-        return 0
-      fi ;;
-    esac
+  if [ -n "$_HAND_IN" ]; then
+    echo "NOTE: this is a Landfall hand-in of your own work branch, so the push check's receipt and the slow checks were not asked for: the tests are the ones you chose and ran." >&2
+    return 0
   fi
   # A push that adds only work-graph files to the branch it lands on (a done mark for a check an earlier
   # item already satisfied, a question, a release) carries no code of its own, so it needs no test run.
