@@ -6,8 +6,8 @@ and every other section holds.
 
 `--ships` prints `landfall` when the repository's settings say it lands through
 Landfall (`PROJECT_LANDFALL`): the Landfall way, where each worker builds in
-a folder Landfall gives it and hands its work in by pushing its own work
-branch to GitHub, and Landfall, on the owner's machine, lands it on the
+its own checkout and hands its work in by pushing its own work branch to
+GitHub, with git alone, and Landfall, on the owner's machine, lands it on the
 shared branch on GitHub with no line. A landing ends an issue's work: its
 worker posts the record, sets the issue Done and cleans up at once, and you
 accept the landing from its report, as **The batch run** in `foreman.md`

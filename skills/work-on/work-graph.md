@@ -41,13 +41,10 @@ these changes. Run each `graph.py` command from your checkout.
   git, a message or an issue. Read the decision record itself where the
   packet's lines send you; the packet points, it does not replace the record.
 - **Step 3.** Your branch is the task branch your claim made,
-  `item-<item>`, so its Landfall folder is `~/landfall/item-<item>`. In the
-  Landfall way it is your work branch: switch your clone to it
-  (`git switch -c item-<item> origin/item-<item>`) and start your helper on
-  it; `landfall start` gives you a folder holding the newest shared branch,
-  and `landfall done` puts your hand-in on the task branch in place of the
-  claim. In the pull request way, switch to it the same way, build on it and
-  push it, never forced. Run the packet steps from that branch.
+  `item-<item>`. Switch to it (`git switch -c item-<item> origin/item-<item>`)
+  and build on it. In the Landfall way it is your work branch: hand it in on
+  that branch as step 9 of `landfall-way.md` says, with a plain push. In the
+  pull request way, build on it and push it, never forced. Run the packet steps from that branch.
 - **Step 4, what done is.** The item's `check` is what done means, and it
   stays as written. Until chapters exist it is a Given/When/Then of the
   item's issue. You never edit a check, an issue's scenarios or a chapter's
@@ -79,8 +76,8 @@ these changes. Run each `graph.py` command from your checkout.
 - **A hand-in of graph files only.** When your item's check was already
   satisfied by an earlier item, so that marking it done changes nothing but
   the graph's files, or when you add a new item, commit the graph's files on
-  your task branch and hand them in as your way says (`landfall done`, or
-  your pull request), with no test run: no code changed.
+  your task branch and hand them in as your way says (the hand-in of
+  `landfall-way.md` step 9, or your pull request), with no test run: no code changed.
 - **Giving an item up.** When you cannot finish your item, run
   `graph.py release <item> --reason "..."`. It removes your task branch from
   the remote, so the item is ready again for every worker. Tell your foreman

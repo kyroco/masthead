@@ -111,51 +111,19 @@ git(work, "worktree", "add", "-q", "-b", "side", tree)
 expect("MAST-143 S3: opted in to the batch run, no Landfall", ships(tree, project=None), (0, "pull-request"))
 
 
-# A repository whose settings say it lands through Landfall ("on", with no server address)
-# lands through it, and the folder Landfall's helper gives an agent (~/landfall/<its work branch, with each /
-# made ->, outside the workspace) reads that repository's facts.
+# A repository whose settings say it lands through Landfall ("on", with no server address) lands through it.
 def fact_in(cwd, project, home, *args):
     env = dict(os.environ, CLAUDE_PROJECT_DIR=project, HOME=home)
     r = subprocess.run([sys.executable, FACT] + list(args), capture_output=True, text=True, cwd=cwd, env=env)
     return r.returncode, r.stdout.strip()
 
 
-LANDFALL_SETTINGS = json.dumps({"env": {"PROJECT_LANDFALL": "on",
-                                        "ISSUE_TRACKER": "linear", "LINEAR_TEAM_KEY": "ABC"}})
 # MAST-143 S1: the settings say on, even with the batch run set up: the Landfall way, with no address to give.
 base, work = repo(landing=OPTED_IN)
 made.append(base)
-write(work, ".claude/settings.json", LANDFALL_SETTINGS)
+write(work, ".claude/settings.json", json.dumps({"env": {"PROJECT_LANDFALL": "on"}}))
 home = os.path.join(base, "home")
 expect("MAST-143 S1: Landfall on ships the Landfall way", fact_in(work, work, home, "--ships"), (0, "landfall"))
-# The agent's folder is a checkout of the shared branch at ~/landfall/<work branch>.
-folder = os.path.join(home, "landfall", "claude-project-thread-ada")
-git(base, "clone", "-q", os.path.join(base, "origin"), folder)
-expect("the folder ships the Landfall way", fact_in(folder, work, home, "--ships"), (0, "landfall"))
-# The folder holds branch content, so its own settings never supply a fact, as in a worktree.
-write(folder, ".claude/settings.json", json.dumps({"env": {"ISSUE_TRACKER": "github"}}))
-expect("the folder's own settings are not read", fact_in(folder, work, home, "--tracker"), (0, "linear"))
-# A worker started in a worktree has that worktree as its workspace; its Landfall folder still ships Landfall.
-tree = os.path.join(base, "tree")
-git(work, "worktree", "add", "-q", "-b", "side", tree)
-expect("the folder of a worker in a worktree ships the Landfall way",
-       fact_in(folder, tree, home, "--ships"), (0, "landfall"))
-# MAST-135: a session's own helper (--folders ~/landfall/<folder>) gives ~/landfall/<folder>/<agent>.
-nested = os.path.join(home, "landfall", "robert-def-1", "robert-def-1")
-git(base, "clone", "-q", os.path.join(base, "origin"), nested)
-write(nested, ".claude/settings.json", json.dumps({"env": {"ISSUE_TRACKER": "github"}}))
-expect("MAST-135 S1: a session's own helper folder ships the Landfall way",
-       fact_in(nested, work, home, "--ships"), (0, "landfall"))
-expect("MAST-135 S1: and reads the repository's facts, not the folder's",
-       fact_in(nested, work, home, "--tracker"), (0, "linear"))
-# A repository with the Landfall switch written off reads no facts from a clone under ~/landfall.
-base, work = repo(landing=OPTED_IN)
-made.append(base)
-write(work, ".claude/settings.json", json.dumps({"env": {"ISSUE_TRACKER": "linear", "PROJECT_LANDFALL": "off"}}))
-home = os.path.join(base, "home")
-folder = os.path.join(home, "landfall", "ada", "ada")
-git(base, "clone", "-q", os.path.join(base, "origin"), folder)
-expect("MAST-135 S2: a clone under ~/landfall reads no facts", fact_in(folder, work, home, "--tracker"), (0, "github"))
 
 for path in made:
     shutil.rmtree(path, ignore_errors=True)

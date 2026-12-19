@@ -159,7 +159,7 @@ def checkout_top(path):
 def repo_key(path):
     """One name for a repository whichever of its checkouts `path` is."""
     top = checkout_top(path)
-    return os.path.realpath(main_checkout(top) or landfall_home(top) or top)
+    return os.path.realpath(main_checkout(top) or top)
 
 
 # The setting that says a repository lands through Landfall, "on".
@@ -170,26 +170,6 @@ def landfall_on(value):
     """Whether a PROJECT_LANDFALL value turns Landfall on: off, 0, false and no read as off, as Masthead's other switches do."""
     value = (value or "").strip().lower()
     return bool(value) and value not in ("off", "0", "false", "no")
-
-
-def landfall_home(top):
-    """The workspace repository whose Landfall folder `top` is, or None.
-
-    Landfall's helper gives each agent its folder under ~/landfall, outside the session's workspace:
-    ~/landfall/<agent>, or ~/landfall/<folder>/<agent> from a session's own helper (MAST-135). That folder
-    counts as the one workspace repository that lands through Landfall, as a worktree counts as its main
-    checkout. Facts are then read from that repository, never from the folder."""
-    root = os.path.realpath(os.path.expanduser(os.path.join("~", "landfall")))
-    if not os.path.realpath(top).startswith(root + os.sep) or not os.path.exists(os.path.join(top, ".git")):
-        return None
-    space = workspace()
-    # A workspace inside the folders root would find itself here again.
-    if space == root or space.startswith(root + os.sep):
-        return None
-    # A worker started in a worktree has that worktree as its workspace: its main checkout is the repository.
-    homes = [main_checkout(repo) or repo for repo in workspace_repos()]
-    homes = [home for home in homes if landfall_on(settings_fact(home, LANDFALL_FACT))]
-    return homes[0] if len(homes) == 1 else None
 
 
 WORKSPACE_ENV = "MASTHEAD_WORKSPACE"
@@ -273,7 +253,7 @@ def fact(name, default=None, root=None):
     # settings supply a fact; a relative value still resolves in the worktree.
     # A subfolder reads the settings at the top of its checkout.
     top = checkout_top(root)
-    value = settings_fact(main_checkout(top) or landfall_home(top) or top, name)
+    value = settings_fact(main_checkout(top) or top, name)
     return value if value is not None else default
 
 

@@ -395,7 +395,7 @@ five; set the others by hand when you need them.
 | `LINEAR_TEAM_KEY` | Your Linear team's key, such as `DEF` |
 | `ADR_DIR` | The folder of decision records, such as `docs/adr` |
 | `ARCHITECTURE_DOC` | Your architecture doc, such as `docs/architecture.md` |
-| `PROJECT_LANDFALL` | `on` when this repository lands through Landfall. Workers then build in the folder Landfall gives them, run checks through it, and hand their work in on their own work branch, with no server address, name or key |
+| `PROJECT_LANDFALL` | `on` when this repository lands through Landfall. Workers then build in their own checkout, run the tests they choose, and hand their work in on their own work branch with git alone, with no `landfall` program, server address, name or key |
 | `PROJECT_WARM_BUILD` | A command that builds the repository once, so local workers copy the build instead of each building from nothing |
 | `PROJECT_WARM_PATHS` | Which built paths a worker copies (by default, every path git ignores) |
 | `PROJECT_GRAPH_DIR` | The work map's folder, if not `graph` |

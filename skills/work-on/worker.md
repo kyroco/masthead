@@ -80,8 +80,8 @@ fetch it and switch to it, each as its own command:
     git switch issue-1418
 
 The branch is `issue-` and the number, with no `/` and no words of the
-title: Landfall names the worker's folder after the branch, so it stays
-`~/landfall/issue-1418`.
+title: Landfall names its answer after the branch, so it stays
+`refs/landfall/answers/issue-1418`.
 Delete the `worktree-<name>` branch the worktree was made on. Set the issue's
 Status to In Progress with
 `${CLAUDE_PLUGIN_ROOT}/skills/work-on/set-status.sh` unless a foreman already
@@ -206,8 +206,8 @@ way's file post its record, set it Done and clean up at once, with no batch
 run waited on. Close each parent up the chain that has no open sub-issue
 left. Dispatched: then tell your foreman "cleaned up". Keep your worktree and
 branch: your foreman may reuse this session. If a red batch names your change
-and the foreman hands it back, it stays on landing: fix it on top, from a new
-Landfall folder, and hand the fix in.
+and the foreman hands it back, it stays on landing: fix it on top, on the same
+work branch, and hand the fix in, as step 11 of the Landfall way's file says.
 
 Dispatched: when your foreman says your issue reached main, or
 that the run is over for you, end as **A worker's issue reached main** and
@@ -230,8 +230,8 @@ shown for `DEF-12`:
   brief, in place of the project README: read it with `get_project`, and the
   milestone's description where the project has milestones.
 - **Step 3.** The branch is the key in lowercase and nothing else, such as
-  `def-12`, never `get_issue`'s `gitBranchName`: Landfall names the worker's
-  folder after the branch, so it stays `~/landfall/def-12`. The key is in the
+  `def-12`, never `get_issue`'s `gitBranchName`: Landfall names its answer
+  after the branch, so it stays `refs/landfall/answers/def-12`. The key is in the
   name, so Linear still links the branch and its commits to the issue. Make
   it with `git switch -c def-12 origin/main`, after
   `git fetch origin`, never `gh issue develop`. Push nothing yet: the

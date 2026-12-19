@@ -24,8 +24,10 @@ containers are yours to take down.
 2. `git fetch origin`, then check the branch's last commit is on landing or
    main: `git merge-base --is-ancestor <last commit> origin/landing` (or
    `origin/main`). A pull request that was squash merged fails this check;
-   then `gh pr view <branch> --json state` must read `MERGED`. If neither
-   holds, stop and say which commits are not safe.
+   then `gh pr view <branch> --json state` must read `MERGED`. When the last
+   commit is a Landfall hand-in (titled `landfall: hand in`), Landfall landed
+   its first parent, not the hand-in itself: check `<last commit>^1` in its
+   place. If none of these holds, stop and say which commits are not safe.
 
 A foreman's check worktree, made detached with nothing committed, skips this
 step.
@@ -64,11 +66,12 @@ Tunnels, port forwards, dev servers and watchers you started: stop each by the
 process or task id you started it with. If you no longer know the id, report
 it rather than guess by name or port.
 
-A Landfall helper you started: `landfall stop --socket ~/.landfall/<folder>.sock`,
-with the socket you started it with. "Stopped: ..." means its folder, its copy
-of the repository, its notes and its socket are gone, and it has ended. On
-"Refused: ..." (exit 1), tell the person what it said, and leave the helper
-running: never kill it or delete its files yourself.
+A Landfall helper an older session started (`landfall stop --socket
+~/.landfall/<folder>.sock`, with the socket it was started with): a worker
+now hands in with git alone and starts none. "Stopped: ..." means its folder,
+its copy of the repository, its notes and its socket are gone. On "Refused:
+..." (exit 1), tell the person what it said, and leave the helper running:
+never kill it or delete its files yourself.
 
 ## 4. Delete your code index
 
