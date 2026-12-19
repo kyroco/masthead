@@ -91,10 +91,9 @@ jobs:
             printf '%s\n' "$1" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
             exit 1
           }
-          # Two piles: the milestone pile on landing, and a hotfix's own pile on hotfix.
           case "${GITHUB_REF:-}" in
-            refs/heads/landing | refs/heads/hotfix) branch="${GITHUB_REF#refs/heads/}" ;;
-            *) stop "The batch run tests only the landing and hotfix branches, and this run is on ${GITHUB_REF:-no branch}. It does not start, and main does not move." ;;
+            refs/heads/landing) branch="${GITHUB_REF#refs/heads/}" ;;
+            *) stop "The batch run tests only the landing branch, and this run is on ${GITHUB_REF:-no branch}. It does not start, and main does not move." ;;
           esac
           # Only a go starts a batch. An older starter still starts on every push to landing.
           if [ "${GITHUB_EVENT_NAME:-}" != "workflow_dispatch" ]; then
