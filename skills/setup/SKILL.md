@@ -321,8 +321,9 @@ batch run can move it would never move again.
    turns on the batch run), and add the line `CI-change-OK: <link to that
    comment>` to the commit's message; `hard-gate.sh` refuses the push
    without it. When the repository names a push check, run it on that
-   commit. Then push to `landing` (`git push origin HEAD:landing`), with no
-   pull request.
+   commit. Then hand it in through Landfall, from a folder `landfall start`
+   gave you, as `${CLAUDE_PLUGIN_ROOT}/skills/work-on/landfall-way.md`
+   says, so Landfall lands it on `landing`, with no pull request.
    The push starts no run: GitHub runs the starter only from a commit on that
    branch, and only when the person says go (`skills/work-on/batch-go.py`,
    `references/batch-run.md`). GitHub starts a workflow by hand only when its

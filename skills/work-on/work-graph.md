@@ -72,17 +72,15 @@ these changes. Run each `graph.py` command from your checkout.
   `graph.py done <item> --note "<one line a fresh session needs>"` and commit
   the graph's files with the code, in the same landing. Each commit names the
   item's issue. A landing whose item is not marked done is half finished.
-- **What does not cost you a test run.** A claim, a question or
-  any other landing that changes only the graph's files can reach `landing`
-  while you test or after. Fetch, rebase and push again: the
-  gate sees that your commit differs from the tested one only in the graph's
-  files and lets it land. Only a landing that changed files outside the
-  graph sends you back to the push check, and the gate names those files.
-- **A landing of graph files only.** When your item's check was already
+- **What does not cost you a test run.** Another worker's landing that
+  changes only the graph's files (a done mark, a question, a new item) can
+  reach the shared branch while you test. It changes no file your tests
+  read, so run nothing again for it.
+- **A hand-in of graph files only.** When your item's check was already
   satisfied by an earlier item, so that marking it done changes nothing but
-  the graph's files, or when you land a release, a question or a new item,
-  commit, rebase and `git push origin HEAD:landing` with no push check: the gate asks for no tests when the push adds only graph files to
-  the branch it lands on, and still runs the graph's own check.
+  the graph's files, or when you add a new item, commit the graph's files on
+  your task branch and hand them in as your way says (`landfall done`, or
+  your pull request), with no test run: no code changed.
 - **Giving an item up.** When you cannot finish your item, run
   `graph.py release <item> --reason "..."`. It removes your task branch from
   the remote, so the item is ready again for every worker. Tell your foreman
