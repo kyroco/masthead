@@ -3,6 +3,26 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 2.0.0
+
+A repository ships one of two ways: the pull request way, or the Landfall way.
+In the Landfall way you need Landfall 0.3.7 or later. In the pull request way
+you need no Landfall at all.
+
+| Change | What it means for you |
+|---|---|
+| Two ways to ship | Each issue becomes one pull request, or Landfall lands it on `landing`. The turns are gone. A repository that set up the batch run but has no Landfall ships the pull request way. |
+| Hand in with git alone | In the Landfall way a worker hands in with three commands: `hand-in.py commit`, a plain `git push` of its own work branch, and `hand-in.py answer`. There is no helper, no `landfall` program to run and no folder under `~/landfall`. It works the same in the terminal, the desktop app and a Claude Code Project thread. This replaces the 1.8.0 helper, `landfall done` and `/cleanup` stopping the helper. |
+| A landing ends an issue's work | When Landfall lands the work, the worker posts the change's record on the issue, sets it Done and cleans up at once. No batch run is started or waited on for a run of issues. |
+| The batch run starts only on your go | You say go before a deploy to dev. A green run moves main. A red run reopens the issue it names, and a worker fixes it on top. |
+| No push to `landing` | In a repository that ships through Landfall, a `git push` to `landing` that an agent types is refused before any test runs, with what to do instead. The foreman's go and its work map steps that move tasks to another milestone still write to `landing` themselves. |
+| The work map in every way of shipping | In a Landfall repository a worker claims a task by pushing its own task branch, `item-<item>`, and never pushes the shared branch to claim. |
+| No hotfix pile | `batch-go.py` has no `--hotfix`, and setup opens the `masthead-batch` environment to `landing` only. |
+| A repository set up before 2.0.0 | Its `masthead-batch` environment still lets `hotfix` use it. `batch.py check`, which `/masthead:setup` runs, reports it, and `python3 <plugin>/skills/setup/batch.py environment`, or saying yes to that step in `/masthead:setup`, takes it away. The batch workflows refuse `hotfix` either way. |
+
+Not yet proven: the new hand-in has not been run from a real Claude Code
+Project thread, and no work map claim or release has been made from one.
+
 ## 1.8.1
 
 | Change | What it means for you |

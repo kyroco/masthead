@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="400" viewBox="0 0 1000 400" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
-  <rect width="1000" height="400" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="416" viewBox="0 0 1000 416" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
+  <rect width="1000" height="416" fill="#ffffff"/>
   <defs><marker id="m16a34a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="m6366f1" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker><marker id="m6b7280" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="md97706" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="mdb2777" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="mdc2626" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
   <text x="40" y="40" text-anchor="start" font-size="20" font-weight="600" fill="#1f2937">A rule written in prose</text>
   <text x="40" y="66" text-anchor="start" font-size="14" fill="#4b5563">"Never push without running the tests."</text>
@@ -33,4 +33,7 @@
   <text x="760" y="194" text-anchor="start" font-size="12" fill="#dc2626">no</text>
   <text x="520" y="314" text-anchor="start" font-size="14" fill="#4b5563">Claude reads the reason and does the right thing instead.</text>
   <text x="520" y="336" text-anchor="start" font-size="14" fill="#4b5563">The check runs the same way at hour one and at hour ten.</text>
+  <text x="520" y="364" text-anchor="start" font-size="12" fill="#6b7280">In the Landfall way, a worker's hand-in of its own branch</text>
+  <text x="520" y="380" text-anchor="start" font-size="12" fill="#6b7280">needs no receipt: it ran the tests it chose.</text>
+  <text x="520" y="396" text-anchor="start" font-size="12" fill="#6b7280">A git push to landing typed by an agent is refused.</text>
 </svg>

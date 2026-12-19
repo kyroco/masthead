@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="532" viewBox="0 0 1320 532" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
-  <rect width="1320" height="532" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="552" viewBox="0 0 1320 552" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
+  <rect width="1320" height="552" fill="#ffffff"/>
   <defs><marker id="m16a34a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="m6366f1" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker><marker id="m6b7280" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="md97706" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="mdb2777" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="mdc2626" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
   <text x="40" y="40" text-anchor="start" font-size="20" font-weight="600" fill="#1f2937">The review: two reviewers who read cold, one merged list, one re-check</text>
   <rect x="40" y="120" width="251" height="74" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
@@ -16,9 +16,11 @@
   <text x="474" y="198" text-anchor="middle" font-size="12" fill="#92400e">queries and tests; scores 1 to 10</text>
   <rect x="341" y="218" width="236" height="32" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
   <text x="459" y="238" text-anchor="middle" font-size="12" fill="#7f1d1d">security reviewer, when needed</text>
-  <rect x="341" y="260" width="279" height="48" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
-  <text x="481" y="280" text-anchor="middle" font-size="12" fill="#6b7280">each reads alone: no author's notes,</text>
-  <text x="481" y="296" text-anchor="middle" font-size="12" fill="#6b7280">no editing, no network</text>
+  <rect x="341" y="258" width="286" height="32" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="484" y="278" text-anchor="middle" font-size="12" fill="#92400e">database designer, when tables change</text>
+  <rect x="341" y="300" width="279" height="48" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
+  <text x="481" y="320" text-anchor="middle" font-size="12" fill="#6b7280">each reads alone: no author's notes,</text>
+  <text x="481" y="336" text-anchor="middle" font-size="12" fill="#6b7280">no editing, no network</text>
   <line x1="291" y1="160" x2="339" y2="160" stroke="#6b7280" stroke-width="2" marker-end="url(#m6b7280)"/>
   <rect x="676" y="110" width="237" height="90" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="1.5"/>
   <text x="794" y="136" text-anchor="middle" font-size="14" font-weight="600" fill="#164e63">one merged list</text>
@@ -43,9 +45,10 @@
   <line x1="913" y1="140" x2="971" y2="115" stroke="#16a34a" stroke-width="2" marker-end="url(#m16a34a)"/>
   <line x1="913" y1="160" x2="971" y2="221" stroke="#6b7280" stroke-width="2" marker-end="url(#m6b7280)"/>
   <line x1="913" y1="180" x2="971" y2="319" stroke="#6b7280" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#m6b7280)"/>
-  <rect x="554" y="386" width="482" height="56" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
+  <rect x="546" y="386" width="496" height="56" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
   <text x="794" y="410" text-anchor="middle" font-size="12" fill="#4338ca">the same reviewer re-checks the fixes and each rejection, once;</text>
-  <text x="794" y="426" text-anchor="middle" font-size="12" fill="#4338ca">a landing waits until each item it keeps is fixed or ruled on</text>
+  <text x="794" y="426" text-anchor="middle" font-size="12" fill="#4338ca">the work leaves only once each item it keeps is fixed or ruled on</text>
   <path d="M 1260 90 L 1284 90 L 1284 472 L 166 472 L 166 196" fill="none" stroke="#6366f1" stroke-width="2" stroke-linejoin="round" marker-end="url(#m6366f1)"/>
-  <text x="40" y="512" text-anchor="start" font-size="13" fill="#4b5563">Then: the tests run on the final commit, and the change lands, or one pull request goes up.</text>
+  <text x="40" y="512" text-anchor="start" font-size="13" fill="#4b5563">Then, in the pull request way: the push check passes on the final commit, and one pull request goes up.</text>
+  <text x="40" y="532" text-anchor="start" font-size="13" fill="#4b5563">In the Landfall way: the worker runs the tests it chose, hands its own branch in with git, and Landfall lands it.</text>
 </svg>
