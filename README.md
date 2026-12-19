@@ -4,19 +4,20 @@ Masthead is a plugin for [Claude Code](https://code.claude.com), Anthropic's AI
 coding tool. You give it a list of things to build, as GitHub or Linear issues or a
 whole milestone, and it builds them. A **foreman** session plans the work and
 starts **worker** sessions that each write, test and land one piece. Two reviewers
-who never saw the work being done check each piece before it lands. If you choose,
-one test run then checks everything together before your main branch moves. You
-make only the decisions that are yours to make.
+who never saw the work being done check each piece before it lands. Each piece
+reaches main as its own pull request, or, if your repository ships through
+Landfall, waits on a `landing` branch until you say go and one test run checks
+everything together. You make only the decisions that are yours to make.
 
 It is for anyone who already uses Claude Code on a real codebase and wants to hand
 it a list of work without watching over its shoulder: a solo developer or a team,
 with issues in GitHub or in Linear.
 
-Version 1.8.1. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
+Version 2.0.0. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## Contents
 
-- [What's new in 1.8](#whats-new-in-18)
+- [What's new in 2.0](#whats-new-in-20)
 - [What Masthead does](#what-masthead-does)
 - [Quick start on your own computer](#quick-start-on-your-own-computer)
 - [Words this page uses](#words-this-page-uses)
@@ -29,19 +30,19 @@ Version 1.8.1. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 - [Troubleshooting](#troubleshooting)
 - [Learn more](#learn-more)
 
-## What's new in 1.8
+## What's new in 2.0
 
-- **The agent picks and runs its own tests.** In a repository that lands
-  through Landfall, the worker decides which tests its change can affect, runs
-  them, and writes which ones and why in its record. Its hand-in no longer
-  waits on the full push check.
-- **`landfall done` hands in once.** It answers landed, taken by a merge agent,
-  or a clash, as Landfall 0.3 does.
-- **Each session has its own Landfall helper**, so sessions on one Mac never
-  share one, and `/masthead:cleanup` ends it with `landfall stop`, leaving no
-  folder or socket behind.
-- **A worker's branch is the issue key alone**, such as `kor-983` or
-  `issue-1418`, so its Landfall folder is `~/landfall/kor-983`.
+- **Two ways to ship.** Each issue becomes one pull request, or Landfall lands
+  it on the `landing` branch. The turns are gone. The Landfall way needs
+  Landfall 0.3.7 or later; the pull request way needs no Landfall.
+- **Hand in with git alone.** In the Landfall way a worker runs
+  `hand-in.py commit`, pushes its own work branch with plain `git push`, and
+  reads the answer with `hand-in.py answer`. No helper, no `landfall` program.
+- **A landing ends an issue's work.** The worker posts its record, sets the
+  issue Done and cleans up at once. The batch run starts only when you say go.
+- **The work map works with Landfall.** A worker claims a task by pushing its
+  own task branch, never the shared one.
+- **No hotfix pile, and no agent push to `landing`.**
 
 Every release's notes: [docs/whats-new.md](docs/whats-new.md).
 
@@ -128,10 +129,11 @@ flowchart TD
     G --> H{"Which way does the repo ship?"}
     H -->|"Pull request way"| I["One pull request per issue, then merge"]
     H -->|"Landfall way"| J["Landfall lands the work on the landing branch"]
-    J --> K{"You say go"}
+    J --> J2["The worker sets the issue Done and cleans up"]
+    J2 --> K{"You say go, before a deploy to dev"}
     K --> L["One batch run tests it all"]
     L -->|"Green"| M["Main moves"]
-    L -->|"Red"| N["A helper finds the bad change; its worker fixes it on top"]
+    L -->|"Red"| N["A helper finds the bad change; its issue is reopened and its worker fixes it on top"]
     N --> K
     I --> M
 ```
@@ -153,8 +155,9 @@ In words:
    failing test in its own commit, then the fix.
 5. **Review.** Two reviewers who never saw the work check it side by side, as
    [Reviews](#reviews-and-the-batch-run) says.
-6. **Ship.** By default each issue becomes one pull request. With Landfall,
-   finished work waits on `landing` until you say go.
+6. **Ship.** By default each issue becomes one pull request, and the issue is
+   Done when it merges. With Landfall, the issue is Done when Landfall lands
+   its work on `landing`, and the work waits there until you say go.
 
 There are two ways to ship, and no worker ever pushes to `landing` itself.
 
@@ -214,14 +217,15 @@ work is called the **pile**. A push there costs nothing and starts nothing.
 1. **You say go**, for a milestone, or for a set of issues you name.
 2. **One run of your Gate** tests everything on the pile. A pile that changes only
    documents skips the Gate. The same code is never tested twice.
-3. **Green:** main moves to the pile, through a GitHub App you own, and the issues
-   it carried are closed. You are told the run's billed GitHub minutes.
+3. **Green:** main moves to the pile, through a GitHub App you own. The issues it
+   carried are already Done, since each was set Done when it landed. You are told
+   the run's billed GitHub minutes.
 4. **Red:** nothing is rerun on GitHub, and the foreman runs no test itself. One
    Haiku helper reads the failed run's log, runs the failing test on your computer
    or a cloud machine, once on the pile and once with the suspect issue's commits
-   taken out, and names the change that broke it. The foreman hands that change
-   back to a worker on its issue, who fixes it on top. Nothing is taken off
-   `landing`.
+   taken out, and names the change that broke it. The foreman reopens that
+   change's issue and hands it back to a worker on it, who fixes it on top.
+   Nothing is taken off `landing`.
 
 Setup walks you through turning the batch run on, the GitHub App
 and any changes your Gate needs: [docs/batch-run-setup.md](docs/batch-run-setup.md).
@@ -283,9 +287,11 @@ cloud machine. Masthead runs the foreman as one thread and each worker as anothe
 so your own computer is not the limit: with a work map, the foreman starts as many
 workers as there are ready tasks.
 
-You can open any thread and talk to it. A worker's thread stays open until its
-work reaches main, so if a batch run finds its change broken, the fix goes back to
-the same thread.
+You can open any thread and talk to it. In the pull request way, a worker's
+thread stays open until its pull request merges. In the Landfall way, the foreman
+tells the thread once its landing is accepted and the thread closes itself; if a
+batch run later finds its change broken, the foreman sends the fix back to that
+same thread, which opens it again.
 
 ### What you need
 
@@ -421,7 +427,10 @@ one says no, and when it does, it says why and what to do instead. A few of them
 
 - No session reads a secret file, such as `.env` or a key, not even to check it.
 - No push goes out until your tests passed on that exact commit, once setup
-  knows your test command.
+  knows your test command. The one exception is a Landfall hand-in of a worker's
+  own work branch: the worker ran the tests it chose, and wrote which ones in its
+  record.
+- In a repository that ships through Landfall, no agent pushes to `landing`.
 - No pull request goes out while a review item the reviewer still upholds has
   neither a fix nor your ruling, and a worker never hands in to Landfall while
   one does.
