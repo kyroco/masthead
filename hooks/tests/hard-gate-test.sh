@@ -273,7 +273,12 @@ ok "$STATUS" "0" "MAST-140 S4: a push to another named branch, even one with lan
 rm -f "$d/.pass"
 echo 1 > "$TMP/handin-mixcode"
 handin_gate "git push origin robert/def-1"
-ok "$STATUS" "0" "S1, MAST-140 S3, MAST-142 S1: a hand-in pushed to the agent's own work branch passes with no receipt and no slow checks"
+named="$STATUS"
+# The same hand-in in a Landfall repository that names no push check.
+echo '{"env": {"PROJECT_LANDFALL": "on"}}' > "$d/.claude/settings.json"
+handin_gate "git push origin robert/def-1"
+echo '{"env": {"PROJECT_PUSH_CHECK": "scripts/local-tests.sh", "PROJECT_LANDFALL": "on"}}' > "$d/.claude/settings.json"
+ok "$named $STATUS" "0 0" "S1, MAST-140 S3, MAST-142 S1: a hand-in pushed to the agent's own work branch passes with no receipt and no slow checks, whether or not the repository names a push check"
 run_gate "$d" "git push origin HEAD:robert/someone-else"
 ok "$STATUS" "2" "S2: a hand-in pushed to another agent's branch still needs the receipt"
 ( cd "$d" && git commit -q --allow-empty -m "more work (DEF-1)" ) >/dev/null 2>&1
