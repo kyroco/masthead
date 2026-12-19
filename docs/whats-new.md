@@ -6,7 +6,8 @@ What changed in each release of Masthead, newest first. The version you have is 
 ## 2.0.0
 
 A repository ships one of two ways: the pull request way, or the Landfall way.
-In the Landfall way you need Landfall 0.3.7 or later. In the pull request way
+In the Landfall way you need [Landfall](https://github.com/kyroco/landfall) 0.3.7
+or later. In the pull request way
 you need no Landfall at all.
 
 | Change | What it means for you |
