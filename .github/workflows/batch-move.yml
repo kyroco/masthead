@@ -145,10 +145,9 @@ jobs:
           elif [ "$GATE_RESULT" != "success" ]; then
             stop "The Gate ended '$GATE_RESULT' on $SHA, so main does not move."
           fi
-          # The milestone pile on landing, or a hotfix's own pile on hotfix.
           case "${GITHUB_REF:-}" in
-            refs/heads/landing | refs/heads/hotfix) branch="${GITHUB_REF#refs/heads/}" ;;
-            *) stop "The batch run moves main only from the landing or hotfix branch, and this run is on ${GITHUB_REF:-no branch}. Main does not move." ;;
+            refs/heads/landing) branch="${GITHUB_REF#refs/heads/}" ;;
+            *) stop "The batch run moves main only from the landing branch, and this run is on ${GITHUB_REF:-no branch}. Main does not move." ;;
           esac
           case "$SHA" in
             *[!0-9a-f]* | "") stop "'$SHA' is not a full commit id, so main does not move." ;;
