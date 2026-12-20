@@ -90,7 +90,32 @@ foreman says to remove them; skip this step until then.
    the `worktree-<name>` branch too if it is still there.
 4. Never delete a remote branch: the irreversible-action gate refuses it.
    Name it for the person to delete.
-5. Delete the folders you made under `/tmp` or the scratchpad.
+5. Delete the folders you made under `/tmp` or the scratchpad. Leave your
+   session's own temp folder, `$CLAUDE_JOB_DIR/tmp`, as it is: Claude Code
+   removes it when your session is removed, which your foreman does.
+
+## A foreman removes the sessions that are done
+
+When the person tells a foreman to clean up, the foreman also removes each
+worker session of its run that is done. That takes the session off the list
+and deletes its worktree and its temp folder, where a worker's leftovers sit
+until then. The session's conversation is kept: `claude --resume` lists it.
+
+1. List the sessions: `claude agents --json --all`. A worker's session is
+   named for its issue, such as `KOR-977-issue`, and has a short `id`.
+2. A worker is done when its issue is Done, its landing is on the shared
+   branch (or its pull request merged), and it is not building or waiting on
+   an answer from the person. Go by the issue and the landing, not by the
+   list's `state`: a finished worker waiting only to remove its own worktree
+   reads `blocked` there.
+3. For each one that is done: `claude rm <id>`. It removes a session only
+   when that is safe, and says why when it is not. Never pass it
+   `--discard-unpushed` or `--force-remove-worktree`: leave that session as it
+   is and say why in the report.
+4. Leave every session that is still working, that waits on the person, or
+   that is not a worker of your run, your own included.
+
+The report has one row for each worker session: Removed, or Left with why.
 
 ## 6. Report
 
