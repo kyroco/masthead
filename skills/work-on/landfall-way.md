@@ -75,8 +75,10 @@ your checkout. Steps 8 to 11 are these:
       shared one, and never forced.
    3. `python3 hand-in.py answer`: it reads Landfall's answer to that
       hand-in, waiting up to a minute, and says what it means. It also lists
-      each open red on the shared branch (`refs/landfall/reds`): tell your
-      foreman each one, with its number and check.
+      each open red on the shared branch (`refs/landfall/reds`), with who
+      holds it and what it printed: tell your foreman each one, with its
+      number, its check and what it printed. A red is a check that failed on
+      the shared branch, and **A red** below says who fixes one and how.
 
    The answer is one of these:
    - `Landed`: your work is on the shared branch as the commit it names.
@@ -123,3 +125,50 @@ your checkout. Steps 8 to 11 are these:
     branch: go back to your work and up to the newest shared branch as a
     clash does in step 9 (`git reset --keep HEAD^1`, `git fetch origin`,
     `git rebase origin/landing`), make the fix, and hand it in again.
+
+## A red
+
+A red is a check that failed on the shared branch after a landing. Landfall
+finds most of them itself, some minutes after the landing, so you rarely
+hear of the one your own landing opened: your foreman does, and hands it to
+you. `python3 hand-in.py reds` lists every open red at any time, each with
+its number, its check, the landings it came after, who holds it and what it
+printed. Read what it printed before you believe it: a check that could not
+start (no database, the wrong folder) is a red too, and needs no fix in your
+code. Tell your foreman so, with the printed words. When the command says the
+reds could not be read, that is not "no open reds": run it again.
+
+Landfall marks a red fixed only when work lands from the branch that holds
+it, and a branch holds a red only by claiming it. A fix handed in with no
+claim lands and leaves its red open for good. So when a red is yours to fix,
+in this order, each its own command:
+
+1. Make a branch for this fix alone, from the newest shared branch, named
+   for the issue whose landing the red came after and for the red:
+   `git fetch origin`, then `git switch -c <key>-red-<n> origin/landing`,
+   such as `def-12-red-3`. When your checkout holds other work, the next
+   issue or anything uncommitted, leave it as it is and make the branch in a
+   worktree of its own: `git worktree add -b <key>-red-<n> <path>
+   origin/landing`. Never claim on a branch that holds other work, since all
+   of it would land with the fix, unreviewed, nor on one whose hand-in has no
+   answer yet, since the claim's answer would take that answer's place.
+2. `python3 hand-in.py claim <n>`, then `git push origin <key>-red-<n>`,
+   then `python3 hand-in.py answer`. The answer is one of:
+   - `Claimed`: the red is yours. Go on.
+   - `Held`: another branch holds it, and the answer names the branch. It is
+     not yours to fix: tell your foreman which branch.
+   - `Fixed`: a landing already fixed it, and the answer names the commit.
+     There is nothing to do.
+   - No answer: read again with `hand-in.py answer`, and fix nothing until
+     Landfall has answered.
+3. `git reset --keep HEAD^1`, so the fix is built below the claim and never
+   on it. Fix the red in a commit that names the issue, run the check the red
+   names the way the red says it was run, send the fix to the reviewer who
+   read the change it mends, as step 5 of **Opening a PR** says of any fix,
+   and hand in as steps 8 and 9 say, from this branch. The hand-in keeps the
+   claim as a second parent, so the push is a plain one, and when it lands
+   Landfall marks every red this branch holds as fixed.
+
+Claim only a red you will fix now. When you cannot fix one you hold, tell
+your foreman before you stop, naming the branch that holds it: it releases
+the claim, so another worker can take it.

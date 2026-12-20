@@ -1062,11 +1062,16 @@ gate_local_tests() {
   # (HEAD's subject "landfall: hand in") pushed to the agent's own work branch, and nowhere else, needs no
   # receipt (MAST-134), and runs none of the slow stack checks either, since the agent pushes it itself with
   # git (MAST-142). It is noted before the push check is looked up, so a repository with none skips them too.
-  if [ "$(git log -1 --format=%s HEAD 2>/dev/null)" = "landfall: hand in" ] \
-    && [ "$(project_fact "$TOP" --ships)" = landfall ]; then
-    own="$(git branch --show-current 2>/dev/null)"
-    case "$own" in ""|main|landing) ;; *) [ "$_DESTS" = "$own" ] && _HAND_IN=yes ;; esac
-  fi
+  # A claim of a red and a release of one reach Landfall the same way, as one empty commit on top of the
+  # agent's own branch, and Landfall lands neither, so they pass as a hand-in does (MAST-149).
+  case "$(git log -1 --format=%s HEAD 2>/dev/null)" in
+    "landfall: hand in"|"landfall: claim"|"landfall: release")
+      if [ "$(project_fact "$TOP" --ships)" = landfall ]; then
+        own="$(git branch --show-current 2>/dev/null)"
+        case "$own" in ""|main|landing) ;; *) [ "$_DESTS" = "$own" ] && _HAND_IN=yes ;; esac
+      fi
+      ;;
+  esac
   check_named="$(project_fact "$TOP" PROJECT_PUSH_CHECK)"
   [ -n "$check_named" ] || return 0
   check_script="$(project_fact "$TOP" --path PROJECT_PUSH_CHECK)"
@@ -1089,7 +1094,7 @@ gate_local_tests() {
       ;;
   esac
   if [ -n "$_HAND_IN" ]; then
-    echo "NOTE: this is a Landfall hand-in of your own work branch, so the push check's receipt and the slow checks were not asked for: the tests are the ones you chose and ran." >&2
+    echo "NOTE: this is a Landfall hand-in, claim or release on your own work branch, so the push check's receipt and the slow checks were not asked for: the tests are the ones you chose and ran." >&2
     return 0
   fi
   # A push that adds only work-graph files to the branch it lands on (a done mark for a check an earlier

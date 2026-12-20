@@ -36,5 +36,49 @@ worker who changes it then hands in again. When that worker has ended, tell
 the first worker so: it fixes its own side alone. Neither case is a question
 for the person unless the two disagree on what an issue asks for.
 
+A red is a check that failed on the shared branch after a landing. Landfall
+finds one some minutes after the landing that caused it, so the worker that
+landed has usually read its answer and moved on: you are the one who hears.
+Read the open reds yourself, from the repository's main checkout, with
+`python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/hand-in.py reds`, each time a
+worker reports a landing and before you start a batch. It gives each red's
+number, its check, the landings it came after, who holds it and the end of
+what it printed. Nothing waits or polls for them. When it says the reds
+could not be read (exit 2), that is not "no open reds": read again before
+you start a batch or tell the person the shared branch is clean.
+
+Read what a red printed before you act on it. A check that could not start
+(no database, a test run from the wrong folder) is listed as a red too: it
+needs no fix, so give it to no worker, and tell the person which red it is
+and what it printed. A real red is fixed by one worker, on a branch made for
+that fix alone, as **A red** in
+`${CLAUDE_PLUGIN_ROOT}/skills/work-on/landfall-way.md` says: the worker
+claims it, fixes it and hands in, and Landfall marks it fixed when the fix
+lands. Give it, with its number and the issue whose landing it came after,
+to the worker that made that landing when it is still in its session, even
+one already on its next issue, since the fix has a branch of its own. When
+that worker has ended, start a worker for it as **Hand a change back** in
+`${CLAUDE_PLUGIN_ROOT}/references/hosts.md` says, with the red's number in
+its brief. A fix handed in with
+no claim leaves its red open for good, so read the reds again after the fix
+lands. Open reds do not stop a landing, and the batch go does not read
+them: whether to start a batch with a real red still open is yours to weigh
+and to tell the person.
+
+When a worker ends, or says it cannot fix a red its branch holds, release
+that branch's claims, so another worker can claim them. A release is a
+commit on a branch of yours, so it never goes on the main checkout. Keep one
+release branch for the whole run, in a worktree of its own, made once:
+`git worktree add -b releases-<your session's name> <path> origin/landing`.
+For each release, there, each its own command: when the branch's newest
+commit is an earlier release, `git reset --keep HEAD^1` first; then
+`hand-in.py release <the branch that holds the reds>`, `git push origin
+releases-<your session's name>` and `hand-in.py answer`. The answer names
+the reds that are open again, and any that stay with a fix the worker handed
+in that has no answer yet (exit 8). Those are not released: once that
+hand-in is answered and did not land, release the same branch again, the
+same way, or the reds stay held by a branch nobody works on. Remove the worktree when the
+run ends; its branch stays on GitHub for the person to delete.
+
 An issue can start once every blocker has landed through Landfall, so count
 it among those that can start now.
