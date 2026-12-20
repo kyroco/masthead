@@ -3,6 +3,32 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 2.0.1
+
+For a repository that ships the Landfall way. Nothing changes in the pull
+request way.
+
+| Change | What it means for you |
+|---|---|
+| A worker picks its tests from the code index | Before it hands in, a worker follows the Korium code index from what it changed to the tests that reach it, adds the tests of a changed file that is not code and of behavior it changed on purpose, and runs those and no others. There is still no full run and no receipt before a hand-in. Its record lists what it changed, the tests the index named and the tests it ran. |
+| A landing's check goes back to its worker | Landfall checks each landing itself, some minutes later. `hand-in.py check <landing commit>` reads the result: passed, failed with each failed line, not checked, or unread. The foreman reads it when a worker reports and before a batch. A failed check reopens the issue and goes once to the worker whose landing broke the test. An issue is still set Done when it lands. |
+| A fixed red closes | Landfall marks a red fixed only when work lands from the branch that claimed it. A worker now claims the red it fixes, on a branch made for that fix: `hand-in.py claim <red>`, push, `hand-in.py answer`. A foreman lets go of the reds a worker that ended still holds with `hand-in.py release <branch>`. |
+| You see what a red printed | `hand-in.py reds` lists every open red with who holds it, the landings it came after and the end of what it printed, so a check that could not start (no database, the wrong folder) is seen for what it is and given to no worker. It says so when the reds could not be read. |
+| The batch starter's comments are one sentence each | The starter file setup writes, `.github/workflows/masthead-batch.yml`, had comment blocks of four, two and two sentences, which failed a repository that checks its comments. Every repository set up before 2.0.1 holds the old file, whether or not anyone edited it, so after you update, `batch.py check` says the starter differs from what setup writes, `/masthead:setup` shows the batch run as not in place, and `batch.py lock` refuses. Run `python3 <plugin>/skills/setup/batch.py write` there and land the file to clear all three. A batch go still works in the meantime. |
+
+Not yet proven: no claim or release has been run against a real Landfall
+server, no worker has yet chosen its tests from the code index under these
+steps, and a failed check has been read only from notes written in
+Landfall 0.3.9's shape, not from a real failed landing. A red is now
+claimed and fixed on a branch named for the fix, such as `def-12-red-3`, and
+a foreman releases from a branch of its own: whether a Claude Code Project
+session may push a second branch name is not settled, so a red fix or a
+release from the cloud may be refused. The new starter's comments were
+counted by the rule of the one repository whose check failed on the old
+ones; that repository's check has not been run on the new file. Until
+Landfall 0.3.10, a passed check of a landing that came on top of other new
+work ran only the tests the two changes share.
+
 ## 2.0.0
 
 A repository ships one of two ways: the pull request way, or the Landfall way.
