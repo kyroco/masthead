@@ -3,6 +3,32 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 2.0.3
+
+For the database designer.
+
+| Change | What it means for you |
+|---|---|
+| A designer you talk to yourself can do a design | A database designer started as a session of her own, so you can talk to her, was sent no brief, so the gate recorded no job and refused her `psql` as if she were reviewing. Her job is now the opening of the first message of her session: `Design:` or `Evaluate:` on its first line lets her run `psql`, `pg_restore`, `createdb` and `dropdb`, as a designer sent by a worker already could. |
+| She can list containers | In any job she may run the docker commands that only list or show: `docker ps`, `images`, `logs`, `port`, `version`, `info`, and `docker compose ps`, `ls`, `logs`, `images`, `port`, `top`, `version`. Before, every docker command was refused, so she could not find the database she was told to measure on. |
+| She can start and stop the copy she measures on | In a design or an evaluation she may `docker start`, `stop` and `restart` a container that exists, and the same three under `docker compose`, each written plainly as the first thing in its command. |
+
+She makes no container: `docker run` and `docker compose up` stay refused,
+because a compose file can ask for any image with any mount. When the copy
+does not exist yet, someone else makes it and she starts it. `docker inspect`
+and `docker compose config` stay refused too, since both can print a
+container's passwords. No other reviewer gains a docker command.
+
+Not yet proven: the gate tells a designer who is the session itself from one
+sent as a helper by a field Claude Code leaves out for the first and sets for
+the second. One real session agrees, and Claude Code's documents were not
+checked; if it is set for both, she is still refused. The last round of fixes
+to the docker rule was tested but not read again by a reviewer. The security scan read no file, because this
+repository has no rule pack for it. A session already running keeps the
+version it started with, so a designer started before the update is still
+refused. The docker rule is a rail, not a wall: her shell can already run
+the project's tests, which run the project's code.
+
 ## 2.0.2
 
 | Change | What it means for you |
@@ -10,9 +36,9 @@ What changed in each release of Masthead, newest first. The version you have is 
 | A foreman's cleanup ends the workers that are done | Tell a foreman to clean up, with `/masthead:cleanup` or in words, and it now also ends each worker of its run that has told it "cleaned up" and got no work since. In the terminal that is `claude rm <id>`, which takes the session off the list and deletes its worktree and its own folder, `$CLAUDE_JOB_DIR`; the conversation is kept. In the desktop app the worker is archived, and in a Project its thread is told the run is over. A worker still working, cleaning up or waiting on you is left, and so is one the host refuses to end: nothing is forced. Before this, finished workers stayed until you asked for them to be removed, and one run left 17 GB behind. |
 | A worker leaves its session's own folder alone | A background session keeps scratch files under `$CLAUDE_JOB_DIR`. A worker's cleanup no longer tries to delete anything there, since it goes when the session is removed. |
 
-Not yet proven: nobody has yet watched `claude rm` delete a finished worker's
-own folder, or a worktree the worker made itself. Claude
-Code's documents and its help text say it does. In the desktop app, a cleanup
+Seen since: on a real run, `claude rm` removed nine finished workers with
+their own folders and the worktrees they had made, and freed 11 GB. Not yet
+proven: in the desktop app, a cleanup
 in the middle of a run archives idle workers the run would have reused, so
 the next issue waits for you to start a session. The delete guard is not
 changed: a worker that empties a folder in the middle of its work is still
