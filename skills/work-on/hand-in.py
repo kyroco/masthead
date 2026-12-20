@@ -37,6 +37,19 @@ with no claim leaves its red open for good (MAST-149):
     python3 hand-in.py claim <red>        make the claim commit; push it, then read the answer
     python3 hand-in.py release <branch>   let go of the reds a worker that ended still holds
 
+Landfall checks each landing itself, some minutes after it lands, and writes what it ran as a git note on the
+landing commit (refs/notes/landfall). A worker hands in on the tests the code index named, so that check is
+where a break it missed shows, and the break goes straight back to the worker that made the landing (MAST-150):
+
+    python3 hand-in.py check <landing>    what Landfall's check of that landing found. Exit codes:
+
+    0 passed        the note is a finished check and every test it ran passed
+    4 failed        a test failed; it names each failed line, and the landing's worker fixes it
+    3 not checked   no note, or a note that is not a finished check with tests run (it ran none, ran out of
+                    time, or is one this does not know); it shows the note's own words. Nothing to do: the
+                    batch's full run covers the landing
+    2 unread        the notes could not be read, which is none of the above; read again
+
 `claim` and `release` each make one empty commit on top of your own branch, titled "landfall: claim" with
 the body {"red": n}, or "landfall: release" with the body {"holder": branch}. A red is claimed and fixed on a
 branch made for it from the newest shared branch, never on a branch that holds other work or a hand-in with
@@ -68,6 +81,8 @@ ANSWER = "landfall: answer"
 TAKEN = "landfall: taken"
 ANSWERS = "refs/landfall/answers/"
 REDS = "refs/landfall/reds"
+NOTES = "refs/notes/landfall"
+CHECKED = "Checked by Landfall's check agent"
 REDS_FILE = "reds.json"
 SHARED = ("main", "landing")
 EVERY = 2
@@ -340,6 +355,47 @@ def reds():
     return 0
 
 
+def check(landing):
+    """Say what Landfall's check of the landing commit found, from its note on refs/notes/landfall."""
+    commit = git("rev-parse", "-q", "--verify", landing + "^{commit}", check=False).stdout.strip()
+    if not commit:
+        git("fetch", "--quiet", "origin", check=False)
+        commit = git("rev-parse", "-q", "--verify", landing + "^{commit}", check=False).stdout.strip()
+    if not commit:
+        print("{} is not a commit this checkout knows. Name the landing commit your hand-in's answer gave.".format(landing))
+        return 1
+    known = git("ls-remote", "--exit-code", "origin", NOTES, check=False)
+    fetched = git("fetch", "--quiet", "origin", "+{0}:{0}".format(NOTES), check=False)
+    if known.returncode not in (0, 2) or (known.returncode == 0 and fetched.returncode != 0):
+        print("Landfall's notes could not be read from {} on origin ({}). This says nothing about the landing: read "
+              "again.".format(NOTES, (known.stderr or fetched.stderr).strip() or "no reason given"))
+        return 2
+    shown = git("notes", "--ref=landfall", "show", commit, check=False) if known.returncode == 0 else None
+    note = shown.stdout if shown is not None and shown.returncode == 0 else ""
+    lines = [l.strip() for l in note.splitlines() if l.strip()]
+    ran = [l for l in lines if l.endswith("(passed)") or l.endswith("(failed)")]
+    failed = [l for l in ran if l.endswith("(failed)")]
+    if failed:
+        print("Failed: Landfall's check of {} found {} failing:".format(commit[:9], len(failed)))
+        for line in failed:
+            print("    | " + line)
+        print("  The worker that made this landing fixes it: reopen its issue and hand the break back, and when an "
+              "open red names the check, it claims the red first ('hand-in.py reds').")
+        return 4
+    if lines and lines[0].startswith(CHECKED) and ran:
+        print("Passed: Landfall's check of {} ran {} and every one passed.".format(commit[:9], len(ran)))
+        return 0
+    if not lines:
+        print("Not checked: Landfall has written no note on {}. Its check may not have finished, or may never run. "
+              "Nothing to do: the batch's full run covers this landing.".format(commit[:9]))
+        return 3
+    print("Not checked: Landfall's note on {} is not a finished check with tests run. Nothing to do: the batch's full "
+          "run covers this landing. The note says:".format(commit[:9]))
+    for line in lines[-12:]:
+        print("    | " + line)
+    return 3
+
+
 def main(argv):
     if argv == ["commit"]:
         return commit()
@@ -351,7 +407,9 @@ def main(argv):
         return claim(argv[1])
     if len(argv) == 2 and argv[0] == "release":
         return release(argv[1])
-    print("usage: hand-in.py commit | answer | reds | claim <red> | release <branch>")
+    if len(argv) == 2 and argv[0] == "check":
+        return check(argv[1])
+    print("usage: hand-in.py commit | answer | reds | claim <red> | release <branch> | check <landing commit>")
     return 1
 
 

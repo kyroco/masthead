@@ -36,6 +36,32 @@ worker who changes it then hands in again. When that worker has ended, tell
 the first worker so: it fixes its own side alone. Neither case is a question
 for the person unless the two disagree on what an issue asks for.
 
+Landfall checks every landing itself, some minutes after it lands, and
+writes what it ran and what passed on the landing commit. A worker hands in
+on the tests the code index named for its change, with no full run and no
+receipt, so this check is where a break it missed shows, and the worker
+that made the landing answers for it. Read it yourself, from the
+repository's main checkout, with
+`python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/hand-in.py check <landing
+commit>`, for each landing you accepted that you have not yet read as
+passed, each time a worker reports and before you start a batch. Nothing
+waits or polls for it. It says one of:
+
+- Passed (exit 0): nothing to do.
+- Failed (exit 4), with each failed line: reopen that landing's issue and
+  hand the break straight back to the worker that made the landing, in its
+  session when it is still there, even on its next issue, or by **Hand a
+  change back** in `${CLAUDE_PLUGIN_ROOT}/references/hosts.md` when it has
+  ended, with the landing commit and the failed lines in the message. It is
+  not a question for the person. Tell them in one line, with the issue.
+- Not checked (exit 3): no check result, or one that ran no test. Nothing
+  to do and nothing to wait for: the batch's full run covers that landing.
+- Unread (exit 2): the notes could not be read. Read again before you count
+  the landing as anything.
+
+Do not start a batch while a landing reads as failed and its fix has not
+landed: the batch would go red on a break already known.
+
 A red is a check that failed on the shared branch after a landing. Landfall
 finds one some minutes after the landing that caused it, so the worker that
 landed has usually read its answer and moved on: you are the one who hears.
