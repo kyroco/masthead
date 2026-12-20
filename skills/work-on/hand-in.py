@@ -32,20 +32,26 @@ A red is a check that failed on the shared branch. Landfall marks one fixed only
 branch that holds it, and a branch holds a red only by claiming it (landfall ADR-0033), so a fix handed in
 with no claim leaves its red open for good (MAST-149):
 
-    python3 hand-in.py reds               every open red, with who holds it and what it printed
+    python3 hand-in.py reds               every open red, with who holds it and the end of what it printed;
+                                          exit 2 when the reds could not be read, which is not "no open reds"
     python3 hand-in.py claim <red>        make the claim commit; push it, then read the answer
     python3 hand-in.py release <branch>   let go of the reds a worker that ended still holds
 
 `claim` and `release` each make one empty commit on top of your own branch, titled "landfall: claim" with
-the body {"red": n}, or "landfall: release" with the body {"holder": branch}. Push it as a hand-in is pushed,
-read Landfall's answer with `answer`, then go back to your work with `git reset --keep HEAD^1`: the fix is
-built on the work, never on the claim, and its hand-in takes the claim as a second parent. Exit codes of
+the body {"red": n}, or "landfall: release" with the body {"holder": branch}. A red is claimed and fixed on a
+branch made for it from the newest shared branch, never on a branch that holds other work or a hand-in with
+no answer yet: the claim's answer and a hand-in's answer are written to the same ref, and whatever the branch
+holds lands with the fix. Push the commit as a hand-in is pushed, read Landfall's answer with `answer`, then
+go back with `git reset --keep HEAD^1`: the fix is built below the claim, never on it, and its hand-in takes
+the claim as a second parent. Exit codes of
 `answer` for these two:
 
     0 claimed       the red is yours to fix: fix it on top of your work and hand in
     6 held          another branch holds the red; it names the branch, and the red is not yours to fix
     7 fixed         a landing already fixed the red; it names the commit, and there is nothing to do
-    0 released      it names the reds that are open again, and those that stay with a fix still waiting
+    0 released      it names the reds that are open again
+    8 kept          some reds stay with a fix the holder handed in that has no answer yet; it names them, and
+                    the same release is sent again once that hand-in is answered and did not land
 """
 import json
 import os
@@ -57,7 +63,7 @@ HAND_IN = "landfall: hand in"
 CLAIM = "landfall: claim"
 RELEASE = "landfall: release"
 MARKS = (HAND_IN, CLAIM, RELEASE)
-PRINTED = 600
+PRINTED = 1500
 ANSWER = "landfall: answer"
 TAKEN = "landfall: taken"
 ANSWERS = "refs/landfall/answers/"
@@ -117,6 +123,19 @@ def mark(branch, title, body):
     return made
 
 
+def waiting(branch):
+    """Whether the branch's tip on GitHub is a hand-in Landfall has not answered, or is still landing."""
+    if git("fetch", "--quiet", "origin", "+refs/heads/{0}:refs/remotes/origin/{0}".format(branch), check=False).returncode != 0:
+        return False
+    tip = out("rev-parse", "refs/remotes/origin/" + branch)
+    if subject(tip) != HAND_IN:
+        return False
+    ref = ANSWERS + branch
+    git("fetch", "--quiet", "origin", "+{0}:{0}".format(ref), check=False)
+    answered = answer_to(tip, ref)
+    return answered is None or subject(answered) == TAKEN
+
+
 def commit():
     branch = work_branch()
     if not clean(branch):
@@ -132,6 +151,11 @@ def claim(number):
         print("Name the red by its number, as 'hand-in.py reds' lists it: hand-in.py claim 3")
         return 1
     if not clean(branch):
+        return 1
+    if waiting(branch):
+        print("{0} holds a hand-in that Landfall has not answered yet, and a claim's answer would take that answer's "
+              "place. Claim on a branch made for the fix: 'git switch -c <key>-red-{1} origin/landing', or a "
+              "worktree of its own when this checkout holds other work.".format(branch, number))
         return 1
     mark(branch, CLAIM, json.dumps({"red": int(number)}))
     print("Claim of red {0} made on {1}. Push it with 'git push origin {1}', then read the answer with "
@@ -235,7 +259,7 @@ def told_by(said):
 
 def tell_red(said):
     """Say what Landfall answered to a claim or a release."""
-    back = "Go back to your work with 'git reset --keep HEAD^1'."
+    back = "Go back with 'git reset --keep HEAD^1'."
     if said is None:
         print("Landfall has not answered. Read again with 'hand-in.py answer', and fix nothing until it has.")
         return 2
@@ -245,8 +269,8 @@ def tell_red(said):
         return 5
     kind, red = told["answer"], told.get("red")
     if kind == "claimed":
-        print("Claimed: red {} ({}) is yours. {} Fix it on top of your work and hand in: the landing marks it fixed."
-              .format(red, told.get("check"), back))
+        print("Claimed: red {} ({}) is yours. {} Fix it on this branch, which holds nothing else, and hand in: the "
+              "landing marks it fixed.".format(red, told.get("check"), back))
         return 0
     if kind == "taken":
         print("Held: red {} ({}) is held by {}, so it is not yours to fix. {} Tell your foreman."
@@ -261,8 +285,9 @@ def tell_red(said):
         kept = ", ".join(str(n) for n in told.get("with_fix") or [])
         print("Released: the reds {} held that are open again: {}.{} {}".format(
             told.get("holder"), free,
-            " Still with a fix it handed in that has no answer yet: {}.".format(kept) if kept else "", back))
-        return 0
+            " Not released, since they stay with a fix it handed in that has no answer yet: {}. Release {} again "
+            "once that hand-in is answered and did not land.".format(kept, told.get("holder")) if kept else "", back))
+        return 8 if kept else 0
     if kind == "refused":
         print("Refused: {}. {}".format(told.get("why"), back))
         return 5
@@ -270,24 +295,48 @@ def tell_red(said):
     return 5
 
 
+def tail(printed):
+    """The end of what a red printed, line by line: Landfall keeps the end of a check's output, where the
+    failing lines and a check agent's own verdict are."""
+    kept, room = [], PRINTED
+    for line in reversed([l.rstrip() for l in str(printed or "").splitlines() if l.strip()]):
+        if room <= 0:
+            kept.append("...")
+            break
+        kept.append(line[-room:])
+        room -= len(line)
+    return list(reversed(kept)) or ["(nothing)"]
+
+
 def reds():
-    """Say each open red on the shared branch, as refs/landfall/reds holds them, with what it printed."""
-    if git("fetch", "--quiet", "origin", "+{0}:{0}".format(REDS), check=False).returncode != 0:
+    """Say each open red on the shared branch, as refs/landfall/reds holds them, with the end of what it printed.
+    Exit 2 when the reds could not be read, so a failed read is never taken for a shared branch with none."""
+    fetched = git("fetch", "--quiet", "origin", "+{0}:{0}".format(REDS), check=False)
+    known = git("ls-remote", "--exit-code", "origin", REDS, check=False)
+    if known.returncode == 2:
+        print("No open reds: Landfall has written no reds for this repository.")
         return 0
     shown = git("show", "{}:{}".format(REDS, REDS_FILE), check=False)
     try:
-        listed = json.loads(shown.stdout) if shown.returncode == 0 else []
+        listed = json.loads(shown.stdout) if fetched.returncode == 0 and shown.returncode == 0 else None
     except ValueError:
+        listed = None
+    if not isinstance(listed, list):
+        print("The open reds could not be read from {} on origin ({}). This is not 'no open reds': read them again "
+              "before you act on them.".format(REDS, (fetched.stderr or shown.stderr).strip() or "the file is not a list"))
+        return 2
+    still = [red for red in listed if isinstance(red, dict) and not red.get("fixed")]
+    if not still:
+        print("No open reds on the shared branch.")
         return 0
-    for red in listed:
-        if red.get("fixed"):
-            continue
-        printed = " ".join(str(red.get("printed") or "").split())
-        print("Open red {} on the shared branch, held by {}: check {}. After the landings: {}. It printed: {}{}".format(
-            red.get("red"), red.get("claimed_by") or "no one", red.get("check"),
-            ", ".join(str(c)[:9] for c in red.get("landings") or []) or "none named",
-            printed[:PRINTED] or "nothing", " ..." if len(printed) > PRINTED else ""))
-        print("  Tell your foreman. Whoever fixes it claims it first: 'hand-in.py claim {}'.".format(red.get("red")))
+    for red in still:
+        print("Open red {} on the shared branch, held by {}: check {}. After the landings: {}. The end of what it "
+              "printed:".format(red.get("red"), red.get("claimed_by") or "no one", red.get("check"),
+                                ", ".join(str(c)[:9] for c in red.get("landings") or []) or "none named"))
+        for line in tail(red.get("printed")):
+            print("    | " + line)
+        print("  Tell your foreman. Whoever fixes it claims it first, on a branch made for the fix: "
+              "'hand-in.py claim {}'.".format(red.get("red")))
     return 0
 
 
