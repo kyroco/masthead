@@ -292,6 +292,11 @@ ok "$claim $STATUS" "0 2" "MAST-149: a claim of a red pushed to the agent's own 
 ( cd "$d" && git commit -q --allow-empty -m "landfall: release" -m '{"holder":"robert/def-2"}' ) >/dev/null 2>&1
 run_gate "$d" "git push origin robert/def-1"
 ok "$STATUS" "0" "MAST-149: a release of a worker's reds pushed to the agent's own branch passes with no receipt"
+( cd "$d" && git commit -q --allow-empty -m "landfall: close" -m '{"red":2,"why":"the check ran in the wrong folder"}' ) >/dev/null 2>&1
+run_gate "$d" "git push origin robert/def-1"
+close="$STATUS"
+run_gate "$d" "git push origin HEAD:landing"
+ok "$close $STATUS" "0 2" "MAST-156 S6: a close of a false red pushed to the agent's own branch passes with no receipt, and is refused on landing"
 ( cd "$d" && git commit -q --allow-empty -m "landfall: hand in" -m '{"results":[]}' ) >/dev/null 2>&1
 echo '{"env": {"PROJECT_PUSH_CHECK": "scripts/local-tests.sh"}}' > "$d/.claude/settings.json"
 run_gate "$d" "git push origin HEAD:robert/def-1"

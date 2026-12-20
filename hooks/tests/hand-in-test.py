@@ -24,7 +24,7 @@ HAND_IN_PY = os.path.join(PLUGIN, "skills", "work-on", "hand-in.py")
 ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
            GIT_COMMITTER_EMAIL="t@t", GIT_EDITOR="true", MASTHEAD_LANDFALL_WAIT="0")
 LANDED, NO_ANSWER, TAKEN, CLASH = 0, 2, 3, 4
-CLAIMED, RELEASED, HELD, FIXED, KEPT = 0, 0, 6, 7, 8
+CLAIMED, RELEASED, HELD, FIXED, KEPT, CLOSED_BY_OTHER = 0, 0, 6, 7, 8, 9
 PASSED, UNREAD, NOT_CHECKED, FAILED = 0, 2, 3, 4
 
 passed = 0
@@ -358,6 +358,40 @@ try:
 finally:
     world.done()
 
+# MAST-156: a foreman closes a red that was never a real failure, from a branch of its own, and each answer is told.
+world = World()
+try:
+    f = world.worker("closes-run-7")
+    empty = hand_in(f, "close", "2", "  ")
+    pushed = marks(world, f, "closes-run-7", "close", "2", "the check ran in\n the wrong folder")
+    title, asked = world.serve_red("closes-run-7", {"answer": "closed", "check": "folder test", "by": "closes-run-7",
+                                                    "why": "the check ran in the wrong folder"})
+    told = hand_in(f, "answer")
+    check("MAST-156 S3: a close with no reason is refused before any commit", empty.returncode == 1, empty.stdout)
+    check("MAST-156 S2 and S4: a close reaches Landfall as its own commit naming the red and one line of why, and the "
+          "foreman is told it is closed",
+          pushed and title == "landfall: close" and asked == {"red": 2, "why": "the check ran in the wrong folder"}
+          and told.returncode == 0 and "folder test" in told.stdout and "wrong folder" in told.stdout, told.stdout)
+    for label, said, code, named in (
+            ("S4: a close of a red a landing fixed first is told as fixed", {"answer": "already_fixed", "check": "lint", "commit": "abc1234def"}, FIXED, "abc1234def"),
+            ("S4: a refused close is told with Landfall's own reason", {"answer": "refused", "why": "no red 99 was ever given"}, 5, "no red 99 was ever given")):
+        sh(f, "git", "reset", "--quiet", "--keep", "HEAD^1")
+        marks(world, f, "closes-run-7", "close", "9", "never ran")
+        # Written as Landfall writes it: the answer's own why, not the close's.
+        tip = world.bare("rev-parse", "closes-run-7").stdout.strip()
+        world.answer("closes-run-7", tip, "landfall: answer\n\n" + json.dumps({"answer": dict(said, red=9), "news": []}))
+        told = hand_in(f, "answer")
+        check("MAST-156 " + label, told.returncode == code and named in told.stdout, told.stdout)
+    w = world.worker("def-16-red-4")
+    marks(world, w, "def-16-red-4", "claim", "4")
+    world.serve_red("def-16-red-4", {"answer": "closed", "check": "folder test", "by": "closes-run-7",
+                                     "why": "the check ran in the wrong folder"})
+    told = hand_in(w, "answer")
+    check("MAST-156 S5: a claim on a closed red is told who closed it and why, and is not the worker's to fix",
+          told.returncode == CLOSED_BY_OTHER and "closes-run-7" in told.stdout and "wrong folder" in told.stdout, told.stdout)
+finally:
+    world.done()
+
 # MAST-149 S5 and S6: the open reds are shown with who holds each and the end of what it printed, on their own and
 # after a hand-in's answer. Landfall keeps the end of a check's output, where the failing lines are.
 world = World()
@@ -367,7 +401,9 @@ try:
                 {"red": 2, "check": "move test", "printed": "the fixed one printed this", "landings": [], "claimed_by": "def-9-red-2",
                  "fixed": "bbbbbbbbbbbb"},
                 {"red": 3, "check": "lint", "printed": "the held one printed this", "landings": [], "claimed_by": "def-8-red-3",
-                 "fixed": None}])
+                 "fixed": None},
+                {"red": 4, "check": "folder test", "printed": "the closed one printed this", "landings": [], "claimed_by": None,
+                 "fixed": None, "closed_by": "closes-run-7", "closed_why": "the check ran in the wrong folder"}])
     w = world.worker("def-14")
     alone = hand_in(w, "reds")
     build(w, "def-14", "two, by def-14")
@@ -379,6 +415,9 @@ try:
           alone.returncode == 0 and "END-OF-LOG" in alone.stdout and "START-OF-LOG" not in alone.stdout
           and "the held one printed this" in alone.stdout and "def-8-red-3" in alone.stdout
           and "the fixed one printed this" not in alone.stdout, alone.stdout[-900:])
+    check("MAST-156 S1: a red Landfall closed as false is not listed as open",
+          "the closed one printed this" not in alone.stdout and "the closed one printed this" not in after.stdout,
+          alone.stdout[-900:])
     check("MAST-149 S6: a landed hand-in's answer shows each open red with the end of what it printed",
           after.returncode == LANDED and "END-OF-LOG" in after.stdout and "START-OF-LOG" not in after.stdout,
           after.stdout[-900:])

@@ -90,7 +90,14 @@ you start a batch or tell the person the shared branch is clean.
 Read what a red printed before you act on it. A check that could not start
 (no database, a test run from the wrong folder) is listed as a red too: it
 needs no fix, so give it to no worker, and tell the person which red it is
-and what it printed. A real red is fixed by one worker, on a branch made for
+and what it printed. Once the person says to, close it as false, from the
+release branch below, each its own command: when the branch's newest commit
+is an earlier release or close, `git reset --keep HEAD^1` first; then
+`hand-in.py close <red> "<one sentence saying why it was never a real
+failure>"`, `git push origin releases-<your session's name>` and
+`hand-in.py answer`. A closed red is open no more and nobody holds it; the
+same check failing again opens a new red. Never close a red that was a real
+failure: that one is fixed. A real red is fixed by one worker, on a branch made for
 that fix alone, as **A red** in
 `${CLAUDE_PLUGIN_ROOT}/skills/work-on/landfall-way.md` says: the worker
 claims it, fixes it and hands in, and Landfall marks it fixed when the fix
