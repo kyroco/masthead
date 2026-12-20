@@ -1,5 +1,7 @@
-Landfall's check of this landing has not finished.
-Agent: mast-156
-Onto: c7cb4f220d5eb88330b713a3f9fd50fdeb1af4fc
+Checked by Landfall's check agent after mast-156 landed.
 Work: fd49f785537460fffc28d27f8b08cb2e8853c32a
-Started: 1
+Landed alone on: c7cb4f220d5eb88330b713a3f9fd50fdeb1af4fc
+Ran 3 of the 435 tests the agent counted in the repository (its own count, not checked by Landfall):
+python3 hooks/tests/hand-in-test.py (passed)
+bash hooks/tests/hard-gate-test.sh (passed)
+python3 hooks/tests/repo-root-test.py (passed)
