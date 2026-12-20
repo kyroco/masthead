@@ -3,6 +3,32 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 2.0.5
+
+For the database designer.
+
+| Change | What it means for you |
+|---|---|
+| She writes her design onto the issue | In a design or an evaluation the designer can save the issue's `Database design` section and add comments with her measurements, in Linear and through the GitHub connector. Before, she could only read the tracker, so her design reached the issue when another agent retyped it. |
+| The limits are held by a check, not by her page alone | In a review she writes nothing to the issue, since the issue is what she judges the change by. In any job she files no new issue, moves no status, changes or deletes no comment already there, and through the GitHub connector writes to no repository but the one the session works in. Each of those is refused by the designer gate. |
+| A reviewing designer stays a reviewer | A helper's refused brief could leave "design" recorded for the session, which let a designer sent to review run database programs. Only the session itself records a designer's job now. |
+
+On GitHub with only `gh` signed in and no connector, she still cannot save
+to the issue: she gives the design in her answer and you or the foreman post
+it. A `gh` route was built and taken out, because a shell command can be
+pointed at another repository from outside its own words.
+
+Not yet proven: no designer has written to an issue under these rules yet.
+Whether a designer session that is already running gains the new calls when
+its plugins reload, or only a new session does, was not checked. In Linear
+nothing holds her to one issue: a save can reach any issue in your
+workspace, not only the one in her brief. The gate refuses a save
+that sets a status; whether another field, such as marking an issue a
+duplicate, moves a status as a side effect was not checked. No test checks that the
+tool names on an agent's list are real. The last security fix was tested but
+not read again by a reviewer, and the security scan read no file, because
+this repository has no rule pack for it.
+
 ## 2.0.4
 
 For a repository that ships the Landfall way, with Landfall 0.3.13 or newer.
