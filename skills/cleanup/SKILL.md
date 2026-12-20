@@ -90,7 +90,25 @@ foreman says to remove them; skip this step until then.
    the `worktree-<name>` branch too if it is still there.
 4. Never delete a remote branch: the irreversible-action gate refuses it.
    Name it for the person to delete.
-5. Delete the folders you made under `/tmp` or the scratchpad.
+5. Delete the folders you made under `/tmp` or the scratchpad. Leave
+   everything under `$CLAUDE_JOB_DIR`, a background session's own folder, your
+   scratchpad included when it sits there: Claude Code removes it when the
+   session is removed, which your foreman does.
+
+## A foreman ends the workers that are done
+
+When the person tells a foreman to clean up, the foreman also ends each worker
+of its run that is done, as **End a worker** in
+`${CLAUDE_PLUGIN_ROOT}/references/hosts.md` says for its host. That is what
+frees a worker's leftovers: its session's own folder stays on disk until the
+session is removed.
+
+A worker is done when it has told you "cleaned up" and you have given it no
+work since. Leave every other session: one still working or cleaning up, one
+that waits on the person, one that is not a worker of your run, and your own.
+Leave one the host refuses to end, too, and never force it.
+
+The report has one row for each worker of the run: Ended, or Left with why.
 
 ## 6. Report
 
