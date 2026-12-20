@@ -83,7 +83,7 @@ name.
 | `designer-gate.py` | Before a helper is sent; before a shell command | A designer brief that does not open with its job (Design:, Review: or Evaluate:); a database program from the designer in a review; in a design or an evaluation, a database program chained to anything |
 | `verdict-gate.sh` | When a session or helper stops | A diagnosis case file whose verdict names no file and line, or has fewer than two numbered observations |
 
-What the helpers' shells may run: any command that only reads, however it is written (cd, git -C, sed -n, pipes, globs, quotes), and the repository's tests. The database designer also runs `psql`, `pg_restore`, `createdb` or `dropdb`, by its path or inside `docker exec`, in a design or an evaluation.
+What the helpers' shells may run: any command that only reads, however it is written (cd, git -C, sed -n, pipes, globs, quotes), and the repository's tests. The database designer also runs `psql`, `pg_restore`, `createdb` or `dropdb`, by its path or inside `docker exec`, in a design or an evaluation. She alone may list containers in any job (`docker ps`, `logs`, `port`, `docker compose ps`), and in a design or an evaluation start and stop a local one (`docker start`, `stop`, `restart`, and the same three under `docker compose`), in their plain forms only. She makes no container: `docker run` and `docker compose up` stay refused. Her job is the opening of her brief, or of her first message when she is the session itself.
 
 Where they fall short:
 
@@ -149,7 +149,7 @@ What the reviewers' shells may run:
 |---|---|
 | Reviewer, security reviewer | Read-only git, the repository's tests, semgrep and opengrep with their calls home off, a few reading tools, and `rm` of its own scratch files |
 | Architecture reviewer | `git diff`, `git show` or `git log` with plain revisions and paths, `project_fact.py --tracker` or `--architecture-doc`, and `gh issue view <n>`, bare or with `--comments` |
-| Database designer | In a design or an evaluation, one `psql`, `pg_restore`, `createdb` or `dropdb` at a time; in a review, nothing |
+| Database designer | In a design or an evaluation, one `psql`, `pg_restore`, `createdb` or `dropdb` at a time, and starting or stopping a local container; in a review, neither. Listing containers in any job |
 | Diagnoser, reader | Running tests, reading git history, and inspecting files |
 
 Where they fall short:
