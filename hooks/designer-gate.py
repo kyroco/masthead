@@ -131,6 +131,8 @@ def tracker(data):
     if name.endswith("__save_issue") and not tool_input.get("id") or \
             name.endswith("__issue_write") and tool_input.get("method") != "update":
         deny("The database designer files no new issue. Write the design onto the issue you were given.")
+    if name.endswith("__save_comment") and tool_input.get("id"):
+        deny("The database designer adds a comment and changes none that is already there. Post a new one.")
     if any(tool_input.get(k) for k in ("state", "state_reason")):
         deny("The database designer moves no issue's status. Save the design's text only.")
 

@@ -253,8 +253,12 @@ def judge(words, agent, depth=0):
             raise Refused(f"git {sub} with that flag writes a file or runs a program")
     if prog == "gh":
         plain = [a for a in args if not a.startswith("-")]
-        if agent == "database-designer" and DESIGNER["job"] in RUNS and plain[:2] == ["issue", "comment"]:
-            return  # where no GitHub connector is loaded, her design reaches the issue as a comment
+        # Where no GitHub connector is loaded, her design reaches the issue as a new comment: only the flags
+        # that give its text or name the repository, so none that edits or deletes a comment already there.
+        if agent == "database-designer" and DESIGNER["job"] in RUNS and plain[:2] == ["issue", "comment"] and all(
+                a.split("=", 1)[0] in ("--body-file", "-F", "--body", "-b", "--repo", "-R")
+                for a in args if a.startswith("-")):
+            return
         if len(plain) < 2 or plain[1] not in GH_READS or plain[0] in ("api", "auth", "secret", "extension"):
             raise Refused("gh may only view, list or diff")
     if prog in ("npm", "pnpm", "yarn", "bun", "cargo", "mix", "go", "poetry", "uv", "bundle", "composer"):

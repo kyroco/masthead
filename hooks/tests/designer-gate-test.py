@@ -105,6 +105,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check("a design files no new issue", writes("s-design", "mcp__Linear__save_issue", {"team": "DEF", "title": "x"}), "deny")
     check("a design files no new GitHub issue", writes("s-design", "mcp__github__issue_write", {"method": "create", "title": "x"}), "deny")
     check("a design moves no status", writes("s-design", "mcp__Linear__save_issue", dict(patch, state="Done")), "deny")
+    check("a design changes no comment already there", writes("s-design", "mcp__Linear__save_comment", {"id": "c1", "body": "x"}), "deny")
     check("another agent's issue writes are not judged here", writes("s-review", "mcp__Linear__save_issue", patch, "masthead:issue-drafter"), "allow")
 
 print(f"{passed} passed, {len(failed)} failed")

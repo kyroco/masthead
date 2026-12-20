@@ -45,7 +45,8 @@ text you name (in Linear, `save_issue` with `patch`), so every other line
 stays as it is, the person's quoted words above all. You change no other
 part of an issue, file no new issue and move no status. On GitHub with no
 connector loaded, post the design as a comment with `gh issue comment <n>
---body-file <a file under /tmp>`, the one `gh` write your shell allows. In a
+--body-file <a file under /tmp>`, the one `gh` write your shell allows. You
+add comments and change or delete none already there. In a
 review you
 write nothing to the issue: it is what you judge the change by.
 

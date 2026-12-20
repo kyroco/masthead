@@ -124,6 +124,9 @@ designer("allow", "gh issue comment 41 --body-file /tmp/design.md", "Design: the
 designer("deny", "gh issue comment 41 --body-file /tmp/design.md", "Review: ACM-84")
 designer("deny", "gh issue edit 41 --add-label x", "Design: the sharing tables")
 designer("deny", "gh issue close 41", "Design: the sharing tables")
+designer("deny", "gh issue comment 41 --edit-last --body-file /tmp/design.md", "Design: the sharing tables")
+designer("deny", "gh issue comment 41 --delete-last --yes", "Design: the sharing tables")
+designer("allow", "gh issue comment 41 -R kyroco/x --body 'the design'", "Evaluate: lib/search")
 expect("deny", "gh issue comment 41 --body x")
 for agent in ("masthead:masthead-reviewer", "masthead:reader", "masthead:diagnoser"):
     expect("deny", "docker ps", agent)                                             # S7
