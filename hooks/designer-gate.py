@@ -8,7 +8,10 @@ for an evaluation of the queries its change touches or its review flagged.
 shell (PreToolUse Bash): the designer's database program (psql, pg_restore, createdb, dropdb, by any path or
 inside docker exec) runs only when the session's last designer brief opened Design: or Evaluate:, or, for a
 designer that is the session itself, when the session's first message did, and only on
-its own, with nothing chained, piped or redirected. Its reads are judged by shell-read-only.py, as every
+its own, with nothing chained, piped or redirected.
+
+tracker (PreToolUse on the trackers' write calls): the designer writes to an issue only in a design or an
+evaluation, files no new issue and moves no status. Its reads are judged by shell-read-only.py, as every
 reviewer's are. Every other agent passes.
 """
 import json
@@ -110,6 +113,28 @@ def shell(data):
              "redirected. Run each database command on its own.")
 
 
+TRACKER_WRITE = re.compile(r"^mcp__.+__(save_issue|save_comment|issue_write|update_issue|add_issue_comment)$")
+
+
+def tracker(data):
+    """The designer writes to an issue only in a design or an evaluation, and then only its text: it files no
+    issue and moves no status. In a review the issue is what the change is judged by, so it is not hers to edit."""
+    name = str(data.get("tool_name") or "")
+    if not TRACKER_WRITE.match(name):
+        return
+    if not any(is_designer(data.get(k)) for k in ("agent_type", "subagent_type", "agent_name")):
+        return
+    tool_input = data.get("tool_input") or {}
+    if designer_job(data) not in RUNS:
+        deny("In a review the database designer writes nothing to the issue: the issue is what the change is "
+             "judged by. Say what you found in your answer, and the worker or the person changes the issue.")
+    if name.endswith("__save_issue") and not tool_input.get("id") or \
+            name.endswith("__issue_write") and tool_input.get("method") != "update":
+        deny("The database designer files no new issue. Write the design onto the issue you were given.")
+    if any(tool_input.get(k) for k in ("state", "state_reason")):
+        deny("The database designer moves no issue's status. Save the design's text only.")
+
+
 def main():
     try:
         data = json.load(sys.stdin)
@@ -122,6 +147,8 @@ def main():
         dispatch(data)
     elif mode == "shell":
         shell(data)
+    elif mode == "tracker":
+        tracker(data)
 
 
 if __name__ == "__main__":

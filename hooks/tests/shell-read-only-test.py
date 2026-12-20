@@ -119,6 +119,12 @@ for other in ("docker run -v /:/host postgres", "docker rm -f db1", "docker comp
               "source /tmp/e.sh && docker stop db1", "eval $X; docker stop db1",
               "export COMPOSE_FILE=/tmp/x.yml && docker compose up -d"):
     designer("deny", other, "Design: the sharing tables")                          # S6
+# MAST-158: with no GitHub connector, a designer's design reaches the issue as a comment, in a design only.
+designer("allow", "gh issue comment 41 --body-file /tmp/design.md", "Design: the sharing tables")
+designer("deny", "gh issue comment 41 --body-file /tmp/design.md", "Review: ACM-84")
+designer("deny", "gh issue edit 41 --add-label x", "Design: the sharing tables")
+designer("deny", "gh issue close 41", "Design: the sharing tables")
+expect("deny", "gh issue comment 41 --body x")
 for agent in ("masthead:masthead-reviewer", "masthead:reader", "masthead:diagnoser"):
     expect("deny", "docker ps", agent)                                             # S7
     expect("deny", "docker start db1", agent)

@@ -170,6 +170,16 @@
         ]
       },
       {
+        "matcher": "mcp__.*__(save_issue|save_comment|issue_write|update_issue|add_issue_comment)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" designer-gate.py tracker",
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
         "matcher": "mcp__.*__(issue_write|update_issue|save_issue)",
         "hooks": [
           {

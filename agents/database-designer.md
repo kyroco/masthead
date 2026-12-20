@@ -43,7 +43,10 @@ section, and comments with your measurements. Use the tracker's own calls,
 as the `linear-issues` or `github-issues` skill says, and change only the
 text you name (in Linear, `save_issue` with `patch`), so every other line
 stays as it is, the person's quoted words above all. You change no other
-part of an issue, file no new issue and move no status. In a review you
+part of an issue, file no new issue and move no status. On GitHub with no
+connector loaded, post the design as a comment with `gh issue comment <n>
+--body-file <a file under /tmp>`, the one `gh` write your shell allows. In a
+review you
 write nothing to the issue: it is what you judge the change by.
 
 Load your Korium tools first with `ToolSearch` and the query
