@@ -103,24 +103,17 @@ DOCKER_READS = {"ps", "images", "logs", "port", "version", "info"}
 DOCKER_RUNS = {"start", "stop", "restart"}
 COMPOSE_READS = {"ps", "ls", "logs", "images", "port", "top", "version"}
 COMPOSE_RUNS = {"start", "stop", "restart"}
-# The only words docker compose up may carry besides service names: anything else can delete or replace.
-COMPOSE_UP_FLAGS = {"-d", "--detach", "--wait"}
 PLAIN_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
-
-
-def inside(path):
-    """True for a path that stays inside the folder the command runs in: relative, with no .. in it."""
-    return bool(path) and not path.startswith(("/", "~", "$", "-")) and ".." not in path.split("/")
 
 
 def docker_action(words):
     """What a docker command does on this machine: "read" (it lists or shows), "run" (it starts or stops a
-    container that exists, or a service the project's own compose file names) or "" for everything else.
+    container that already exists) or "" for everything else. Nothing here makes a container: compose up
+    reads a compose file, and a file can ask for any image with any mount.
 
     Only the plain forms count, so the command means what it reads as: the first word is docker or
-    docker-compose itself, with no setting, env or wrapper before it; the subcommand comes straight after,
-    or for compose after -f with a file inside the project and -p with a plain name; and compose up carries
-    only -d, --detach, --wait and service names.
+    docker-compose itself, with no setting, env or wrapper before it, and the subcommand comes straight
+    after, or for compose after -p with a plain name.
     """
     if not words or words[0] not in ("docker", "docker-compose"):
         return ""
@@ -130,15 +123,9 @@ def docker_action(words):
         return "read" if sub in DOCKER_READS else "run" if sub in DOCKER_RUNS else ""
     if words[0] == "docker":
         rest = rest[1:]
-    while len(rest) > 1 and rest[0] in ("-f", "--file", "-p", "--project-name"):
-        if not (inside(rest[1]) if rest[0] in ("-f", "--file") else PLAIN_NAME.match(rest[1])):
+    while len(rest) > 1 and rest[0] in ("-p", "--project-name"):
+        if not PLAIN_NAME.match(rest[1]):
             return ""
         rest = rest[2:]
-    sub, args = (rest[0] if rest else ""), rest[1:]
-    if sub in COMPOSE_READS:
-        return "read"
-    if sub in COMPOSE_RUNS:
-        return "run"
-    if sub == "up" and all(a in COMPOSE_UP_FLAGS or PLAIN_NAME.match(a) for a in args):
-        return "run"
-    return ""
+    sub = rest[0] if rest else ""
+    return "read" if sub in COMPOSE_READS else "run" if sub in COMPOSE_RUNS else ""

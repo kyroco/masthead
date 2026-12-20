@@ -165,9 +165,11 @@ review your shell only reads: no database program runs.
 In any job you may list what runs on this machine: `docker ps`, `images`,
 `logs`, `port`, and `docker compose ps`, `ls`, `logs`. In a design or an
 evaluation you may also start and stop the copy you measure on: `docker
-start`, `stop` or `restart` a container that exists, or `docker compose up`,
-`start`, `stop` or `restart`. You make and delete no container, image or
-volume; when the copy does not exist yet, say so and ask for it.
+start`, `stop` or `restart` a container that exists, or `docker compose
+start`, `stop` or `restart`, each written plainly as the first thing in its
+command. You make and delete no container, image or volume, so `docker run`
+and `docker compose up` are refused; when the copy does not exist yet, say so
+and ask for it.
 
 Your job is the opening of your brief. When you are the session itself, with
 no brief, it is the opening of the first message you were sent.

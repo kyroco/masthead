@@ -93,14 +93,14 @@ def designer(want, command, first):
         failed.append(f"designer ({first}): {command!r}: got {got}, want {want}")
 
 
-for listing in ("docker ps -a --format '{{.Names}}'", "docker compose ps", "docker-compose -f dev.yml logs db",
+for listing in ("docker ps -a --format '{{.Names}}'", "docker compose ps", "docker-compose -p copy logs db",
                 "cd /repo && docker ps | head -5"):
     designer("allow", listing, "Review: ACM-84")                                   # S3
 for remote in ("DOCKER_HOST=ssh://other.example docker ps", "env DOCKER_HOST=tcp://10.0.0.5:2375 docker logs db",
                "docker compose --ansi ps run --rm db sh"):
     designer("deny", remote, "Review: ACM-84")
-for running in ("docker start db1", "docker stop db1", "docker compose up -d db",
-                "docker compose -f dev.yml -p copy restart db"):
+for running in ("docker start db1", "docker stop db1", "docker compose start db",
+                "docker compose -p copy restart db"):
     designer("allow", running, "Design: the sharing tables")                       # S4
     designer("allow", running, "Evaluate: lib/search")
     designer("deny", running, "Review: ACM-84")                                    # S5
@@ -114,6 +114,9 @@ for other in ("docker run -v /:/host postgres", "docker rm -f db1", "docker comp
               "docker compose -f /tmp/c.yml up -d", "docker compose -f ../other/c.yml up -d",
               "docker compose --ansi ps run --rm db sh", "/tmp/docker start db1",
               "docker compose -f - up -d", "COMPOSE_FILE=/tmp/x.yml docker compose up -d",
+              "docker compose up -d db", "cd /tmp && docker compose up -d", "cd /tmp && docker compose -f c.yml start db",
+              'export DOCK""ER_HOST=ssh://other.example; docker stop db1', ". /tmp/e.sh; docker stop db1",
+              "source /tmp/e.sh && docker stop db1", "eval $X; docker stop db1",
               "export COMPOSE_FILE=/tmp/x.yml && docker compose up -d"):
     designer("deny", other, "Design: the sharing tables")                          # S6
 for agent in ("masthead:masthead-reviewer", "masthead:reader", "masthead:diagnoser"):

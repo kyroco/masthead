@@ -311,7 +311,10 @@ def main():
     if agent == "database-designer":
         DESIGNER["job"] = designer_job(data)
         # A command that sets where docker connects, or which compose file it reads, is not a plain form.
-        DESIGNER["remote"] = bool(re.search(r"DOCKER_[A-Z_]+|COMPOSE_[A-Z_]+", command))
+        # Read with quotes and backslashes taken out, as the shell joins them; a file loaded into the shell
+        # (source, ., eval) could set one unseen.
+        bare = re.sub(r"[\"'\\]", "", command)
+        DESIGNER["remote"] = bool(re.search(r"DOCKER_[A-Z_]+|COMPOSE_[A-Z_]+|(^|[;&|(\s])(source|\.|eval)\s", bare))
     try:
         check(command, agent)
     except Refused as why:
