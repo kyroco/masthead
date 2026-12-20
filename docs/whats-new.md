@@ -3,6 +3,23 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 2.0.4
+
+For a repository that ships the Landfall way, with Landfall 0.3.13 or newer.
+
+| Change | What it means for you |
+|---|---|
+| A red closed as false is read as closed | Landfall 0.3.13 lets a red that was never a real failure, such as a check that could not start, be closed as false. Each red now says who closed it and why. Masthead read only whether a red was fixed, so a closed red still showed as open and was handed to workers. `hand-in.py reds`, and the reds shown after a hand-in, now leave a closed red out. |
+| A foreman can close a false red | `hand-in.py close <red> "<one sentence saying why it was never a real failure>"`, then `git push origin <its branch>` and `hand-in.py answer`. The foreman does this from its release branch, and only once you say so. The answer says it is closed, that a landing fixed it first, or why Landfall refused. The same check failing again opens a new red. |
+| A claim on a closed red is told why | A worker that claims a red someone closed is told who closed it and why, and that there is nothing to fix. |
+
+A red that was a real failure is not closed: it is fixed, by a worker that
+claims it. Landfall has no way yet to mark a real red fixed after the fact.
+
+Not yet proven: no close has been run against a real Landfall server; the
+commit and the answers follow Landfall's own documents. The security scan
+read no file, because this repository has no rule pack for it.
+
 ## 2.0.3
 
 For the database designer.
