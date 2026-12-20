@@ -396,6 +396,8 @@ RAN = CHECK_HEAD + "Ran 2 of the 40 tests the agent counted in the repository (i
 world = World()
 try:
     w = world.worker("def-21")
+    # A checkout made before the landing exists, as a foreman's main checkout is: it never holds the landing commit.
+    late = world.clone("late")
     build(w, "def-21", "two, by def-21")
     hands_in(world, w, "def-21")
     world.serve("def-21")
@@ -426,16 +428,14 @@ try:
           "no finished check above them, and a note of an unknown kind are each told as not checked, never as passed",
           no_notes_at_all.returncode == NOT_CHECKED and none_yet.returncode == NOT_CHECKED and unknown == [NOT_CHECKED] * 4,
           none_yet.stdout + str(unknown))
-    # A checkout that has not fetched the landing yet, as a foreman's main checkout has not, with origin out of reach.
-    late = world.clone("late")
-    sh(late, "git", "switch", "--quiet", "-c", "foreman", "origin/main")
-    sh(late, "git", "update-ref", "-d", "refs/remotes/origin/landing")
+    # With origin out of reach, from the worker's checkout and from the one that never fetched the landing.
+    holds_it = sh(late, "git", "cat-file", "-e", landing, ok=False).returncode == 0
     for where in (w, late):
         sh(where, "git", "remote", "set-url", "origin", os.path.join(world.root, "no-such-remote.git"))
     lost, unfetched = hand_in(w, "check", landing), hand_in(late, "check", landing)
     check("MAST-150 S4: notes that cannot be fetched are told as unread, never as passed or as not checked, also "
           "from a checkout that has not fetched the landing",
-          lost.returncode == UNREAD and unfetched.returncode == UNREAD, lost.stdout + unfetched.stdout)
+          not holds_it and lost.returncode == UNREAD and unfetched.returncode == UNREAD, lost.stdout + unfetched.stdout)
 finally:
     world.done()
 
