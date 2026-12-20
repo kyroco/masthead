@@ -363,7 +363,6 @@ world = World()
 try:
     f = world.worker("closes-run-7")
     empty = hand_in(f, "close", "2", "  ")
-    before = sh(f, "git", "rev-parse", "HEAD").stdout
     pushed = marks(world, f, "closes-run-7", "close", "2", "the check ran in\n the wrong folder")
     title, asked = world.serve_red("closes-run-7", {"answer": "closed", "check": "folder test", "by": "closes-run-7",
                                                     "why": "the check ran in the wrong folder"})
@@ -372,13 +371,15 @@ try:
     check("MAST-156 S2 and S4: a close reaches Landfall as its own commit naming the red and one line of why, and the "
           "foreman is told it is closed",
           pushed and title == "landfall: close" and asked == {"red": 2, "why": "the check ran in the wrong folder"}
-          and told.returncode == 0 and "closed as false" in told.stdout, told.stdout)
+          and told.returncode == 0 and "folder test" in told.stdout and "wrong folder" in told.stdout, told.stdout)
     for label, said, code, named in (
             ("S4: a close of a red a landing fixed first is told as fixed", {"answer": "already_fixed", "check": "lint", "commit": "abc1234def"}, FIXED, "abc1234def"),
-            ("S4: a refused close is told as refused", {"answer": "refused"}, 5, "Refused")):
+            ("S4: a refused close is told with Landfall's own reason", {"answer": "refused", "why": "no red 99 was ever given"}, 5, "no red 99 was ever given")):
         sh(f, "git", "reset", "--quiet", "--keep", "HEAD^1")
         marks(world, f, "closes-run-7", "close", "9", "never ran")
-        world.serve_red("closes-run-7", said)
+        # Written as Landfall writes it: the answer's own why, not the close's.
+        tip = world.bare("rev-parse", "closes-run-7").stdout.strip()
+        world.answer("closes-run-7", tip, "landfall: answer\n\n" + json.dumps({"answer": dict(said, red=9), "news": []}))
         told = hand_in(f, "answer")
         check("MAST-156 " + label, told.returncode == code and named in told.stdout, told.stdout)
     w = world.worker("def-16-red-4")
