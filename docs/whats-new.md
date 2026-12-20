@@ -19,8 +19,11 @@ does not exist yet, someone else makes it and she starts it. `docker inspect`
 and `docker compose config` stay refused too, since both can print a
 container's passwords. No other reviewer gains a docker command.
 
-Not yet proven: the last round of fixes to the docker rule was tested but not
-read again by a reviewer. The security scan read no file, because this
+Not yet proven: the gate tells a designer who is the session itself from one
+sent as a helper by a field Claude Code leaves out for the first and sets for
+the second. One real session agrees, and Claude Code's documents were not
+checked; if it is set for both, she is still refused. The last round of fixes
+to the docker rule was tested but not read again by a reviewer. The security scan read no file, because this
 repository has no rule pack for it. A session already running keeps the
 version it started with, so a designer started before the update is still
 refused. The docker rule is a rail, not a wall: her shell can already run
