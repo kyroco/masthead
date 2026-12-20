@@ -24,6 +24,7 @@ HAND_IN_PY = os.path.join(PLUGIN, "skills", "work-on", "hand-in.py")
 ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
            GIT_COMMITTER_EMAIL="t@t", GIT_EDITOR="true", MASTHEAD_LANDFALL_WAIT="0")
 LANDED, NO_ANSWER, TAKEN, CLASH = 0, 2, 3, 4
+CLAIMED, RELEASED, HELD, FIXED = 0, 0, 6, 7
 
 passed = 0
 failed = 0
@@ -45,8 +46,8 @@ def sh(cwd, *args, ok=True, env=None):
     return r
 
 
-def hand_in(cwd, step, env=None):
-    return sh(cwd, sys.executable, HAND_IN_PY, step, ok=False, env=env)
+def hand_in(cwd, *step, env=None):
+    return sh(cwd, sys.executable, HAND_IN_PY, *step, ok=False, env=env)
 
 
 def write(root, rel, text):
@@ -121,6 +122,21 @@ class World:
                 said = {"answer": "clash", "files": files, "with": []}
         self.answer(branch, hand_in, "landfall: answer\n\n" + json.dumps({"answer": said, "news": []}))
 
+    def reds(self, listed):
+        """Landfall's reds file, as the server writes it on refs/landfall/reds."""
+        blob = subprocess.run(["git", "--git-dir", self.remote, "hash-object", "-w", "--stdin"], input=json.dumps(listed),
+                              capture_output=True, text=True, env=ENV).stdout.strip()
+        tree = subprocess.run(["git", "--git-dir", self.remote, "mktree"], input="100644 blob {}\treds.json\n".format(blob),
+                              capture_output=True, text=True, env=ENV).stdout.strip()
+        self.bare("update-ref", "refs/landfall/reds", self.bare("commit-tree", tree, "-m", "landfall: reds").stdout.strip())
+
+    def serve_red(self, branch, said):
+        """Landfall's server, once, for the claim or release on `branch`: it reads the tip's body and answers it."""
+        tip = self.bare("rev-parse", branch).stdout.strip()
+        asked = json.loads(self.bare("log", "-1", "--format=%b", tip).stdout)
+        self.answer(branch, tip, "landfall: answer\n\n" + json.dumps({"answer": dict(said, **asked), "news": []}))
+        return self.bare("log", "-1", "--format=%s", tip).stdout.strip(), asked
+
     def done(self):
         shutil.rmtree(self.root, ignore_errors=True)
 
@@ -133,7 +149,7 @@ def build(path, branch, line):
 
 def hands_in(world, path, branch, env=None):
     """Steps 2 and 3: the hand-in commit, and a plain push of the worker's own branch."""
-    made = hand_in(path, "commit", env)
+    made = hand_in(path, "commit", env=env)
     pushed = sh(path, "git", "push", "--quiet", "origin", branch, ok=False, env=env)
     return made.returncode == 0 and pushed.returncode == 0
 
@@ -245,9 +261,93 @@ try:
     build(w, "def-7", "two, by def-7")
     hands_in(world, w, "def-7", env)
     world.serve("def-7")
-    told = hand_in(w, "answer", env)
+    told = hand_in(w, "answer", env=env)
     check("MAST-142 S7: with no landfall program the hand-in still lands",
           told.returncode == LANDED and world.holds("by def-7") and not os.path.exists(called), told.stdout)
+finally:
+    world.done()
+
+
+def marks(world, path, branch, *step):
+    """A claim or a release: the commit, then a plain push of the agent's own branch."""
+    made = hand_in(path, *step)
+    pushed = sh(path, "git", "push", "--quiet", "origin", branch, ok=False)
+    return made.returncode == 0 and pushed.returncode == 0
+
+
+# MAST-149 S1: a worker that landed claims the red its landing opened, fixes it on top and hands in again.
+world = World()
+try:
+    w = world.worker("def-11")
+    build(w, "def-11", "two, by def-11")
+    hands_in(world, w, "def-11")
+    world.serve("def-11")
+    hand_in(w, "answer")
+    # Back to the work and up to the newest shared branch, as a fix on top starts, then the claim.
+    sh(w, "git", "reset", "--quiet", "--keep", "HEAD^1")
+    sh(w, "git", "fetch", "--quiet", "origin")
+    sh(w, "git", "rebase", "--quiet", "origin/landing")
+    pushed = marks(world, w, "def-11", "claim", "3")
+    title, asked = world.serve_red("def-11", {"answer": "claimed", "check": "lint"})
+    told = hand_in(w, "answer")
+    sh(w, "git", "reset", "--quiet", "--keep", "HEAD^1")
+    build(w, "def-11", "two, by def-11, with the red fixed")
+    again = hands_in(world, w, "def-11")
+    world.serve("def-11")
+    landed = hand_in(w, "answer")
+    in_work = "landfall: claim" in world.bare("log", "--format=%s", "landing").stdout
+    check("MAST-149 S1: a claim reaches Landfall as its own commit, the worker is told the red is its own, and the "
+          "fix then lands with no claim commit in the landed work",
+          pushed and title == "landfall: claim" and asked == {"red": 3} and told.returncode == CLAIMED
+          and again and landed.returncode == LANDED and world.holds("with the red fixed") and not in_work,
+          told.stdout + landed.stdout)
+finally:
+    world.done()
+
+# MAST-149 S2 and S3: a red another branch holds, and a red a landing already fixed, are not the worker's to fix.
+for label, said, code in (("S2: a red another branch holds is told as held", {"answer": "taken", "check": "lint", "by": "def-9"}, HELD),
+                          ("S3: a red already fixed is told as fixed", {"answer": "already_fixed", "check": "lint", "commit": "abc1234"}, FIXED)):
+    world = World()
+    try:
+        w = world.worker("def-12")
+        marks(world, w, "def-12", "claim", "4")
+        world.serve_red("def-12", said)
+        told = hand_in(w, "answer")
+        check("MAST-149 " + label, told.returncode == code, told.stdout)
+    finally:
+        world.done()
+
+# MAST-149 S4: a foreman, on a branch of its own, releases the reds a worker that ended still holds.
+world = World()
+try:
+    f = world.worker("foreman-run-7")
+    pushed = marks(world, f, "foreman-run-7", "release", "def-13")
+    title, asked = world.serve_red("foreman-run-7", {"answer": "released", "reds": [3], "with_fix": []})
+    told = hand_in(f, "answer")
+    check("MAST-149 S4: a release reaches Landfall naming the worker's branch, and the foreman is told it went through",
+          pushed and title == "landfall: release" and asked == {"holder": "def-13"} and told.returncode == RELEASED,
+          told.stdout)
+finally:
+    world.done()
+
+# MAST-149 S5 and S6: the open reds are shown with what each printed, on their own and after a hand-in's answer.
+world = World()
+try:
+    world.reds([{"red": 1, "check": "db test", "printed": "no Postgres on this machine", "landings": ["aaaaaaaaaaaa"],
+                 "claimed_by": None, "fixed": None},
+                {"red": 2, "check": "move test", "printed": "plan catalog is missing", "landings": [], "claimed_by": "def-9",
+                 "fixed": "bbbbbbbbbbbb"}])
+    w = world.worker("def-14")
+    alone = hand_in(w, "reds")
+    build(w, "def-14", "two, by def-14")
+    hands_in(world, w, "def-14")
+    world.serve("def-14")
+    after = hand_in(w, "answer")
+    check("MAST-149 S5: the reds command lists an open red with what it printed, and leaves a fixed one out",
+          alone.returncode == 0 and "no Postgres on this machine" in alone.stdout
+          and "plan catalog is missing" not in alone.stdout, alone.stdout)
+    check("MAST-149 S6: a landed hand-in's answer shows the open red with what it printed",
+          after.returncode == LANDED and "no Postgres on this machine" in after.stdout, after.stdout)
 finally:
     world.done()
 
