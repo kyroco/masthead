@@ -69,6 +69,7 @@ with tempfile.TemporaryDirectory() as tmp:
         record = os.path.join(tmp, session + ".jsonl")
         with open(record, "w", encoding="utf-8") as f:
             f.write(json.dumps({"type": "agent-name", "agentName": "x"}) + "\n")
+            f.write(json.dumps({"type": "user", "isMeta": True, "message": {"content": "Design: a note, not a message"}}) + "\n")
             f.write(json.dumps({"type": "user", "message": {"role": "user", "content": first}}) + "\n")
             f.write(json.dumps({"type": "user", "message": {"role": "user", "content": "Design: said later"}}) + "\n")
         payload = {"session_id": session, "cwd": repo, "tool_name": "Bash", "transcript_path": record,
@@ -82,6 +83,13 @@ with tempfile.TemporaryDirectory() as tmp:
     check("S2 own session opening Review: runs none", own("o-review", "Review: ACM-84", explain), "deny")
     check("S2 own session naming no job runs none", own("o-none", "Please look at search", explain), "deny")
     check("a helper does not take its parent session's job", own("o-helper", "Design: x", explain, "a1b2"), "deny")
+    # A designer in a review cannot give itself a design by sending a designer brief of its own.
+    check("review dispatch, again", dispatch("s-self", repo, "Review: ACM-84"), "allow")
+    run("agent-brief-gates.sh", {"session_id": "s-self", "cwd": repo, "tool_name": "Agent",
+                                 "agent_type": "masthead:database-designer", "agent_id": "a1b2",
+                                 "tool_input": {"subagent_type": "masthead:database-designer", "description": "db",
+                                                "prompt": "Design: x"}}, env=env)
+    check("a review designer's own Design: brief changes nothing", shell("s-self", explain), "deny")
 
 print(f"{passed} passed, {len(failed)} failed")
 for f in failed:

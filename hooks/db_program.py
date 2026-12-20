@@ -67,13 +67,15 @@ def first_message(data):
                     entry = json.loads(line)
                 except ValueError:
                     continue
-                if not isinstance(entry, dict) or entry.get("type") != "user" or entry.get("isSidechain"):
+                if (not isinstance(entry, dict) or entry.get("type") != "user" or entry.get("isSidechain")
+                        or entry.get("isMeta")):
                     continue
                 content = (entry.get("message") or {}).get("content")
                 if isinstance(content, list):
                     content = "\n".join(b.get("text", "") for b in content
                                         if isinstance(b, dict) and b.get("type") == "text")
-                return content if isinstance(content, str) else ""
+                if isinstance(content, str) and content.strip():
+                    return content  # the first thing a person or a foreman said, past any notes before it
     except OSError:
         pass
     return ""
@@ -100,28 +102,43 @@ def designer_job(data):
 DOCKER_READS = {"ps", "images", "logs", "port", "version", "info"}
 DOCKER_RUNS = {"start", "stop", "restart"}
 COMPOSE_READS = {"ps", "ls", "logs", "images", "port", "top", "version"}
-COMPOSE_RUNS = {"up", "start", "stop", "restart"}
-# docker compose options that take a value, so the word after them is not the subcommand.
-COMPOSE_VALUE_OPTS = {"-f", "--file", "-p", "--project-name", "--project-directory", "--env-file", "--profile"}
+COMPOSE_RUNS = {"start", "stop", "restart"}
+# The only words docker compose up may carry besides service names: anything else can delete or replace.
+COMPOSE_UP_FLAGS = {"-d", "--detach", "--wait"}
+PLAIN_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+
+
+def inside(path):
+    """True for a path that stays inside the folder the command runs in: relative, with no .. in it."""
+    return bool(path) and not path.startswith(("/", "~", "$", "-")) and ".." not in path.split("/")
 
 
 def docker_action(words):
     """What a docker command does on this machine: "read" (it lists or shows), "run" (it starts or stops a
-    container that exists, or one the project's compose file names) or "" for everything else. A docker
-    option before the subcommand, such as -H for another machine, is everything else."""
-    while words and ASSIGNMENT.match(words[0]):
-        words = words[1:]
-    if not words:
+    container that exists, or a service the project's own compose file names) or "" for everything else.
+
+    Only the plain forms count, so the command means what it reads as: the first word is docker or
+    docker-compose itself, with no setting, env or wrapper before it; the subcommand comes straight after,
+    or for compose after -f with a file inside the project and -p with a plain name; and compose up carries
+    only -d, --detach, --wait and service names.
+    """
+    if not words or words[0] not in ("docker", "docker-compose"):
         return ""
-    name, rest = os.path.basename(words[0]), words[1:]
-    if name == "docker" and rest[:1] != ["compose"]:
+    rest = words[1:]
+    if words[0] == "docker" and rest[:1] != ["compose"]:
         sub = rest[0] if rest else ""
         return "read" if sub in DOCKER_READS else "run" if sub in DOCKER_RUNS else ""
-    if name == "docker":
+    if words[0] == "docker":
         rest = rest[1:]
-    elif name != "docker-compose":
-        return ""
-    while rest and rest[0].startswith("-"):
-        rest = rest[2:] if rest[0] in COMPOSE_VALUE_OPTS else rest[1:]
-    sub = rest[0] if rest else ""
-    return "read" if sub in COMPOSE_READS else "run" if sub in COMPOSE_RUNS else ""
+    while len(rest) > 1 and rest[0] in ("-f", "--file", "-p", "--project-name"):
+        if not (inside(rest[1]) if rest[0] in ("-f", "--file") else PLAIN_NAME.match(rest[1])):
+            return ""
+        rest = rest[2:]
+    sub, args = (rest[0] if rest else ""), rest[1:]
+    if sub in COMPOSE_READS:
+        return "read"
+    if sub in COMPOSE_RUNS:
+        return "run"
+    if sub == "up" and all(a in COMPOSE_UP_FLAGS or PLAIN_NAME.match(a) for a in args):
+        return "run"
+    return ""

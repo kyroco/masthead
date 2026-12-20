@@ -96,6 +96,9 @@ def designer(want, command, first):
 for listing in ("docker ps -a --format '{{.Names}}'", "docker compose ps", "docker-compose -f dev.yml logs db",
                 "cd /repo && docker ps | head -5"):
     designer("allow", listing, "Review: ACM-84")                                   # S3
+for remote in ("DOCKER_HOST=ssh://other.example docker ps", "env DOCKER_HOST=tcp://10.0.0.5:2375 docker logs db",
+               "docker compose --ansi ps run --rm db sh"):
+    designer("deny", remote, "Review: ACM-84")
 for running in ("docker start db1", "docker stop db1", "docker compose up -d db",
                 "docker compose -f dev.yml -p copy restart db"):
     designer("allow", running, "Design: the sharing tables")                       # S4
@@ -104,7 +107,14 @@ for running in ("docker start db1", "docker stop db1", "docker compose up -d db"
     designer("deny", "ls; " + running, "Please look at search")
 for other in ("docker run -v /:/host postgres", "docker rm -f db1", "docker compose down -v",
               "docker -H tcp://other:2375 ps", "docker compose run db sh", "docker exec db1 sh",
-              "docker volume rm data", "docker compose -f dev.yml rm db"):
+              "docker volume rm data", "docker compose -f dev.yml rm db",
+              "DOCKER_HOST=ssh://other.example docker stop db1", "env DOCKER_CONTEXT=prod docker restart db1",
+              "export DOCKER_HOST=tcp://10.0.0.5:2375; docker stop db1",
+              "docker compose -p other up -d --remove-orphans", "docker compose up -d --force-recreate -V db",
+              "docker compose -f /tmp/c.yml up -d", "docker compose -f ../other/c.yml up -d",
+              "docker compose --ansi ps run --rm db sh", "/tmp/docker start db1",
+              "docker compose -f - up -d", "COMPOSE_FILE=/tmp/x.yml docker compose up -d",
+              "export COMPOSE_FILE=/tmp/x.yml && docker compose up -d"):
     designer("deny", other, "Design: the sharing tables")                          # S6
 for agent in ("masthead:masthead-reviewer", "masthead:reader", "masthead:diagnoser"):
     expect("deny", "docker ps", agent)                                             # S7

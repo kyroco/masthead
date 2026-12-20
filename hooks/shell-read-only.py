@@ -66,7 +66,7 @@ INTERPRETERS = re.compile(r"^(python[0-9.]*|node|ruby|perl|php|deno|bun)$")
 
 
 # The job of the database designer this call belongs to, set once in main.
-DESIGNER = {"job": "none"}
+DESIGNER = {"job": "none", "remote": False}
 
 
 class Refused(Exception):
@@ -187,7 +187,8 @@ def judge(words, agent, depth=0):
     if agent == "database-designer" and program(words) in DESIGNER_PROGRAMS:
         return  # judged by designer-gate.py
     if agent == "database-designer" and prog in ("docker", "docker-compose"):
-        action = docker_action(words[i:])
+        # The whole segment, so a setting or a wrapper before docker (DOCKER_HOST=..., env) is not a plain form.
+        action = "" if DESIGNER["remote"] else docker_action(words)
         if action == "read" or action == "run" and DESIGNER["job"] in RUNS:
             return
         if action == "run":
@@ -309,6 +310,8 @@ def main():
     command = str((data.get("tool_input") or {}).get("command") or "")
     if agent == "database-designer":
         DESIGNER["job"] = designer_job(data)
+        # A command that sets where docker connects, or which compose file it reads, is not a plain form.
+        DESIGNER["remote"] = bool(re.search(r"DOCKER_[A-Z_]+|COMPOSE_[A-Z_]+", command))
     try:
         check(command, agent)
     except Refused as why:

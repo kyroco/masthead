@@ -75,6 +75,8 @@ def dispatch(data):
              "run a database program: Design: to design the tables and SQL on a snapshot, Review: to judge a "
              "change against the design without running anything, or Evaluate: to measure existing queries and "
              "find faster ones. Put it on the first line and send the brief again.")
+    if any(is_designer(data.get(k)) for k in ("agent_type", "subagent_type", "agent_name")):
+        return  # a designer starts no designer (helper-gate.py refuses it), so it records no job for itself
     path = mode_file(data)
     if path:
         try:
