@@ -196,7 +196,13 @@ action yourself.
 At the end of the run, every worker still running ends.
 
 - **Desktop app:** archive it, which also removes its worktree.
-- **Terminal:** stop its session (its id comes from `claude agents --json`).
+- **Terminal:** stop its session (its id comes from `claude agents --json
+  --all`, which lists finished sessions too). A worker that has told you
+  "cleaned up" is removed instead, with `claude rm <id>`: that takes it off
+  the list and deletes its worktree and its session's own folder, and keeps
+  its conversation. `claude rm` removes a session only when that is safe.
+  When it refuses, leave the session and tell the person why; never pass it
+  `--discard-unpushed` or `--force-remove-worktree`.
 - **Project:** tell each worker thread still open that the run is over for
   it, with `message_thread`; it resolves its own thread with
   `set_thread_resolved`, since a thread can resolve only its own. Then

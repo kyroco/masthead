@@ -271,7 +271,9 @@ alone and tells you what it does for a customer. You ask the questions; each bug
 you name is filed under one Bug fixes issue, in your words. When a worker is
 done, `/cleanup` takes down only what its session made: its containers,
 networks and data, what it started, its code index, its worktree and its local
-branch, and only once its commits are safe.
+branch, and only once its commits are safe. Tell the foreman to clean up and
+it also ends the workers of its run that are done, which frees the disk space
+each one held.
 
 ### One issue on its own
 

@@ -368,7 +368,7 @@ same thread, which opens it again.
 | `/kickoff` | Starts a foreman and asks what to run. |
 | `/masthead:review-issue DEF-12` or `milestone 4` | Walks you through one drafted issue, or each in a milestone, before any is built. A milestone starts with the issues waiting on you. Each issue opens with what it is about and your why, then the steps today, then one question at a time. Only your words change it, and an issue is ready only on your yes to "Can I mark it ready?" |
 | `/masthead:post-mortem DEF-12` | Reads what landed for an issue from its code alone and tells you what it does for a customer. You ask the questions; each bug you name is filed under one Bug fixes issue, in your words. |
-| `/masthead:cleanup` | Cleans up after this session's own work: its Docker containers, networks and data, what it started, its code index, its worktree and its local branch. It first proves the work is safe, and never touches another session's work. |
+| `/masthead:cleanup` | Cleans up after this session's own work: its Docker containers, networks and data, what it started, its code index, its worktree and its local branch. It first proves the work is safe, and never touches another session's work, with one exception: told to clean up, a foreman also ends the workers of its run that are done. |
 | `/masthead:review-design` | Checks a decision record, its architecture doc and its mockups against each other and the code, before issues are written. |
 | `/masthead:migrate-issues` | Moves a set of issues from GitHub to Linear or back. It shows the plan and writes nothing until you say yes. See [docs/issues.md](docs/issues.md). |
 | `/plugin configure masthead@masthead` | Changes an install option. |
@@ -484,7 +484,7 @@ Every check, what it refuses, and where it falls short:
 
 The skills under `skills/` are the written procedures Claude follows: `kickoff`
 (the foreman), `work-on` (the worker), `review-design`, `review-issue`, `post-mortem`, `cleanup` (removes
-a session's own worktree, containers, networks and branch once its work is safe), `github-issues`
+a session's own worktree, containers, networks and branch once its work is safe, and for a foreman the workers of its run that are done), `github-issues`
 (how the tracker is used), `linear-issues` (the same for Linear),
 `migrate-issues`, `setup`, and the two Korium skills. `agents/` holds the
 reviewer, the security reviewer, the database designer, the diagnoser, the reader
