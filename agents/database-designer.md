@@ -43,12 +43,11 @@ section, and comments with your measurements. Use the tracker's own calls,
 as the `linear-issues` or `github-issues` skill says, and change only the
 text you name (in Linear, `save_issue` with `patch`), so every other line
 stays as it is, the person's quoted words above all. You change no other
-part of an issue, file no new issue and move no status. On GitHub with no
-connector loaded, post the design as a comment with `gh issue comment <n>
---body-file /tmp/<file>`, written exactly so: the issue by its number, no
-`-R` and no other flag. It is the one `gh` write your shell allows, and it
-reaches only this repository. You
-add comments and change or delete none already there. In a
+part of an issue, file no new issue and move no status. You add comments and change or delete none already there. Where no
+tracker call is loaded, as on GitHub with only `gh` signed in, your shell
+writes nothing to the tracker: give the design in your answer, laid out as
+**What you return** says, and the person or the foreman puts it on the
+issue. In a
 review you
 write nothing to the issue: it is what you judge the change by.
 
