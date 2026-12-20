@@ -15,7 +15,7 @@ It is for anyone who already uses Claude Code on a real codebase and wants to ha
 it a list of work without watching over its shoulder: a solo developer or a team,
 with issues in GitHub or in Linear.
 
-Version 2.0.1. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
+Version 2.0.2. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## Contents
 
@@ -45,6 +45,9 @@ Version 2.0.1. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 - **The work map works with Landfall.** A worker claims a task by pushing its
   own task branch, never the shared one.
 - **No hotfix pile, and no agent push to `landing`.**
+- **New in 2.0.2: a foreman's cleanup ends the workers that are done.** Tell
+  a foreman to clean up and it ends each worker of its run that has reported
+  its own cleanup, which frees the disk space that worker's session held.
 - **New in 2.0.1: a worker picks its tests from the code index.** It follows
   the callers of what it changed to the tests that reach it and runs those,
   with no full run and no receipt. Landfall checks each landing afterwards,

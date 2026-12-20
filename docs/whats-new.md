@@ -3,6 +3,21 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 2.0.2
+
+| Change | What it means for you |
+|---|---|
+| A foreman's cleanup ends the workers that are done | Tell a foreman to clean up, with `/masthead:cleanup` or in words, and it now also ends each worker of its run that has told it "cleaned up" and got no work since. In the terminal that is `claude rm <id>`, which takes the session off the list and deletes its worktree and its own folder, `$CLAUDE_JOB_DIR`; the conversation is kept. In the desktop app the worker is archived, and in a Project its thread is told the run is over. A worker still working, cleaning up or waiting on you is left, and so is one the host refuses to end: nothing is forced. Before this, finished workers stayed until you asked for them to be removed, and one run left 17 GB behind. |
+| A worker leaves its session's own folder alone | A background session keeps scratch files under `$CLAUDE_JOB_DIR`. A worker's cleanup no longer tries to delete anything there, since it goes when the session is removed. |
+
+Not yet proven: nobody has yet watched `claude rm` delete a finished worker's
+own folder, or a worktree the worker made itself. Claude
+Code's documents and its help text say it does. In the desktop app, a cleanup
+in the middle of a run archives idle workers the run would have reused, so
+the next issue waits for you to start a session. The delete guard is not
+changed: a worker that empties a folder in the middle of its work is still
+refused unless it is a build folder or sits under `/tmp` or `$TMPDIR`.
+
 ## 2.0.1
 
 For a repository that ships the Landfall way. Nothing changes in the pull
