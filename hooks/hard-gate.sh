@@ -1063,9 +1063,10 @@ gate_local_tests() {
   # receipt (MAST-134), and runs none of the slow stack checks either, since the agent pushes it itself with
   # git (MAST-142). It is noted before the push check is looked up, so a repository with none skips them too.
   # A claim of a red and a release of one reach Landfall the same way, as one empty commit on top of the
-  # agent's own branch, and Landfall lands neither, so they pass as a hand-in does (MAST-149).
+  # agent's own branch, and Landfall lands neither, so they pass as a hand-in does (MAST-149). So does a close
+  # of a red that was never a real failure (MAST-156).
   case "$(git log -1 --format=%s HEAD 2>/dev/null)" in
-    "landfall: hand in"|"landfall: claim"|"landfall: release")
+    "landfall: hand in"|"landfall: claim"|"landfall: release"|"landfall: close")
       if [ "$(project_fact "$TOP" --ships)" = landfall ]; then
         own="$(git branch --show-current 2>/dev/null)"
         case "$own" in ""|main|landing) ;; *) [ "$_DESTS" = "$own" ] && _HAND_IN=yes ;; esac

@@ -158,7 +158,10 @@ you. `python3 hand-in.py reds` lists every open red at any time, each with
 its number, its check, the landings it came after, who holds it and what it
 printed. Read what it printed before you believe it: a check that could not
 start (no database, the wrong folder) is a red too, and needs no fix in your
-code. Tell your foreman so, with the printed words. When the command says the
+code. Tell your foreman so, with the printed words: the foreman closes it
+as false on the person's word, and you do not. A claim on a red someone
+closed is answered with who closed it and why (exit 9): there is nothing to
+fix, so go back and tell your foreman. When the command says the
 reds could not be read, that is not "no open reds": run it again.
 
 Landfall marks a red fixed only when work lands from the branch that holds

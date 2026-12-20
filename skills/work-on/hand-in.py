@@ -75,7 +75,8 @@ import time
 HAND_IN = "landfall: hand in"
 CLAIM = "landfall: claim"
 RELEASE = "landfall: release"
-MARKS = (HAND_IN, CLAIM, RELEASE)
+CLOSE = "landfall: close"
+MARKS = (HAND_IN, CLAIM, RELEASE, CLOSE)
 PRINTED = 1500
 ANSWER = "landfall: answer"
 TAKEN = "landfall: taken"
@@ -203,7 +204,7 @@ def answer():
     hand_in = out("rev-parse", "HEAD")
     asked = subject(hand_in)
     if asked not in MARKS:
-        print("HEAD is not a hand-in, a claim or a release, so there is no answer to read. Make one with "
+        print("HEAD is not a hand-in, a claim, a release or a close, so there is no answer to read. Make one with "
               "'hand-in.py commit' and push it.")
         return 1
     ref = ANSWERS + branch
@@ -226,7 +227,27 @@ def answer():
         code = tell(said, taken, branch)
         reds()
         return code
-    return tell_red(said)
+    return tell_red(said, asked)
+
+
+def close(number, why):
+    """Close a red that was never a real failure, with one sentence saying why (Landfall ADR-0049)."""
+    branch = work_branch()
+    why = " ".join(str(why).split())
+    if not number.isdigit() or not why:
+        print("Name the red by its number and say in one sentence why it was never a real failure: "
+              "hand-in.py close 2 \"the check ran in the wrong folder\"")
+        return 1
+    if not clean(branch):
+        return 1
+    if waiting(branch):
+        print("{0} holds a hand-in that Landfall has not answered yet, and a close's answer would take that answer's "
+              "place. Close from a branch of its own: 'git switch -c closes-<run> origin/landing'.".format(branch))
+        return 1
+    mark(branch, CLOSE, json.dumps({"red": int(number), "why": why}))
+    print("Close of red {0} made on {1}. Push it with 'git push origin {1}', then read the answer with "
+          "'hand-in.py answer'.".format(number, branch))
+    return 0
 
 
 def tell(said, taken, branch):
@@ -274,8 +295,8 @@ def told_by(said):
         return None
 
 
-def tell_red(said):
-    """Say what Landfall answered to a claim or a release."""
+def tell_red(said, asked=CLAIM):
+    """Say what Landfall answered to a claim, a release or a close."""
     back = "Go back with 'git reset --keep HEAD^1'."
     if said is None:
         print("Landfall has not answered. Read again with 'hand-in.py answer', and fix nothing until it has.")
@@ -297,6 +318,14 @@ def tell_red(said):
         print("Fixed: red {} ({}) was fixed by the landing {}. There is nothing to do. {}"
               .format(red, told.get("check"), told.get("commit"), back))
         return 7
+    if kind == "closed" and asked == CLOSE:
+        print("Closed: red {} ({}) is closed as false: {}. Nobody holds it, and the same check failing again opens "
+              "a new red. {}".format(red, told.get("check"), told.get("why"), back))
+        return 0
+    if kind == "closed":
+        print("Closed: red {} ({}) was closed as false by {}: {}. There is nothing to fix. {}"
+              .format(red, told.get("check"), told.get("by"), told.get("why"), back))
+        return 9
     if kind == "released":
         free = ", ".join(str(n) for n in told.get("reds") or []) or "none"
         kept = ", ".join(str(n) for n in told.get("with_fix") or [])
@@ -342,7 +371,8 @@ def reds():
         print("The open reds could not be read from {} on origin ({}). This is not 'no open reds': read them again "
               "before you act on them.".format(REDS, (fetched.stderr or shown.stderr).strip() or "the file is not a list"))
         return 2
-    still = [red for red in listed if isinstance(red, dict) and not red.get("fixed")]
+    # Open means neither fixed by a landing nor closed as false (Landfall ADR-0049).
+    still = [red for red in listed if isinstance(red, dict) and not red.get("fixed") and not red.get("closed_by")]
     if not still:
         print("No open reds on the shared branch.")
         return 0
@@ -408,9 +438,12 @@ def main(argv):
         return claim(argv[1])
     if len(argv) == 2 and argv[0] == "release":
         return release(argv[1])
+    if len(argv) == 3 and argv[0] == "close":
+        return close(argv[1], argv[2])
     if len(argv) == 2 and argv[0] == "check":
         return check(argv[1])
-    print("usage: hand-in.py commit | answer | reds | claim <red> | release <branch> | check <landing commit>")
+    print("usage: hand-in.py commit | answer | reds | claim <red> | release <branch> | close <red> \"<why>\" | "
+          "check <landing commit>")
     return 1
 
 
