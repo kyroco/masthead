@@ -49,7 +49,7 @@ Version 2.0.1. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
   the callers of what it changed to the tests that reach it and runs those,
   with no full run and no receipt. Landfall checks each landing afterwards,
   and `hand-in.py check` reads the result: a failed check goes straight back
-  to the worker that made the landing.
+  to the worker whose landing broke the test.
 - **New in 2.0.1: a fixed red closes.** A worker claims the red it fixes
   with `hand-in.py claim`, and `hand-in.py reds` shows each open red with
   the end of what it printed.
@@ -398,7 +398,7 @@ five; set the others by hand when you need them.
 | `LINEAR_TEAM_KEY` | Your Linear team's key, such as `DEF` |
 | `ADR_DIR` | The folder of decision records, such as `docs/adr` |
 | `ARCHITECTURE_DOC` | Your architecture doc, such as `docs/architecture.md` |
-| `PROJECT_LANDFALL` | `on` when this repository lands through Landfall. Workers then build in their own checkout, run the tests they choose, and hand their work in on their own work branch with git alone, with no `landfall` program, server address, name or key |
+| `PROJECT_LANDFALL` | `on` when this repository lands through Landfall. Workers then build in their own checkout, run the tests the code index names for their change, and hand their work in on their own work branch with git alone, with no `landfall` program, server address, name or key |
 | `PROJECT_WARM_BUILD` | A command that builds the repository once, so local workers copy the build instead of each building from nothing |
 | `PROJECT_WARM_PATHS` | Which built paths a worker copies (by default, every path git ignores) |
 | `PROJECT_GRAPH_DIR` | The work map's folder, if not `graph` |
@@ -424,9 +424,10 @@ one says no, and when it does, it says why and what to do instead. A few of them
 
 - No session reads a secret file, such as `.env` or a key, not even to check it.
 - No push goes out until your tests passed on that exact commit, once setup
-  knows your test command. The one exception is a Landfall hand-in of a worker's
-  own work branch: the worker ran the tests it chose, and wrote which ones in its
-  record.
+  knows your test command. The exceptions are pushes of a worker's own work
+  branch to Landfall: a hand-in, where the worker ran the tests the code index
+  named for its change and wrote which ones in its record, and a claim or a
+  release of a red, which carry no change of their own.
 - In a repository that ships through Landfall, a `git push` to `landing` typed by
   an agent is refused. The foreman's own steps still write to `landing`: a go
   that brings main in, and moving work map tasks to a later milestone or back.
