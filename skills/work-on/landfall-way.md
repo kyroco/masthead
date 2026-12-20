@@ -49,6 +49,16 @@ repository's own remote, with the git sign-in you already have. Every step of
   agent's clash with your work comes to you through it, to agree a fix. This
   replaces `worker.md`'s **After the landing**: you set Done and clean up at
   the landing, not when a batch moves main.
+  You answer for your landing after it lands. Landfall checks each landing
+  itself, some minutes later, and writes what it ran on the landing commit;
+  `python3 hand-in.py check <the landing commit>` reads it. Your foreman
+  reads it, and when a test failed there it reopens your issue and hands
+  the break back to you, in this session or a new one. It is yours to fix
+  before anything else you hold: on a branch made for the fix, claiming the
+  red first when an open red names the check, as **A red** below says, with
+  the test the check ran added to the ones you run. Started by the person,
+  with no foreman, put that command with the landing commit in your last
+  message, so they can read the check when it is in.
 
 ## Opening a PR, steps 8 to 11
 
@@ -60,14 +70,27 @@ your checkout. Steps 8 to 11 are these:
 8. Commit. Each commit message is a short summary that names the issue
    (`#<issue>`, or its key, such as `DEF-12`): Landfall keeps every commit
    as it is, and the batch go refuses a pile with a commit that names no
-   issue. Then, once the last fix is in, decide which tests your change can
-   affect and run them yourself. The choice is yours: `bash
-   hooks/run-tests.sh --since origin/landing` lists the suites that read a
-   file you changed and can guide you, but it does not decide for you. Fix
-   what failed and run those tests again. Write in the change's record which
-   tests you ran and why those. Do not run the repository's push check: the
-   tests you chose take its place, and the push gate lets your hand-in
-   through without its receipt.
+   issue. Then, once the last fix is in, find the tests your change can
+   break and run those, no more and no fewer. You do not guess them and you
+   do not run everything: the code index names them. For each function,
+   module and file your change touches, find it with `code_locate` on your
+   branch and read who calls it with `code_links`, and follow those callers
+   the same way until you reach tests. The tests that reach your change are
+   the ones to run. Add what the call graph cannot see: a test that reads a
+   file you changed that is not code (a workflow, a settings file, a page),
+   found by searching the tests for that file's name, and a test of
+   behavior you changed on purpose (where a page now sends someone, what a
+   message says), found by searching the tests for the old behavior. Where
+   the repository has a command that lists the tests tied to the files a
+   branch changed, run it and add what it names. Run each test the way the
+   repository runs it, from the folder it is run from there. Fix what failed
+   and run those tests again. Write in the change's record what you changed,
+   the tests the index named and the tests you ran. With the code index
+   off, say so in the record and find the callers by reading. Do not run the
+   repository's push check: these tests take its place, and the push gate
+   lets your hand-in through without its receipt. Landfall checks your
+   landing itself afterwards, and a break you missed comes straight back to
+   you (**After the landing**).
 9. Hand the work in, in three steps, each its own command:
    1. `python3 hand-in.py commit`: it puts one empty commit on top of your
       work, titled `landfall: hand in`, which is what Landfall lands.

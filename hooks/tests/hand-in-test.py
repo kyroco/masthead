@@ -25,6 +25,7 @@ ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTE
            GIT_COMMITTER_EMAIL="t@t", GIT_EDITOR="true", MASTHEAD_LANDFALL_WAIT="0")
 LANDED, NO_ANSWER, TAKEN, CLASH = 0, 2, 3, 4
 CLAIMED, RELEASED, HELD, FIXED, KEPT = 0, 0, 6, 7, 8
+PASSED, UNREAD, NOT_CHECKED, FAILED = 0, 2, 3, 4
 
 passed = 0
 failed = 0
@@ -136,6 +137,10 @@ class World:
         asked = json.loads(self.bare("log", "-1", "--format=%b", tip).stdout)
         self.answer(branch, tip, "landfall: answer\n\n" + json.dumps({"answer": dict(said, **asked), "news": []}))
         return self.bare("log", "-1", "--format=%s", tip).stdout.strip(), asked
+
+    def note(self, commit, text):
+        """Landfall's note on a landing commit, as its check agent writes it on refs/notes/landfall."""
+        self.bare("notes", "--ref=landfall", "add", "-f", "-m", text, commit)
 
     def done(self):
         shutil.rmtree(self.root, ignore_errors=True)
@@ -381,6 +386,56 @@ try:
     unread = hand_in(w, "reds")
     check("MAST-149 S5: reds that cannot be read are told as unread, never as no open reds", unread.returncode == NO_ANSWER,
           unread.stdout)
+finally:
+    world.done()
+
+# MAST-150: what Landfall's check of a landing found is read from its note on the landing commit. The notes
+# below are in the shapes Landfall 0.3.9 writes (landfall crates/merge/src/lib.rs, LandingCheck::check).
+CHECK_HEAD = "Checked by Landfall's check agent after def-21 landed.\nWork: abc\nLanded alone on: def\n"
+RAN = CHECK_HEAD + "Ran 2 of the 40 tests the agent counted in the repository (its own count, not checked by Landfall):\n"
+world = World()
+try:
+    w = world.worker("def-21")
+    # A checkout made before the landing exists, as a foreman's main checkout is: it never holds the landing commit.
+    late = world.clone("late")
+    build(w, "def-21", "two, by def-21")
+    hands_in(world, w, "def-21")
+    world.serve("def-21")
+    hand_in(w, "answer")
+    landing = world.landing()
+    no_notes_at_all = hand_in(w, "check", landing)
+    # The usual case: other landings have notes, this one has none yet.
+    world.note(world.bare("rev-parse", "main").stdout.strip(), RAN + "test one (passed)\ntest two (passed)\n")
+    none_yet = hand_in(w, "check", landing)
+    world.note(landing, RAN + "test one (passed)\ntest two (passed)\n")
+    good = hand_in(w, "check", landing)
+    check("MAST-150 S1: a landing whose check ran tests that all passed is told as passed",
+          good.returncode == PASSED, good.stdout)
+    world.note(landing, RAN + "test one (passed)\nmix test apps/the_broken_one (failed)\nnode --test the_other_broken_one (failed)\n")
+    bad = hand_in(w, "check", landing)
+    check("MAST-150 S2: a landing whose check failed tests is told as failed, with each failed line and not the passed one",
+          bad.returncode == FAILED and "apps/the_broken_one" in bad.stdout and "the_other_broken_one" in bad.stdout
+          and "test one" not in bad.stdout, bad.stdout)
+    unknown = []
+    for text in (CHECK_HEAD + "Ran 0 of the 40 tests the agent counted in the repository (its own count, not checked by Landfall):\n",
+                 CHECK_HEAD + "The agent ran out of time (it ran past its limit). It ran 2 of the 10 tests it picked:\n"
+                 "test one (passed)\ntest two (passed)\nPicked and not run:\ntest three\ntest four\n",
+                 "test one (passed)\ntest two (passed)\n",
+                 "Not checked: a note of a kind written after this was built.\n"):
+        world.note(landing, text)
+        unknown.append(hand_in(w, "check", landing).returncode)
+    check("MAST-150 S3: no note, a check that ran no test, one cut short with tests picked and not run, test lines with "
+          "no finished check above them, and a note of an unknown kind are each told as not checked, never as passed",
+          no_notes_at_all.returncode == NOT_CHECKED and none_yet.returncode == NOT_CHECKED and unknown == [NOT_CHECKED] * 4,
+          none_yet.stdout + str(unknown))
+    # With origin out of reach, from the worker's checkout and from the one that never fetched the landing.
+    holds_it = sh(late, "git", "cat-file", "-e", landing, ok=False).returncode == 0
+    for where in (w, late):
+        sh(where, "git", "remote", "set-url", "origin", os.path.join(world.root, "no-such-remote.git"))
+    lost, unfetched = hand_in(w, "check", landing), hand_in(late, "check", landing)
+    check("MAST-150 S4: notes that cannot be fetched are told as unread, never as passed or as not checked, also "
+          "from a checkout that has not fetched the landing",
+          not holds_it and lost.returncode == UNREAD and unfetched.returncode == UNREAD, lost.stdout + unfetched.stdout)
 finally:
     world.done()
 
