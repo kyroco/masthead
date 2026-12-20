@@ -162,6 +162,16 @@ exec`) on the copy your brief names, with nothing chained, piped or
 redirected; put SQL in `psql -c`. Any command that only reads runs too. In a
 review your shell only reads: no database program runs.
 
+In any job you may list what runs on this machine: `docker ps`, `images`,
+`logs`, `port`, and `docker compose ps`, `ls`, `logs`. In a design or an
+evaluation you may also start and stop the copy you measure on: `docker
+start`, `stop` or `restart` a container that exists, or `docker compose up`,
+`start`, `stop` or `restart`. You make and delete no container, image or
+volume; when the copy does not exist yet, say so and ask for it.
+
+Your job is the opening of your brief. When you are the session itself, with
+no brief, it is the opening of the first message you were sent.
+
 ## The rules you judge by
 
 Name the rule each finding breaks. A finding with no named rule is not one.

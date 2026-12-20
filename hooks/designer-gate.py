@@ -6,7 +6,8 @@ dispatch (PreToolUse Agent, from agent-brief-gates.sh): reads the job a database
 for an evaluation of the queries its change touches or its review flagged.
 
 shell (PreToolUse Bash): the designer's database program (psql, pg_restore, createdb, dropdb, by any path or
-inside docker exec) runs only when the session's last designer brief opened Design: or Evaluate:, and only on
+inside docker exec) runs only when the session's last designer brief opened Design: or Evaluate:, or, for a
+designer that is the session itself, when the session's first message did, and only on
 its own, with nothing chained, piped or redirected. Its reads are judged by shell-read-only.py, as every
 reviewer's are. Every other agent passes.
 """
@@ -15,12 +16,10 @@ import os
 import re
 import sys
 
-from db_program import PROGRAMS, program
-from project_fact import private_dir, private_open, safe_session
+from db_program import PROGRAMS, RUNS, brief_job, designer_job, mode_file, program
+from project_fact import private_open
 
 AGENT = "database-designer"
-JOBS = {"design:": "design", "review:": "review", "evaluate:": "evaluate"}
-RUNS = ("design", "evaluate")
 # Outside quotes, these chain, pipe, redirect or group a second command.
 UNQUOTED_STOPS = set(";&|<>()`\n\r")
 
@@ -66,24 +65,6 @@ def runs_more(command):
     return bool(quote)
 
 
-def mode_file(data):
-    folder = private_dir("claude-designer", safe_session(data.get("session_id")))
-    return os.path.join(folder, "mode") if folder else None
-
-
-def brief_job(prompt):
-    """The job the brief's first line opens with; "none" for any other opening."""
-    for line in str(prompt or "").splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        for opener, job in JOBS.items():
-            if line.lower().startswith(opener):
-                return job
-        return "none"
-    return "none"
-
-
 def dispatch(data):
     tool_input = data.get("tool_input") or {}
     if data.get("tool_name") != "Agent" or not is_designer(tool_input.get("subagent_type")):
@@ -113,20 +94,15 @@ def shell(data):
     if program(words) not in PROGRAMS and not any(os.path.basename(w.strip("'\";&|()`")) in PROGRAMS
                                                   for w in words):
         return  # a read: shell-read-only.py judges it
-    job = "none"
-    path = mode_file(data)
-    try:
-        with open(path, encoding="utf-8") as f:
-            job = f.read().strip() or "none"
-    except Exception:
-        pass
+    job = designer_job(data)
     if job not in RUNS:
         deny("In a review the database designer runs no database program: it reads the design from "
              "the issue and the worker's measurements from the brief. Only a brief that opens Design: or "
              "Evaluate: lets it run psql, pg_restore, createdb or dropdb, with the job opener on its first "
-             "line. A designer resumed with another message keeps the job of the brief it "
-             "was first sent, so send a new designer for a design or an evaluation. Judge from what the brief "
-             "gives, and put what it does not give under Not checked.")
+             "line; for a designer that is the session itself, that is the first line of the first message. A "
+             "designer resumed with another message keeps the job it was first sent, so send a new designer "
+             "for a design or an evaluation. Judge from what the brief gives, and put what it does not give "
+             "under Not checked.")
     if runs_more(command):
         deny("The database designer runs one database program at a time, with nothing chained, piped or "
              "redirected. Run each database command on its own.")

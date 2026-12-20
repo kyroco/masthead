@@ -11,7 +11,8 @@ sed -n, globs, pipes, quotes and backslashes. Refused are the commands that chan
 - starting or stopping things: containers, databases, servers, installs, kill;
 - reading credentials (.env, ssh keys, cloud and package-manager tokens).
 
-The database designer's database programs are judged by designer-gate.py, not here.
+The database designer's database programs are judged by designer-gate.py, not here. She alone may list
+containers, and in a design or an evaluation start and stop one (db_program.docker_action).
 Every other agent passes.
 """
 import json
@@ -20,7 +21,7 @@ import re
 import shlex
 import sys
 
-from db_program import PROGRAMS as DESIGNER_PROGRAMS, program
+from db_program import PROGRAMS as DESIGNER_PROGRAMS, RUNS, designer_job, docker_action, program
 
 AGENTS = ("masthead-reviewer", "security-reviewer", "architecture-reviewer", "adjudicator", "diagnoser", "reader",
           "database-designer")
@@ -62,6 +63,10 @@ INLINE_RISK = re.compile(r"urllib|requests|http\.client|socket|fetch\(|subproces
 WRAPPERS = {"env", "command", "nice", "nohup", "time", "xargs", "builtin", "timeout", "stdbuf", "caffeinate"}
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "eval"}
 INTERPRETERS = re.compile(r"^(python[0-9.]*|node|ruby|perl|php|deno|bun)$")
+
+
+# The job of the database designer this call belongs to, set once in main.
+DESIGNER = {"job": "none"}
 
 
 class Refused(Exception):
@@ -181,6 +186,12 @@ def judge(words, agent, depth=0):
             raise Refused("/dev/tcp and /dev/udp open a network socket")
     if agent == "database-designer" and program(words) in DESIGNER_PROGRAMS:
         return  # judged by designer-gate.py
+    if agent == "database-designer" and prog in ("docker", "docker-compose"):
+        action = docker_action(words[i:])
+        if action == "read" or action == "run" and DESIGNER["job"] in RUNS:
+            return
+        if action == "run":
+            raise Refused("only a design or an evaluation starts or stops a container, and this is neither")
     if prog in ("curl", "wget"):
         hosts = [h for a in args for h in URL.findall(a)]
         if not hosts or any(not LOCAL_HOSTS.match(h) for h in hosts):
@@ -296,6 +307,8 @@ def main():
     if not agent:
         return
     command = str((data.get("tool_input") or {}).get("command") or "")
+    if agent == "database-designer":
+        DESIGNER["job"] = designer_job(data)
     try:
         check(command, agent)
     except Refused as why:

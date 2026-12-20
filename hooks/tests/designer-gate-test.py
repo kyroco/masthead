@@ -63,6 +63,26 @@ with tempfile.TemporaryDirectory() as tmp:
     check("evaluate dispatch", dispatch("s-eval", repo, "Evaluate: lib/search\n..."), "allow")
     check("evaluate shell", shell("s-eval", explain), "allow")
 
+    # MAST-154: a designer that is the session itself was sent no brief; her job is how her session's first
+    # message opens. A helper has an agent_id and keeps the job its dispatch recorded.
+    def own(session, first, command, agent_id=None):
+        record = os.path.join(tmp, session + ".jsonl")
+        with open(record, "w", encoding="utf-8") as f:
+            f.write(json.dumps({"type": "agent-name", "agentName": "x"}) + "\n")
+            f.write(json.dumps({"type": "user", "message": {"role": "user", "content": first}}) + "\n")
+            f.write(json.dumps({"type": "user", "message": {"role": "user", "content": "Design: said later"}}) + "\n")
+        payload = {"session_id": session, "cwd": repo, "tool_name": "Bash", "transcript_path": record,
+                   "agent_type": "masthead:database-designer", "tool_input": {"command": command}}
+        if agent_id:
+            payload["agent_id"] = agent_id
+        return run("run.sh", payload, "designer-gate.py", "shell", env=env)
+
+    check("S1 own session opening Design: runs psql", own("o-design", "Design: KOR-993, search\nRead first", explain), "allow")
+    check("S1 own session opening Evaluate: runs psql", own("o-eval", "Evaluate: lib/search", explain), "allow")
+    check("S2 own session opening Review: runs none", own("o-review", "Review: ACM-84", explain), "deny")
+    check("S2 own session naming no job runs none", own("o-none", "Please look at search", explain), "deny")
+    check("a helper does not take its parent session's job", own("o-helper", "Design: x", explain, "a1b2"), "deny")
+
 print(f"{passed} passed, {len(failed)} failed")
 for f in failed:
     print("  " + f)
