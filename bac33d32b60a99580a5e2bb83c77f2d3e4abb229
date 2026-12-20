@@ -1,5 +1,11 @@
-Landfall's check of this landing has not finished.
-Agent: mast-158
-Onto: fa4ad0f55cd526b8827c437d28a252f3f0dea778
+Checked by Landfall's check agent after mast-158 landed.
 Work: e887fecc3000a3d519e9f8c8bb4d0b31e646d89e
-Started: 1
+Landed alone on: fa4ad0f55cd526b8827c437d28a252f3f0dea778
+Ran 7 of the 39 tests the agent counted in the repository (its own count, not checked by Landfall):
+RUN_ONLY="database designer gate" bash hooks/run-tests.sh (passed)
+RUN_ONLY="read-only shell" bash hooks/run-tests.sh (passed)
+RUN_ONLY="model choice" bash hooks/run-tests.sh (passed)
+RUN_ONLY="brief gates" bash hooks/run-tests.sh (passed)
+RUN_ONLY="helper gate" bash hooks/run-tests.sh (passed)
+RUN_ONLY="shared safety gates" bash hooks/run-tests.sh (passed)
+RUN_ONLY="install options" bash hooks/run-tests.sh (passed)
