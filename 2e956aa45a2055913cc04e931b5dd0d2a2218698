@@ -1,0 +1,8 @@
+Checked by Landfall's check agent after mast-149 landed.
+Work: 0f169934f0ec98b2da50c9a9df41d8958ed884fa
+Landed alone on: 46f0af9a25ad6915cc7807279608473710c81878
+Ran 4 of the 39 tests the agent counted in the repository (its own count, not checked by Landfall):
+RUN_ONLY="hand in" bash hooks/run-tests.sh (passed)
+RUN_ONLY="push gate" bash hooks/run-tests.sh (passed)
+RUN_ONLY="push check script" bash hooks/run-tests.sh (passed)
+RUN_ONLY="repo root" bash hooks/run-tests.sh (passed)
