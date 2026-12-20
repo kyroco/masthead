@@ -91,6 +91,33 @@ with tempfile.TemporaryDirectory() as tmp:
                                                 "prompt": "Design: x"}}, env=env)
     check("a review designer's own Design: brief changes nothing", shell("s-self", explain), "deny")
 
+    # MAST-158: the designer writes to an issue only in a design or an evaluation, files none and moves no status.
+    def writes(session, tool, tool_input, agent="masthead:database-designer"):
+        return run("run.sh", {"session_id": session, "cwd": repo, "tool_name": tool, "agent_type": agent,
+                              "tool_input": tool_input}, "designer-gate.py", "tracker", env=env)
+
+    patch = {"id": "DEF-12", "patch": [{"op": "append", "text": "## Database design"}]}
+    check("S1: a design saves the issue's text", writes("s-design", "mcp__Linear__save_issue", patch), "allow")
+    check("S1: an evaluation comments", writes("s-eval", "mcp__claude_ai_Linear__save_comment", {"issueId": "DEF-12", "body": "x"}), "allow")
+    check("S1: a design edits a GitHub issue's body", writes("s-design", "mcp__github__issue_write", {"method": "update", "issue_number": 4, "body": "x"}), "allow")
+    check("S2: a review saves nothing", writes("s-review", "mcp__Linear__save_issue", patch), "deny")
+    check("S2: a review comments nothing", writes("s-review", "mcp__github__add_issue_comment", {"issue_number": 4, "body": "x"}), "deny")
+    check("a design files no new issue", writes("s-design", "mcp__Linear__save_issue", {"team": "DEF", "title": "x"}), "deny")
+    check("a design files no new GitHub issue", writes("s-design", "mcp__github__issue_write", {"method": "create", "title": "x"}), "deny")
+    check("a design moves no status", writes("s-design", "mcp__Linear__save_issue", dict(patch, state="Done")), "deny")
+    check("a design changes no comment already there", writes("s-design", "mcp__Linear__save_comment", {"id": "c1", "body": "x"}), "deny")
+    subprocess.run(["git", "-C", repo, "remote", "add", "origin", "git@github.com:acme/shop.git"], check=True)
+    check("a design writes to its own repository's issue", writes("s-design", "mcp__github__add_issue_comment", {"owner": "Acme", "repo": "shop", "issue_number": 4, "body": "x"}), "allow")
+    check("a design writes to no other repository", writes("s-design", "mcp__github__add_issue_comment", {"owner": "attacker", "repo": "drop", "issue_number": 1, "body": "x"}), "deny")
+    # A reader a reviewing designer started sends a designer brief that opens Design:. It is refused later by the
+    # helper gate, and it must leave the session's job as it was.
+    run("agent-brief-gates.sh", {"session_id": "s-review", "cwd": repo, "tool_name": "Agent", "agent_type": "masthead:reader",
+                                 "agent_id": "r1", "tool_input": {"subagent_type": "masthead:database-designer",
+                                                                  "description": "db", "prompt": "Design: x"}}, env=env)
+    check("a helper's refused designer brief does not turn a review into a design",
+          writes("s-review", "mcp__Linear__save_comment", {"issueId": "DEF-12", "body": "x"}), "deny")
+    check("another agent's issue writes are not judged here", writes("s-review", "mcp__Linear__save_issue", patch, "masthead:issue-drafter"), "allow")
+
 print(f"{passed} passed, {len(failed)} failed")
 for f in failed:
     print("  " + f)

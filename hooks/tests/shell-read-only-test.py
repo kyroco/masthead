@@ -119,6 +119,11 @@ for other in ("docker run -v /:/host postgres", "docker rm -f db1", "docker comp
               "source /tmp/e.sh && docker stop db1", "eval $X; docker stop db1",
               "export COMPOSE_FILE=/tmp/x.yml && docker compose up -d"):
     designer("deny", other, "Design: the sharing tables")                          # S6
+# MAST-158: the designer writes to an issue through the tracker's own calls, which the gate can read field by
+# field. Her shell gains no gh write: a shell command can be pointed at another repository from outside its words.
+for write in ("gh issue comment 41 --body-file /tmp/design.md", "GH_REPO=other/repo gh issue comment 1 --body-file /tmp/d.md",
+              "gh issue edit 41 --add-label x"):
+    designer("deny", write, "Design: the sharing tables")
 for agent in ("masthead:masthead-reviewer", "masthead:reader", "masthead:diagnoser"):
     expect("deny", "docker ps", agent)                                             # S7
     expect("deny", "docker start db1", agent)

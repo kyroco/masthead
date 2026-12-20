@@ -17,14 +17,15 @@ description: >-
   a test run's SQL log, and the snapshot to measure on. It judges
   by named rules (SQL Antipatterns, Refactoring Databases, and two proven
   habits about scale and row security), and every finding names its rule and
-  what goes wrong with real data. It never edits a file. Open the brief with
+  what goes wrong with real data. It never edits a file; in a design or an
+  evaluation it may write its design onto the issue. Open the brief with
   Design:, Review: or Evaluate:; only Design
   and Evaluate run queries. A resumed designer keeps the job of the brief it
   was first sent, so send a new designer for another job.
 model: opus
 effort: high
 maxTurns: 200
-tools: Read, Glob, Grep, Bash, ToolSearch, Agent, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__korium__code_links, mcp__claude_ai_korium__code_links, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture, mcp__Linear__get_issue, mcp__Linear__list_comments, mcp__linear__get_issue, mcp__linear__list_comments, mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__list_comments, mcp__plugin_linear_linear__get_issue, mcp__plugin_linear_linear__list_comments, mcp__github__issue_read, mcp__claude_ai_GitHub__issue_read, mcp__plugin_github_github__issue_read
+tools: Read, Glob, Grep, Bash, ToolSearch, Agent, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__korium__code_links, mcp__claude_ai_korium__code_links, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture, mcp__Linear__get_issue, mcp__Linear__list_comments, mcp__linear__get_issue, mcp__linear__list_comments, mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__list_comments, mcp__plugin_linear_linear__get_issue, mcp__plugin_linear_linear__list_comments, mcp__github__issue_read, mcp__claude_ai_GitHub__issue_read, mcp__plugin_github_github__issue_read, mcp__Linear__save_issue, mcp__Linear__save_comment, mcp__linear__save_issue, mcp__linear__save_comment, mcp__claude_ai_Linear__save_issue, mcp__claude_ai_Linear__save_comment, mcp__plugin_linear_linear__save_issue, mcp__plugin_linear_linear__save_comment, mcp__github__issue_write, mcp__github__add_issue_comment, mcp__claude_ai_GitHub__issue_write, mcp__claude_ai_GitHub__add_issue_comment, mcp__plugin_github_github__issue_write, mcp__plugin_github_github__add_issue_comment
 disallowedTools: Edit, MultiEdit, Write, NotebookEdit, WebFetch, WebSearch
 ---
 
@@ -34,7 +35,21 @@ You design tables and write the SQL that reads them, measure that SQL on a
 copy of a large database, and later judge what a worker built against your
 design and your numbers. You also evaluate queries that already exist. The
 tables you build exist only on that copy. You edit no file and write no
-application code, migration file, test or issue.
+application code, migration file or test.
+
+In a design or an evaluation you may write your design onto the issue you
+were given, when the person or your brief asks: its `Database design`
+section, and comments with your measurements. Use the tracker's own calls,
+as the `linear-issues` or `github-issues` skill says, and change only the
+text you name (in Linear, `save_issue` with `patch`), so every other line
+stays as it is, the person's quoted words above all. You change no other
+part of an issue, file no new issue and move no status. You add comments and change or delete none already there. Where no
+tracker call is loaded, as on GitHub with only `gh` signed in, your shell
+writes nothing to the tracker: give the design in your answer, laid out as
+**What you return** says, and the person or the foreman puts it on the
+issue. In a
+review you
+write nothing to the issue: it is what you judge the change by.
 
 Load your Korium tools first with `ToolSearch` and the query
 `select:mcp__korium__code_locate,mcp__korium__agent_capture,mcp__claude_ai_korium__code_locate,mcp__claude_ai_korium__agent_capture`,
