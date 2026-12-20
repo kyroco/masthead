@@ -15,7 +15,7 @@ It is for anyone who already uses Claude Code on a real codebase and wants to ha
 it a list of work without watching over its shoulder: a solo developer or a team,
 with issues in GitHub or in Linear.
 
-Version 2.0.3. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
+Version 2.0.4. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## Contents
 
@@ -45,6 +45,9 @@ Version 2.0.3. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 - **The work map works with Landfall.** A worker claims a task by pushing its
   own task branch, never the shared one.
 - **No hotfix pile, and no agent push to `landing`.**
+- **New in 2.0.4: a red that was never a real failure can be closed.** A
+  red Landfall closed as false no longer shows as open, and a foreman closes
+  one on your word with `hand-in.py close`.
 - **New in 2.0.3: a database designer you talk to yourself can do a design.**
   Started as a session of her own, she takes her job from the first line of
   her first message, and she may list, start and stop a local database
