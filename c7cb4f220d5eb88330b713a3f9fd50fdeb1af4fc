@@ -1,5 +1,4 @@
-Landfall's check of this landing has not finished.
-Agent: mast-155
-Onto: de739fde369a838b8d9daba849377e11eb376784
+Checked by Landfall's check agent after mast-155 landed.
 Work: 00aa356fdadb2c4a25c44a86ee442e3e98757ba0
-Started: 1
+Landed alone on: de739fde369a838b8d9daba849377e11eb376784
+Ran 0 of the 39 tests the agent counted in the repository (its own count, not checked by Landfall):
