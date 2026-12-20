@@ -43,24 +43,38 @@ receipt, so this check is where a break it missed shows, and the worker
 that made the landing answers for it. Read it yourself, from the
 repository's main checkout, with
 `python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/hand-in.py check <landing
-commit>`, for each landing you accepted that you have not yet read as
-passed, each time a worker reports and before you start a batch. Nothing
-waits or polls for it. It says one of:
+commit>`, for each landing you accepted whose check you have not yet read
+as passed or as failed, each time a worker reports and before you start a
+batch. Nothing waits or polls for it. It says one of:
 
-- Passed (exit 0): nothing to do.
-- Failed (exit 4), with each failed line: reopen that landing's issue and
-  hand the break straight back to the worker that made the landing, in its
-  session when it is still there, even on its next issue, or by **Hand a
-  change back** in `${CLAUDE_PLUGIN_ROOT}/references/hosts.md` when it has
-  ended, with the landing commit and the failed lines in the message. It is
-  not a question for the person. Tell them in one line, with the issue.
-- Not checked (exit 3): no check result, or one that ran no test. Nothing
-  to do and nothing to wait for: the batch's full run covers that landing.
-- Unread (exit 2): the notes could not be read. Read again before you count
+- Passed (exit 0): nothing to do, and that landing is not read again.
+- Failed (exit 4), with each failed line. First find whose break it is: a
+  check lists every test it saw fail, also one an earlier landing had
+  already broken. The break belongs to the earliest landing whose check
+  shows that test failed, which `hand-in.py reds` gives as the landings the
+  open red for that test came after, or to the branch that already holds
+  that red. A later landing that only saw the test fail did nothing wrong:
+  its issue stays as it is. Then reopen the issue of the landing that broke
+  it and hand the break straight back to the worker that made that landing,
+  in its session when it is still there, even on its next issue, or by
+  **Hand a change back** in `${CLAUDE_PLUGIN_ROOT}/references/hosts.md`
+  when it has ended, with the landing commit and the failed lines in the
+  message. A failed check and an open red for the same test are one break:
+  hand it out once. It is not a question for the person. Tell them in one
+  line, with the issue.
+  A note on a landing never changes, so a failed landing reads as failed
+  for good. Hand its break back once and do not read that landing again:
+  when the worker reports that its fix landed, the fix's landing is the
+  one whose check you read.
+- Not checked (exit 3): no check result, or one that did not run every test
+  it picked. Nothing to do and nothing to wait for: the batch's full run
+  covers that landing.
+- Unread (exit 2): origin could not be read. Read again before you count
   the landing as anything.
 
-Do not start a batch while a landing reads as failed and its fix has not
-landed: the batch would go red on a break already known.
+A break you handed back whose fix has not landed does not hold a batch: the
+go is the person's. When they say go, tell them in one line which break is
+still open, so they choose with it in view.
 
 A red is a check that failed on the shared branch after a landing. Landfall
 finds one some minutes after the landing that caused it, so the worker that

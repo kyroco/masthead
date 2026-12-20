@@ -45,9 +45,9 @@ where a break it missed shows, and the break goes straight back to the worker th
 
     0 passed        the note is a finished check and every test it ran passed
     4 failed        a test failed; it names each failed line, and the landing's worker fixes it
-    3 not checked   no note, or a note that is not a finished check with tests run (it ran none, ran out of
-                    time, or is one this does not know); it shows the note's own words. Nothing to do: the
-                    batch's full run covers the landing
+    3 not checked   no note, or a note that is not a finished check with every test run (it ran none, ran out
+                    of time with tests picked and not run, or is one this does not know); it shows the note's
+                    own words. Nothing to do: the batch's full run covers the landing
     2 unread        the notes could not be read, which is none of the above; read again
 
 `claim` and `release` each make one empty commit on top of your own branch, titled "landfall: claim" with
@@ -81,8 +81,10 @@ ANSWER = "landfall: answer"
 TAKEN = "landfall: taken"
 ANSWERS = "refs/landfall/answers/"
 REDS = "refs/landfall/reds"
-NOTES = "refs/notes/landfall"
+NOTES_IN = "+refs/notes/*:refs/notes/landfall-read/*"
+NOTES_READ = "landfall-read/landfall"
 CHECKED = "Checked by Landfall's check agent"
+OPENING = (CHECKED, "Work: ", "Landed alone on: ", "Landed since its base: ", "Ran ")
 REDS_FILE = "reds.json"
 SHARED = ("main", "landing")
 EVERY = 2
@@ -357,40 +359,39 @@ def reds():
 
 def check(landing):
     """Say what Landfall's check of the landing commit found, from its note on refs/notes/landfall."""
+    # One read of origin brings the landing and every notes ref, into a place of its own so no note of the
+    # person's is touched: it fails only when origin cannot be read, never because there are no notes yet.
+    fetched = git("fetch", "--quiet", "origin", "+refs/heads/*:refs/remotes/origin/*", NOTES_IN, check=False)
+    if fetched.returncode != 0:
+        print("Landfall's notes could not be read from origin ({}). This says nothing about the landing: read again."
+              .format(fetched.stderr.strip() or "no reason given"))
+        return 2
     commit = git("rev-parse", "-q", "--verify", landing + "^{commit}", check=False).stdout.strip()
     if not commit:
-        git("fetch", "--quiet", "origin", check=False)
-        commit = git("rev-parse", "-q", "--verify", landing + "^{commit}", check=False).stdout.strip()
-    if not commit:
-        print("{} is not a commit this checkout knows. Name the landing commit your hand-in's answer gave.".format(landing))
+        print("{} is not a commit this repository holds. Name the landing commit your hand-in's answer gave.".format(landing))
         return 1
-    known = git("ls-remote", "--exit-code", "origin", NOTES, check=False)
-    fetched = git("fetch", "--quiet", "origin", "+{0}:{0}".format(NOTES), check=False)
-    if known.returncode not in (0, 2) or (known.returncode == 0 and fetched.returncode != 0):
-        print("Landfall's notes could not be read from {} on origin ({}). This says nothing about the landing: read "
-              "again.".format(NOTES, (known.stderr or fetched.stderr).strip() or "no reason given"))
-        return 2
-    shown = git("notes", "--ref=landfall", "show", commit, check=False) if known.returncode == 0 else None
-    note = shown.stdout if shown is not None and shown.returncode == 0 else ""
-    lines = [l.strip() for l in note.splitlines() if l.strip()]
-    ran = [l for l in lines if l.endswith("(passed)") or l.endswith("(failed)")]
-    failed = [l for l in ran if l.endswith("(failed)")]
+    shown = git("notes", "--ref=" + NOTES_READ, "show", commit, check=False)
+    lines = [l.strip() for l in shown.stdout.splitlines() if l.strip()] if shown.returncode == 0 else []
+    failed = [l for l in lines if l.endswith("(failed)")]
     if failed:
         print("Failed: Landfall's check of {} found {} failing:".format(commit[:9], len(failed)))
         for line in failed:
             print("    | " + line)
-        print("  The worker that made this landing fixes it: reopen its issue and hand the break back, and when an "
-              "open red names the check, it claims the red first ('hand-in.py reds').")
+        print("  A check lists every test it saw fail, also one an earlier landing broke. The break belongs to the "
+              "earliest landing whose check shows it: 'hand-in.py reds' names the landings each open red came after.")
         return 4
-    if lines and lines[0].startswith(CHECKED) and ran:
-        print("Passed: Landfall's check of {} ran {} and every one passed.".format(commit[:9], len(ran)))
-        return 0
     if not lines:
         print("Not checked: Landfall has written no note on {}. Its check may not have finished, or may never run. "
               "Nothing to do: the batch's full run covers this landing.".format(commit[:9]))
         return 3
-    print("Not checked: Landfall's note on {} is not a finished check with tests run. Nothing to do: the batch's full "
-          "run covers this landing. The note says:".format(commit[:9]))
+    ran = [l for l in lines if l.endswith("(passed)")]
+    # Passed only when the note is a finished check and nothing else: every line is one of a finished check's own
+    # opening lines or a test that passed. A check cut short lists what it picked and never ran, so it is not one.
+    if lines[0].startswith(CHECKED) and ran and all(l in ran or l.startswith(OPENING) for l in lines):
+        print("Passed: Landfall's check of {} ran {} and every one passed.".format(commit[:9], len(ran)))
+        return 0
+    print("Not checked: Landfall's note on {} is not a finished check with every test run. Nothing to do: the batch's "
+          "full run covers this landing. The note says:".format(commit[:9]))
     for line in lines[-12:]:
         print("    | " + line)
     return 3
