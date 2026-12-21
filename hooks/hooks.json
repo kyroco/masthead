@@ -308,7 +308,7 @@
         ]
       },
       {
-        "matcher": "mcp__.*korium.*__code_(locate|links)",
+        "matcher": "mcp__.*[Kk]orium.*__code_(locate|links)",
         "hooks": [
           {
             "type": "command",

@@ -95,6 +95,26 @@ def main():
             held.append(command)
     check("MAST-106 S1: a main session that saved nothing finishes a reply unrefused", held, [])
 
+    # A gate holds a call only when hooks.json starts it for that call's live name.
+    with open(os.path.join(HOOKS, "hooks.json"), encoding="utf-8") as f:
+        wired = json.load(f)["hooks"]
+
+    def starts(event, script, tool):
+        return any(re.fullmatch(entry.get("matcher") or ".*", tool) and any(script in h["command"] for h in entry["hooks"])
+                   for entry in wired[event])
+
+    linear, korium = "mcp__claude_ai_Linear__", "mcp__claude_ai_Korium__"
+    live = [("PreToolUse", "issue-edit-gate.py", linear + "UpdateIssue"),
+            ("PostToolUse", "issue-edit-gate.py", linear + "RetrieveEntities"),
+            ("PostToolUse", "issue-edit-gate.py", linear + "UpdateIssue"),
+            ("PostToolUse", "issue-edit-gate.py", linear + "CreateIssue"),
+            ("PreToolUse", "designer-gate.py", linear + "UpdateIssue"),
+            ("PreToolUse", "designer-gate.py", linear + "PostComment"),
+            ("PostToolUse", "code-search-answer.py", korium + "code_locate")]
+    live += [("PreToolUse", script, korium + save) for script in ("engram-protocol.sh", "web-to-memory-gate.py")
+             for save in ("agent_capture", "korium_import_files", "korium_file_upload")]
+    check("each gate is started for the calls the connectors have now", [w for w in live if not starts(*w)], [])
+
     # A search has to land, and be about the work.
     KTMP = tempfile.mkdtemp()
     KCWD = tempfile.mkdtemp()
@@ -208,6 +228,14 @@ def main():
     check("a whole file goes through, since Korium cuts it",
           kgate("gate-capture", {"session_id": "k-cap", "cwd": KCWD, "tool_name": "mcp__korium__korium_file_upload",
                                  "tool_input": {"name": "notes.md", "content": "x" * 2001}}), "allow")
+    def bulk(*items):
+        return kgate("gate-capture", {"session_id": "k-cap", "cwd": KCWD, "agent_name": "zeina",
+                                      "tool_name": "mcp__korium__korium_import_files", "tool_input": {"thoughts": [
+                                          {"content": "x", "thought_type": "insight", "source_agent": "zeina", **i} for i in items]}})
+
+    check("a bulk save filed under its own name", bulk({}, {"source_agent": "zeina-notes"}), "allow")
+    check("a bulk save with one item under another agent's name", bulk({}, {"source_agent": "thiago"}), "deny")
+    check("a bulk save with a decision, which it cannot name a decider for", bulk({}, {"thought_type": "decision"}), "deny")
     NO_JQ = no_jq_path("capture-no-jq-")
     no_jq = {"PATH": NO_JQ}
     out = sized_raw("x" * 2001, no_jq)

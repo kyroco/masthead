@@ -205,8 +205,19 @@ case "$mode" in
       exit 0
     fi
 
-    # A bulk save takes whole files, which Korium cuts itself, and holds none of the fields checked below.
-    case "$(field '.tool_name // ""')" in *__korium_import_files|*__korium_file_upload) exit 0 ;; esac
+    # A bulk save takes whole files, which Korium cuts itself, so the length rule is not for it. Its first line here says whether it holds a decision, which it has no field to name a decider for; the rest are the names it files under.
+    bulk=""
+    case "$(field '.tool_name // ""')" in *__korium_import_files|*__korium_file_upload)
+      bulk="$(printf '%s' "$payload" | python3 -I -c 'import json, sys
+ti = json.load(sys.stdin).get("tool_input") or {}
+items = [i for i in ti["thoughts"] if isinstance(i, dict)] if isinstance(ti.get("thoughts"), list) else [ti]
+print("decision" if any(i.get("thought_type") == "decision" for i in items) else "files")
+print("\n".join(sorted({" ".join(str(i["source_agent"]).split()) for i in items if i.get("source_agent") and not i.get("captured_by")})))' 2>/dev/null)"
+      if [ "${bulk%%$'\n'*}" = "decision" ]; then
+        deny_tool "A decision saved to Korium must say who decided and what it replaces, and a bulk save has no field for either. Save each decision with agent_capture, and send the rest in bulk. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns this gate off."
+        exit 0
+      fi ;;
+    esac
 
     # Issue #63: a 7,339 character verdict took 12.5 seconds to embed and blocked the account's drain for two hours. Any session or agent; content that is not text is left to Korium to refuse.
     # With no jq, field reads nothing and deny_tool prints nothing, so python3 does both here and this rule still holds.
@@ -217,7 +228,7 @@ case "$mode" in
 content = json.load(sys.stdin)["tool_input"]["content"]
 print(len(content) if isinstance(content, str) else 0)' 2>/dev/null)"
     fi
-    if [ "${size:-0}" -gt 2000 ]; then
+    if [ -z "$bulk" ] && [ "${size:-0}" -gt 2000 ]; then
       reason="This capture's content is $(printf '%d,%03d' $((size / 1000)) $((size % 1000))) characters, and the limit is 2,000. Split it into the claims it makes, one memory each. Save one short memory first, then give each of the others a relation to it: {\"target_id\": \"<its id>\", \"relation_type\": \"supports\"}. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns this gate off."
       if command -v jq >/dev/null 2>&1; then
         deny_tool "$reason"
@@ -257,21 +268,28 @@ print("true" if supersedes or replaces_none else "false")' 2>/dev/null)"
 
     acting="$(field '.agent_name // .agent_type // ""')"
     [ -n "$acting" ] || exit 0
-    claimed="$(field '.tool_input.source_agent // ""')"
-    [ -n "$claimed" ] || exit 0
-    [ -n "$(field '.tool_input.captured_by // ""')" ] && exit 0
+    if [ -n "$bulk" ]; then
+      claims="$(printf '%s\n' "$bulk" | tail -n +2)"
+    else
+      [ -n "$(field '.tool_input.captured_by // ""')" ] && exit 0
+      claims="$(field '.tool_input.source_agent // ""')"
+    fi
 
     # The name to file under is the bare agent name: masthead:diagnoser files as diagnoser, since Korium refuses a colon.
     a="$(printf '%s' "${acting##*:}" | tr 'A-Z' 'a-z')"
+    while IFS= read -r claimed; do
+    [ -n "$claimed" ] || continue
     c="$(printf '%s' "${claimed##*:}" | tr 'A-Z' 'a-z')"
     # Korium's own source_agent pattern; a name it would refuse is refused here, with the name that passes both.
     if ! printf '%s' "$claimed" | grep -qE '^[a-z][a-z0-9_-]{1,63}$'; then
       deny_tool "Korium refuses source_agent '$claimed': it must match ^[a-z][a-z0-9_-]{1,63}\$, so no colon and no capital. File this capture as source_agent '$a', your agent name without the plugin prefix. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns this gate off."
       exit 0
     fi
-    [ "$a" = "$c" ] && exit 0
-    case "$c" in "$a"-*|"$a"_*) exit 0 ;; esac
+    [ "$a" = "$c" ] && continue
+    case "$c" in "$a"-*|"$a"_*) continue ;; esac
     deny_tool "This capture is filed under '$claimed' but the agent making it is '$acting'. source_agent is the one field that answers who decided this, and filing under another name falsifies exactly that. File it as source_agent '$a', your agent name without any plugin prefix. If you are genuinely re-filing for an agent whose own capture failed, keep their source_agent and set captured_by to your name, which this gate allows. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns it off."
+    exit 0
+    done <<<"$claims"
     ;;
 
   # gate-verify-brief: refuse a brief to the security reviewer that carries no claims list, and an architecture reviewer brief without its ADR and doc lines.

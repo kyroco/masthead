@@ -767,7 +767,8 @@ def gate_linear(data, tool_input, cwd):
     if old is None:
         deny("Blocked: this issue edit cannot be checked: this session has not read Linear issue {}. "
              "Read it first with the Linear connector's RetrieveEntities, with `selectByType` "
-             "{{\"Issue\": {{\"description\": true}}}}, then send the edit. For a status, "
+             "{{\"Issue\": {{\"description\": true}}}} (get_issue on a connector with the older names), "
+             "then send the edit. For a status, "
              "label, link or blocker change alone, send it without `description`."
              .format(ref))
     if isinstance(description, str):
@@ -777,7 +778,8 @@ def gate_linear(data, tool_input, cwd):
     if new is None:
         deny("Blocked: this issue edit cannot be checked: its patch does not apply to Linear issue {} "
              "as this session last read it, so the issue may have changed. Read it again with "
-             "RetrieveEntities, asking for its description, then send the edit.".format(ref))
+             "RetrieveEntities, asking for its description (get_issue on a connector with the older "
+             "names), then send the edit.".format(ref))
     check(ref, plain(new), plain(old), cwd)
     sys.exit(0)
 
