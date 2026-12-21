@@ -1,5 +1,7 @@
-Landfall's check of this landing has not finished.
-Agent: mast-161
-Onto: acc6448d9e28dd0cd4d1cfb8385304d4591a4053
+Checked by Landfall's check agent after mast-161 landed.
 Work: b5467402b959e2ec987c179385261d2737fa5a63
-Started: 1
+Landed alone on: acc6448d9e28dd0cd4d1cfb8385304d4591a4053
+Ran 3 of the 40 tests the agent counted in the repository (its own count, not checked by Landfall):
+python3 hooks/tests/korium-questions-test.py (passed)
+bash hooks/tests/run-sh-test.sh (passed)
+python3 hooks/tests/state-folder-test.py (passed)
