@@ -162,6 +162,9 @@ def main():
           web_decision("web-7d", "mcp__claude_ai_Korium__korium_import_files",
                        {"thoughts": [{"content": PARAPHRASED_CAPTURE + "\n" + MARKER},
                                      {"content": PARAPHRASED_CAPTURE}]}), "deny")
+    check("unmarked save with an empty bulk list beside it",
+          web_decision("web-7e", "mcp__korium__agent_capture",
+                       {"content": PARAPHRASED_CAPTURE, "thoughts": []}), "deny")
     check("unmarked file saved to Korium",
           web_decision("web-7c", "mcp__claude_ai_Korium__korium_file_upload",
                        {"name": "notes.md", "content": PARAPHRASED_CAPTURE}), "deny")
