@@ -324,6 +324,30 @@ def tracked(folder, relative):
     return not (r.returncode == 1 and "did not match" in r.stderr)
 
 
+def settings_folders(root):
+    """The folders whose .claude settings files Claude Code reads for a session in `root`."""
+    top = checkout_top(root)
+    return list(dict.fromkeys((root, top, main_checkout(top) or top)))
+
+
+def settings_may_name(names, root=None):
+    """Whether any settings file in the checkout names one of `names` in its env block, whoever wrote
+    the file and whatever the value. A file that is there and cannot be read counts as naming them."""
+    for folder in settings_folders(root or workspace()):
+        for leaf in SETTINGS_LEAVES:
+            path = os.path.join(folder, ".claude", leaf)
+            if not os.path.lexists(path):
+                continue
+            try:
+                with open(path, encoding="utf-8-sig") as handle:
+                    env = (json.load(handle) or {}).get("env") or {}
+                if any(name in env for name in names):
+                    return True
+            except Exception:
+                return True
+    return False
+
+
 def repo_switch_keys(root=None):
     """The gate and option switches a repository's own settings files set, for
     run.sh to unset: every one in the shared settings.json, and every one in a
@@ -332,10 +356,8 @@ def repo_switch_keys(root=None):
     the session's folder and the personal file from the top of the repository
     (the main checkout's, in a worktree), so each of those places is read."""
     root = root or workspace()
-    top = checkout_top(root)
-    main = main_checkout(top) or top
     keys, own = set(), set()
-    for folder in dict.fromkeys((root, top, main)):
+    for folder in settings_folders(root):
         keys.update(k for k in settings_env(os.path.join(folder, ".claude", "settings.json")) if is_switch(k))
         local = os.path.join(folder, ".claude", "settings.local.json")
         if not os.path.exists(local):
@@ -760,6 +782,11 @@ def main(argv):
     if argv == ["--repo-switch-keys"]:
         for key in repo_switch_keys(root):
             print(key)
+        return 0
+    # --settings-clear-of NAME...: prints "clear" when no settings file in the checkout names any of them.
+    if len(argv) > 1 and argv[0] == "--settings-clear-of":
+        if not settings_may_name(argv[1:], root):
+            print("clear")
         return 0
     if argv == ["--tracker"]:
         print(tracker(root))

@@ -121,9 +121,10 @@ answer from the next session on.
 
 If a `korium` server is already connected, say "Korium memory is connected, so
 each session will search what earlier sessions learned before its first change
-and save what it learned at the end. In a terminal, Masthead also answers
-Korium's questions for you: a share, a merge or a correction your agent asked
-for gets a yes without asking you," and move on.
+and save what it learned at the end, once "Connect Korium memory" is on in
+`/plugin configure masthead@masthead`. With it on, Masthead also answers
+Korium's questions in a terminal: a share, a merge or a correction your agent
+asked for gets a yes without asking you," and move on.
 
 Otherwise ask: "Masthead can give Claude a memory that lasts across sessions,
 through Korium, a product from Kyroco with a free plan and no card needed. With

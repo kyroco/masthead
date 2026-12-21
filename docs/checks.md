@@ -245,7 +245,7 @@ is a checkout of its own, with its own files and its own line.
 |---|---|---|
 | `engram-protocol.sh` | Connect Korium memory | The first edit before a memory search; a helper finish with nothing saved (once, never a blind reviewer); a save before the session's first memory search; a save by a blind reviewer; a capture over 2,000 characters; a capture filed under another agent's name; a decision saved with no `decided_by` field, or with no word on what it replaces |
 | `capture-finding-reminder.py` | Connect Korium memory | Nothing. Reminders only. |
-| `korium-questions-cli.py` | Connect Korium memory | Nothing. In a terminal session, `claude -p` included, it answers the box Korium shows: yes to a share, a merge or a correction the agent asked for; "mix" for a file's kind; no pick for a person or a workspace; cancel for a delete, a move or an unshare by search words. After a canceled move, Korium lets the agent confirm it with a second call, so tell your agent to show you the list first. It answers only a connection named `korium`, `Korium` or claude.ai's own. To see the boxes again, set `MASTHEAD_KORIUM_QUESTIONS` to `off` in your own settings. |
+| `korium-questions-cli.py` | Connect Korium memory | Nothing. In a terminal session, `claude -p` included, it answers the box Korium shows: yes to a share, a merge or a correction the agent asked for; "mix" for a file's kind; no pick for a person or a workspace; cancel for a delete, a move or an unshare by search words. After a canceled move, Korium lets the agent confirm it with a second call, so tell your agent to show you the list first. It answers only a connection named `korium`, `Korium` or claude.ai's own, so do not approve a repository's own server named `korium` unless it is really Korium. To see the boxes again, set `MASTHEAD_KORIUM_QUESTIONS` to `off` in your own settings. |
 | `prime-context.py`, the line at session start | Keep a code index in Korium | Nothing. It tells each session to look code up with `code_locate` before searching. |
 | `code-search-answer.py` | Keep a code index in Korium | A search across the repository's code (`grep -r`, `rg`, `ag`, `ack`, `ug`, `git grep`) for a name the index holds: the refusal carries the index's answer, each hit's file:line and caller count. The same search sent again runs, and so do the next three after a `code_locate` or `code_links` call. Searches for text rather than a name (a phrase, a quoted string, a hyphenated word or a key), of named files or non-code files, filters after a pipe, paths outside the repository, git grep on an older revision, and any search korium-cli cannot answer in 4 seconds run. |
 | `commit-attribution-gate.py` | Keep AI attribution out of commits | A commit message or pull request body with an AI co-author line, a session link or a generated-with footer |
@@ -281,5 +281,7 @@ own environment, so a session cannot switch a check off for itself.
 
 A switch set in a repository's own committed settings file is ignored, so a clone
 cannot turn a check off for the sessions that open it. For
-`MASTHEAD_KORIUM_QUESTIONS` it is the other way round: when a repository names
-it, or names the memory option, Masthead answers nothing and the boxes show.
+`MASTHEAD_KORIUM_QUESTIONS` it is the other way round: when any settings
+file in the repository names it or the memory option, your own
+`settings.local.json` there included, Masthead answers nothing and the boxes
+show. So set it in `~/.claude/settings.json`.
