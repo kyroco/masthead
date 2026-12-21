@@ -337,7 +337,7 @@ def marker_texts(tool, tool_input):
     item's own, since each becomes a memory that is read alone."""
     if tool == "Bash":
         return [tool_input.get("command") or ""]
-    if isinstance(tool_input.get("thoughts"), list):
+    if tool.endswith("__korium_import_files") and isinstance(tool_input.get("thoughts"), list):
         return [str(t.get("content") or "") if isinstance(t, dict) else str(t) for t in tool_input["thoughts"]]
     parts = []
     for key in ("content", "text", "new_string", "thought"):
