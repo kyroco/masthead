@@ -34,6 +34,10 @@ case "$name" in
     korium_off && exit 0 ;;
   capture-finding-reminder.py)
     korium_off && exit 0 ;;
+  korium-questions-cli.py)
+    # Korium publishes this script; the copy here is word for word, so its off switch is read here.
+    korium_off && exit 0
+    off "${MASTHEAD_KORIUM_QUESTIONS:-on}" && exit 0 ;;
   code-search-answer.py)
     # Answers a code search from the code index: only with the code index option on.
     off "${CLAUDE_PLUGIN_OPTION_CODE_INDEX:-on}" && exit 0 ;;

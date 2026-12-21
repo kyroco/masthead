@@ -179,6 +179,7 @@ run "architecture review"     "skills/setup/architecture-sweep.py skills/setup/a
 run "migrate issues"          "$MIGRATE" python3 "$here/tests/migrate-test.py"
 run "issue edit gate"         "hooks/issue-edit-gate.py" python3 "$here/tests/issue-edit-gate-test.py"
 run "connector commit gate"   "hooks/connector-commit-gate.py" python3 "$here/tests/connector-commit-gate-test.py"
+run "korium questions"        "hooks/korium-questions-cli.py" python3 "$here/tests/korium-questions-test.py"
 run "repo root"               "hooks/* skills/work-on/warm-build.sh" python3 "$here/tests/repo-root-test.py"
 }
 
