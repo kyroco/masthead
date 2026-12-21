@@ -22,7 +22,7 @@
     "korium": {
       "type": "boolean",
       "title": "Connect Korium memory",
-      "description": "Korium is Kyroco's memory for AI agents. With it on, Masthead asks each session to search memory before its first change and to save what it learned before it finishes. What leaves this machine: the text of each memory search and each saved note, sent to your Korium account. Needs a Korium account (free plan available). You can turn this on later.",
+      "description": "Korium is Kyroco's memory for AI agents. With it on, Masthead asks each session to search memory before its first change and to save what it learned before it finishes. In a terminal it also answers the questions Korium asks, so nothing waits for you: a share, a merge or a correction your agent asked for gets a yes without asking you. What leaves this machine: the text of each memory search and each saved note, sent to your Korium account. Needs a Korium account (free plan available). You can turn this on later.",
       "default": false
     },
     "code_index": {

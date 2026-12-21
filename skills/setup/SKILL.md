@@ -121,12 +121,16 @@ answer from the next session on.
 
 If a `korium` server is already connected, say "Korium memory is connected, so
 each session will search what earlier sessions learned before its first change
-and save what it learned at the end," and move on.
+and save what it learned at the end. In a terminal, Masthead also answers
+Korium's questions for you: a share, a merge or a correction your agent asked
+for gets a yes without asking you," and move on.
 
 Otherwise ask: "Masthead can give Claude a memory that lasts across sessions,
 through Korium, a product from Kyroco with a free plan and no card needed. With
 it on, each session searches what earlier sessions learned before its first
-change, and saves what it learned before it finishes. Would you like to connect
+change, and saves what it learned before it finishes. In a terminal it also
+answers Korium's questions for you, so a share, a merge or a correction your
+agent asked for goes ahead without asking you. Would you like to connect
 it now, later, or not at all?"
 
 - Now: give them the two steps and stop so they can run them:

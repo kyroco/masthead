@@ -485,7 +485,7 @@
     ],
     "Elicitation": [
       {
-        "matcher": "[Kk]orium",
+        "matcher": "^(claude[._]ai[ _])?[Kk]orium$",
         "hooks": [
           {
             "type": "command",

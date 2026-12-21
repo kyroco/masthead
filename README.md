@@ -399,7 +399,7 @@ same thread, which opens it again.
 
 | Option | Default | What it does |
 |---|---|---|
-| Connect Korium memory | off | Each session searches what earlier sessions learned before its first change, and saves what it learned at the end. In a terminal it also answers the questions Korium asks, so no box stops the work. Needs a Korium account; there is a free plan. |
+| Connect Korium memory | off | Each session searches what earlier sessions learned before its first change, and saves what it learned at the end. In a terminal it also answers the questions Korium asks, so no box stops the work: a share, a merge or a correction your agent asked for gets a yes without asking you. Needs a Korium account; there is a free plan. |
 | Keep a code index in Korium | off | Lets Claude ask a code index before it searches the files, and answers a search across the code for a name the index holds from the index instead of running it; the same search sent again runs. Needs Korium memory on and `korium-cli`. The names and structure of your code go to your Korium account. |
 | Keep AI attribution out of commits | on | Refuses a commit message or pull request body with an AI co-author line, a session link or a generated-with footer. |
 | Start a helper that names no model on Opus at medium effort | off | A helper agent sent with no model, whose file names none, runs on Opus at medium effort instead of this session's model and effort. A model named on the call or in the helper's file holds. Claude Code's built-in Explore helper is refused unless it is sent on Haiku at high effort, whether this option is on or off. |

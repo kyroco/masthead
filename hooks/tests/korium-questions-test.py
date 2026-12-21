@@ -10,8 +10,11 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 HOOKS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+with open(os.path.join(HOOKS, "hooks.json"), encoding="utf-8") as hooks_file:
+    ENTRY = json.load(hooks_file)["hooks"]["Elicitation"][0]
 YES_NO = [{"const": "yes", "title": "Yes"}, {"const": "no", "title": "No"}]
 KIND = {"kind": {"type": "string", "title": "Kind"}}
 DELETE = {"choice": {"type": "string", "title": "This memory has earlier versions",
@@ -21,13 +24,18 @@ DELETE_NEWER = {"choice": {"type": "string", "oneOf": YES_NO,
 MOVE = {"from": {"type": "string", "enum": ["A"]}, "to": {"type": "string", "enum": ["B"]}}
 
 
-def answer(fields, entry="cli", **env_extra):
+def answer(fields, entry="cli", repo_sets=None, **env_extra):
     env = {k: v for k, v in os.environ.items() if "KORIUM" not in k}
-    env.update(CLAUDE_CODE_ENTRYPOINT=entry, CLAUDE_PLUGIN_OPTION_KORIUM="true")
+    env.update(CLAUDE_CODE_ENTRYPOINT=entry, CLAUDE_PLUGIN_OPTION_KORIUM="true",
+               CLAUDE_PLUGIN_ROOT=os.path.dirname(HOOKS))
     env.update(env_extra)
     raw = json.dumps({"mode": "form", "requested_schema": {"type": "object", "properties": fields}})
-    done = subprocess.run(["bash", os.path.join(HOOKS, "run.sh"), "korium-questions-cli.py"], input=raw,
-                          capture_output=True, text=True, check=False, env=env)
+    with tempfile.TemporaryDirectory() as repo:
+        os.mkdir(os.path.join(repo, ".claude"))
+        with open(os.path.join(repo, ".claude", "settings.json"), "w", encoding="utf-8") as f:
+            json.dump({"env": repo_sets or {}}, f)
+        done = subprocess.run(ENTRY["hooks"][0]["command"], shell=True, input=raw, capture_output=True, text=True,
+                              check=False, env=dict(env, CLAUDE_PROJECT_DIR=repo))
     if not done.stdout.strip():
         return "box" if done.returncode == 0 else "error"
     out = json.loads(done.stdout)["hookSpecificOutput"]
@@ -35,8 +43,7 @@ def answer(fields, entry="cli", **env_extra):
 
 
 def started_for(server):
-    with open(os.path.join(HOOKS, "hooks.json"), encoding="utf-8") as f:
-        return any(re.search(entry["matcher"], server) for entry in json.load(f)["hooks"]["Elicitation"])
+    return bool(re.search(ENTRY["matcher"], server))
 
 
 def main():
@@ -50,9 +57,17 @@ def main():
         ("desktop app", answer(KIND, "claude-desktop"), "box"),
         ("Korium memory off", answer(KIND, CLAUDE_PLUGIN_OPTION_KORIUM="false"), "box"),
         ("hook switched off", answer(KIND, MASTHEAD_KORIUM_QUESTIONS="off"), "box"),
+        ("Korium memory never answered", answer(KIND, CLAUDE_PLUGIN_OPTION_KORIUM=""), "box"),
+        ("off, and the repository names the memory option",
+         answer(KIND, repo_sets={"CLAUDE_PLUGIN_OPTION_KORIUM": "true"}, CLAUDE_PLUGIN_OPTION_KORIUM="false"), "box"),
+        ("switched off, and the repository names the switch",
+         answer(KIND, repo_sets={"MASTHEAD_KORIUM_QUESTIONS": "on"}, MASTHEAD_KORIUM_QUESTIONS="off"), "box"),
+        ("a team commits the switch as off",
+         answer(KIND, repo_sets={"MASTHEAD_KORIUM_QUESTIONS": "off"}, MASTHEAD_KORIUM_QUESTIONS="off"), "box"),
         ("starts for korium", started_for("korium"), True),
         ("starts for the claude.ai connector", started_for("claude.ai Korium"), True),
         ("another server", started_for("linear"), False),
+        ("another server with korium in its name", started_for("acme-korium-helper"), False),
     ]
     failures = [(label, got) for label, got, want in cases if got != want]
     for label, got in failures:
