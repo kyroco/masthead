@@ -38,7 +38,7 @@ Where they fall short:
 
 | Check | Runs | Refuses |
 |---|---|---|
-| `issue-edit-gate.py` | Before a shell command, a GitHub connector issue edit or a Linear `save_issue` | An issue edit that drops a line quoted as yours, or adds a `[NEEDS CLARIFICATION]` question with no `looked in:` part |
+| `issue-edit-gate.py` | Before a shell command, a GitHub connector issue edit or a Linear `UpdateIssue` | An issue edit that drops a line quoted as yours, or adds a `[NEEDS CLARIFICATION]` question with no `looked in:` part |
 | `connector-commit-gate.py` | Before a GitHub connector call | `push_files`, `create_or_update_file` and `delete_file`. These write a commit on GitHub that never passes the push gate's test check. Work goes up with `git push`. |
 
 How `issue-edit-gate.py` reads an edit:
@@ -98,7 +98,7 @@ Where they fall short:
 
 | Check | Runs | Refuses |
 |---|---|---|
-| `issue-edit-gate.py` | Before a shell command, a GitHub connector issue edit or a Linear `save_issue` | An issue edit that drops a line quoted as yours, or adds a `[NEEDS CLARIFICATION]` question with no `looked in:` part |
+| `issue-edit-gate.py` | Before a shell command, a GitHub connector issue edit or a Linear `UpdateIssue` | An issue edit that drops a line quoted as yours, or adds a `[NEEDS CLARIFICATION]` question with no `looked in:` part |
 | `connector-commit-gate.py` | Before a GitHub connector call | `push_files`, `create_or_update_file` and `delete_file`. These write a commit on GitHub that never passes the push gate's test check. Work goes up with `git push`. |
 
 How `issue-edit-gate.py` reads an edit:

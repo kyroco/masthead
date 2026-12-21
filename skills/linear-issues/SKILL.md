@@ -59,7 +59,7 @@ before it:
 
 **Before a milestone starts**, whoever plans it writes the milestone's
 description from `${CLAUDE_PLUGIN_ROOT}/references/milestone-template.md`, in
-the milestone's description (`save_milestone`), roadmap included. No worker
+the milestone's description (`UpdateProjectMilestone`), roadmap included. No worker
 starts on a milestone whose description lacks the roadmap or the person's
 quoted yes.
 
@@ -103,33 +103,34 @@ session, sliced and merged as the `github-issues` skill's Size rule says.
 ## Which Linear call makes each action
 
 Every call goes through the Linear connector (its tools show as
-`mcp__<server>__get_issue` and the like). An issue is named by its key, such
-as `DEF-12`. Commits and pushes still go through git, and pull requests and
+`mcp__<server>__RetrieveEntities` and the like). An issue is named by its key, such
+as `DEF-12`, when you read it. Every call that writes takes ids instead, which a read or `SearchEntities` gives you.
+A read leaves out what you do not ask for, the description and comments among them. Commits and pushes still go through git, and pull requests and
 the merge queue through GitHub, as the `github-issues` skill says.
 
 | Action | GitHub form | Linear call |
 |---|---|---|
-| Read an issue with its comments | `gh issue view <n> --comments` | `get_issue` with `id` the key, then `list_comments` with `issueId` the key. Answers arrive as comments, so read every one |
-| Search | `gh issue list --search "<words>" --state all` | `list_issues` with `query` the words and `team` the team key; add `includeArchived` true to see old work too |
-| Create | `gh issue create` | `save_issue` with no `id`, plus `team`, `title`, `description`, `project`, and `state` `Backlog` |
-| Edit the body | `gh issue edit <n> --body-file <path>` | `get_issue` first, then `save_issue` with `id` and `patch`, which changes only the text it names. `description` replaces the whole body, so use it only when rewriting all of it, and keep every quoted line of the person's word for word |
-| Set the status | `set-status.sh <n> "<Status>"` | `save_issue` with `id` and `state` the status name, such as `In Progress` |
-| Add a blocked-by link | `gh api .../dependencies/blocked_by` | `save_issue` with `id` the waiting issue and `blockedBy` the keys it waits on. It only adds; `removeBlockedBy` takes one away |
-| Add a sub-issue | `gh api .../sub_issues` | `save_issue` with `id` the child and `parentId` the parent's key |
-| Comment | `gh issue comment <n>` | `save_comment` with `issueId` the key and `body` |
-| List what an issue blocks | `gh api .../dependencies/blocking` | `get_issue` with `includeRelations` true; the answer's `relations.blocks` lists them, and `relations.blockedBy` what it waits on |
-| Add a label | `gh issue edit <n> --add-label <label>` | `save_issue` with `id` and `addLabels`. `labels` replaces the whole set, so never pass it to add one |
-| Read the project brief | the project README | `get_project` with `query` the project name, and `includeMilestones` true |
-| Create a project | `gh project create` | `save_project` with `name`, `addTeams` the team, `summary`, `description` the brief, and `state` `Backlog` |
-| Create a milestone | `gh api .../milestones` | `save_milestone` with the project, only where the project has real stages |
+| Read an issue with its comments | `gh issue view <n> --comments` | `RetrieveEntities` with `entities` `[{"type": "Issue", "id": "DEF-12"}]` and `selectByType` `{"Issue": {"identifier": true, "title": true, "status": true, "description": true, "parentIssue": true, "relations": true, "project": true, "comments": {"select": {"body": true, "author": true, "createdAt": true, "replies": true}}}}`. Answers arrive as comments, so read every one |
+| Search | `gh issue list --search "<words>" --state all` | `SearchEntities` with `entityType` `Issue` and `queries` a list of a few short searches; add `includeArchived` true to see old work too. To list a project's issues, `ListIssues` with `view` `{"type": "Project", "projectId": ...}`, again with a higher `skip` until a page comes back short |
+| Create | `gh issue create` | `CreateIssue` with `title`, `description`, `team` `{"key": "DEF"}`, `project` `{"id": ...}` and `state` `{"name": "Backlog"}` |
+| Edit the body | `gh issue edit <n> --body-file <path>` | Read the issue first, then `UpdateIssue` with `issue` `{"id": ...}` and `description` `[{"type": "patch", "value": ...}]`. The patch is `@@`, then lines marked with a space (kept), `-` (removed) or `+` (added), and changes only what it names. `{"type": "replace"}` replaces the whole body, so use it only when rewriting all of it, and keep every quoted line of the person's word for word |
+| Set the status | `set-status.sh <n> "<Status>"` | `UpdateIssue` with `issue` and `state` `{"name": "In Progress"}` |
+| Add a blocked-by link | `gh api .../dependencies/blocked_by` | `UpdateIssue` with `issue` the waiting issue and `issueRelations` `[{"isBlockedBy": "<id>"}]`. It only adds; `unrelatedTo` removes every link between the two |
+| Add a sub-issue | `gh api .../sub_issues` | `UpdateIssue` with `issue` the child and `parent` `{"id": ...}` |
+| Comment | `gh issue comment <n>` | `PostComment` with `target` `{"type": "Issue", "id": ...}` and `body` |
+| List what an issue blocks | `gh api .../dependencies/blocking` | The `relations` of the same read: each says its `relationType` and `direction`, and names the other issue |
+| Add a label | `gh issue edit <n> --add-label <label>` | `UpdateIssue` with `issue` and `labels` `[{"type": "add", "labels": [{"name": ...}]}]` |
+| Read the project brief | the project README | `SearchEntities` with `entityType` `Project` for its id, then `RetrieveEntities` with `type` `Project`, asking for `content` (the brief) and `milestones` |
+| Create a project | `gh project create` | `CreateProject` with `name`, `teams`, `description` the summary and `content` the brief |
+| Create a milestone | `gh api .../milestones` | `CreateProjectMilestone` with `name`, `project` and `description`, only where the project has real stages |
 
 ## Filing
 
-- Check first that it is not already filed: `list_issues` with `query`.
-- Create it with `save_issue` in its project, with status Backlog. Leave
+- Check first that it is not already filed, with `SearchEntities`.
+- Create it with `CreateIssue` in its project, with status Backlog. Leave
   priority empty unless there is a reason.
 - Labels: `Bug`, `Feature` or `Improvement` for the kind of work, plus any
-  topic label the team already has, with `addLabels`.
+  topic label the team already has.
 - A blocked-by link for a real sequence dependency, never for "this would be
   tidier after that". No issue is filed from a review: a review item is
   settled as the worker's "What done is" says (`skills/work-on/worker.md`).
@@ -140,7 +141,7 @@ the merge queue through GitHub, as the `github-issues` skill says.
 - **One command.** `/work-on <key>`, such as `/work-on DEF-12`, from a
   session in the repository the issue belongs to.
 - **The branch** is the key in lowercase and nothing else, such as `def-12`,
-  never `get_issue`'s `gitBranchName`, so Landfall answers it on
+  never Linear's own `gitBranchName`, so Landfall answers it on
   `refs/landfall/answers/def-12`. Make it with `git switch -c def-12`; Linear links the
   commits, and a PR, that carry the key.
 - **One checkout per issue**, deleted when the pull request merges, or in the

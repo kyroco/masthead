@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prove issue-edit-gate.py refuses an issue edit that drops a line quoted as
 the user's, or adds a [NEEDS CLARIFICATION] question with no "looked in:" part,
-through `gh issue edit`, the GitHub connector and Linear's save_issue; refuses
+through `gh issue edit`, the GitHub connector and Linear's UpdateIssue; refuses
 every way of giving a gh body but one real `--body-file` inside the checkout;
 and allows every other edit.
 
@@ -242,7 +242,8 @@ def main():
     ]
 
     # Linear. The old description is always the one this session last read
-    # with get_issue or wrote with save_issue.
+    # or wrote. A connector may still have the older names, save_issue and get_issue.
+    update, read_now = "mcp__Linear__UpdateIssue", "mcp__claude_ai_Linear__RetrieveEntities"
     save = "mcp__Linear__save_issue"
     get = "mcp__Linear__get_issue"
     uuid = "bb43ac5c-4ef8-4cbc-a6cb-60bcf3bfbb25"
@@ -250,25 +251,49 @@ def main():
     def issue(description, key="ACM-4", uid=uuid):
         return blocks({"id": key, "uuid": uid, "title": "t", "description": description})
 
-    def saved(description, ref="ACM-4"):
-        return tool_call(save, {"id": ref, "description": description})
+    def saved(description, ref=uuid):
+        return tool_call(update, {"issue": {"id": ref}, "description": description})
 
     def patched(*ops):
         return tool_call(save, {"id": "ACM-4", "patch": list(ops)})
 
-    got_4 = tool_call(get, {"id": "ACM-4"}, response=issue(OLD))
-    tag = '<issue id="9f1c" href="https://linear.app/acme/issue/ACM-1/x">ACM-1</issue>'
+    def diffed(*lines):
+        return saved([{"type": "patch", "value": "\n".join(lines)}])
+
+    def got(description, asked=True):
+        return tool_call(read_now, {"entities": [{"type": "Issue", "id": "ACM-4"}],
+                                    "selectByType": {"Issue": {"description": asked}}},
+                         response=blocks({"entities": [{"id": uuid, "identifier": "ACM-4", "description": description}]}))
+
+    def answered(key="ACM-4", uid=uuid):
+        return blocks({"issue": {"id": uid, "identifier": key, "title": "t"}})
+
+    got_4 = got(OLD)
+    said_line = next(line for line in OLD.split("\n") if SAID in line)
+    tag = '<issue id="9f1c" label="ACM-1" href="https://linear.app/acme/issue/ACM-1/x" />'
     keyed_plain = questions('Sam said "fix it the way ACM-1 did".')
-    got_keyed = tool_call(get, {"id": "ACM-4"}, response=issue(keyed_plain.replace("ACM-1", tag)))
+    got_keyed = got(keyed_plain.replace("ACM-1", tag))
     linear_cases = [
         ("linear: drops a quote the session read", "deny", {"raw": saved(DROP_SAID), "records": [got_4]}),
         ("linear: drops a quote the session last saved", "deny",
-         {"raw": saved(DROP_SAID), "records": [tool_call(save, {"id": "ACM-4", "description": OLD}, response=issue(OLD))]}),
-        ("linear: read by key, edited by uuid", "deny", {"raw": saved(DROP_SAID, ref=uuid), "records": [got_4]}),
+         {"raw": saved(DROP_SAID), "records": [tool_call(update, {"issue": {"id": uuid}, "description": OLD}, response=answered())]}),
+        ("linear, older names: read by key, edited by uuid", "deny",
+         {"raw": tool_call(save, {"id": uuid, "description": DROP_SAID}),
+          "records": [tool_call(get, {"id": "ACM-4"}, response=issue(OLD))]}),
         ("linear: drops a quote of an issue this session created", "deny",
-         {"raw": saved(DROP_SAID, ref="ACM-6"),
-          "records": [tool_call(save, {"team": "Acme", "title": "t", "description": OLD},
-                                response=issue(OLD, key="ACM-6", uid="1111"))]}),
+         {"raw": saved(DROP_SAID, ref="1111"),
+          "records": [tool_call("mcp__Linear__CreateIssue", {"team": {"key": "ACM"}, "title": "t", "description": OLD},
+                                response=answered("ACM-6", "1111"))]}),
+        ("linear: patch removes the quote", "deny",
+         {"raw": diffed("@@ ## Why", " ", "-" + said_line, "+Gone."), "records": [got_4]}),
+        ("linear: patch removes a quote an earlier patch left in", "deny",
+         {"raw": diffed("@@", "-" + said_line),
+          "records": [got_4, tool_call(update, {"issue": {"id": uuid}, "description": [{"type": "patch", "value": "@@\n-None open.\n+None."}]},
+                                       response=answered())]}),
+        ("linear: patch whose lines are not in the read", "deny",
+         {"raw": diffed("@@", "-not in the body", "+x"), "records": [got_4]}),
+        ("linear: a whole replacement drops the quote", "deny",
+         {"raw": saved([{"type": "replace", "value": DROP_SAID}]), "records": [got_4]}),
         ("linear: nothing read", "deny", {"raw": saved(OLD)}),
         ("linear: patch replaces the quote", "deny",
          {"raw": patched({"op": "replace", "old_string": SAID, "new_string": "Sam said nothing."}), "records": [got_4]}),
@@ -279,11 +304,18 @@ def main():
          {"raw": patched({"op": "replace", "old_string": "not in the body", "new_string": "x"}), "records": [got_4]}),
         ("linear: a save answered without the description keeps the read", "deny",
          {"raw": saved(DROP_SAID),
-          "records": [got_4, tool_call(save, {"id": "ACM-4", "state": "Done"},
-                                       response=blocks({"id": "ACM-4", "uuid": "u", "title": "t"}))]}),
-        ("linear: a read that asked for fields without the description", "deny",
-         {"raw": saved("## Why\n"),
-          "records": [tool_call(get, {"id": "ACM-4", "fields": ["id", "title"]}, response=blocks({"id": "ACM-4", "title": "t"}))]}),
+          "records": [got_4, tool_call(update, {"issue": {"id": uuid}, "state": {"name": "Done"}}, response=answered())]}),
+        ("linear: a read of only part of the description", "deny",
+         {"raw": saved("## Why\n"), "records": [got("## Why", asked={"limit": 1})]}),
+        ("linear: patch on what this session's own edit left", "allow",
+         {"raw": diffed("@@", "-None.", "+Settled."),
+          "records": [got_4, tool_call(update, {"issue": {"id": uuid}, "description": [{"type": "patch", "value": "@@\n-None open.\n+None."}]},
+                                       response=answered())]}),
+        ("linear, older names: a read, then an edit that keeps the quote", "allow",
+         {"raw": tool_call(save, {"id": uuid, "description": OLD + "\nMore."}),
+          "records": [tool_call(get, {"id": "ACM-4"}, response=issue(OLD))]}),
+        ("linear: patch that keeps the quote", "allow",
+         {"raw": diffed("@@ ## Questions", " ", "-None open.", "+None."), "records": [got_4]}),
         ("linear: keeps every line", "allow", {"raw": saved(OLD + "\nMore.\n"), "records": [got_4]}),
         ("linear: question naming a project description rule", "allow", {"raw": saved(PROJECT_LOOKED), "records": [got_4]}),
         ("linear: patch of five kinds that keeps the quote", "allow",
@@ -293,15 +325,15 @@ def main():
                          {"op": "prepend", "text": "Top.\n"},
                          {"op": "append", "text": "End.\n"}),
           "records": [got_4]}),
-        ("linear: status only, nothing read", "allow", {"raw": tool_call(save, {"id": "ACM-4", "state": "In Progress"})}),
-        ("linear: create", "allow", {"raw": tool_call(save, {"team": "Acme", "title": "t", "description": DROP_SAID})}),
+        ("linear: status only, nothing read", "allow", {"raw": tool_call(update, {"issue": {"id": uuid}, "state": {"name": "In Progress"}})}),
+        ("linear: create", "allow", {"raw": tool_call("mcp__Linear__CreateIssue", {"title": "t", "description": DROP_SAID})}),
         ("linear: quote naming an issue, key sent plain", "allow", {"raw": saved(keyed_plain), "records": [got_keyed]}),
         ("linear: patch with a plain key on a tagged read", "allow",
          {"raw": patched({"op": "replace", "old_string": "ACM-1 did", "new_string": "ACM-1 did it"}),
           "records": [got_keyed]}),
         ("linear: a title-only issue lets the first description in", "allow",
          {"raw": saved("## Why\n"),
-          "records": [tool_call(get, {"id": "ACM-4"}, response=blocks({"id": "ACM-4", "uuid": "u", "description": None}))]}),
+          "records": [got(None)]}),
     ]
 
     cases = bash_cases + connector_cases + linear_cases

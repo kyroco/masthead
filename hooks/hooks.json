@@ -114,7 +114,7 @@
         ]
       },
       {
-        "matcher": "mcp__.*__agent_capture|mcp__.*__korium_hydrate",
+        "matcher": "mcp__.*__(agent_capture|korium_import_files|korium_file_upload)",
         "hooks": [
           {
             "type": "command",
@@ -170,7 +170,7 @@
         ]
       },
       {
-        "matcher": "mcp__.*__(save_issue|save_comment|issue_write|update_issue|add_issue_comment)",
+        "matcher": "mcp__.*__(save_issue|save_comment|issue_write|update_issue|add_issue_comment|UpdateIssue|CreateIssue|BulkUpdateIssue|DeleteIssue|PostComment|EditComment|DeleteComment)",
         "hooks": [
           {
             "type": "command",
@@ -180,7 +180,7 @@
         ]
       },
       {
-        "matcher": "mcp__.*__(issue_write|update_issue|save_issue)",
+        "matcher": "mcp__.*__(issue_write|update_issue|save_issue|UpdateIssue)",
         "hooks": [
           {
             "type": "command",
@@ -216,7 +216,7 @@
         ]
       },
       {
-        "matcher": "Write|Edit|NotebookEdit|Bash|mcp__.*__agent_capture|mcp__.*__korium_hydrate",
+        "matcher": "Write|Edit|NotebookEdit|Bash|mcp__.*__(agent_capture|korium_import_files|korium_file_upload)",
         "hooks": [
           {
             "type": "command",
@@ -308,7 +308,7 @@
         ]
       },
       {
-        "matcher": "mcp__.*korium.*__code_(locate|links)",
+        "matcher": "mcp__.*[Kk]orium.*__code_(locate|links)",
         "hooks": [
           {
             "type": "command",
@@ -386,7 +386,7 @@
         ]
       },
       {
-        "matcher": "mcp__.*__(issue_read|get_issue|issue_write|update_issue|save_issue)",
+        "matcher": "mcp__.*__(issue_read|get_issue|issue_write|update_issue|save_issue|RetrieveEntities|UpdateIssue|CreateIssue)",
         "hooks": [
           {
             "type": "command",

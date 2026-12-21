@@ -125,8 +125,8 @@ that is a question, is not that yes. Only on a yes to that question, quote
 it in a comment and change the issue by the tracker
 `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --tracker` names:
 
-- Linear: `save_issue` with `state` `Todo`; an issue a worker already
-  started (`get_issue` with `fields` `stateHistory` shows it was In
+- Linear: `UpdateIssue` with `state` `Todo`; an issue a worker already
+  started (`RetrieveEntities` asking for `stateHistory` shows it was In
   Progress) goes back to `In Progress`. To
   cancel, `state` `Canceled`.
 - GitHub, in a project: `${CLAUDE_PLUGIN_ROOT}/skills/work-on/set-status.sh <n> "Todo"`.
@@ -145,9 +145,9 @@ it in a comment and change the issue by the tracker
    milestone in Korium (`agent_search` with `thought_type` `handoff` and the
    milestone's name). When Korium is off, skip it and say so in one line.
 2. List the milestone's issues from the tracker's milestone field: on
-   Linear, `list_issues` with the project and `fields` including
-   `projectMilestone`, calling again with its `cursor` while
-   `hasNextPage` is true, and keeping those in this milestone; on GitHub,
+   Linear, `ListIssues` with the project as its `view` and `select` including
+   `projectMilestone`, calling again with a higher `skip` until a page comes
+   back short, and keeping those in this milestone; on GitHub,
    `gh issue list --milestone "<name>" --state open --limit 1000`. An issue
    outside that field is not on the list, whatever the handoff or memory
    says.

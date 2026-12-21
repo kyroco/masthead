@@ -140,8 +140,8 @@ def main():
     check("paste into a capture, fetched by another agent",
           web_decision("web-1", capture, {"content": PASTED_CAPTURE},
                        fetch_agent="researcher", write_agent="measurer"), "deny")
-    check("paste inside a bulk hydrate list",
-          web_decision("web-2", "mcp__claude_ai_Korium__korium_hydrate",
+    check("paste inside a bulk save",
+          web_decision("web-2", "mcp__claude_ai_Korium__korium_import_files",
                        {"thoughts": [{"content": PASTED_CAPTURE}]}), "deny")
     # Layer 2: after this agent read the web, a write to memory must name the host it read.
     check("unmarked paraphrase into a capture", web_decision("web-3", capture, {"content": PARAPHRASED_CAPTURE}), "deny")
@@ -155,6 +155,16 @@ def main():
           "deny")
     check("marked paraphrase into a capture",
           web_decision("web-7", capture, {"content": PARAPHRASED_CAPTURE + "\n" + MARKER}), "allow")
+    check("marked paraphrase inside a bulk save",
+          web_decision("web-7b", "mcp__claude_ai_Korium__korium_import_files",
+                       {"thoughts": [{"content": PARAPHRASED_CAPTURE + "\n" + MARKER}]}), "allow")
+    check("bulk save with the marker on only one item",
+          web_decision("web-7d", "mcp__claude_ai_Korium__korium_import_files",
+                       {"thoughts": [{"content": PARAPHRASED_CAPTURE + "\n" + MARKER},
+                                     {"content": PARAPHRASED_CAPTURE}]}), "deny")
+    check("unmarked file saved to Korium",
+          web_decision("web-7c", "mcp__claude_ai_Korium__korium_file_upload",
+                       {"name": "notes.md", "content": PARAPHRASED_CAPTURE}), "deny")
     check("marked write that is still a paste",
           web_decision("web-8", "Write", {"file_path": CLAUDE_MD, "content": PASTED_CAPTURE + "\n" + MARKER}), "deny")
     check("a capture with no web read", web_decision("web-9", capture, {"content": PASTED_CAPTURE}, fetched=False),

@@ -16,8 +16,8 @@ effort: high
 maxTurns: 200
 # ToolSearch is listed because Korium's tools can arrive deferred: an agent
 # cannot call them until ToolSearch loads them.
-tools: Read, Glob, Grep, Bash, ToolSearch, Agent, WebFetch, WebSearch, SendMessage, mcp__korium, mcp__claude_ai_korium
-disallowedTools: Write, Edit, MultiEdit, NotebookEdit, mcp__korium__code_delete, mcp__claude_ai_korium__code_delete, mcp__korium__code_submit, mcp__claude_ai_korium__code_submit, mcp__korium__korium_hydrate, mcp__claude_ai_korium__korium_hydrate, mcp__korium__korium_relation, mcp__claude_ai_korium__korium_relation, mcp__korium__korium_relation_correct, mcp__claude_ai_korium__korium_relation_correct, mcp__korium__korium_set_provenance_alias, mcp__claude_ai_korium__korium_set_provenance_alias, mcp__korium__korium_register_vocabulary, mcp__claude_ai_korium__korium_register_vocabulary
+tools: Read, Glob, Grep, Bash, ToolSearch, Agent, WebFetch, WebSearch, SendMessage, mcp__korium, mcp__claude_ai_korium, mcp__claude_ai_Korium
+disallowedTools: Write, Edit, MultiEdit, NotebookEdit, mcp__korium__code_delete, mcp__claude_ai_korium__code_delete, mcp__claude_ai_Korium__code_delete, mcp__korium__code_submit, mcp__claude_ai_korium__code_submit, mcp__claude_ai_Korium__code_submit, mcp__korium__korium_import_files, mcp__korium__korium_file_upload, mcp__claude_ai_korium__korium_import_files, mcp__claude_ai_korium__korium_file_upload, mcp__claude_ai_Korium__korium_import_files, mcp__claude_ai_Korium__korium_file_upload, mcp__korium__korium_relation, mcp__claude_ai_korium__korium_relation, mcp__claude_ai_Korium__korium_relation, mcp__korium__korium_relation_correct, mcp__claude_ai_korium__korium_relation_correct, mcp__claude_ai_Korium__korium_relation_correct, mcp__korium__korium_set_provenance_alias, mcp__claude_ai_korium__korium_set_provenance_alias, mcp__claude_ai_Korium__korium_set_provenance_alias, mcp__korium__korium_register_vocabulary, mcp__claude_ai_korium__korium_register_vocabulary, mcp__claude_ai_Korium__korium_register_vocabulary
 ---
 
 Follow shared actions in `${CLAUDE_PLUGIN_ROOT}/references/agent-preamble.md`.
@@ -27,7 +27,7 @@ You answer one question for the session that sent you, and you change nothing.
 ## Before anything else: load your tools
 
 Load your Korium tools with `ToolSearch` and the query
-`select:mcp__korium__agent_search,mcp__korium__code_locate,mcp__korium__agent_capture,mcp__claude_ai_korium__agent_search,mcp__claude_ai_korium__code_locate,mcp__claude_ai_korium__agent_capture`,
+`select:mcp__korium__agent_search,mcp__korium__code_locate,mcp__korium__agent_capture,mcp__claude_ai_korium__agent_search,mcp__claude_ai_korium__code_locate,mcp__claude_ai_korium__agent_capture,mcp__claude_ai_Korium__agent_search,mcp__claude_ai_Korium__code_locate,mcp__claude_ai_Korium__agent_capture`,
 in one call. A session reaches Korium either through the local `korium`
 server or through the claude.ai connector, so only one set comes back; use
 that one. When they are already loaded, or your session offers no

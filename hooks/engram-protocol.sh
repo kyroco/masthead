@@ -171,7 +171,7 @@ case "$mode" in
     # Operator off switch, read before any refusal so it turns off the first one too.
     case "${MASTHEAD_SEARCH_GATE:-}" in off|0|false|no) exit 0 ;; esac
 
-    [ -f "$dir/searched" ] || deny_tool "Korium memory protocol: search Korium before changing files. Run the korium MCP server's agent_search tool (mcp__korium__agent_search, or mcp__claude_ai_korium__agent_search if your client reaches it through the hosted connector) with 1-2 focused queries (the feature, the files you are touching, the subsystem) and fold prior decisions and lessons into your approach. This is the first file change this session."
+    [ -f "$dir/searched" ] || deny_tool "Korium memory protocol: search Korium before changing files. Run the korium MCP server's agent_search tool (mcp__korium__agent_search, or mcp__claude_ai_Korium__agent_search if your client reaches it through the hosted connector) with 1-2 focused queries (the feature, the files you are touching, the subsystem) and fold prior decisions and lessons into your approach. This is the first file change this session."
 
     # No record of searches (an older session or a failed write): allow.
     [ -s "$dir/searches.tsv" ] || exit 0
@@ -201,9 +201,23 @@ case "$mode" in
     # MAST-103 S1: a memory is checked against what Korium already holds, so the session (helpers share its
     # record) searches before any save, a bulk save included.
     if [ ! -f "$dir/searched" ]; then
-      deny_tool "Search Korium for this memory before you save it, with agent_search (mcp__korium__agent_search, or mcp__claude_ai_korium__agent_search through the hosted connector). If the same decision is there, or a memory like this one, save nothing and move on. If this changes a decision, save it with a supersedes relation to the old one. If it is different, or nothing relevant is there, save it. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns this gate off."
+      deny_tool "Search Korium for this memory before you save it, with agent_search (mcp__korium__agent_search, or mcp__claude_ai_Korium__agent_search through the hosted connector). If the same decision is there, or a memory like this one, save nothing and move on. If this changes a decision, save it with a supersedes relation to the old one. If it is different, or nothing relevant is there, save it. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns this gate off."
       exit 0
     fi
+
+    # A bulk save takes whole files, which Korium cuts itself, so the length rule is not for it. Its first line here says whether it holds a decision, which it has no field to name a decider for; the rest are the names it files under.
+    bulk=""
+    case "$(field '.tool_name // ""')" in *__korium_import_files|*__korium_file_upload)
+      bulk="$(printf '%s' "$payload" | python3 -I -c 'import json, sys
+ti = json.load(sys.stdin).get("tool_input") or {}
+items = [i for i in ti["thoughts"] if isinstance(i, dict)] if isinstance(ti.get("thoughts"), list) else [ti]
+print("decision" if any(i.get("thought_type") == "decision" for i in items) else "files")
+print("\n".join(sorted({" ".join(str(i["source_agent"]).split()) for i in items if i.get("source_agent") and not i.get("captured_by")})))' 2>/dev/null)"
+      if [ "${bulk%%$'\n'*}" = "decision" ]; then
+        deny_tool "A decision saved to Korium must say who decided and what it replaces, and a bulk save has no field for either. Save each decision with agent_capture, and send the rest in bulk. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns this gate off."
+        exit 0
+      fi ;;
+    esac
 
     # Issue #63: a 7,339 character verdict took 12.5 seconds to embed and blocked the account's drain for two hours. Any session or agent; content that is not text is left to Korium to refuse.
     # With no jq, field reads nothing and deny_tool prints nothing, so python3 does both here and this rule still holds.
@@ -214,7 +228,7 @@ case "$mode" in
 content = json.load(sys.stdin)["tool_input"]["content"]
 print(len(content) if isinstance(content, str) else 0)' 2>/dev/null)"
     fi
-    if [ "${size:-0}" -gt 2000 ]; then
+    if [ -z "$bulk" ] && [ "${size:-0}" -gt 2000 ]; then
       reason="This capture's content is $(printf '%d,%03d' $((size / 1000)) $((size % 1000))) characters, and the limit is 2,000. Split it into the claims it makes, one memory each. Save one short memory first, then give each of the others a relation to it: {\"target_id\": \"<its id>\", \"relation_type\": \"supports\"}. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns this gate off."
       if command -v jq >/dev/null 2>&1; then
         deny_tool "$reason"
@@ -254,21 +268,28 @@ print("true" if supersedes or replaces_none else "false")' 2>/dev/null)"
 
     acting="$(field '.agent_name // .agent_type // ""')"
     [ -n "$acting" ] || exit 0
-    claimed="$(field '.tool_input.source_agent // ""')"
-    [ -n "$claimed" ] || exit 0
-    [ -n "$(field '.tool_input.captured_by // ""')" ] && exit 0
+    if [ -n "$bulk" ]; then
+      claims="$(printf '%s\n' "$bulk" | tail -n +2)"
+    else
+      [ -n "$(field '.tool_input.captured_by // ""')" ] && exit 0
+      claims="$(field '.tool_input.source_agent // ""')"
+    fi
 
     # The name to file under is the bare agent name: masthead:diagnoser files as diagnoser, since Korium refuses a colon.
     a="$(printf '%s' "${acting##*:}" | tr 'A-Z' 'a-z')"
+    while IFS= read -r claimed; do
+    [ -n "$claimed" ] || continue
     c="$(printf '%s' "${claimed##*:}" | tr 'A-Z' 'a-z')"
     # Korium's own source_agent pattern; a name it would refuse is refused here, with the name that passes both.
     if ! printf '%s' "$claimed" | grep -qE '^[a-z][a-z0-9_-]{1,63}$'; then
       deny_tool "Korium refuses source_agent '$claimed': it must match ^[a-z][a-z0-9_-]{1,63}\$, so no colon and no capital. File this capture as source_agent '$a', your agent name without the plugin prefix. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns this gate off."
       exit 0
     fi
-    [ "$a" = "$c" ] && exit 0
-    case "$c" in "$a"-*|"$a"_*) exit 0 ;; esac
+    [ "$a" = "$c" ] && continue
+    case "$c" in "$a"-*|"$a"_*) continue ;; esac
     deny_tool "This capture is filed under '$claimed' but the agent making it is '$acting'. source_agent is the one field that answers who decided this, and filing under another name falsifies exactly that. File it as source_agent '$a', your agent name without any plugin prefix. If you are genuinely re-filing for an agent whose own capture failed, keep their source_agent and set captured_by to your name, which this gate allows. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns it off."
+    exit 0
+    done <<<"$claims"
     ;;
 
   # gate-verify-brief: refuse a brief to the security reviewer that carries no claims list, and an architecture reviewer brief without its ADR and doc lines.
@@ -418,7 +439,7 @@ print("true" if supersedes or replaces_none else "false")' 2>/dev/null)"
     saves_nothing && exit 0
     [ -f "$dir/captured" ] && exit 0
     [ -f "$dir/refused-unfixable" ] && exit 0
-    block_stop "Korium memory protocol: this subagent is returning without writing to Korium. What you report back to your caller IS the capture: call agent_capture (mcp__korium__agent_capture, or mcp__claude_ai_korium__agent_capture through the hosted connector) with your findings, then return the thought_id it gives you so the caller can read the full text back. If nothing durable happened, capture that and say why, which is itself worth knowing. This gate refuses only once." "sub"
+    block_stop "Korium memory protocol: this subagent is returning without writing to Korium. What you report back to your caller IS the capture: call agent_capture (mcp__korium__agent_capture, or mcp__claude_ai_Korium__agent_capture through the hosted connector) with your findings, then return the thought_id it gives you so the caller can read the full text back. If nothing durable happened, capture that and say why, which is itself worth knowing. This gate refuses only once." "sub"
     ;;
 
   *) exit 0 ;;

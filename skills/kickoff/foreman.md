@@ -107,9 +107,7 @@ customer gets from it. The person's "no" means do not build it.
 ## Warm up the build
 
 Six workers that each fetch and compile the repo from nothing, all at once,
-fill the disk and the processors: in one repository on November 12, 2026, six workers
-wrote about 18 GB of dependencies between them and drove the load to 22 on
-18 cores. So when the repo names a warm-up, you build once and each worker
+fill the disk and the processors. So when the repo names a warm-up, you build once and each worker
 clones your build.
 
 A repo names its warm-up in the `env` block of its main checkout's
@@ -252,7 +250,7 @@ comment on the issue holds an unproven list with nothing a customer would
 see. Otherwise send it
 back with the reason; a second failure parks it. Its worker has already set
 it Done: before you send it back, reopen it and set it to In Progress (on
-GitHub `gh issue reopen <n>`, then `set-status.sh`; in Linear `save_issue`
+GitHub `gh issue reopen <n>`, then `set-status.sh`; in Linear `UpdateIssue`
 with `state` `In Progress`), so a refused or parked issue never reads Done.
 The worker has also cleaned up when it reports its landing
 (`${CLAUDE_PLUGIN_ROOT}/skills/work-on/landfall-way.md`, steps 10 and 11),
@@ -407,37 +405,36 @@ skill says. CI and the decision records stay on GitHub. Every section above
 holds, with these changes, shown for `DEF-12`:
 
 - **Naming.** Say "DEF-12", never a `#` number.
-- **Understand the work.** Read the project description with `get_project`
-  with `query` the project name, in place of the project README: it is the
-  brief. Find the issues with `list_issues` with `project` the project name,
-  then each issue with `get_issue` with `id` the key and `includeRelations`
-  true, and `list_comments` with `issueId` the key, reading every comment.
-  Both lists come a page at a time: while the answer says `hasNextPage`
-  true, call again with its `cursor` until no page is left.
-  Order them by `relations.blockedBy`, the Linear blocked-by links. An issue
+- **Understand the work.** Read the project description with `RetrieveEntities`
+  (its `content`), in place of the project README: it is the
+  brief. Find the issues with `ListIssues` with the project as its `view`,
+  then read each with `RetrieveEntities`, asking for its description,
+  relations and comments, and read every comment.
+  The list comes a page at a time: call again with a higher `skip` until a
+  page comes back short.
+  Order them by `relations`, the Linear blocked-by links. An issue
   in `Needs Human` is not ready, and no worker starts on it: it waits on a
   question or a decision, in place of the `needs-decision` label.
-- **Start a worker.** Set the status with `save_issue` with `id` the key and
-  `state` `In Progress`, never `set-status.sh`, which knows only GitHub
+- **Start a worker.** Set the status to `In Progress` with
+  `UpdateIssue`, never `set-status.sh`, which knows only GitHub
   projects. The worker's prompt says `/work-on DEF-12 dispatched`, and its
   session is named as `hosts.md` says.
 - **A worker's question.** The worker puts the answer on the issue and sets
   it back to `In Progress` itself (`worker.md`, On Linear), so the `haiku`
   agent that writes the answer down saves it in Korium as **A worker's
   question** says, and takes the
-  question out of the body with `save_issue` and `patch` after reading it
-  with `get_issue`, and posts no comment and changes no status.
-- **A named change.** Set its issue back to `In Progress` with `save_issue`,
+  question out of the body with `UpdateIssue` and a `patch` after reading it
+  with `RetrieveEntities`, and posts no comment and changes no status.
+- **A named change.** Set its issue back to `In Progress` with `UpdateIssue`,
   which reopens it when it was `Done`, and post the block with
-  `save_comment`; never `Done`.
+  `PostComment`; never `Done`.
 - **Park.** A second failure sets the issue's status to `Needs Human` with
-  `save_issue` and adds one comment saying what happened, never a `parked`
+  `UpdateIssue` and adds one comment saying what happened, never a `parked`
   label.
 - **Once a landing is accepted.** List what it blocked
-  from `get_issue` with `includeRelations` true, its `relations.blocks`, and
+  from its `relations`, and
   start those first. Its worker has already set it `Done`.
 - **Once a green batch moves main.** For each issue `merged` lists that is not `Done`, set it to `Done` with
-  `save_issue`, then each parent up the chain with no open sub-issue left, and list what it blocked from `get_issue` with `includeRelations`
-  true, its `relations.blocks`.
+  `UpdateIssue`, then each parent up the chain with no open sub-issue left, and list what it blocked from its `relations`.
 
 On a repository whose issues live on GitHub, none of this section applies.

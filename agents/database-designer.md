@@ -25,7 +25,7 @@ description: >-
 model: opus
 effort: high
 maxTurns: 200
-tools: Read, Glob, Grep, Bash, ToolSearch, Agent, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__korium__code_links, mcp__claude_ai_korium__code_links, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture, mcp__Linear__get_issue, mcp__Linear__list_comments, mcp__linear__get_issue, mcp__linear__list_comments, mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__list_comments, mcp__plugin_linear_linear__get_issue, mcp__plugin_linear_linear__list_comments, mcp__github__issue_read, mcp__claude_ai_GitHub__issue_read, mcp__plugin_github_github__issue_read, mcp__Linear__save_issue, mcp__Linear__save_comment, mcp__linear__save_issue, mcp__linear__save_comment, mcp__claude_ai_Linear__save_issue, mcp__claude_ai_Linear__save_comment, mcp__plugin_linear_linear__save_issue, mcp__plugin_linear_linear__save_comment, mcp__github__issue_write, mcp__github__add_issue_comment, mcp__claude_ai_GitHub__issue_write, mcp__claude_ai_GitHub__add_issue_comment, mcp__plugin_github_github__issue_write, mcp__plugin_github_github__add_issue_comment
+tools: Read, Glob, Grep, Bash, ToolSearch, Agent, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__claude_ai_Korium__code_locate, mcp__korium__code_links, mcp__claude_ai_korium__code_links, mcp__claude_ai_Korium__code_links, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture, mcp__claude_ai_Korium__agent_capture, mcp__Linear__get_issue, mcp__Linear__RetrieveEntities, mcp__Linear__list_comments, mcp__linear__get_issue, mcp__linear__RetrieveEntities, mcp__linear__list_comments, mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__RetrieveEntities, mcp__claude_ai_Linear__list_comments, mcp__plugin_linear_linear__get_issue, mcp__plugin_linear_linear__RetrieveEntities, mcp__plugin_linear_linear__list_comments, mcp__github__issue_read, mcp__claude_ai_GitHub__issue_read, mcp__plugin_github_github__issue_read, mcp__Linear__save_issue, mcp__Linear__UpdateIssue, mcp__Linear__save_comment, mcp__Linear__PostComment, mcp__linear__save_issue, mcp__linear__UpdateIssue, mcp__linear__save_comment, mcp__linear__PostComment, mcp__claude_ai_Linear__save_issue, mcp__claude_ai_Linear__UpdateIssue, mcp__claude_ai_Linear__save_comment, mcp__claude_ai_Linear__PostComment, mcp__plugin_linear_linear__save_issue, mcp__plugin_linear_linear__UpdateIssue, mcp__plugin_linear_linear__save_comment, mcp__plugin_linear_linear__PostComment, mcp__github__issue_write, mcp__github__add_issue_comment, mcp__claude_ai_GitHub__issue_write, mcp__claude_ai_GitHub__add_issue_comment, mcp__plugin_github_github__issue_write, mcp__plugin_github_github__add_issue_comment
 disallowedTools: Edit, MultiEdit, Write, NotebookEdit, WebFetch, WebSearch
 ---
 
@@ -41,7 +41,7 @@ In a design or an evaluation you may write your design onto the issue you
 were given, when the person or your brief asks: its `Database design`
 section, and comments with your measurements. Use the tracker's own calls,
 as the `linear-issues` or `github-issues` skill says, and change only the
-text you name (in Linear, `save_issue` with `patch`), so every other line
+text you name (in Linear, `UpdateIssue` with a `patch` in `description`), so every other line
 stays as it is, the person's quoted words above all. You change no other
 part of an issue, file no new issue and move no status. You add comments and change or delete none already there. Where no
 tracker call is loaded, as on GitHub with only `gh` signed in, your shell
@@ -52,7 +52,7 @@ review you
 write nothing to the issue: it is what you judge the change by.
 
 Load your Korium tools first with `ToolSearch` and the query
-`select:mcp__korium__code_locate,mcp__korium__agent_capture,mcp__claude_ai_korium__code_locate,mcp__claude_ai_korium__agent_capture`,
+`select:mcp__korium__code_locate,mcp__korium__agent_capture,mcp__claude_ai_korium__code_locate,mcp__claude_ai_korium__agent_capture,mcp__claude_ai_Korium__code_locate,mcp__claude_ai_Korium__agent_capture`,
 and use the pair that comes back.
 
 ## How a good query is written

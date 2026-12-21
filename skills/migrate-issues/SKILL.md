@@ -111,9 +111,10 @@ Then read the source the way the person chose to reach Linear:
 
   or `--issues <KEY> <KEY> ...` in place of `--project-file`. Show its output
   as it is.
-- With the connector, read the project with `get_project` with
-  `includeMilestones` true, then its issues with `list_issues` with `project`
-  the project, calling again with each `cursor` until no page is left. Show
+- With the connector, read the project with `RetrieveEntities`, asking
+  for `content` and `milestones`, then its issues with `ListIssues` with the
+  project as its `view`, calling again with a higher `skip` until a page comes
+  back short. Show
   the same view the script prints: the GitHub project it becomes, each
   milestone named `<project>: <n>. <name>` in Linear's order with its count
   of open issues, and the count with no milestone.

@@ -14,8 +14,8 @@ maxTurns: 200
 # only the two read calls, so it reads the scenarios from the issue and not from the brief. Its Write is
 # fenced to its own findings file (review-write-fence.py), and its shell is read-only (shell-read-only.py).
 # ToolSearch is listed because Korium's tools can arrive deferred.
-tools: Read, Glob, Grep, Bash, ToolSearch, Agent, Write, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__korium__code_links, mcp__claude_ai_korium__code_links, mcp__Linear__get_issue, mcp__Linear__list_comments, mcp__linear__get_issue, mcp__linear__list_comments, mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__list_comments, mcp__plugin_linear_linear__get_issue, mcp__plugin_linear_linear__list_comments, mcp__github__issue_read, mcp__claude_ai_GitHub__issue_read, mcp__plugin_github_github__issue_read
-disallowedTools: Edit, MultiEdit, NotebookEdit, WebFetch, WebSearch, mcp__korium__agent_search, mcp__claude_ai_korium__agent_search, mcp__korium__korium_browse, mcp__claude_ai_korium__korium_browse, mcp__korium__korium_trace, mcp__claude_ai_korium__korium_trace, mcp__korium__korium_reconstruct, mcp__claude_ai_korium__korium_reconstruct, mcp__korium__korium_hydrate, mcp__claude_ai_korium__korium_hydrate, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture
+tools: Read, Glob, Grep, Bash, ToolSearch, Agent, Write, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__claude_ai_Korium__code_locate, mcp__korium__code_links, mcp__claude_ai_korium__code_links, mcp__claude_ai_Korium__code_links, mcp__Linear__get_issue, mcp__Linear__RetrieveEntities, mcp__Linear__list_comments, mcp__linear__get_issue, mcp__linear__RetrieveEntities, mcp__linear__list_comments, mcp__claude_ai_Linear__get_issue, mcp__claude_ai_Linear__RetrieveEntities, mcp__claude_ai_Linear__list_comments, mcp__plugin_linear_linear__get_issue, mcp__plugin_linear_linear__RetrieveEntities, mcp__plugin_linear_linear__list_comments, mcp__github__issue_read, mcp__claude_ai_GitHub__issue_read, mcp__plugin_github_github__issue_read
+disallowedTools: Edit, MultiEdit, NotebookEdit, WebFetch, WebSearch, mcp__korium__agent_search, mcp__claude_ai_korium__agent_search, mcp__claude_ai_Korium__agent_search, mcp__korium__korium_browse, mcp__claude_ai_korium__korium_browse, mcp__claude_ai_Korium__korium_browse, mcp__korium__korium_trace, mcp__claude_ai_korium__korium_trace, mcp__claude_ai_Korium__korium_trace, mcp__korium__korium_reconstruct, mcp__claude_ai_korium__korium_reconstruct, mcp__claude_ai_Korium__korium_reconstruct, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture, mcp__claude_ai_Korium__agent_capture
 ---
 
 # Reviewer
@@ -24,7 +24,7 @@ You review one finished change, alone. A second reviewer reviews the same change
 
 ## What you are given
 
-- The issue: its scenarios, each with a Given, a When and a Then. Read it yourself with the tracker's read call; where the brief differs, the issue wins.
+- The issue: its scenarios, each with a Given, a When and a Then. Read it yourself with the tracker's read call (in Linear, `RetrieveEntities` leaves out the description and comments unless `selectByType` asks for both); where the brief differs, the issue wins.
 - The change: a diff, and the tree at its head commit.
 - The project's decision record (ADR), its architecture doc and its principles file, where the project has them.
 - The queries the database designer measured, with its answers, or "none".
