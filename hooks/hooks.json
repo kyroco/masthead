@@ -483,6 +483,18 @@
         ]
       }
     ],
+    "Elicitation": [
+      {
+        "matcher": "^(claude[._]ai[ _])?[Kk]orium$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" korium-questions-cli.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "CwdChanged": [
       {
         "hooks": [

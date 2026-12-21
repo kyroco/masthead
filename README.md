@@ -15,7 +15,7 @@ It is for anyone who already uses Claude Code on a real codebase and wants to ha
 it a list of work without watching over its shoulder: a solo developer or a team,
 with issues in GitHub or in Linear.
 
-Version 2.0.6. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
+Version 2.0.7. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## Contents
 
@@ -45,6 +45,9 @@ Version 2.0.6. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 - **The work map works with Landfall.** A worker claims a task by pushing its
   own task branch, never the shared one.
 - **No hotfix pile, and no agent push to `landing`.**
+- **New in 2.0.7: Korium's questions no longer stop a terminal session.**
+  With Korium memory on, Masthead answers them the way Korium does when no
+  one can be asked.
 - **New in 2.0.6: the tool names Linear and Korium have now.** Agents read
   and edit Linear issues with the connector's new calls, the checks on an
   issue edit watch them, and agents find Korium through the claude.ai
@@ -396,7 +399,7 @@ same thread, which opens it again.
 
 | Option | Default | What it does |
 |---|---|---|
-| Connect Korium memory | off | Each session searches what earlier sessions learned before its first change, and saves what it learned at the end. Needs a Korium account; there is a free plan. |
+| Connect Korium memory | off | Each session searches what earlier sessions learned before its first change, and saves what it learned at the end. In a terminal it also answers the questions Korium asks, so no box stops the work: a share, a merge or a correction your agent asked for gets a yes without asking you. Needs a Korium account; there is a free plan. |
 | Keep a code index in Korium | off | Lets Claude ask a code index before it searches the files, and answers a search across the code for a name the index holds from the index instead of running it; the same search sent again runs. Needs Korium memory on and `korium-cli`. The names and structure of your code go to your Korium account. |
 | Keep AI attribution out of commits | on | Refuses a commit message or pull request body with an AI co-author line, a session link or a generated-with footer. |
 | Start a helper that names no model on Opus at medium effort | off | A helper agent sent with no model, whose file names none, runs on Opus at medium effort instead of this session's model and effort. A model named on the call or in the helper's file holds. Claude Code's built-in Explore helper is refused unless it is sent on Haiku at high effort, whether this option is on or off. |

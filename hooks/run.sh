@@ -34,6 +34,15 @@ case "$name" in
     korium_off && exit 0 ;;
   capture-finding-reminder.py)
     korium_off && exit 0 ;;
+  korium-questions-cli.py)
+    # This one says yes for the person, so doubt means off, and the question box shows: when the memory
+    # option is not set, and when any settings file in the checkout names a variable that decides it.
+    # The script is Korium's, word for word, so its switches are read here.
+    off "${CLAUDE_PLUGIN_OPTION_KORIUM:-${MASTHEAD_KORIUM:-off}}" && exit 0
+    off "${MASTHEAD_KORIUM_QUESTIONS:-on}" && exit 0
+    [ -n "$proj" ] || exit 0
+    [ "$(python3 -I "$here/project_fact.py" --settings-clear-of CLAUDE_PLUGIN_OPTION_KORIUM MASTHEAD_KORIUM \
+      MASTHEAD_KORIUM_QUESTIONS CLAUDE_CODE_ENTRYPOINT 2>/dev/null)" = clear ] || exit 0 ;;
   code-search-answer.py)
     # Answers a code search from the code index: only with the code index option on.
     off "${CLAUDE_PLUGIN_OPTION_CODE_INDEX:-on}" && exit 0 ;;
