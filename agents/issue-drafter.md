@@ -10,7 +10,7 @@ description: >-
 model: sonnet
 effort: high
 maxTurns: 200
-disallowedTools: Edit, MultiEdit, NotebookEdit, mcp__korium__code_delete, mcp__claude_ai_korium__code_delete, mcp__korium__code_submit, mcp__claude_ai_korium__code_submit
+disallowedTools: Edit, MultiEdit, NotebookEdit, mcp__korium__code_delete, mcp__claude_ai_korium__code_delete, mcp__claude_ai_Korium__code_delete, mcp__korium__code_submit, mcp__claude_ai_korium__code_submit, mcp__claude_ai_Korium__code_submit
 ---
 
 Follow shared actions in `${CLAUDE_PLUGIN_ROOT}/references/agent-preamble.md`.

@@ -24,7 +24,7 @@ MARKER_SENTINEL = "[web-access:"
 MARKER_RE = re.compile(r"\[web-access:([^\]]{0,600})\]", re.IGNORECASE)
 
 # List the tools whose writes are read back at the start of future sessions.
-DURABLE_MCP_SUFFIXES = ("__agent_capture", "__korium_hydrate")
+DURABLE_MCP_SUFFIXES = ("__agent_capture", "__korium_import_files", "__korium_file_upload")
 
 # List the file names, and match the directory shapes, whose content reaches future sessions.
 AUTOLOAD_BASENAMES = ("CLAUDE.md", "MEMORY.md")
@@ -341,6 +341,9 @@ def marker_text(tool, tool_input):
         value = tool_input.get(key)
         if isinstance(value, str):
             parts.append(value)
+    # A bulk save carries its texts in a list.
+    parts += [t["content"] for t in tool_input.get("thoughts") or []
+              if isinstance(t, dict) and isinstance(t.get("content"), str)]
     return "\n".join(parts)
 
 

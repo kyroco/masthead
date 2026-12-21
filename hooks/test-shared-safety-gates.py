@@ -205,6 +205,9 @@ def main():
 
     check("2,000 characters goes through", "deny" in sized_raw("x" * 2000), False)
     check("2,001 characters is refused", "deny" in sized_raw("x" * 2001), True)
+    check("a whole file goes through, since Korium cuts it",
+          kgate("gate-capture", {"session_id": "k-cap", "cwd": KCWD, "tool_name": "mcp__korium__korium_file_upload",
+                                 "tool_input": {"name": "notes.md", "content": "x" * 2001}}), "allow")
     NO_JQ = no_jq_path("capture-no-jq-")
     no_jq = {"PATH": NO_JQ}
     out = sized_raw("x" * 2001, no_jq)

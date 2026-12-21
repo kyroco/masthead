@@ -224,33 +224,33 @@ shown for `DEF-12`:
 
 - **Naming.** Write the key, "DEF-12", never a `#` number.
 - **Step 1.** The worktree for DEF-12 is `DEF-12-issue`.
-- **Step 2.** Read the issue with `get_issue` with `id` the key, then
-  `list_comments` with `issueId` the key, and read every comment. Read its
-  parent (`parentId`) the same way. The Linear project's description is the
-  brief, in place of the project README: read it with `get_project`, and the
+- **Step 2.** Read the issue with `RetrieveEntities`, asking for its
+  description, relations and comments, and read every comment. Read its
+  parent (`parentIssue`) the same way. The Linear project's description is the
+  brief, in place of the project README: read its `content`, and the
   milestone's description where the project has milestones.
 - **Step 3.** The branch is the key in lowercase and nothing else, such as
-  `def-12`, never `get_issue`'s `gitBranchName`: Landfall names its answer
+  `def-12`, never Linear's own `gitBranchName`: Landfall names its answer
   after the branch, so it stays `refs/landfall/answers/def-12`. The key is in the
   name, so Linear still links the branch and its commits to the issue. Make
   it with `git switch -c def-12 origin/main`, after
   `git fetch origin`, never `gh issue develop`. Push nothing yet: the
   commits that name the key link the work to the issue when they land. Set the
-  status with `save_issue` with `id` the key and `state` `In Progress`, unless
+  status to `In Progress` with `UpdateIssue`, unless
   a foreman already did, and never `set-status.sh`, which knows only GitHub
   projects.
 - **Step 4.** A split follows the `linear-issues` skill, and the issue goes
-  back to `Todo` with `save_issue`.
+  back to `Todo` with `UpdateIssue`.
 - **Step 6.** Each commit message names `DEF-12`. A commit message moves nothing in Linear, so step 10
-  of the Landfall way's file has you post the change's record with `save_comment`,
-  then set `In Review` with `save_issue` when the team has that status.
+  of the Landfall way's file has you post the change's record with `PostComment`,
+  then set `Done` with `UpdateIssue`.
 - **A question.** When nothing answers it, set the issue's status to
-  `Needs Human` with `save_issue` before you ask, whether you ask the person
+  `Needs Human` with `UpdateIssue` before you ask, whether you ask the person
   or your foreman. When the answer comes back, put the answer on the issue as
   a comment in the words it came in, and set the status back to
   `In Progress`.
 - **After the landing.** Check the issue's status reads Done once Landfall
-  lands your work, and set it with `save_issue` if not. A parent with no open sub-issue left is set to
+  lands your work, and set it with `UpdateIssue` if not. A parent with no open sub-issue left is set to
   Done the same way.
 
 On a repository whose issues live on GitHub, none of this section applies.

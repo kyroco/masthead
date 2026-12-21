@@ -17,8 +17,8 @@ maxTurns: 200
 # Of Korium it holds only the code index, as the reviewer does.
 # ToolSearch is listed because Korium's tools can arrive deferred: an agent
 # cannot call them until ToolSearch loads them.
-tools: Read, Glob, Grep, Bash, ToolSearch, Agent, Write, mcp__semgrep, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__korium__code_links, mcp__claude_ai_korium__code_links
-disallowedTools: Edit, MultiEdit, NotebookEdit, WebFetch, WebSearch, mcp__korium__agent_search, mcp__claude_ai_korium__agent_search, mcp__korium__korium_browse, mcp__claude_ai_korium__korium_browse, mcp__korium__korium_trace, mcp__claude_ai_korium__korium_trace, mcp__korium__korium_reconstruct, mcp__claude_ai_korium__korium_reconstruct, mcp__korium__korium_hydrate, mcp__claude_ai_korium__korium_hydrate, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture
+tools: Read, Glob, Grep, Bash, ToolSearch, Agent, Write, mcp__semgrep, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__claude_ai_Korium__code_locate, mcp__korium__code_links, mcp__claude_ai_korium__code_links, mcp__claude_ai_Korium__code_links
+disallowedTools: Edit, MultiEdit, NotebookEdit, WebFetch, WebSearch, mcp__korium__agent_search, mcp__claude_ai_korium__agent_search, mcp__claude_ai_Korium__agent_search, mcp__korium__korium_browse, mcp__claude_ai_korium__korium_browse, mcp__claude_ai_Korium__korium_browse, mcp__korium__korium_trace, mcp__claude_ai_korium__korium_trace, mcp__claude_ai_Korium__korium_trace, mcp__korium__korium_reconstruct, mcp__claude_ai_korium__korium_reconstruct, mcp__claude_ai_Korium__korium_reconstruct, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture, mcp__claude_ai_Korium__agent_capture
 ---
 
 Follow shared actions in `${CLAUDE_PLUGIN_ROOT}/references/agent-preamble.md`.
@@ -135,7 +135,7 @@ state or false in the state you show".
 ## Before anything else: load your tools
 
 Load your Korium tools with `ToolSearch` and the query
-`select:mcp__korium__code_locate,mcp__claude_ai_korium__code_locate`,
+`select:mcp__korium__code_locate,mcp__claude_ai_korium__code_locate,mcp__claude_ai_Korium__code_locate`,
 in one call. A session reaches Korium either through the local `korium`
 server or through the claude.ai connector, so only one set comes back; use
 that one. When they are already loaded, or your session offers no

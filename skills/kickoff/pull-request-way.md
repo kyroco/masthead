@@ -60,6 +60,6 @@ issue.
 - **Queue.** Queuing the PR is unchanged: it goes to
   GitHub's merge queue with the `enqueuePullRequest` mutation, as above.
 - **Once it merges.** Set the merged issue to `Done`
-  with `save_issue` if the `Fixes` line did not, then each parent up the chain
-  with no open sub-issue left, and list what it blocked from `get_issue` with
-  `includeRelations` true, its `relations.blocks`.
+  with `UpdateIssue` if the `Fixes` line did not, then each parent up the chain
+  with no open sub-issue left, and list what it blocked from its
+  `relations`.

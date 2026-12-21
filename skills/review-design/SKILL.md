@@ -174,12 +174,12 @@ each call made through the Linear connector as the `linear-issues` skill
 says:
 
 - The issues to read are those of the Linear projects whose description
-  names the decision record: find the projects with `list_projects`, then
-  their open issues with `list_issues` with `project` each of those projects,
-  and read each with `get_issue`.
+  names the decision record: find the projects with `ListProjects`, then
+  their open issues with `ListIssues` with each of those projects as its
+  `view`, and read each with `RetrieveEntities`, asking for its description.
 - Bring the user the same table, with each issue's key.
-- On their go, fix each stale issue with `save_issue` with `id` the key and
-  `patch`, after reading it with `get_issue`, rewriting only the stale
+- On their go, fix each stale issue with `UpdateIssue` and a `patch`,
+  after reading it with `RetrieveEntities`, rewriting only the stale
   scenario and keeping every line the user wrote. The check in front of the
   edit reads that call too.
 

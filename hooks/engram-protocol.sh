@@ -171,7 +171,7 @@ case "$mode" in
     # Operator off switch, read before any refusal so it turns off the first one too.
     case "${MASTHEAD_SEARCH_GATE:-}" in off|0|false|no) exit 0 ;; esac
 
-    [ -f "$dir/searched" ] || deny_tool "Korium memory protocol: search Korium before changing files. Run the korium MCP server's agent_search tool (mcp__korium__agent_search, or mcp__claude_ai_korium__agent_search if your client reaches it through the hosted connector) with 1-2 focused queries (the feature, the files you are touching, the subsystem) and fold prior decisions and lessons into your approach. This is the first file change this session."
+    [ -f "$dir/searched" ] || deny_tool "Korium memory protocol: search Korium before changing files. Run the korium MCP server's agent_search tool (mcp__korium__agent_search, or mcp__claude_ai_Korium__agent_search if your client reaches it through the hosted connector) with 1-2 focused queries (the feature, the files you are touching, the subsystem) and fold prior decisions and lessons into your approach. This is the first file change this session."
 
     # No record of searches (an older session or a failed write): allow.
     [ -s "$dir/searches.tsv" ] || exit 0
@@ -201,9 +201,12 @@ case "$mode" in
     # MAST-103 S1: a memory is checked against what Korium already holds, so the session (helpers share its
     # record) searches before any save, a bulk save included.
     if [ ! -f "$dir/searched" ]; then
-      deny_tool "Search Korium for this memory before you save it, with agent_search (mcp__korium__agent_search, or mcp__claude_ai_korium__agent_search through the hosted connector). If the same decision is there, or a memory like this one, save nothing and move on. If this changes a decision, save it with a supersedes relation to the old one. If it is different, or nothing relevant is there, save it. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns this gate off."
+      deny_tool "Search Korium for this memory before you save it, with agent_search (mcp__korium__agent_search, or mcp__claude_ai_Korium__agent_search through the hosted connector). If the same decision is there, or a memory like this one, save nothing and move on. If this changes a decision, save it with a supersedes relation to the old one. If it is different, or nothing relevant is there, save it. MASTHEAD_CAPTURE_GATE=off in the operator's environment turns this gate off."
       exit 0
     fi
+
+    # A bulk save takes whole files, which Korium cuts itself, and holds none of the fields checked below.
+    case "$(field '.tool_name // ""')" in *__korium_import_files|*__korium_file_upload) exit 0 ;; esac
 
     # Issue #63: a 7,339 character verdict took 12.5 seconds to embed and blocked the account's drain for two hours. Any session or agent; content that is not text is left to Korium to refuse.
     # With no jq, field reads nothing and deny_tool prints nothing, so python3 does both here and this rule still holds.
@@ -418,7 +421,7 @@ print("true" if supersedes or replaces_none else "false")' 2>/dev/null)"
     saves_nothing && exit 0
     [ -f "$dir/captured" ] && exit 0
     [ -f "$dir/refused-unfixable" ] && exit 0
-    block_stop "Korium memory protocol: this subagent is returning without writing to Korium. What you report back to your caller IS the capture: call agent_capture (mcp__korium__agent_capture, or mcp__claude_ai_korium__agent_capture through the hosted connector) with your findings, then return the thought_id it gives you so the caller can read the full text back. If nothing durable happened, capture that and say why, which is itself worth knowing. This gate refuses only once." "sub"
+    block_stop "Korium memory protocol: this subagent is returning without writing to Korium. What you report back to your caller IS the capture: call agent_capture (mcp__korium__agent_capture, or mcp__claude_ai_Korium__agent_capture through the hosted connector) with your findings, then return the thought_id it gives you so the caller can read the full text back. If nothing durable happened, capture that and say why, which is itself worth knowing. This gate refuses only once." "sub"
     ;;
 
   *) exit 0 ;;

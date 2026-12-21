@@ -132,7 +132,7 @@ your checkout. Steps 8 to 11 are these:
     tests you ran and why those, what you did not prove, each review item you
     fixed, rejected or sent to the foreman with its score, and each check the
     repo lacks. Then set the issue Done and close it
-    yourself (in Linear, `save_issue` with `state` `Done`; on GitHub,
+    yourself (in Linear, `UpdateIssue` with `state` `Done`; on GitHub,
     `gh issue close <n>`, then `set-status.sh` with Done). Work a merge agent
     took has landed only once `hand-in.py answer` says so (step 9). The landing is the
     end of the issue's work: no batch run is started for it and none is

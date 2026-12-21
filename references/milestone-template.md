@@ -2,7 +2,7 @@
 
 Before a milestone starts, whoever plans it writes its description in these
 ten sections, in this order, under these headings. In Linear it goes in the
-milestone's description (`save_milestone`); on GitHub, in the milestone's
+milestone's description (`UpdateProjectMilestone`); on GitHub, in the milestone's
 description. Write it for a person to review: plain English, a picture where
 one helps, and otherwise numbered or bulleted lists.
 

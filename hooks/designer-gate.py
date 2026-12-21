@@ -128,7 +128,8 @@ def own_repository(data):
     return "{}/{}".format(found.group(1), found.group(2)).lower() if found else ""
 
 
-TRACKER_WRITE = re.compile(r"^mcp__.+__(save_issue|save_comment|issue_write|update_issue|add_issue_comment)$")
+TRACKER_WRITE = re.compile(r"^mcp__.+__(save_issue|save_comment|issue_write|update_issue|add_issue_comment|"
+                           r"UpdateIssue|CreateIssue|BulkUpdateIssue|DeleteIssue|PostComment|EditComment|DeleteComment)$")
 
 
 def tracker(data):
@@ -143,16 +144,18 @@ def tracker(data):
     if designer_job(data) not in RUNS:
         deny("In a review the database designer writes nothing to the issue: the issue is what the change is "
              "judged by. Say what you found in your answer, and the worker or the person changes the issue.")
-    if name.endswith("__save_issue") and not tool_input.get("id") or \
+    if name.endswith("__CreateIssue") or name.endswith("__save_issue") and not tool_input.get("id") or \
             name.endswith("__issue_write") and tool_input.get("method") != "update":
         deny("The database designer files no new issue. Write the design onto the issue you were given.")
     owner, repo = tool_input.get("owner"), tool_input.get("repo")
     if (owner or repo) and "{}/{}".format(owner, repo).lower() != own_repository(data):
         deny("The database designer writes only to an issue of the repository this session works in, and "
              "{}/{} is not it.".format(owner, repo))
-    if name.endswith("__save_comment") and tool_input.get("id"):
+    if name.endswith(("__EditComment", "__DeleteComment")) or name.endswith("__save_comment") and tool_input.get("id"):
         deny("The database designer adds a comment and changes none that is already there. Post a new one.")
-    if any(tool_input.get(k) for k in ("state", "state_reason")):
+    if any(tool_input.get(k) for k in ("state", "state_reason")) or \
+            name.endswith(("__BulkUpdateIssue", "__DeleteIssue")) or \
+            name.endswith("__UpdateIssue") and set(tool_input) - {"issue", "description"}:
         deny("The database designer moves no issue's status. Save the design's text only.")
 
 

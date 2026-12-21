@@ -3,6 +3,20 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 2.0.6
+
+For anyone whose issues live in Linear, or who reaches Korium through claude.ai.
+
+| Change | What it means for you |
+|---|---|
+| Linear's new calls | Linear's connector renamed its calls on December 21, 2026 (`RetrieveEntities`, `UpdateIssue` and `PostComment`, where it had `get_issue`, `save_issue` and `save_comment`). Reviewers and the database designer hold the new ones, and every skill names them. The older names still work for a connector that has them. |
+| The checks watch the new calls | An edit that drops a line quoted as yours is refused through `UpdateIssue`, sent whole or as a patch. The designer's limits hold on the new calls too. |
+| Agents reach Korium through claude.ai again | The connector's name now has a capital K, and an agent's tool list is matched letter for letter, so agents started with no Korium at all. Both spellings are listed. |
+| Bulk saves to Korium are checked | `korium_hydrate` became `korium_import_files`, beside a new `korium_file_upload`. Both meet the search-first check and the web marker check, and a reader may use neither. |
+| Done after a landing | One page said to set In Review after Landfall lands the work. It says Done, as the others do. |
+
+Not yet proven: no reviewer or designer has run with the new lists yet.
+
 ## 2.0.5
 
 For the database designer.
