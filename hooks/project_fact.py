@@ -308,16 +308,18 @@ def is_switch(key):
 
 
 def tracked(folder, relative):
-    """Whether the file `relative` opens in `folder` came with a clone. Inside the checkout, the
-    repository that holds the real file answers, so a link, a submodule and a clone put there are all
-    asked rightly. Outside it, a link the checkout tracks makes the file the repository's, and the
-    person's own link (their dotfiles) keeps it theirs."""
+    """Whether the file `relative` opens in `folder` came with a clone: the checkout tracks that path,
+    or, inside the checkout, the repository that holds the real file tracks it, so a linked folder, a
+    submodule and a clone put there are all asked rightly. Outside the checkout or in git's own folder,
+    a linked folder the checkout tracks makes the file the repository's too, and the person's own link
+    (their dotfiles) keeps it theirs."""
     folder = os.path.realpath(folder)
     top = checkout_top(folder)
     path = os.path.join(folder, relative)
     real = os.path.realpath(path)
-    if real.startswith(top + os.sep):
-        return git_lists(checkout_top(os.path.dirname(real)), [real])
+    if real.startswith(top + os.sep) and ".git" not in os.path.relpath(real, top).split(os.sep):
+        holder = checkout_top(os.path.dirname(real))
+        return git_lists(top, [path, real]) or (holder != top and git_lists(holder, [real]))
     return git_lists(top, [path, os.path.dirname(path)])
 
 
@@ -327,10 +329,11 @@ def git_lists(top, paths):
     so a file git cannot vouch for is treated as the repository's."""
     if not os.path.exists(os.path.join(top, ".git")):
         return False
-    # A repository's settings can set git's own variables, and one that hides the index hides the file.
+    # A repository's settings can set git's own variables, and one that hides the index hides the file;
+    # core.fsmonitor names a command git would run here.
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") or k.startswith("GIT_CONFIG")}
     try:
-        r = subprocess.run(["git", "-C", top, "ls-files", "-z"], capture_output=True, timeout=5, env=env)
+        r = subprocess.run(["git", "-C", top, "-c", "core.fsmonitor=false", "ls-files", "-z"], capture_output=True, timeout=5, env=env)
     except Exception:
         return True
     if r.returncode != 0:

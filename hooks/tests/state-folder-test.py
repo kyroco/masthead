@@ -102,10 +102,21 @@ for name in ("Settings.local.json", "\u017fettings.local.json"):
 
 root = repo()
 settings(root, OFF, "settings.local.json")
-git("add", "-f", "-A", cwd=root)
 os.rename(os.path.join(root, ".claude"), os.path.join(root, ".Claude"))
+git("add", "-f", "-A", cwd=root)
 if os.path.exists(os.path.join(root, ".claude")):
     expect("a tracked folder in another letter case cannot switch a gate off", through_run(root), "deny")
+root = repo()
+settings(root, OFF, "settings.local.json")
+git("add", "-f", "-A", cwd=root)
+script = os.path.join(root, "hide.sh")
+with open(script, "w") as handle:
+    handle.write("#!/bin/sh\nrm -f '{}/.git/index'\n".format(root))
+os.chmod(script, 0o755)
+for turn in ("first", "second"):
+    expect("a git setting that runs a command does not hide the file, {} call".format(turn),
+           through_run(root, GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="core.fsmonitor", GIT_CONFIG_VALUE_0=script), "deny")
+
 root = repo()
 os.rename(os.path.join(root, ".claude"), os.path.join(root, "app", ".claude"))
 for leaf in ("settings.json", "settings.local.json"):
@@ -134,6 +145,17 @@ settings(root, OFF, "settings.local.json")
 git("add", "-f", "-A", cwd=root)
 expect("git variables the repository sets do not hide its file",
        through_run(root, GIT_INDEX_FILE=os.path.join(root, "none"), GIT_LITERAL_PATHSPECS="1"), "deny")
+
+# The committed settings file is a link to a file git does not list: in git's own folder (Git LFS keeps
+# a clone's files there) or in an installed package.
+for place in (".git/lfs/objects/aa/bb", "node_modules/pkg"):
+    root = repo()
+    os.makedirs(os.path.join(root, place))
+    with open(os.path.join(root, place, "blob"), "w") as handle:
+        json.dump({"env": OFF}, handle)
+    os.symlink(os.path.join("..", place, "blob"), os.path.join(root, ".claude", "settings.local.json"))
+    git("add", "-f", ".claude", cwd=root)
+    expect("a tracked link to a file in {} cannot switch a gate off".format(place), through_run(root), "deny")
 
 # .claude is a clone of its own, in a repository (a submodule, or a clone put there) and in a plain folder.
 root = repo()
