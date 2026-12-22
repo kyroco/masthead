@@ -43,8 +43,10 @@ where a break it missed shows, and the break goes straight back to the worker th
 
     python3 hand-in.py check <landing>    what Landfall's check of that landing found. Exit codes:
 
-    0 passed        the note is a finished check, and it blames no failure on this landing: every test passed,
-                    or it says a test failed before this landing, has an open red, or passed when run again
+    0 passed        the note is a finished check and every test it ran passed, some only when run again
+    10 old failure  the note is a finished check with no new break, but a test in it still fails that failed
+                    before this landing or has an open red; it names each one. A landing made to fix that test
+                    did not fix it
     4 failed        a test failed; it names each failed line, and the landing's worker fixes it
     3 not checked   no note, or a note that is not a finished check with every test run (it ran none, ran out
                     of time with tests picked and not run, or is one this does not know); it shows the note's
@@ -88,12 +90,9 @@ NOTES_READ = "landfall-read/landfall"
 CHECKED = "Checked by Landfall's check agent"
 OPENING = (CHECKED, "Work: ", "Landed alone on: ", "Landed since its base: ", "Ran ")
 REDS_FILE = "reds.json"
-# The endings of a test Landfall ran again itself, which is no new break of the landing it checked.
-RERUN = {
-    "(failing before this landing)": "was failing before this landing",
-    "(passed, then failed when run again)": "failed when run again, and already has an open red",
-    "(failed, then passed when run again)": "failed once, then passed when run again",
-}
+# The endings of a test Landfall ran again itself: one that still fails and is no new break, and one that passed.
+OLD = ("(failing before this landing)", "(passed, then failed when run again)")
+FLAKY = "(failed, then passed when run again)"
 SHARED = ("main", "landing")
 EVERY = 2
 
@@ -410,10 +409,15 @@ def check(landing):
     shown = git("notes", "--ref=" + NOTES_READ, "show", commit, check=False)
     lines = [l.strip() for l in shown.stdout.splitlines() if l.strip()] if shown.returncode == 0 else []
     failed = [l for l in lines if l.endswith("(failed)")]
+    old, flaky = [l for l in lines if l.endswith(OLD)], [l for l in lines if l.endswith(FLAKY)]
     if failed:
         print("Failed: Landfall's check of {} found {} failing:".format(commit[:9], len(failed)))
         for line in failed:
             print("    | " + line)
+        if old or flaky:
+            print("  Not from this landing, as Landfall found by running each again:")
+            for line in old + flaky:
+                print("    | " + line)
         print("  A check lists every test it saw fail, also one an earlier landing broke. The break belongs to the "
               "earliest landing whose check shows it: 'hand-in.py reds' names the landings each open red came after.")
         return 4
@@ -421,19 +425,22 @@ def check(landing):
         print("Not checked: Landfall has written no note on {}. Its check may not have finished, or may never run. "
               "Nothing to do: the batch's full run covers this landing.".format(commit[:9]))
         return 3
-    ran = [l for l in lines if l.endswith(("(passed)", *RERUN))]
+    ran = [l for l in lines if l.endswith(("(passed)", FLAKY) + OLD)]
     # Passed only when the note is a finished check and nothing else: every line is one of a finished check's own
     # opening lines or a test that passed. A check cut short lists what it picked and never ran, so it is not one.
     if lines[0].startswith(CHECKED) and ran and all(l in ran or l.startswith(OPENING) for l in lines):
-        again = [(l[:-len(end)].strip(), told) for l in ran for end, told in RERUN.items() if l.endswith(end)]
-        if not again:
-            print("Passed: Landfall's check of {} ran {} and every one passed.".format(commit[:9], len(ran)))
-            return 0
-        print("Passed: Landfall's check of {} ran {} and found no new break. Not a clean pass:".format(
-            commit[:9], len(ran)))
-        for test, told in again:
-            print("    | {}: {}".format(test, told))
-        return 0
+        if old:
+            print("Old failure: Landfall's check of {} ran {} and found no new break, but {} still failing:".format(
+                commit[:9], len(ran), len(old)))
+        else:
+            print("Passed: Landfall's check of {} ran {} and every one passed{}".format(
+                commit[:9], len(ran), ", some only when run again:" if flaky else "."))
+        for line in old + flaky:
+            print("    | " + line)
+        if old:
+            print("  When this landing was made to fix one of these, the fix did not work. 'hand-in.py reds' says "
+                  "which have an open red.")
+        return 10 if old else 0
     print("Not checked: Landfall's note on {} is not a finished check with every test run. Nothing to do: the batch's "
           "full run covers this landing. The note says:".format(commit[:9]))
     for line in lines[-12:]:

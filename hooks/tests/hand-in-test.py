@@ -25,7 +25,7 @@ ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTE
            GIT_COMMITTER_EMAIL="t@t", GIT_EDITOR="true", MASTHEAD_LANDFALL_WAIT="0")
 LANDED, NO_ANSWER, TAKEN, CLASH = 0, 2, 3, 4
 CLAIMED, RELEASED, HELD, FIXED, KEPT, CLOSED_BY_OTHER = 0, 0, 6, 7, 8, 9
-PASSED, UNREAD, NOT_CHECKED, FAILED = 0, 2, 3, 4
+PASSED, UNREAD, NOT_CHECKED, FAILED, OLD_FAILURE = 0, 2, 3, 4, 10
 
 passed = 0
 failed = 0
@@ -450,13 +450,18 @@ try:
     good = hand_in(w, "check", landing)
     check("MAST-150 S1: a landing whose check ran tests that all passed is told as passed",
           good.returncode == PASSED, good.stdout)
-    world.note(landing, RAN + "test one (passed)\nsh old.sh (failing before this landing)\n"
-               "sh calm.sh (failed, then passed when run again)\nsh open.sh (passed, then failed when run again)\n")
-    again = hand_in(w, "check", landing)
-    check("MAST-165 S1 S2: a test that failed before the landing, has an open red, or passed when run again is named as "
-          "that, and the landing is told as checked", again.returncode == 0 and "Not checked" not in again.stdout
-          and "sh old.sh: was failing before" in again.stdout and "sh calm.sh: failed once, then passed" in again.stdout
-          and "sh open.sh: failed when run again" in again.stdout and "test one" not in again.stdout, again.stdout)
+    # Each ending alone, with no "(passed)" line beside it, then beside a new break.
+    old, still, flaky = ("sh old.sh (failing before this landing)", "sh open.sh (passed, then failed when run again)",
+                         "sh calm.sh (failed, then passed when run again)")
+    for line, code in ((old, OLD_FAILURE), (still, OLD_FAILURE), (flaky, PASSED)):
+        world.note(landing, RAN + line + "\n")
+        told = hand_in(w, "check", landing)
+        check("MAST-165 S1 S2: a landing whose check ran one test, noted as {!r}, is told as checked and names it".format(line),
+              told.returncode == code and line in told.stdout, told.stdout)
+    world.note(landing, RAN + "\n".join((old, "sh new.sh (failed)", flaky)) + "\n")
+    mixed = hand_in(w, "check", landing)
+    check("MAST-165 S1 S2: beside a new break, an old failure and a test that passed when run again are named too",
+          mixed.returncode == FAILED and all(l in mixed.stdout for l in (old, "sh new.sh (failed)", flaky)), mixed.stdout)
     world.note(landing, RAN + "test one (passed)\nmix test apps/the_broken_one (failed)\nnode --test the_other_broken_one (failed)\n")
     bad = hand_in(w, "check", landing)
     check("MAST-150 S2: a landing whose check failed tests is told as failed, with each failed line and not the passed one",
@@ -467,12 +472,13 @@ try:
                  CHECK_HEAD + "The agent ran out of time (it ran past its limit). It ran 2 of the 10 tests it picked:\n"
                  "test one (passed)\ntest two (passed)\nPicked and not run:\ntest three\ntest four\n",
                  "test one (passed)\ntest two (passed)\n",
+                 RAN + "test one (passed)\ntest two (an ending written after this was built)\n",
                  "Not checked: a note of a kind written after this was built.\n"):
         world.note(landing, text)
         unknown.append(hand_in(w, "check", landing).returncode)
     check("MAST-150 S3: no note, a check that ran no test, one cut short with tests picked and not run, test lines with "
           "no finished check above them, and a note of an unknown kind are each told as not checked, never as passed",
-          no_notes_at_all.returncode == NOT_CHECKED and none_yet.returncode == NOT_CHECKED and unknown == [NOT_CHECKED] * 4,
+          no_notes_at_all.returncode == NOT_CHECKED and none_yet.returncode == NOT_CHECKED and unknown == [NOT_CHECKED] * 5,
           none_yet.stdout + str(unknown))
     # With origin out of reach, from the worker's checkout and from the one that never fetched the landing.
     holds_it = sh(late, "git", "cat-file", "-e", landing, ok=False).returncode == 0

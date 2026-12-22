@@ -44,10 +44,15 @@ that made the landing answers for it. Read it yourself, from the
 repository's main checkout, with
 `python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/hand-in.py check <landing
 commit>`, for each landing you accepted whose check you have not yet read
-as passed or as failed, each time a worker reports and before you start a
+as passed, failed or an old failure, each time a worker reports and before you start a
 batch. Nothing waits or polls for it. It says one of:
 
 - Passed (exit 0): nothing to do, and that landing is not read again.
+- Old failure (exit 10): this landing broke nothing new, but each test it
+  names still fails. When the landing was made to fix one of them, the fix
+  did not work: hand it back to its worker as a failed check, below. For any
+  other, read the open reds: a test with no open red there has nobody on it,
+  so tell the person in one line. That landing is not read again.
 - Failed (exit 4), with each failed line. First find whose break it is: a
   check lists every test it saw fail, also one an earlier landing had
   already broken. The break belongs to the earliest landing whose check
