@@ -450,6 +450,13 @@ try:
     good = hand_in(w, "check", landing)
     check("MAST-150 S1: a landing whose check ran tests that all passed is told as passed",
           good.returncode == PASSED, good.stdout)
+    world.note(landing, RAN + "test one (passed)\nsh old.sh (failing before this landing)\n"
+               "sh calm.sh (failed, then passed when run again)\nsh open.sh (passed, then failed when run again)\n")
+    again = hand_in(w, "check", landing)
+    check("MAST-165 S1 S2: a test that failed before the landing, has an open red, or passed when run again is named as "
+          "that, and the landing is told as checked", again.returncode == 0 and "Not checked" not in again.stdout
+          and "sh old.sh: was failing before" in again.stdout and "sh calm.sh: failed once, then passed" in again.stdout
+          and "sh open.sh: failed when run again" in again.stdout and "test one" not in again.stdout, again.stdout)
     world.note(landing, RAN + "test one (passed)\nmix test apps/the_broken_one (failed)\nnode --test the_other_broken_one (failed)\n")
     bad = hand_in(w, "check", landing)
     check("MAST-150 S2: a landing whose check failed tests is told as failed, with each failed line and not the passed one",

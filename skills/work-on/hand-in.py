@@ -43,7 +43,8 @@ where a break it missed shows, and the break goes straight back to the worker th
 
     python3 hand-in.py check <landing>    what Landfall's check of that landing found. Exit codes:
 
-    0 passed        the note is a finished check and every test it ran passed
+    0 passed        the note is a finished check, and it blames no failure on this landing: every test passed,
+                    or it says a test failed before this landing, has an open red, or passed when run again
     4 failed        a test failed; it names each failed line, and the landing's worker fixes it
     3 not checked   no note, or a note that is not a finished check with every test run (it ran none, ran out
                     of time with tests picked and not run, or is one this does not know); it shows the note's
@@ -87,6 +88,12 @@ NOTES_READ = "landfall-read/landfall"
 CHECKED = "Checked by Landfall's check agent"
 OPENING = (CHECKED, "Work: ", "Landed alone on: ", "Landed since its base: ", "Ran ")
 REDS_FILE = "reds.json"
+# The endings of a test Landfall ran again itself, which is no new break of the landing it checked.
+RERUN = {
+    "(failing before this landing)": "was failing before this landing",
+    "(passed, then failed when run again)": "failed when run again, and already has an open red",
+    "(failed, then passed when run again)": "failed once, then passed when run again",
+}
 SHARED = ("main", "landing")
 EVERY = 2
 
@@ -414,11 +421,18 @@ def check(landing):
         print("Not checked: Landfall has written no note on {}. Its check may not have finished, or may never run. "
               "Nothing to do: the batch's full run covers this landing.".format(commit[:9]))
         return 3
-    ran = [l for l in lines if l.endswith("(passed)")]
+    ran = [l for l in lines if l.endswith(("(passed)", *RERUN))]
     # Passed only when the note is a finished check and nothing else: every line is one of a finished check's own
     # opening lines or a test that passed. A check cut short lists what it picked and never ran, so it is not one.
     if lines[0].startswith(CHECKED) and ran and all(l in ran or l.startswith(OPENING) for l in lines):
-        print("Passed: Landfall's check of {} ran {} and every one passed.".format(commit[:9], len(ran)))
+        again = [(l[:-len(end)].strip(), told) for l in ran for end, told in RERUN.items() if l.endswith(end)]
+        if not again:
+            print("Passed: Landfall's check of {} ran {} and every one passed.".format(commit[:9], len(ran)))
+            return 0
+        print("Passed: Landfall's check of {} ran {} and found no new break. Not a clean pass:".format(
+            commit[:9], len(ran)))
+        for test, told in again:
+            print("    | {}: {}".format(test, told))
         return 0
     print("Not checked: Landfall's note on {} is not a finished check with every test run. Nothing to do: the batch's "
           "full run covers this landing. The note says:".format(commit[:9]))
