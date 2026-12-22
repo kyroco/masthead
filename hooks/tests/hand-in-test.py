@@ -428,6 +428,25 @@ try:
 finally:
     world.done()
 
+# MAST-164 S2: where Landfall lands on main, a clash sends the worker back to the newest main, and a repository that
+# names no branch sends it to landing.
+for named, base in ((None, "landing"), ("main", "main")):
+    world = World()
+    try:
+        w = world.worker("def-31")
+        os.makedirs(os.path.join(w, ".claude"))
+        env = dict({"PROJECT_LANDFALL": "on"}, **({"PROJECT_LANDFALL_BRANCH": named} if named else {}))
+        write(w, ".claude/settings.json", json.dumps({"env": env}))
+        build(w, "def-31", "two, by def-31")
+        hands_in(world, w, "def-31")
+        world.answer("def-31", world.bare("rev-parse", "def-31").stdout.strip(), "landfall: answer\n\n" + json.dumps(
+            {"answer": {"answer": "clash", "files": ["notes.txt"], "with": []}, "news": []}))
+        told = hand_in(w, "answer", env=dict(ENV, CLAUDE_PROJECT_DIR=w))
+        check("MAST-164 S1 S2: with {} named, a clash is rebased onto origin/{}".format(named or "no branch", base),
+              told.returncode == 4 and "git rebase origin/{}'".format(base) in told.stdout, told.stdout + told.stderr)
+    finally:
+        world.done()
+
 # MAST-150: what Landfall's check of a landing found is read from its note on the landing commit. The notes
 # below are in the shapes Landfall 0.3.9 writes (landfall crates/merge/src/lib.rs, LandingCheck::check).
 CHECK_HEAD = "Checked by Landfall's check agent after def-21 landed.\nWork: abc\nLanded alone on: def\n"

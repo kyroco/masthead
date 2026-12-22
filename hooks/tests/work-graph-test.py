@@ -69,10 +69,11 @@ def graph(cwd, *args):
 class World:
     """A bare remote whose shared branch holds one chapter of four items, and a checkout per worker. The
     repository lands through Landfall, so the shared branch is `landing`; with `pull_request` it ships the
-    pull request way, its `landing` is a leftover with no graph, and the graph is on `main`."""
+    pull request way, and with `lands_on_main` its Landfall lands on main: in both, `landing` is a leftover with
+    no graph, and the graph is on `main`."""
 
-    def __init__(self, pull_request=False):
-        self.shared = "main" if pull_request else "landing"
+    def __init__(self, pull_request=False, lands_on_main=False):
+        self.shared = "main" if pull_request or lands_on_main else "landing"
         self.root = tempfile.mkdtemp(prefix="masthead-graph-test-")
         self.remote = os.path.join(self.root, "remote.git")
         sh(self.root, "git", "init", "--quiet", "--bare", "--initial-branch=main", self.remote)
@@ -83,12 +84,13 @@ class World:
         if not pull_request:
             os.makedirs(os.path.join(seed, ".claude"))
             with open(os.path.join(seed, ".claude", "settings.json"), "w") as handle:
-                json.dump({"env": {"PROJECT_LANDFALL": "on"}}, handle)
+                json.dump({"env": dict({"PROJECT_LANDFALL": "on"},
+                                       **({"PROJECT_LANDFALL_BRANCH": "main"} if lands_on_main else {}))}, handle)
             sh(seed, "git", "add", ".claude")
         sh(seed, "git", "commit", "--quiet", "-m", "Start (DEF-1)")
         sh(seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/main")
-        if pull_request:
-            # A landing branch left from before, with no graph on it: the pull request way still reads main.
+        if self.shared == "main":
+            # A landing branch left from before, with no graph on it: main is still the one read.
             sh(seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/landing")
         else:
             sh(seed, "git", "switch", "--quiet", "-c", "landing")
@@ -173,6 +175,16 @@ def scenario_1_7_8_claim():
     world = World(pull_request=True)
     try:
         claimed_on_task_branch("MAST-145 S7", world, world.worker("w"))
+    finally:
+        world.end()
+    world = World(lands_on_main=True)
+    try:
+        w = world.worker("w")
+        claimed_on_task_branch("MAST-164 S2", world, w)
+        before = world.tip()
+        r = graph(w, "defer", "save-the-call", "--to", "4.5", "--reason", "Moved to 4.5 by the person.")
+        check("MAST-164 S3: a defer, which pushes to the shared branch itself, moves nothing where Landfall lands on main",
+              r.returncode != 0 and world.tip() == before, r.stdout + r.stderr)
     finally:
         world.end()
     world = World()

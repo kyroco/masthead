@@ -50,7 +50,8 @@ where a break it missed shows, and the break goes straight back to the worker th
     4 failed        a test failed; it names each failed line, and the landing's worker fixes it
     3 not checked   no note, or a note that is not a finished check with every test run (it ran none, ran out
                     of time with tests picked and not run, or is one this does not know); it shows the note's
-                    own words. Nothing to do: the batch's full run covers the landing
+                    own words. Nothing to do: the next full run (the batch's, or the repository's own where
+                    Landfall lands on main) covers the landing
     2 unread        the notes could not be read, which is none of the above; read again
 
 `claim` and `release` each make one empty commit on top of your own branch, titled "landfall: claim" with
@@ -74,6 +75,9 @@ import os
 import subprocess
 import sys
 import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "hooks"))
+import project_fact  # noqa: E402
 
 HAND_IN = "landfall: hand in"
 CLAIM = "landfall: claim"
@@ -106,6 +110,21 @@ def git(*args, check=True):
 
 def out(*args):
     return git(*args).stdout.strip()
+
+
+def shared():
+    """The branch Landfall lands on in this repository: `landing` or `main`."""
+    try:
+        return project_fact.landfall_branch(project_fact.repo_root(None, os.getcwd()))
+    except project_fact.RepoUnclear:
+        return "landing"
+
+
+def covered():
+    """What still tests a landing Landfall's own check did not."""
+    if shared() == "main":
+        return "the repository's next full test run on main covers this landing"
+    return "the batch's full run covers this landing"
 
 
 def work_branch():
@@ -178,8 +197,8 @@ def claim(number):
         return 1
     if waiting(branch):
         print("{0} holds a hand-in that Landfall has not answered yet, and a claim's answer would take that answer's "
-              "place. Claim on a branch made for the fix: 'git switch -c <key>-red-{1} origin/landing', or a "
-              "worktree of its own when this checkout holds other work.".format(branch, number))
+              "place. Claim on a branch made for the fix: 'git switch -c <key>-red-{1} origin/{2}', or a "
+              "worktree of its own when this checkout holds other work.".format(branch, number, shared()))
         return 1
     mark(branch, CLAIM, json.dumps({"red": int(number)}))
     print("Claim of red {0} made on {1}. Push it with 'git push origin {1}', then read the answer with "
@@ -248,7 +267,7 @@ def close(number, why):
         return 1
     if waiting(branch):
         print("{0} holds a hand-in that Landfall has not answered yet, and a close's answer would take that answer's "
-              "place. Close from a branch of its own: 'git switch -c closes-<run> origin/landing'.".format(branch))
+              "place. Close from a branch of its own: 'git switch -c closes-<run> origin/{1}'.".format(branch, shared()))
         return 1
     mark(branch, CLOSE, json.dumps({"red": int(number), "why": why}))
     print("Close of red {0} made on {1}. Push it with 'git push origin {1}', then read the answer with "
@@ -280,7 +299,7 @@ def tell(said, taken, branch):
             "Other agents' work branches: {}.".format(", ".join(others)) if others
             else "It clashed with work already on the shared branch, so the fix is yours alone."))
         print("Settle it as step 9 of landfall-way.md says: 'git reset --keep HEAD^1', 'git fetch origin', "
-              "'git rebase origin/landing', then hand in again.")
+              "'git rebase origin/{}', then hand in again.".format(shared()))
         return 4
     if kind == "refused":
         print("Refused: {}. Do what it says; when it asks you to tell the person who runs Landfall, tell your foreman."
@@ -423,7 +442,7 @@ def check(landing):
         return 4
     if not lines:
         print("Not checked: Landfall has written no note on {}. Its check may not have finished, or may never run. "
-              "Nothing to do: the batch's full run covers this landing.".format(commit[:9]))
+              "Nothing to do: {}.".format(commit[:9], covered()))
         return 3
     ran = [l for l in lines if l.endswith(("(passed)", FLAKY) + OLD)]
     # Passed only when the note is a finished check and nothing else: every line is one of a finished check's own
@@ -441,8 +460,8 @@ def check(landing):
             print("  When this landing was made to fix one of these, the fix did not work. 'hand-in.py reds' says "
                   "which have an open red.")
         return 10 if old else 0
-    print("Not checked: Landfall's note on {} is not a finished check with every test run. Nothing to do: the batch's "
-          "full run covers this landing. The note says:".format(commit[:9]))
+    print("Not checked: Landfall's note on {} is not a finished check with every test run. Nothing to do: {}. "
+          "The note says:".format(commit[:9], covered()))
     for line in lines[-12:]:
         print("    | " + line)
     return 3

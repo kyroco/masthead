@@ -559,11 +559,15 @@ gate_work_graph() {
   local graph base out
   graph="$_HOOK_DIR/../skills/work-on/graph.py"
   [ -f "$graph" ] || return 0
-  # Read landing as it is now: an old copy would hide an item that landed since the last fetch.
-  git fetch --quiet --no-tags origin '+refs/heads/landing:refs/remotes/origin/landing' 2>/dev/null || true
+  # Read the shared branch as it is now: an old copy would hide an item that landed since the last fetch. Where
+  # Landfall lands on main, an origin/landing left from before says nothing.
+  local shared
+  shared="$(project_fact "$TOP" --landfall-branch)"
+  [ "$shared" = main ] || shared=landing
+  git fetch --quiet --no-tags origin "+refs/heads/$shared:refs/remotes/origin/$shared" 2>/dev/null || true
   # The guard itself finds where this branch left landing, every such point when there are several.
   base=""
-  git rev-parse --verify --quiet 'refs/remotes/origin/landing^{commit}' >/dev/null 2>&1 && base="origin/landing"
+  git rev-parse --verify --quiet "refs/remotes/origin/$shared^{commit}" >/dev/null 2>&1 && base="origin/$shared"
   [ -n "$base" ] || base="$BASE"
   [ -n "$base" ] || return 0
   out="$(python3 "$graph" guard --base "$base" 2>&1)" && return 0
@@ -592,7 +596,11 @@ gate_upheld_findings() {
   dests="${_DESTS:-$(python3 -c "$_CMD_READER" "$_CMD" "" dests 2>/dev/null)}"
   case "$_CMD" in
     *"pr create"*|*create-pr*) ;;
-    *) printf '%s\n' "$dests" | grep -qx 'landing' || return 0 ;;
+    *)
+      printf '%s\n' "$dests" | grep -qx 'landing' \
+        || { printf '%s\n' "$dests" | grep -qx 'main' && [ "$(project_fact "$TOP" --landfall-branch)" = main ]; } \
+        || return 0
+      ;;
   esac
   review="$(project_fact "$TOP" --state-path)/review"
   [ -d "$review" ] || return 0
@@ -1053,9 +1061,16 @@ receipt_carries() {
 gate_local_tests() {
   # In a repository that lands through Landfall, an agent hands its work in on its own work branch and never
   # pushes to landing itself, so such a push is refused before any receipt is asked for (MAST-140). Only a
-  # push to landing asks --ships, so every other push costs what it did before.
+  # push to landing asks --ships, so every other push costs what it did before. Where Landfall lands on main,
+  # a push to main is refused the same way (MAST-164).
+  local lands_on=""
   if grep -qx landing <<<"$_DESTS" && [ "$(project_fact "$TOP" --ships)" = landfall ]; then
-    block "this repository lands through Landfall, so an agent does not push to landing. Hand the work in on your own work branch, as step 9 of $(cd "$_HOOK_DIR/../skills/work-on" 2>/dev/null && pwd)/landfall-way.md says."
+    lands_on=landing
+  elif grep -qx main <<<"$_DESTS" && [ "$(project_fact "$TOP" --landfall-branch)" = main ]; then
+    lands_on=main
+  fi
+  if [ -n "$lands_on" ]; then
+    block "this repository lands through Landfall, so an agent does not push to $lands_on. Hand the work in on your own work branch, as step 9 of $(cd "$_HOOK_DIR/../skills/work-on" 2>/dev/null && pwd)/landfall-way.md says."
     return 0
   fi
   # Landfall 0.3.0: the agent picks and runs its own tests and lists them in its hand-in, so a hand-in

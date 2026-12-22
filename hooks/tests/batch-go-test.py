@@ -299,6 +299,15 @@ with tempfile.TemporaryDirectory() as top:
     where, code, out = repo.run_batch(call)
     check("a green run moves main to the whole pile", where == "move" and code == 0 and repo.ref("main") == c, out)
 
+# MAST-164 S4: a repository whose Landfall lands on main has no batch step, even with the batch files still there.
+with tempfile.TemporaryDirectory() as top:
+    repo = Repo(top, landfall=True)
+    repo.land("Add the go script (ABC-285)")
+    repo.write(".claude/settings.json", json.dumps({"env": {
+        "ISSUE_TRACKER": "linear", "LINEAR_TEAM_KEY": "ABC", "PROJECT_LANDFALL": "on", "PROJECT_LANDFALL_BRANCH": "main"}}))
+    code, out = repo.go("ABC-285")
+    check("MAST-164 S4: where Landfall lands on main, a go starts nothing", code != 0 and not dispatches(repo.calls()), out)
+
 # GitHub numbers work the same way.
 with tempfile.TemporaryDirectory() as top:
     repo = Repo(top, linear=False)

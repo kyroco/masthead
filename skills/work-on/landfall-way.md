@@ -4,6 +4,14 @@ Read this only when `project_fact.py --ships` prints `landfall`. It changes
 the steps of `${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md` and of
 **Opening a PR** as below.
 
+## Where Landfall lands on main
+
+`project_fact.py --landfall-branch` prints the branch Landfall lands on,
+`landing` or `main`. When it prints `main`, there is no `landing` branch and
+no batch run: read `landing` as `main` in every command and step below, in
+`worker.md` and in `work-graph.md`, and skip what they say of a batch run.
+Never push to main: Landfall alone moves it, and the push gate refuses you.
+
 ## The worker's steps
 
 When `project_fact.py --ships` prints `landfall`, the repository's settings

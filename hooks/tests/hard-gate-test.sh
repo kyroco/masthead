@@ -298,6 +298,18 @@ run_gate "$d" "git push origin robert/def-1"
 close="$STATUS"
 run_gate "$d" "git push origin HEAD:landing"
 ok "$close $STATUS" "0 2" "MAST-156 S6: a close of a false red pushed to the agent's own branch passes with no receipt, and is refused on landing"
+# MAST-164: with Landfall landing on main and a passing receipt, only the setting refuses a push to main.
+touch "$d/.pass"
+echo 0 > "$TMP/handin-mixcode"
+( cd "$d" && git commit -q --allow-empty -m "the last change (DEF-1)" ) >/dev/null 2>&1
+handin_gate "git push origin HEAD:main"
+before="$STATUS"
+echo '{"env": {"PROJECT_PUSH_CHECK": "scripts/local-tests.sh", "PROJECT_LANDFALL": "on", "PROJECT_LANDFALL_BRANCH": "main"}}' > "$d/.claude/settings.json"
+handin_gate "git push origin HEAD:main"
+ok "$before $STATUS" "0 2" "MAST-164 S3: where Landfall lands on main, an agent's own push to main is refused"
+handin_gate "git push origin HEAD:robert/def-1"
+ok "$STATUS" "0" "MAST-164 S3: and a push of the agent's own work branch still passes on its receipt"
+rm -f "$d/.pass"
 ( cd "$d" && git commit -q --allow-empty -m "landfall: hand in" -m '{"results":[]}' ) >/dev/null 2>&1
 echo '{"env": {"PROJECT_PUSH_CHECK": "scripts/local-tests.sh"}}' > "$d/.claude/settings.json"
 run_gate "$d" "git push origin HEAD:robert/def-1"

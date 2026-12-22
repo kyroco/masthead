@@ -563,6 +563,9 @@ def go(argv):
     except project_fact.RepoUnclear as unclear:
         raise Stop(str(unclear))
     os.chdir(top)
+    if project_fact.landfall_branch(top) == MAIN:
+        raise Stop("This repository has no batch step: Landfall lands on main itself, so nothing starts. Its full "
+                   "tests run where the repository runs them, such as its dev deploy.")
     if want_base:
         ref, what = base(branch)
         print(ref)
