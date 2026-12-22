@@ -18,6 +18,8 @@ import subprocess
 import sys
 import tempfile
 
+import own_tmp  # noqa: F401
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOOK = os.path.join(os.path.dirname(HERE), "issue-edit-gate.py")
 

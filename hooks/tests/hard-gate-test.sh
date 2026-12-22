@@ -17,6 +17,7 @@ while IFS= read -r name; do unset "$name"; done < <(compgen -e | grep '^GIT_')
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/hard-gate-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
+mkdir "$TMP/tmp" && export TMPDIR="$TMP/tmp"
 
 pass=0
 fail=0

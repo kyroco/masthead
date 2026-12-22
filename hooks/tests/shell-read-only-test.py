@@ -7,6 +7,8 @@ import pathlib
 import subprocess
 import sys
 
+import own_tmp  # noqa: F401
+
 HOOK = pathlib.Path(__file__).resolve().parents[1] / "shell-read-only.py"
 passed, failed = 0, []
 

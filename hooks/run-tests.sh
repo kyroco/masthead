@@ -88,7 +88,10 @@ matches() { # matches PATH PATTERNS...: is PATH one of the patterns (a * matches
 # workspace and checks every repository in it, and a long-lived TMPDIR can hold thousands left by old runs.
 work="$(mktemp -d "${TMPDIR:-/tmp}/masthead-tests.XXXXXX")" || exit 1
 trap 'rm -rf "$work"' EXIT
-cd "$work" || exit 1
+# What a test puts in the temp folder goes in it too, so a test that leaves something leaves it here.
+mkdir "$work/cwd" "$work/tmp" || exit 1
+export TMPDIR="$work/tmp"
+cd "$work/cwd" || exit 1
 
 failed=0
 skipped=0

@@ -14,7 +14,8 @@ check() {
 
 # A throwaway project and plugin folder, so agent files are under test control.
 ROOT="$(mktemp -d)"
-mkdir -p "$ROOT/proj/.claude/agents" "$ROOT/conf/agents" "$ROOT/home/.claude/agents"
+export TMPDIR="$ROOT/tmp"
+mkdir -p "$TMPDIR" "$ROOT/proj/.claude/agents" "$ROOT/conf/agents" "$ROOT/home/.claude/agents"
 printf -- '---\nname: judge\nmodel: opus\n---\nbody\n' > "$ROOT/conf/agents/judge.md"
 printf -- '---\nname: scout\nmodel: haiku\n---\nbody\n' > "$ROOT/home/.claude/agents/scout.md"
 
