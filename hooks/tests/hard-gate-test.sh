@@ -298,6 +298,60 @@ run_gate "$d" "git push origin robert/def-1"
 close="$STATUS"
 run_gate "$d" "git push origin HEAD:landing"
 ok "$close $STATUS" "0 2" "MAST-156 S6: a close of a false red pushed to the agent's own branch passes with no receipt, and is refused on landing"
+# MAST-164: with Landfall landing on main and a passing receipt, only the setting refuses a push to main.
+touch "$d/.pass"
+echo 0 > "$TMP/handin-mixcode"
+( cd "$d" && git commit -q --allow-empty -m "the last change (DEF-1)" ) >/dev/null 2>&1
+handin_gate "git push origin HEAD:main"
+before="$STATUS"
+echo '{"env": {"PROJECT_PUSH_CHECK": "scripts/local-tests.sh", "PROJECT_LANDFALL": "on", "PROJECT_LANDFALL_BRANCH": "main"}}' > "$d/.claude/settings.json"
+handin_gate "git push origin HEAD:main"
+ok "$before $STATUS" "0 2" "MAST-164 S3: where Landfall lands on main, an agent's own push to main is refused"
+while IFS= read -r spelled; do
+  handin_gate "$spelled"
+  ok "$STATUS" "2" "MAST-164 S3: so is '$spelled', which can reach main"
+done <<'SPELLED'
+git push
+git push origin
+git push origin HEAD
+git push --all origin
+git push origin robert/def-1 HEAD:refs/heads/main
+git push origin HEAD:heads/main
+git push origin robert/def-1 && env git push origin HEAD:main
+git push origin robert/def-1; (git push origin HEAD:main)
+git push origin robert/def-1; bash -c 'git push origin HEAD:main'
+if true; then git push origin HEAD:main; fi
+git --git-dir .git push origin HEAD:main
+echo "$(git push origin HEAD:main 2>&1)"
+SPELLED
+while IFS= read -r spelled; do
+  handin_gate "$spelled"
+  ok "$STATUS" "0" "MAST-164 S3: '$spelled' sends nothing to main, and passes"
+done <<'SPELLED'
+git add hooks/push.sh && git fetch origin main && git push -u origin robert/def-1 2>&1 | tail -3
+git push --atomic -uv origin robert/def-1
+git push origin HEAD:refs/heads/robert/fix#12
+git push origin robert/def-1 && gh issue comment 5 --body 'ran `git push origin main` again'
+SPELLED
+handin_gate "# It's ready, so git push my branch
+git push origin robert/def-1"
+ok "$STATUS" "0" "MAST-164 S3: a comment above the push, with an apostrophe in it, changes nothing"
+# git switch -c <branch> origin/main makes main the branch's upstream, and this setting pushes there.
+( cd "$d" && git config push.default upstream && git config branch.robert/def-1.merge refs/heads/main )
+handin_gate "git push origin robert/def-1"
+bare="$STATUS"
+handin_gate "git push origin robert/def-1:refs/heads/robert/def-1"
+ok "$bare $STATUS" "2 0" "MAST-164 S3: where git's settings send the work branch to main, its bare name is refused and the full one passes"
+( cd "$d" && git config --unset push.default && git config --unset branch.robert/def-1.merge )
+handin_gate "git push origin HEAD:robert/def-1"
+ok "$STATUS" "0" "MAST-164 S3: and a push of the agent's own work branch still passes on its receipt"
+# A claim made straight from main changes no file.
+( cd "$d" && git switch -q -c robert/def-1-red-3 origin/main && git commit -q --allow-empty -m "landfall: claim" -m '{"red":3}' ) >/dev/null 2>&1
+handin_gate "git push origin HEAD:main"
+empty="$STATUS"
+handin_gate "git push origin robert/def-1-red-3"
+ok "$empty $STATUS" "2 0" "MAST-164 S3: an empty commit pushed to main is refused, and pushed to its own branch passes"
+rm -f "$d/.pass"
 ( cd "$d" && git commit -q --allow-empty -m "landfall: hand in" -m '{"results":[]}' ) >/dev/null 2>&1
 echo '{"env": {"PROJECT_PUSH_CHECK": "scripts/local-tests.sh"}}' > "$d/.claude/settings.json"
 run_gate "$d" "git push origin HEAD:robert/def-1"

@@ -293,6 +293,19 @@ with tempfile.TemporaryDirectory() as top:
     ok, why = offer(batch(gh, work, "check"))
     check("check offers the batch run in an organization's Landfall repository whose Gate can be started",
           ok is True, why)
+    with open(os.path.join(work, ".claude", "settings.json")) as handle:
+        kept = handle.read()
+    settings = json.loads(kept)
+    settings["env"]["PROJECT_LANDFALL_BRANCH"] = "main"
+    with open(os.path.join(work, ".claude", "settings.json"), "w") as handle:
+        json.dump(settings, handle)
+    ok, why = offer(batch(gh, work, "check"))
+    refused = [batch(gh, work, *step).returncode for step in (("write",), ("landing",), ("environment",),
+                                                              ("lock", "--app-id", "5832645"))]
+    check("MAST-164 S4: where Landfall lands on main, setup neither offers the batch run nor sets up any part of it",
+          ok is False and refused == [1] * 4, (why, refused))
+    with open(os.path.join(work, ".claude", "settings.json"), "w") as handle:
+        handle.write(kept)
     run = batch(gh, work, "check")
     p = parts(run)
     check("check on a repository with nothing set up fails every part",

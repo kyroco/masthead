@@ -190,7 +190,7 @@ def git_sub(words):
         return None, []
     i = 1
     while i < len(words) and words[i].startswith("-"):
-        i += 2 if words[i] in ("-C", "-c") else 1
+        i += 2 if words[i] in ("-C", "-c", "--git-dir", "--work-tree", "--namespace") else 1
     return (words[i], words[i + 1:]) if i < len(words) else (None, [])
 
 
@@ -307,6 +307,58 @@ if len(sys.argv) > 3 and sys.argv[3] == "dests":
                 out.append(dst if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]*", dst) and dst != "HEAD"
                            and not dst.startswith("refs/") and ".." not in dst else "?")
     print("\n".join(dict.fromkeys(out)))
+    sys.exit(0)
+# Where Landfall alone moves main, a push passes only when it clearly goes elsewhere. This prints "main" when a
+# push of the line goes to main, "?" when one could (no branch named, a spelling or an option this does not know,
+# a push inside another command), and nothing when every push names other branches of origin.
+if len(sys.argv) > 3 and sys.argv[3] == "past-main":
+    PLAIN = {"-u", "--set-upstream", "-f", "--force", "--force-with-lease", "--force-if-includes", "-q", "--quiet",
+             "-v", "--verbose", "-n", "--dry-run", "--no-verify", "--porcelain", "--progress", "--tags",
+             "--follow-tags", "--delete", "--atomic", "--no-progress"}
+    # Commands that only carry the words of a push, such as a search for it or a comment on an issue.
+    CARRIES = {"grep", "rg", "echo", "printf", "cat", "sed", "gh"}
+    PUSH = r"git\s(.*\s)?push(?=[\s)'\"`;]|$)"
+
+    def config(key):
+        return subprocess.run(["git", "config", "--get-all", key], capture_output=True, text=True).stdout.split()
+
+    out = []
+    for words in second or readings:
+        # A word that starts with # begins a comment.
+        words = words[:next((n for n, word in enumerate(words) if word.startswith("#")), len(words))]
+        sub, rest = git_sub(words)
+        if sub != "push":
+            first = (drop_assignments(list(words)) or [""])[0]
+            before = r"\$\(\s*" if first in CARRIES else r"(^|[^\w./-])"
+            if sub is None and re.search(before + PUSH, " ".join(words), re.S):
+                out.append("?")
+            continue
+        named, j = [], 0
+        while j < len(rest):
+            a = rest[j]
+            if a in ("-o", "--push-option"):
+                j += 1
+            elif not a.startswith("-"):
+                named.append(a)
+            elif a not in PLAIN and not re.match(r"-[ufqvnd]+$|--force-with-lease=|--push-option=", a):
+                out.append("?")
+            j += 1
+        if len(named) < 2 or named[0] != "origin":
+            out.append("?")
+        for spec in named[1:]:
+            _, colon, dst = spec.lstrip("+").rpartition(":")
+            dst = re.sub(r"^(refs/)?heads/", "", dst)
+            if dst == "main":
+                out.append("main")
+            elif not re.fullmatch(r"\w[\w./@#+%=-]*", dst) or dst == "HEAD" or re.match(r"refs/(?!tags/)", dst):
+                out.append("?")
+            # A name with no ":" goes where git's settings send it: with push.default "upstream", a branch made
+            # from origin/main goes to main.
+            elif not colon and (config("remote.origin.push") or (
+                    {"upstream", "tracking"} & set(config("push.default"))
+                    and "refs/heads/main" in config("branch.{}.merge".format(dst)))):
+                out.append("?")
+    print("main" if "main" in out else "?" if out else "")
     sys.exit(0)
 for ordered in (readings[:], second):
     moved = None
@@ -564,11 +616,26 @@ gate_work_graph() {
   # The guard itself finds where this branch left landing, every such point when there are several.
   base=""
   git rev-parse --verify --quiet 'refs/remotes/origin/landing^{commit}' >/dev/null 2>&1 && base="origin/landing"
+  # Where Landfall lands on main, the items are on main. A landing left from before is read too while it holds
+  # work main does not, or naming main would hide the items on it. A shallow clone cannot tell, so it reads main.
+  if [ "$(project_fact "$TOP" --landfall-branch)" = main ]; then
+    git fetch --quiet --no-tags origin '+refs/heads/main:refs/remotes/origin/main' 2>/dev/null || true
+    if git rev-parse --verify --quiet 'refs/remotes/origin/main^{commit}' >/dev/null 2>&1; then
+      if [ "$(git rev-parse --is-shallow-repository)" = true ] || git merge-base --is-ancestor origin/landing origin/main 2>/dev/null; then
+        base=""
+      fi
+      base="$base origin/main"
+    fi
+  fi
   [ -n "$base" ] || base="$BASE"
-  [ -n "$base" ] || return 0
-  out="$(python3 "$graph" guard --base "$base" 2>&1)" && return 0
-  echo "BLOCK: $out" >&2
-  return 1
+  local from
+  # $base is split on purpose: each name is one branch to hold the push to.
+  for from in $base; do
+    out="$(python3 "$graph" guard --base "$from" 2>&1)" && continue
+    echo "BLOCK: $out" >&2
+    return 1
+  done
+  return 0
 }
 
 # A landing waits on what the reviewer still upholds (MAST-118). After its one re-check the reviewer writes
@@ -588,8 +655,7 @@ gate_upheld_findings() {
     done <<<"${_DESTS:-}"
     [ -z "$done" ] && return 0
   fi
-  # The early exit below runs before _DESTS is set, so the destinations are read here when it is not.
-  dests="${_DESTS:-$(python3 -c "$_CMD_READER" "$_CMD" "" dests 2>/dev/null)}"
+  dests="$_DESTS"
   case "$_CMD" in
     *"pr create"*|*create-pr*) ;;
     *) printf '%s\n' "$dests" | grep -qx 'landing' || return 0 ;;
@@ -628,6 +694,35 @@ if open_items:
   printf '%s\n' "$out" | sed 's/^/BLOCK: /' >&2
   return 1
 }
+
+# Where the pushes of the line land: the reader's "dests", one branch of origin per line, and "?" when unknown.
+_DESTS="$(python3 -c "$_CMD_READER" "$_CMD" "" dests 2>/dev/null || echo '?')"
+[ -n "$_DESTS" ] || _DESTS='?'
+# Only Landfall moves the branch it lands on. This runs before the exit below, since an empty commit changes no file.
+gate_landfall_branch() {
+  # In a repository that lands through Landfall, an agent hands its work in on its own work branch and never
+  # pushes to landing itself, so such a push is refused before any receipt is asked for (MAST-140). Where
+  # Landfall lands on main, so is a push that goes to main or could (MAST-164).
+  local lands_on="" past
+  if grep -qx landing <<<"$_DESTS" && [ "$(project_fact "$TOP" --ships)" = landfall ]; then
+    lands_on=landing
+  else
+    past="$(python3 -c "$_CMD_READER" "$_CMD" "" past-main 2>/dev/null || echo '?')"
+    if [ -n "$past" ] && [ "$(project_fact "$TOP" --landfall-branch)" = main ]; then
+      lands_on=main
+      if [ "$past" != main ]; then
+        echo "BLOCK: Landfall alone moves main in this repository, and this check cannot tell that this push goes elsewhere. Run the push as a command of its own that names your branch on both sides: git push origin <your work branch>:refs/heads/<your work branch>. Nothing was pushed." >&2
+        return 1
+      fi
+    fi
+  fi
+  if [ -n "$lands_on" ]; then
+    echo "BLOCK: this repository lands through Landfall, so an agent does not push to $lands_on. Hand the work in on your own work branch, as step 9 of $(cd "$_HOOK_DIR/../skills/work-on" 2>/dev/null && pwd)/landfall-way.md says. Nothing was pushed." >&2
+    return 1
+  fi
+  return 0
+}
+gate_landfall_branch || exit 2
 
 # With no origin/main an empty list does not mean nothing new is pushed, so the receipt rung still runs.
 if [ -z "$CHANGED" ] && [ -n "$BASE" ]; then
@@ -1005,9 +1100,6 @@ each_root() {
   done
 }
 
-# Where the pushes of the line land: the reader's "dests", one branch of origin per line, and "?" when unknown.
-_DESTS="$(python3 -c "$_CMD_READER" "$_CMD" "" dests 2>/dev/null || echo '?')"
-[ -n "$_DESTS" ] || _DESTS='?'
 _GRAPH_PY="$_HOOK_DIR/../skills/work-on/graph.py"
 # Whether every push of the line lands on a branch origin already has, and adds only work-graph files to
 # it. The branch is read from origin now. Anything unknown is a no, and the tests are asked for.
@@ -1051,13 +1143,6 @@ receipt_carries() {
 
 # Local tests: require the push-check script's receipt for HEAD, and refuse a push of any other commit.
 gate_local_tests() {
-  # In a repository that lands through Landfall, an agent hands its work in on its own work branch and never
-  # pushes to landing itself, so such a push is refused before any receipt is asked for (MAST-140). Only a
-  # push to landing asks --ships, so every other push costs what it did before.
-  if grep -qx landing <<<"$_DESTS" && [ "$(project_fact "$TOP" --ships)" = landfall ]; then
-    block "this repository lands through Landfall, so an agent does not push to landing. Hand the work in on your own work branch, as step 9 of $(cd "$_HOOK_DIR/../skills/work-on" 2>/dev/null && pwd)/landfall-way.md says."
-    return 0
-  fi
   # Landfall 0.3.0: the agent picks and runs its own tests and lists them in its hand-in, so a hand-in
   # (HEAD's subject "landfall: hand in") pushed to the agent's own work branch, and nowhere else, needs no
   # receipt (MAST-134), and runs none of the slow stack checks either, since the agent pushes it itself with

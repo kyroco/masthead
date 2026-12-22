@@ -250,10 +250,11 @@ def standing(name, items, held=()):
 
 
 def shared_branch(root):
-    """The branch the graph's files live on: `main` in a repository that ships the pull request way,
-    otherwise `landing` when the remote has it, else `main`."""
+    """The branch the graph's files live on: `main` in a repository that ships the pull request way or
+    whose Landfall lands on main, otherwise `landing` when the remote has it, else `main`."""
     try:
-        if project_fact.trusted(root) and project_fact.ships(root) == project_fact.SHIPS_PR:
+        if project_fact.trusted(root) and (project_fact.ships(root) == project_fact.SHIPS_PR
+                                           or project_fact.landfall_branch(root) == "main"):
             return "main"
     except Exception:
         pass
@@ -481,6 +482,9 @@ def a_pile(root, pile):
     """The pile's name, checked: `landing`."""
     if pile != DEFAULT_PILE:
         raise Stop("The pile is {}, and '{}' is not it.".format(DEFAULT_PILE, pile))
+    if project_fact.landfall_branch(root) == "main":
+        raise Stop("Landfall lands on main here and only Landfall moves it, so nothing was changed: this command "
+                   "pushes to the shared branch itself. Change the items' files on a work branch and hand it in.")
     return pile
 
 

@@ -127,6 +127,18 @@ write(work, ".claude/settings.json", json.dumps({"env": {"PROJECT_LANDFALL": "on
 home = os.path.join(base, "home")
 expect("MAST-143 S1: Landfall on ships the Landfall way", fact_in(work, work, home, "--ships"), (0, "landfall"))
 
+# MAST-164: the branch Landfall lands on. Named in one repository's settings, it holds only where Landfall is on.
+for number, (env, said) in enumerate((
+        ({"PROJECT_LANDFALL": "on"}, "landing"),
+        ({"PROJECT_LANDFALL": "on", "PROJECT_LANDFALL_BRANCH": "main"}, "main"),
+        ({"PROJECT_LANDFALL": "on", "PROJECT_LANDFALL_BRANCH": "elsewhere"}, "landing"),
+        ({"PROJECT_LANDFALL_BRANCH": "main"}, "landing"))):
+    base, work = repo()
+    made.append(base)
+    write(work, ".claude/settings.json", json.dumps({"env": env}))
+    expect("MAST-164 S1 S2: the branch Landfall lands on, case {}".format(number + 1),
+           fact_in(work, work, os.path.join(base, "home"), "--landfall-branch"), (0, said))
+
 for path in made:
     shutil.rmtree(path, ignore_errors=True)
 print("ships fact: {} passed, {} failed".format(passed, failed))

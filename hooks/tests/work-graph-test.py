@@ -69,10 +69,11 @@ def graph(cwd, *args):
 class World:
     """A bare remote whose shared branch holds one chapter of four items, and a checkout per worker. The
     repository lands through Landfall, so the shared branch is `landing`; with `pull_request` it ships the
-    pull request way, its `landing` is a leftover with no graph, and the graph is on `main`."""
+    pull request way, and with `lands_on_main` its Landfall lands on main: in both, `landing` is a leftover with
+    no graph, and the graph is on `main`."""
 
-    def __init__(self, pull_request=False):
-        self.shared = "main" if pull_request else "landing"
+    def __init__(self, pull_request=False, lands_on_main=False):
+        self.shared = "main" if pull_request or lands_on_main else "landing"
         self.root = tempfile.mkdtemp(prefix="masthead-graph-test-")
         self.remote = os.path.join(self.root, "remote.git")
         sh(self.root, "git", "init", "--quiet", "--bare", "--initial-branch=main", self.remote)
@@ -83,12 +84,13 @@ class World:
         if not pull_request:
             os.makedirs(os.path.join(seed, ".claude"))
             with open(os.path.join(seed, ".claude", "settings.json"), "w") as handle:
-                json.dump({"env": {"PROJECT_LANDFALL": "on"}}, handle)
+                json.dump({"env": dict({"PROJECT_LANDFALL": "on"},
+                                       **({"PROJECT_LANDFALL_BRANCH": "main"} if lands_on_main else {}))}, handle)
             sh(seed, "git", "add", ".claude")
         sh(seed, "git", "commit", "--quiet", "-m", "Start (DEF-1)")
         sh(seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/main")
-        if pull_request:
-            # A landing branch left from before, with no graph on it: the pull request way still reads main.
+        if self.shared == "main":
+            # A landing branch left from before, with no graph on it: main is still the one read.
             sh(seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/landing")
         else:
             sh(seed, "git", "switch", "--quiet", "-c", "landing")
@@ -173,6 +175,23 @@ def scenario_1_7_8_claim():
     world = World(pull_request=True)
     try:
         claimed_on_task_branch("MAST-145 S7", world, world.worker("w"))
+    finally:
+        world.end()
+    world = World(lands_on_main=True)
+    try:
+        w = world.worker("w")
+        claimed_on_task_branch("MAST-164 S2", world, w)
+    finally:
+        world.end()
+    world = World(lands_on_main=True)
+    try:
+        # The leftover landing still holds the graph, so only the setting stops the defer.
+        sh(world.seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/landing")
+        tips = lambda: sh(world.root, "git", "--git-dir", world.remote, "for-each-ref", "refs/heads").stdout
+        before = tips()
+        r = graph(world.worker("w"), "defer", "save-the-call", "--to", "4.5", "--reason", "Moved to 4.5 by the person.")
+        check("MAST-164 S3: a defer, which pushes to the shared branch itself, moves nothing where Landfall lands on main",
+              r.returncode != 0 and tips() == before, r.stdout + r.stderr)
     finally:
         world.end()
     world = World()
@@ -303,6 +322,14 @@ def guard(world, path):
     return graph(path, "guard", "--base", "origin/landing")
 
 
+def pushed(path):
+    """What the push gate says of a push of this checkout's work branch."""
+    command = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": path,
+               "tool_input": {"command": "git push origin w-work"}}
+    return subprocess.run(["bash", os.path.join(PLUGIN, "hooks", "hard-gate.sh")], cwd=path, input=json.dumps(command),
+                          capture_output=True, text=True, env=dict(clean_env(), CLAUDE_PROJECT_DIR=path))
+
+
 def edit_item(path, name, **fields):
     full = os.path.join(path, "graph", "save-the-call", name + ".json")
     with open(full) as handle:
@@ -349,6 +376,44 @@ def scenario_3():
     refused("an item dropped with no reason is refused",
             lambda w: edit_item(w, "write-the-summary", status="dropped"))
     refused("an edited check is refused when the same commit names another graph folder", point_elsewhere)
+
+    # MAST-164: a repository on the landing way names main as Landfall's branch while landing still holds the plan.
+    for moved in (False, True):
+        world = World()
+        try:
+            if moved:
+                sh(world.seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/main")
+            w = world.worker("w")
+            with open(os.path.join(w, ".claude", "settings.json"), "w") as handle:
+                json.dump({"env": {"PROJECT_LANDFALL": "on", "PROJECT_LANDFALL_BRANCH": "main"}}, handle)
+            commit_all(w)
+            honest = pushed(w)
+            edit_item(w, "write-the-summary", check="Then anything shows.")
+            commit_all(w)
+            weakened = pushed(w)
+            check("MAST-164 S2: with main named and the plan {}, the push gate refuses an edited check and nothing "
+                  "else".format("on main" if moved else "still on landing"),
+                  honest.returncode == 0 and weakened.returncode == 2 and "write-the-summary" in weakened.stderr,
+                  honest.stderr + weakened.stderr)
+        finally:
+            world.end()
+    world = World(lands_on_main=True)
+    try:
+        # main holds all of an old landing, and an item changed on main since. A shallow clone cannot see the first part.
+        sh(world.seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/landing")
+        edit_item(world.seed, "write-the-summary", check="Then the summary shows, by the person's ruling.")
+        commit_all(world.seed)
+        sh(world.seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/main")
+        thread = os.path.join(world.root, "thread")
+        sh(world.root, "git", "clone", "--quiet", "--depth", "1", "file://" + world.remote, thread)
+        sh(thread, "git", "switch", "--quiet", "-c", "w-work")
+        with open(os.path.join(thread, "summary.txt"), "w") as handle:
+            handle.write("The summary.\n")
+        commit_all(thread)
+        r = pushed(thread)
+        check("MAST-164 S2: an old landing does not stop an honest push from a shallow clone", r.returncode == 0, r.stderr)
+    finally:
+        world.end()
 
     world = World()
     try:

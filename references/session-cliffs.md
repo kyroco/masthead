@@ -188,4 +188,5 @@ and ship it the way `project_fact.py --ships` names, as **Opening a PR**
 says. In the pull request way, open a PR, and let main change only by merging
 the reviewed PR once its checks are green. In the Landfall way, hand it in;
 main moves forward only from `landing`, when one run of the repo's Gate passes
-on the batch.
+on the batch, or by Landfall itself where `project_fact.py --landfall-branch`
+prints `main`.

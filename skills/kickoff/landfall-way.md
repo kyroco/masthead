@@ -26,6 +26,18 @@ there is no line, and an issue whose blocker is open waits only until that
 blocker has landed through Landfall: its worker's report names the landing
 commit. It never waits for a batch run or for main.
 
+`project_fact.py --landfall-branch` prints the branch Landfall lands on,
+`landing` or `main`. When it prints `main`, there is no `landing` branch and
+no batch run: read `landing` as `main` in every command and step below, in
+`foreman.md` and in `work-graph.md`. Start no batch and offer the person
+none, and skip **The batch run** in `foreman.md` past how a landing is
+accepted: work is on main once it lands, and the repository runs its full
+tests itself, such as when it deploys to dev. When that run is red, find the
+landing that broke it, reopen its issue and hand the break back as a failed
+check, below. `graph.py defer` and `graph.py resume` do not run there, since
+they push to the shared branch: change the items' files on a work branch and
+hand it in.
+
 When a Landfall worker tells you its work met another agent's (a clash, or a
 check that failed on the two together) and names that agent's work branch,
 find the worker on that branch: each Landfall worker's report names its own.

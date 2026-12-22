@@ -165,6 +165,8 @@ def repo_key(path):
 
 # The setting that says a repository lands through Landfall, "on".
 LANDFALL_FACT = "PROJECT_LANDFALL"
+# The branch Landfall lands on: "main", or anything else for `landing`.
+LANDFALL_BRANCH_FACT = "PROJECT_LANDFALL_BRANCH"
 
 
 def landfall_on(value):
@@ -752,6 +754,14 @@ def ships(root=None):
     return SHIPS_PR
 
 
+def landfall_branch(root=None):
+    """The branch Landfall lands on here: `landing`, or `main` when the repository's settings name it, which has
+    no batch run. Only a repository that lands through Landfall can name main."""
+    root = root or project_root()
+    named = (fact(LANDFALL_BRANCH_FACT, None, root) or "").strip().lower()
+    return "main" if named == "main" and ships(root) == SHIPS_LANDFALL else "landing"
+
+
 def batch_run(root=None):
     """Whether the repository opted in to the batch run to main, which a Landfall repository keeps too.
 
@@ -760,7 +770,7 @@ def batch_run(root=None):
     this shallow checkout never fetched it. A part-way setup is False.
     """
     root = root or project_root()
-    if not trusted(root):
+    if not trusted(root) or landfall_branch(root) == "main":
         return False
     top = checkout_top(root)
     try:
@@ -803,7 +813,7 @@ def main(argv):
     # Skills run these from the shell, so with no --root the repository is repo_root's. When that is
     # unclear the skill stops with its one line, never reading the defaults of no repository.
     if argv in (["--tracker"], ["--linear-team"], ["--architecture-doc"], ["--state-path"],
-                ["--gate"], ["--ships"]) and root is None:
+                ["--gate"], ["--ships"], ["--landfall-branch"]) and root is None:
         try:
             root = repo_root(None, os.getcwd())
         except RepoUnclear as unclear:
@@ -860,6 +870,10 @@ def main(argv):
     # (references/session-cliffs.md, Opening a PR). Read after git fetch origin.
     if argv == ["--ships"]:
         print(ships(root))
+        return 0
+    # --landfall-branch prints landing or main: the branch Landfall lands on here.
+    if argv == ["--landfall-branch"]:
+        print(landfall_branch(root))
         return 0
     as_path = bool(argv) and argv[0] == "--path"
     if as_path:
