@@ -69,4 +69,4 @@ apply here. The reviewers hold every change to these.
 - **Seams.** A script reaches GitHub only by running the `gh` command, so a test can put a fake `gh` in its place; no script calls the GitHub web address directly.
 - **What each build carries.** There is one build, and it must work with every install option off, with Korium not connected, and with issues in either GitHub or Linear.
 - **Leftovers.** A hook, skill or agent that is removed takes its `hooks.json` entry, its tests and its lines in the README with it, in the same pull request.
-- **Tests and checks.** Every hook and every script a skill runs has a test listed in `hooks/run-tests.sh`, which the tests workflow runs on Linux and macOS. In a batch run it runs only the suites that read a file the change touched, and none for a change to documents alone. A release runs every suite.
+- **Tests and checks.** Every hook and every script a skill runs has a test listed in `hooks/run-tests.sh`, and a release runs every one of them on Linux and macOS before it goes out (`.github/workflows/release.yml`).
