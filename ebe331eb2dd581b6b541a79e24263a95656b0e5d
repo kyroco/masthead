@@ -1,5 +1,5 @@
-Landfall's check of this landing has not finished.
-Agent: mast-165
-Onto: cd313653ec180f122df680f898e0168e877a0684
+Checked by Landfall's check agent after mast-165 landed.
 Work: 538dc2dd8185c4d601a6d6e26989c4f26f68acc3
-Started: 1
+Landed alone on: cd313653ec180f122df680f898e0168e877a0684
+Ran 1 of the 40 tests the agent counted in the repository (its own count, not checked by Landfall):
+RUN_ONLY="hand in" bash hooks/run-tests.sh (passed)
