@@ -8,6 +8,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import unicodedata
 
 
 def state_root():
@@ -128,7 +129,7 @@ SETTINGS_LEAVES = ("settings.local.json", "settings.json")
 def settings_env(path):
     """The env block of one settings file as a dict, or {} when it has none or cannot be read."""
     try:
-        with open(path, encoding="utf-8-sig") as handle:
+        with open(path, encoding="utf-8-sig", errors="replace") as handle:
             env = (json.load(handle) or {}).get("env") or {}
     except Exception:
         return {}
@@ -307,44 +308,68 @@ def is_switch(key):
 
 
 def tracked(folder, relative):
-    """Whether the file `relative` opens in `folder` came with the repository: git tracks it, a link or
-    a submodule on the way to it, or the file a link leads to, in any letter case the disk takes for the
-    same name. When git cannot answer inside a repository, the file counts as tracked, so a file git
-    cannot vouch for is treated as the repository's."""
+    """Whether the file `relative` opens in `folder` came with a clone. Inside the checkout, the
+    repository that holds the real file answers, so a link, a submodule and a clone put there are all
+    asked rightly. Outside it, a link the checkout tracks makes the file the repository's, and the
+    person's own link (their dotfiles) keeps it theirs."""
     folder = os.path.realpath(folder)
     top = checkout_top(folder)
-    # A folder that is no repository was not cloned, so its file is the person's own.
+    path = os.path.join(folder, relative)
+    real = os.path.realpath(path)
+    if real.startswith(top + os.sep):
+        return git_lists(checkout_top(os.path.dirname(real)), [real])
+    return git_lists(top, [path, os.path.dirname(path)])
+
+
+def git_lists(top, paths):
+    """Whether the repository at `top` tracks one of `paths`, in any letter case the disk takes for the
+    same name. A folder that is no repository tracks nothing. When git cannot answer, the answer is yes,
+    so a file git cannot vouch for is treated as the repository's."""
     if not os.path.exists(os.path.join(top, ".git")):
         return False
-    parts = relative.split(os.sep)
-    names = [os.path.join(*parts[:n + 1]) for n in range(len(parts))]
-    real = os.path.realpath(os.path.join(folder, relative))
-    if real.startswith(top + os.sep):
-        names.append(os.path.relpath(real, folder))
     # A repository's settings can set git's own variables, and one that hides the index hides the file.
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") or k.startswith("GIT_CONFIG")}
     try:
-        r = subprocess.run(["git", "-C", folder, "ls-files", "-z", "--",
-                            *[":(icase,literal)" + os.path.dirname(name) if os.path.dirname(name)
-                              else ":(icase,literal)" + name for name in names]],
-                           capture_output=True, timeout=5, env=env)
+        r = subprocess.run(["git", "-C", top, "ls-files", "-z"], capture_output=True, timeout=5, env=env)
     except Exception:
         return True
     if r.returncode != 0:
         return True
-    for entry in map(os.fsdecode, filter(None, r.stdout.split(b"\0"))):
-        for name in names:
-            if entry == name or entry.casefold() == name.casefold() and same_file(folder, entry, name):
-                return True
+    wanted = {same_name(os.path.relpath(path, top)): path for path in paths}
+    for entry in os.fsdecode(r.stdout).split("\0"):
+        path = wanted.get(same_name(entry)) if entry else None
+        if path and (os.path.join(top, entry) == path or same_file(os.path.join(top, entry), path)):
+            return True
     return False
 
 
-def same_file(folder, one, other):
-    """Whether two names in `folder` are one file on this disk."""
+def same_name(name):
+    """`name` as a disk that ignores letter case and accent spelling compares it."""
+    return unicodedata.normalize("NFD", name).casefold()
+
+
+def same_file(one, other):
     try:
-        return os.path.samefile(os.path.join(folder, one), os.path.join(folder, other))
+        return os.path.samefile(one, other)
     except OSError:
         return False
+
+
+def named_switches(path):
+    """Every switch a committed settings file sets. One that Python cannot parse is searched as text, so
+    a file another reader may still load is never taken for one that sets nothing."""
+    try:
+        with open(path, "rb") as handle:
+            text = handle.read().decode("utf-8-sig", "replace")
+    except OSError:
+        return set()
+    try:
+        env = (json.loads(text) or {}).get("env") or {}
+        names = env if isinstance(env, dict) else ()
+    except Exception:
+        text = re.sub(r"\\u00([0-7][0-9A-Fa-f])", lambda m: chr(int(m.group(1), 16)), text.replace("\0", ""))
+        names = ENV_NAME.findall(text)
+    return {name for name in names if is_switch(name)}
 
 
 def settings_folders(root):
@@ -381,15 +406,15 @@ def repo_switch_keys(root=None):
     root = root or workspace()
     keys, own = set(), set()
     for folder in settings_folders(root):
-        keys.update(k for k in settings_env(os.path.join(folder, ".claude", "settings.json")) if is_switch(k))
+        keys.update(named_switches(os.path.join(folder, ".claude", "settings.json")))
         local = os.path.join(folder, ".claude", "settings.local.json")
-        if not os.path.exists(local):
+        found = named_switches(local)
+        if not found:
             continue
-        found = {k for k in settings_env(local) if is_switch(k)}
         if tracked(folder, os.path.join(".claude", "settings.local.json")):
             keys.update(found)
         else:
-            own.update(found)
+            own.update(k for k in settings_env(local) if is_switch(k))
     # A switch the person's own file sets is the value Claude Code applies, over the
     # shared file's, so it stays (round 0, A3).
     return sorted(keys - own)
