@@ -18,6 +18,8 @@ import sys
 import tempfile
 import textwrap
 
+import own_tmp
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.dirname(os.path.dirname(HERE))
 GO = os.path.join(PLUGIN, "skills", "work-on", "batch-go.py")
@@ -118,7 +120,7 @@ def run_step(script, cwd, env):
         open(path, "w").close()
     full = dict(ENV, GITHUB_STEP_SUMMARY=summary, GITHUB_OUTPUT=output)
     full.update(env)
-    proc = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
+    proc = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", own_tmp.MKTEMP + script],
                           cwd=cwd, env=full, capture_output=True, text=True)
     return proc.returncode, proc.stdout + proc.stderr, read(summary), read(output)
 

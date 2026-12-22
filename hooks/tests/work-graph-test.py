@@ -26,6 +26,8 @@ import subprocess
 import sys
 import tempfile
 
+import own_tmp  # noqa: F401
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.dirname(os.path.dirname(HERE))
 GRAPH = os.path.join(PLUGIN, "skills", "work-on", "graph.py")

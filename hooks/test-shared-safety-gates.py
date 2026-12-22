@@ -14,6 +14,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests"))
+import own_tmp  # noqa: E402,F401
+
 HOOKS = os.path.dirname(os.path.abspath(__file__))
 PROTOCOL = os.path.join(HOOKS, "engram-protocol.sh")
 DOMAIN = os.path.join(HOOKS, "untrusted-domain-deny.py")

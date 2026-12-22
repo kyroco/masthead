@@ -7,3 +7,6 @@ import tempfile
 
 tempfile.tempdir = os.environ["TMPDIR"] = tempfile.mkdtemp(prefix="masthead-test-")
 atexit.register(shutil.rmtree, tempfile.tempdir, ignore_errors=True)
+
+# Put before a workflow step a test runs: on a Mac a bare mktemp ignores TMPDIR.
+MKTEMP = 'mktemp() { command mktemp "$TMPDIR/tmp.XXXXXX"; }\n'

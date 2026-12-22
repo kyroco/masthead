@@ -15,6 +15,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests"))
+import own_tmp  # noqa: E402,F401
+
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "agent-brief-gates.sh")
 SESSION = "aaaa1111-0000-4000-8000-000000000001"
 BRANCH = "octocat/acm-38-cap"
