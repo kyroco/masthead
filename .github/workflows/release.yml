@@ -47,8 +47,12 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
+      # Every commit but no old file contents, so git can tell that `release` is behind the tested commit.
       - uses: actions/checkout@v5
-      # Never forced: GitHub refuses it when `release` already holds something newer.
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      # Never forced: git refuses it when `release` already holds something newer.
       - name: Move release to the tested commit
         run: git push origin "$GITHUB_SHA:refs/heads/release"
       - name: Publish the release page
