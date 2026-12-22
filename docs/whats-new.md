@@ -5,13 +5,14 @@ What changed in each release of Masthead, newest first. The version you have is 
 
 ## 2.0.7
 
-For anyone who uses Korium memory in a terminal.
+For anyone who uses Korium memory in a terminal, or opens repositories other people wrote.
 
 | Change | What it means for you |
 |---|---|
 | Korium's questions are answered for you | Some Korium tools ask before they finish, such as what kind a file is. In a terminal that box stopped an agent until you came back. Masthead now carries Korium's own script that answers it. Shares, merges and corrections the agent asked for go ahead. A delete, a move or an unshare by search words is canceled, though Korium lets the agent confirm a move with a second call. |
 | It needs no setup | It is on when Korium memory is on, and updates with Masthead. If you added the script to your own settings by hand, remove that entry, so an old copy does not answer too. Keep it if your Korium connection has another name: Masthead answers only for `korium`, `Korium` or the claude.ai connector. |
 | You can have the boxes back | Set `MASTHEAD_KORIUM_QUESTIONS` to `off` in `~/.claude/settings.json`. The desktop app always shows them. |
+| A cloned repository cannot turn a check off in disguise | Masthead ignores off switches a repository commits. It missed one in a personal settings file committed in another letter case or behind a linked folder, and one in a file that starts with a byte order mark. Your own file, which git does not track, still holds. |
 
 ## 2.0.6
 

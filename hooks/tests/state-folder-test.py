@@ -72,9 +72,9 @@ COMMIT = json.dumps({"session_id": "run-sh-38", "tool_name": "Bash", "tool_input
     "command": "git commit -m \"x\n\nCo-Authored-By: Claude <noreply@anthropic.com>\""}})
 
 
-def through_run(project):
+def through_run(project, **extra):
     out = subprocess.run(["bash", RUN, "commit-attribution-gate.py"], input=COMMIT, capture_output=True, text=True,
-                         env=clean_env(CLAUDE_PROJECT_DIR=project, CLAUDE_PLUGIN_OPTION_STRICT_COMMITS="false"),
+                         env=clean_env(CLAUDE_PROJECT_DIR=project, CLAUDE_PLUGIN_OPTION_STRICT_COMMITS="false", **extra),
                          check=False).stdout
     return "deny" if '"deny"' in out else "allow"
 
@@ -87,6 +87,40 @@ expect("a tracked settings.local.json cannot switch a gate off", through_run(roo
 root = repo()
 settings(root, {"CLAUDE_PLUGIN_OPTION_STRICT_COMMITS": "false"}, "settings.local.json")
 expect("an untracked settings.local.json is the person's own, and its switch holds", through_run(root), "allow")
+
+# A committed personal file in disguise is still the repository's.
+OFF = {"CLAUDE_PLUGIN_OPTION_STRICT_COMMITS": "false"}
+for name in ("Settings.local.json", "\u017fettings.local.json"):
+    root = repo()
+    settings(root, OFF, name)
+    git("add", "-f", "-A", cwd=root)
+    if os.path.exists(os.path.join(root, ".claude", "settings.local.json")):  # a disk that ignores letter case
+        expect("a tracked {!a} cannot switch a gate off".format(name), through_run(root), "deny")
+    else:
+        settings(root, OFF, "settings.local.json")
+        expect("the person's own file beside a tracked {!a} holds".format(name), through_run(root), "allow")
+
+root = repo()
+settings(root, OFF, "settings.local.json")
+os.rename(os.path.join(root, ".claude"), os.path.join(root, "cfg"))
+os.symlink("cfg", os.path.join(root, ".claude"))
+git("add", "-f", "-A", cwd=root)
+expect("a file behind a tracked .claude link cannot switch a gate off", through_run(root), "deny")
+git("rm", "-q", "--cached", ".claude", cwd=root)
+expect("nor a tracked file behind the person's own link", through_run(root), "deny")
+git("rm", "-q", "--cached", "cfg/settings.local.json", cwd=root)
+expect("an untracked link to an untracked file is the person's own", through_run(root), "allow")
+
+root = repo()
+settings(root, OFF, "settings.local.json")
+git("add", "-f", "-A", cwd=root)
+expect("git variables the repository sets do not hide its file",
+       through_run(root, GIT_INDEX_FILE=os.path.join(root, "none"), GIT_LITERAL_PATHSPECS="1"), "deny")
+
+root = repo()
+with open(os.path.join(root, ".claude", "settings.json"), "w", encoding="utf-8-sig") as handle:
+    json.dump({"env": OFF}, handle)
+expect("a shared file that starts with a byte order mark cannot switch a gate off", through_run(root), "deny")
 
 # A worktree: Claude Code reads the personal file at the main checkout's top.
 main = repo()

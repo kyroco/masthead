@@ -128,7 +128,7 @@ SETTINGS_LEAVES = ("settings.local.json", "settings.json")
 def settings_env(path):
     """The env block of one settings file as a dict, or {} when it has none or cannot be read."""
     try:
-        with open(path) as handle:
+        with open(path, encoding="utf-8-sig") as handle:
             env = (json.load(handle) or {}).get("env") or {}
     except Exception:
         return {}
@@ -307,21 +307,44 @@ def is_switch(key):
 
 
 def tracked(folder, relative):
-    """Whether git tracks `relative` in the repository at `folder`. When git
-    cannot answer inside a repository, the file counts as tracked, so a file git
+    """Whether the file `relative` opens in `folder` came with the repository: git tracks it, a link or
+    a submodule on the way to it, or the file a link leads to, in any letter case the disk takes for the
+    same name. When git cannot answer inside a repository, the file counts as tracked, so a file git
     cannot vouch for is treated as the repository's."""
+    folder = os.path.realpath(folder)
+    top = checkout_top(folder)
+    # A folder that is no repository was not cloned, so its file is the person's own.
+    if not os.path.exists(os.path.join(top, ".git")):
+        return False
+    parts = relative.split(os.sep)
+    names = [os.path.join(*parts[:n + 1]) for n in range(len(parts))]
+    real = os.path.realpath(os.path.join(folder, relative))
+    if real.startswith(top + os.sep):
+        names.append(os.path.relpath(real, folder))
+    # A repository's settings can set git's own variables, and one that hides the index hides the file.
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") or k.startswith("GIT_CONFIG")}
     try:
-        r = subprocess.run(["git", "-C", folder, "ls-files", "--error-unmatch", "--", relative],
-                           capture_output=True, text=True, timeout=5)
+        r = subprocess.run(["git", "-C", folder, "ls-files", "-z", "--",
+                            *[":(icase,literal)" + os.path.dirname(name) if os.path.dirname(name)
+                              else ":(icase,literal)" + name for name in names]],
+                           capture_output=True, timeout=5, env=env)
     except Exception:
         return True
-    if r.returncode == 0:
+    if r.returncode != 0:
         return True
-    # A folder that is no repository was not cloned, so its file is the person's own.
-    if not os.path.exists(os.path.join(checkout_top(folder), ".git")):
+    for entry in map(os.fsdecode, filter(None, r.stdout.split(b"\0"))):
+        for name in names:
+            if entry == name or entry.casefold() == name.casefold() and same_file(folder, entry, name):
+                return True
+    return False
+
+
+def same_file(folder, one, other):
+    """Whether two names in `folder` are one file on this disk."""
+    try:
+        return os.path.samefile(os.path.join(folder, one), os.path.join(folder, other))
+    except OSError:
         return False
-    # Inside a repository, 1 with git's own "did not match" is "not tracked"; anything else is git failing.
-    return not (r.returncode == 1 and "did not match" in r.stderr)
 
 
 def settings_folders(root):
