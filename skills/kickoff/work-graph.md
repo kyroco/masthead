@@ -50,7 +50,9 @@ worker's claim is its own task branch, `item-<item>`, on the remote.
   holding work that has not landed: the worker handed in, so wait for that.
 - **Accept a landing.** As **The batch run** says, and also: the item is
   marked done in the landed commits, and
-  `graph.py guard --base origin/main --head origin/landing` passes.
+  `graph.py guard --base origin/main --head origin/landing` passes. Where
+  Landfall lands on main, compare the landing with what it landed on:
+  `graph.py guard --base <landing commit>^1 --head <landing commit>`.
 - **An issue moves to a later milestone.** When the person moves an issue out
   of the milestone you run, defer its chapter:
   `graph.py defer <chapter> --to "<milestone>" --reason "<the person's words>"`.

@@ -460,6 +460,11 @@ def check(top, repo, app_id):
     return found
 
 
+# The lock would let only the batch App move main, and then Landfall could land nothing.
+LANDS_ON_MAIN = ("Landfall lands on main itself here (PROJECT_LANDFALL_BRANCH), so there is no batch run to set up, "
+                 "and main must not be locked to the batch App.")
+
+
 def offer(top, repo, found):
     """Whether setup should ask the batch run question here, and why not (F1, F4).
 
@@ -468,6 +473,8 @@ def offer(top, repo, found):
     if not project_fact.landfall(top):
         return False, ("The batch run tests what Landfall lands on `landing`, and this repository does not land "
                        "through Landfall, so it keeps shipping the pull request way.")
+    if project_fact.landfall_branch(top) == "main":
+        return False, LANDS_ON_MAIN
     _, error = gate.starter(top)
     if error:
         return False, error
@@ -516,6 +523,9 @@ def main(argv):
         print("The App id is the number GitHub shows as App ID on the App's page, such as 5832645; '{}' is not one.".format(
             app_id), file=sys.stderr)
         return 2
+    if argv in (["write"], ["landing"], ["environment"], ["lock"]) and project_fact.landfall_branch(top) == "main":
+        print("Nothing was changed. " + LANDS_ON_MAIN, file=sys.stderr)
+        return 1
     if argv == ["write"]:
         path, error = write(top)
         if error:

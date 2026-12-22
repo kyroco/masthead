@@ -9,7 +9,7 @@ For anyone whose repository lands through Landfall.
 
 | Change | What it means for you |
 |---|---|
-| Landfall can land straight on main | Set `PROJECT_LANDFALL_BRANCH` to `main` and there is no `landing` branch and no batch run. Workers build from main, an agent's own push to main is refused, and a batch go starts nothing. Main can then be briefly broken, so your own workflow must run the full tests before a deploy. Leave it out and nothing changes. |
+| Landfall can land straight on main | Set `PROJECT_LANDFALL_BRANCH` to `main` and there is no `landing` branch and no batch run. Workers build from main, an agent's own push to main is refused, and a batch go starts nothing. Main can then be briefly broken, so your own workflow must run the full tests before a deploy. Coming from the batch run, first run a last batch, then delete the ruleset that locks main to the batch App, or Landfall cannot land. Leave it out and nothing changes. |
 | An old failure is told apart from a new one | Landfall now runs a failed test again to see whose break it is. `hand-in.py check` reads that: it names a test that was already failing or passed the second time, and says when a fix that landed did not work. |
 
 Not yet proven: no repository has run with Landfall landing on main yet.

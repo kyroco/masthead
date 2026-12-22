@@ -15,7 +15,7 @@ It is for anyone who already uses Claude Code on a real codebase and wants to ha
 it a list of work without watching over its shoulder: a solo developer or a team,
 with issues in GitHub or in Linear.
 
-Version 2.0.7. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
+Version 2.0.8. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## Contents
 
@@ -421,7 +421,7 @@ five; set the others by hand when you need them.
 | `ADR_DIR` | The folder of decision records, such as `docs/adr` |
 | `ARCHITECTURE_DOC` | Your architecture doc, such as `docs/architecture.md` |
 | `PROJECT_LANDFALL` | `on` when this repository lands through Landfall. Workers then build in their own checkout, run the tests the code index names for their change, and hand their work in on their own work branch with git alone, with no `landfall` program, server address, name or key |
-| `PROJECT_LANDFALL_BRANCH` | `main` when Landfall lands straight on main here. There is then no `landing` branch and no batch run, so main can be briefly broken between a landing and its fix, and your own workflow must run the full tests before a deploy. Leave it out for `landing`. Start Landfall's own server on the same branch |
+| `PROJECT_LANDFALL_BRANCH` | `main` when Landfall lands straight on main here. There is then no `landing` branch and no batch run, so main can be briefly broken between a landing and its fix, and your own workflow must run the full tests before a deploy. Coming from the batch run, first move what is on `landing` to main with a last batch, then delete the ruleset that locks main to the batch App, or Landfall cannot land. Leave it out for `landing`. Start Landfall's own server on the same branch |
 | `PROJECT_WARM_BUILD` | A command that builds the repository once, so local workers copy the build instead of each building from nothing |
 | `PROJECT_WARM_PATHS` | Which built paths a worker copies (by default, every path git ignores) |
 | `PROJECT_GRAPH_DIR` | The work map's folder, if not `graph` |

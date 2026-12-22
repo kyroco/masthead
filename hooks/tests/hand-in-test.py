@@ -439,9 +439,17 @@ for named, base in ((None, "landing"), ("main", "main")):
         write(w, ".claude/settings.json", json.dumps({"env": env}))
         build(w, "def-31", "two, by def-31")
         hands_in(world, w, "def-31")
+        there = dict(ENV, CLAUDE_PROJECT_DIR=w)
+        other = "landing" if base == "main" else "main"
+        handed = sh(w, "git", "rev-parse", "HEAD").stdout.strip()
+        sh(w, "git", "reset", "--quiet", "--keep", "HEAD^1")
+        said = [hand_in(w, *step, env=there).stdout for step in (("claim", "3"), ("close", "3", "it never ran"))]
+        sh(w, "git", "reset", "--quiet", "--keep", handed)
+        check("MAST-164 S1 S2: with {} named, a claim or close that has to wait names origin/{}".format(
+            named or "no branch", base), all("origin/" + base in s and "origin/" + other not in s for s in said), str(said))
         world.answer("def-31", world.bare("rev-parse", "def-31").stdout.strip(), "landfall: answer\n\n" + json.dumps(
             {"answer": {"answer": "clash", "files": ["notes.txt"], "with": []}, "news": []}))
-        told = hand_in(w, "answer", env=dict(ENV, CLAUDE_PROJECT_DIR=w))
+        told = hand_in(w, "answer", env=there)
         check("MAST-164 S1 S2: with {} named, a clash is rebased onto origin/{}".format(named or "no branch", base),
               told.returncode == 4 and "git rebase origin/{}'".format(base) in told.stdout, told.stdout + told.stderr)
     finally:

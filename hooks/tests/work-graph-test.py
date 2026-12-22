@@ -181,10 +181,17 @@ def scenario_1_7_8_claim():
     try:
         w = world.worker("w")
         claimed_on_task_branch("MAST-164 S2", world, w)
-        before = world.tip()
-        r = graph(w, "defer", "save-the-call", "--to", "4.5", "--reason", "Moved to 4.5 by the person.")
+    finally:
+        world.end()
+    world = World(lands_on_main=True)
+    try:
+        # The leftover landing still holds the graph, so only the setting stops the defer.
+        sh(world.seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/landing")
+        tips = lambda: sh(world.root, "git", "--git-dir", world.remote, "for-each-ref", "refs/heads").stdout
+        before = tips()
+        r = graph(world.worker("w"), "defer", "save-the-call", "--to", "4.5", "--reason", "Moved to 4.5 by the person.")
         check("MAST-164 S3: a defer, which pushes to the shared branch itself, moves nothing where Landfall lands on main",
-              r.returncode != 0 and world.tip() == before, r.stdout + r.stderr)
+              r.returncode != 0 and tips() == before, r.stdout + r.stderr)
     finally:
         world.end()
     world = World()
@@ -315,6 +322,14 @@ def guard(world, path):
     return graph(path, "guard", "--base", "origin/landing")
 
 
+def pushed(path):
+    """What the push gate says of a push of this checkout's work branch."""
+    command = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": path,
+               "tool_input": {"command": "git push origin w-work"}}
+    return subprocess.run(["bash", os.path.join(PLUGIN, "hooks", "hard-gate.sh")], cwd=path, input=json.dumps(command),
+                          capture_output=True, text=True, env=dict(clean_env(), CLAUDE_PROJECT_DIR=path))
+
+
 def edit_item(path, name, **fields):
     full = os.path.join(path, "graph", "save-the-call", name + ".json")
     with open(full) as handle:
@@ -361,6 +376,27 @@ def scenario_3():
     refused("an item dropped with no reason is refused",
             lambda w: edit_item(w, "write-the-summary", status="dropped"))
     refused("an edited check is refused when the same commit names another graph folder", point_elsewhere)
+
+    # MAST-164: a repository on the landing way names main as Landfall's branch while landing still holds the plan.
+    for moved in (False, True):
+        world = World()
+        try:
+            if moved:
+                sh(world.seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/main")
+            w = world.worker("w")
+            with open(os.path.join(w, ".claude", "settings.json"), "w") as handle:
+                json.dump({"env": {"PROJECT_LANDFALL": "on", "PROJECT_LANDFALL_BRANCH": "main"}}, handle)
+            commit_all(w)
+            honest = pushed(w)
+            edit_item(w, "write-the-summary", check="Then anything shows.")
+            commit_all(w)
+            weakened = pushed(w)
+            check("MAST-164 S2: with main named and the plan {}, the push gate refuses an edited check and nothing "
+                  "else".format("on main" if moved else "still on landing"),
+                  honest.returncode == 0 and weakened.returncode == 2 and "write-the-summary" in weakened.stderr,
+                  honest.stderr + weakened.stderr)
+        finally:
+            world.end()
 
     world = World()
     try:
