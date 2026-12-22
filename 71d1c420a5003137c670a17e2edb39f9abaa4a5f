@@ -1,5 +1,15 @@
-Landfall's check of this landing has not finished.
-Agent: mast-164
-Onto: ebe331eb2dd581b6b541a79e24263a95656b0e5d
+Checked by Landfall's check agent after mast-164 landed.
 Work: 28f3040e47cddc63e74b91c79951087b397566a8
-Started: 1
+Landed since its base: 538dc2dd8185c4d601a6d6e26989c4f26f68acc3..ebe331eb2dd581b6b541a79e24263a95656b0e5d
+Ran 11 of the 40 tests the agent counted in the repository (its own count, not checked by Landfall):
+RUN_ONLY="push gate" bash hooks/run-tests.sh (passed)
+RUN_ONLY="push check script" bash hooks/run-tests.sh (passed)
+RUN_ONLY="repo root" bash hooks/run-tests.sh (passed)
+RUN_ONLY="state folder" bash hooks/run-tests.sh (passed)
+RUN_ONLY="architecture doc" bash hooks/run-tests.sh (passed)
+RUN_ONLY="ships fact" bash hooks/run-tests.sh (passed)
+RUN_ONLY="batch go" bash hooks/run-tests.sh (passed)
+RUN_ONLY="batch run" bash hooks/run-tests.sh (passed)
+RUN_ONLY="batch setup" bash hooks/run-tests.sh (passed)
+RUN_ONLY="work graph" bash hooks/run-tests.sh (passed)
+RUN_ONLY="hand in" bash hooks/run-tests.sh (passed)
