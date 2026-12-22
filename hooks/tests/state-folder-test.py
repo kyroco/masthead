@@ -14,6 +14,8 @@ import subprocess
 import sys
 import tempfile
 
+import own_tmp  # noqa: F401
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOOKS = os.path.dirname(HERE)
 RUN = os.path.join(HOOKS, "run.sh")

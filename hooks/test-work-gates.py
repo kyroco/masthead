@@ -16,6 +16,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests"))
+import own_tmp  # noqa: E402,F401
+
 HOOKS = os.path.dirname(os.path.abspath(__file__))
 WEB_GATE = os.path.join(HOOKS, "web-to-memory-gate.py")
 IRREVERSIBLE = os.path.join(HOOKS, "irreversible-action-gate.sh")

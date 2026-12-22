@@ -20,6 +20,8 @@ import sys
 import tempfile
 import threading
 
+import own_tmp  # noqa: F401
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(os.path.dirname(os.path.dirname(HERE)), "skills", "migrate-issues", "migrate.py")
 KEY = "lin_api_TESTKEY0123456789abcdefSECRET"

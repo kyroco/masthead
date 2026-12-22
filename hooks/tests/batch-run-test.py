@@ -20,6 +20,8 @@ import sys
 import tempfile
 import textwrap
 
+import own_tmp
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.dirname(os.path.dirname(HERE))
 PLAN = os.path.join(PLUGIN, ".github", "workflows", "batch-plan.yml")
@@ -104,7 +106,7 @@ def run_script(script, cwd, env):
                 GIT_COMMITTER_NAME="Worker", GIT_COMMITTER_EMAIL="w@example.com")
     full.update(env)
     # GitHub runs a run block with `bash --noprofile --norc -eo pipefail {0}`.
-    proc = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
+    proc = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", own_tmp.MKTEMP + script],
                           cwd=cwd, env=full, capture_output=True, text=True)
     return proc.returncode, proc.stdout + proc.stderr, read(summary), read(output)
 

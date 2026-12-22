@@ -16,6 +16,8 @@ import subprocess
 import sys
 import tempfile
 
+import own_tmp  # noqa: F401
+
 HOOKS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SECTIONS_GATE = os.path.join(HOOKS, "adr-sections-gate.py")
 STRUCTURE_GATE = os.path.join(HOOKS, "adr-structure-gate.sh")
