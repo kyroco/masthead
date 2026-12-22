@@ -5,6 +5,7 @@
     "ISSUE_TRACKER": "linear",
     "LINEAR_TEAM_KEY": "MAST",
     "PROJECT_PUSH_CHECK": ".claude/push-check.sh",
-    "PROJECT_LANDFALL": "on"
+    "PROJECT_LANDFALL": "on",
+    "PROJECT_LANDFALL_BRANCH": "main"
   }
 }

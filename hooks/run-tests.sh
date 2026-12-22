@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
-# Run the test suites for Masthead's hooks and scripts. CI runs this on Linux and macOS (.github/workflows/tests.yml).
+# Run the test suites for Masthead's hooks and scripts. A release runs this on Linux and macOS (.github/workflows/release.yml).
 #
-#   bash hooks/run-tests.sh                every suite (what the push check runs)
-#   bash hooks/run-tests.sh --all          every suite, on GitHub too (what a release runs)
+#   bash hooks/run-tests.sh                every suite (what the push check and a release run)
 #   bash hooks/run-tests.sh --since REF    only the suites that read a file changed since REF
 #   RUN_ONLY="<label>" bash hooks/run-tests.sh   that one suite
-#
-# With no option, in GitHub Actions it runs as --since origin/main, so a batch tests only what it changes.
 #
 # Each suite names the files it reads, after its label. A suite runs when one of those files changed,
 # or its own test file did. No suite reads a document (.md, .html, .svg) but the agent files' settings (agents/*.md), so a change to documents alone
@@ -36,7 +33,7 @@ SECRETS="hooks/block-secret-reads.py hooks/block-secret-fetches.py"
 ADR="hooks/adr-sections-gate.py hooks/adr-structure-gate.sh hooks/adr_shape.py hooks/prime-context.py"
 BATCH="skills/setup/gate.py skills/setup/batch.py skills/setup/batch-starter.yml skills/work-on/batch-go.py
   skills/work-on/batch-issues.py skills/work-on/red-run.py .github/workflows/batch-plan.yml .github/workflows/batch-move.yml
-  .github/workflows/masthead-batch.yml .claude/gate.json hooks/ci_change_ok.py hooks/tests/fake_gh.py hooks/tests/fake-gh.py"
+  hooks/ci_change_ok.py hooks/tests/fake_gh.py hooks/tests/fake-gh.py"
 PUSH="hooks/hard-gate.sh hooks/ci_change_ok.py skills/work-on/graph.py skills/setup/push-check.sh .claude/push-check.sh
   .claude/push-check.cmd"
 MIGRATE="skills/migrate-issues/migrate.py"
@@ -44,31 +41,13 @@ MIGRATE="skills/migrate-issues/migrate.py"
 since=""
 case "${1:-}" in
   --since) since="${2:?--since needs a git ref, such as origin/main}" ;;
-  --all) ;;
-  "") [ "${GITHUB_ACTIONS:-}" = true ] && [ -z "${RUN_ONLY:-}" ] && since=origin/main ;;
-  *) echo "usage: bash hooks/run-tests.sh [--all | --since REF]" >&2; exit 2 ;;
+  "") ;;
+  *) echo "usage: bash hooks/run-tests.sh [--since REF]" >&2; exit 2 ;;
 esac
-
-# After a red batch run (MAST-113), the Gate sets GATE_SINCE to the red run's commit, GATE_RERUN to the jobs that
-# failed or were cancelled there (a JSON list), and GATE_JOB to this job's name. A job that passed there retests
-# only what changed since that commit; a job on the list, or a list that cannot be read, runs as before.
-if [ "$since" = origin/main ] && [ "${GITHUB_ACTIONS:-}" = true ] && [ -n "${GATE_SINCE:-}" ] && [ -n "${GATE_JOB:-}" ] \
-   && printf '%s' "$GATE_SINCE" | grep -qE '^[0-9a-f]{40}$' \
-   && python3 -c 'import json, sys
-names = json.loads(sys.argv[1])
-sys.exit(1 if not isinstance(names, list) or any(str(n).split(" / ")[-1] == sys.argv[2] for n in names) else 0)' \
-        "${GATE_RERUN:-}" "$GATE_JOB" 2>/dev/null \
-   && git -C "$top" fetch --quiet --no-tags --depth=1 origin "$GATE_SINCE" 2>/dev/null; then
-  echo "$GATE_JOB passed on the red run's commit, so only what changed since it runs."
-  since="$GATE_SINCE"
-fi
 
 # changed: the files that differ from $since, one per line, or "all" when that cannot be read.
 changed=""
 if [ -n "$since" ]; then
-  if [ "$since" = origin/main ] && [ "${GITHUB_ACTIONS:-}" = true ]; then
-    git -C "$top" fetch --quiet --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main 2>/dev/null
-  fi
   if changed="$(git -C "$top" diff --no-renames --name-only "$since" -- 2>/dev/null)"; then
     echo "Changed since $since: $(printf '%s\n' "$changed" | grep -c .) file(s)."
   else

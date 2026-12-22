@@ -37,7 +37,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
-      - run: bash hooks/run-tests.sh --all
+      - run: bash hooks/run-tests.sh
 
   publish:
     needs: tests
