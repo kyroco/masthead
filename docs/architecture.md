@@ -50,8 +50,10 @@ runs.
 
 ## What each build ships
 
-- **The plugin**, one build: the whole repository, installed from the
-  marketplace file in `.claude-plugin/`. There are no editions.
+- **The plugin**, one build: the whole repository, as the `release` branch
+  holds it, where the marketplace file in `.claude-plugin/` points. A version tag
+  moves `release`, once every test passes on that commit
+  (`.github/workflows/release.yml`). There are no editions.
 - The four install options switch parts on or off inside that one build. With
   all four off, the always-on checks (dangerous commands, secret reads, blind
   review) must still work.

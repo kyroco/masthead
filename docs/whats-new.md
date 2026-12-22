@@ -3,6 +3,14 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 2.0.9
+
+For everyone who installs Masthead.
+
+| Change | What it means for you |
+|---|---|
+| You only ever get a released version | Installs and updates used to take whatever was on main. They now take the last release, and a release goes out only after every test passes on that exact commit. You install and update the same way as before. |
+
 ## 2.0.8
 
 For anyone whose repository lands through Landfall.

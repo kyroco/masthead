@@ -2,10 +2,11 @@
 # Run the test suites for Masthead's hooks and scripts. CI runs this on Linux and macOS (.github/workflows/tests.yml).
 #
 #   bash hooks/run-tests.sh                every suite (what the push check runs)
+#   bash hooks/run-tests.sh --all          every suite, on GitHub too (what a release runs)
 #   bash hooks/run-tests.sh --since REF    only the suites that read a file changed since REF
 #   RUN_ONLY="<label>" bash hooks/run-tests.sh   that one suite
 #
-# In GitHub Actions it runs as --since origin/main, so a batch tests only what it changes.
+# With no option, in GitHub Actions it runs as --since origin/main, so a batch tests only what it changes.
 #
 # Each suite names the files it reads, after its label. A suite runs when one of those files changed,
 # or its own test file did. No suite reads a document (.md, .html, .svg) but the agent files' settings (agents/*.md), so a change to documents alone
@@ -43,8 +44,9 @@ MIGRATE="skills/migrate-issues/migrate.py"
 since=""
 case "${1:-}" in
   --since) since="${2:?--since needs a git ref, such as origin/main}" ;;
+  --all) ;;
   "") [ "${GITHUB_ACTIONS:-}" = true ] && [ -z "${RUN_ONLY:-}" ] && since=origin/main ;;
-  *) echo "usage: bash hooks/run-tests.sh [--since REF]" >&2; exit 2 ;;
+  *) echo "usage: bash hooks/run-tests.sh [--all | --since REF]" >&2; exit 2 ;;
 esac
 
 # After a red batch run (MAST-113), the Gate sets GATE_SINCE to the red run's commit, GATE_RERUN to the jobs that

@@ -5,7 +5,7 @@
   "plugins": [
     {
       "name": "masthead",
-      "source": "./",
+      "source": { "source": "url", "url": "https://github.com/kyroco/masthead.git", "ref": "release" },
       "description": "Working rules that hold: memory-first work, blind review, one issue per session, and the safety gates that make them real.",
       "category": "workflow",
       "tags": ["hooks", "gates", "review", "memory", "korium"]
