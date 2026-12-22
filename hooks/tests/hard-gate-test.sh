@@ -321,9 +321,28 @@ git push origin robert/def-1 && env git push origin HEAD:main
 git push origin robert/def-1; (git push origin HEAD:main)
 git push origin robert/def-1; bash -c 'git push origin HEAD:main'
 if true; then git push origin HEAD:main; fi
+git --git-dir .git push origin HEAD:main
+echo "$(git push origin HEAD:main 2>&1)"
 SPELLED
-handin_gate "git add hooks/push.sh && git fetch origin main && git push -u origin robert/def-1 2>&1 | tail -3"
-ok "$STATUS" "0" "MAST-164 S3: a push that names the work branch passes, whatever runs beside it"
+while IFS= read -r spelled; do
+  handin_gate "$spelled"
+  ok "$STATUS" "0" "MAST-164 S3: '$spelled' sends nothing to main, and passes"
+done <<'SPELLED'
+git add hooks/push.sh && git fetch origin main && git push -u origin robert/def-1 2>&1 | tail -3
+git push --atomic -uv origin robert/def-1
+git push origin HEAD:refs/heads/robert/fix#12
+git push origin robert/def-1 && gh issue comment 5 --body 'ran `git push origin main` again'
+SPELLED
+handin_gate "# It's ready, so git push my branch
+git push origin robert/def-1"
+ok "$STATUS" "0" "MAST-164 S3: a comment above the push, with an apostrophe in it, changes nothing"
+# git switch -c <branch> origin/main makes main the branch's upstream, and this setting pushes there.
+( cd "$d" && git config push.default upstream && git config branch.robert/def-1.merge refs/heads/main )
+handin_gate "git push origin robert/def-1"
+bare="$STATUS"
+handin_gate "git push origin robert/def-1:refs/heads/robert/def-1"
+ok "$bare $STATUS" "2 0" "MAST-164 S3: where git's settings send the work branch to main, its bare name is refused and the full one passes"
+( cd "$d" && git config --unset push.default && git config --unset branch.robert/def-1.merge )
 handin_gate "git push origin HEAD:robert/def-1"
 ok "$STATUS" "0" "MAST-164 S3: and a push of the agent's own work branch still passes on its receipt"
 # A claim made straight from main changes no file.

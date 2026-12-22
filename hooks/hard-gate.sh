@@ -190,7 +190,7 @@ def git_sub(words):
         return None, []
     i = 1
     while i < len(words) and words[i].startswith("-"):
-        i += 2 if words[i] in ("-C", "-c") else 1
+        i += 2 if words[i] in ("-C", "-c", "--git-dir", "--work-tree", "--namespace") else 1
     return (words[i], words[i + 1:]) if i < len(words) else (None, [])
 
 
@@ -314,16 +314,23 @@ if len(sys.argv) > 3 and sys.argv[3] == "dests":
 if len(sys.argv) > 3 and sys.argv[3] == "past-main":
     PLAIN = {"-u", "--set-upstream", "-f", "--force", "--force-with-lease", "--force-if-includes", "-q", "--quiet",
              "-v", "--verbose", "-n", "--dry-run", "--no-verify", "--porcelain", "--progress", "--tags",
-             "--follow-tags", "--delete", "-d"}
-    # Commands that only carry the words of a push, such as a search for it.
-    CARRIES = {"grep", "rg", "echo", "printf", "cat", "sed"}
-    out = [] if second else ["?"]
-    for words in second:
+             "--follow-tags", "--delete", "--atomic", "--no-progress"}
+    # Commands that only carry the words of a push, such as a search for it or a comment on an issue.
+    CARRIES = {"grep", "rg", "echo", "printf", "cat", "sed", "gh"}
+    PUSH = r"git\s(.*\s)?push(?=[\s)'\"`;]|$)"
+
+    def config(key):
+        return subprocess.run(["git", "config", "--get-all", key], capture_output=True, text=True).stdout.split()
+
+    out = []
+    for words in second or readings:
+        # A word that starts with # begins a comment.
+        words = words[:next((n for n, word in enumerate(words) if word.startswith("#")), len(words))]
         sub, rest = git_sub(words)
         if sub != "push":
             first = (drop_assignments(list(words)) or [""])[0]
-            if sub is None and first not in CARRIES \
-                    and re.search(r"(^|[^\w./-])git\s(.*\s)?push(?=[\s)'\"`;]|$)", " ".join(words), re.S):
+            before = r"\$\(\s*" if first in CARRIES else r"(^|[^\w./-])"
+            if sub is None and re.search(before + PUSH, " ".join(words), re.S):
                 out.append("?")
             continue
         named, j = [], 0
@@ -333,16 +340,23 @@ if len(sys.argv) > 3 and sys.argv[3] == "past-main":
                 j += 1
             elif not a.startswith("-"):
                 named.append(a)
-            elif a not in PLAIN and not a.startswith(("--force-with-lease=", "--push-option=")):
+            elif a not in PLAIN and not re.match(r"-[ufqvnd]+$|--force-with-lease=|--push-option=", a):
                 out.append("?")
             j += 1
         if len(named) < 2 or named[0] != "origin":
             out.append("?")
         for spec in named[1:]:
-            dst = re.sub(r"^(refs/)?heads/", "", spec.lstrip("+").rpartition(":")[2])
+            _, colon, dst = spec.lstrip("+").rpartition(":")
+            dst = re.sub(r"^(refs/)?heads/", "", dst)
             if dst == "main":
                 out.append("main")
-            elif not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]*", dst) or dst == "HEAD" or dst.startswith("refs/"):
+            elif not re.fullmatch(r"\w[\w./@#+%=-]*", dst) or dst == "HEAD" or re.match(r"refs/(?!tags/)", dst):
+                out.append("?")
+            # A name with no ":" goes where git's settings send it: with push.default "upstream", a branch made
+            # from origin/main goes to main.
+            elif not colon and (config("remote.origin.push") or (
+                    {"upstream", "tracking"} & set(config("push.default"))
+                    and "refs/heads/main" in config("branch.{}.merge".format(dst)))):
                 out.append("?")
     print("main" if "main" in out else "?" if out else "")
     sys.exit(0)
@@ -603,11 +617,13 @@ gate_work_graph() {
   base=""
   git rev-parse --verify --quiet 'refs/remotes/origin/landing^{commit}' >/dev/null 2>&1 && base="origin/landing"
   # Where Landfall lands on main, the items are on main. A landing left from before is read too while it holds
-  # work main does not, or naming main would hide the items on it.
+  # work main does not, or naming main would hide the items on it. A shallow clone cannot tell, so it reads main.
   if [ "$(project_fact "$TOP" --landfall-branch)" = main ]; then
     git fetch --quiet --no-tags origin '+refs/heads/main:refs/remotes/origin/main' 2>/dev/null || true
     if git rev-parse --verify --quiet 'refs/remotes/origin/main^{commit}' >/dev/null 2>&1; then
-      [ -n "$base" ] && git merge-base --is-ancestor origin/landing origin/main 2>/dev/null && base=""
+      if [ "$(git rev-parse --is-shallow-repository)" = true ] || git merge-base --is-ancestor origin/landing origin/main 2>/dev/null; then
+        base=""
+      fi
       base="$base origin/main"
     fi
   fi
@@ -695,7 +711,7 @@ gate_landfall_branch() {
     if [ -n "$past" ] && [ "$(project_fact "$TOP" --landfall-branch)" = main ]; then
       lands_on=main
       if [ "$past" != main ]; then
-        echo "BLOCK: Landfall alone moves main in this repository, and this check cannot tell that this push goes elsewhere. Run the push as a command of its own that names your branch: git push origin <your work branch>. Nothing was pushed." >&2
+        echo "BLOCK: Landfall alone moves main in this repository, and this check cannot tell that this push goes elsewhere. Run the push as a command of its own that names your branch on both sides: git push origin <your work branch>:refs/heads/<your work branch>. Nothing was pushed." >&2
         return 1
       fi
     fi

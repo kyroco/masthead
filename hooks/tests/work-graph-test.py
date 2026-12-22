@@ -397,6 +397,23 @@ def scenario_3():
                   honest.stderr + weakened.stderr)
         finally:
             world.end()
+    world = World(lands_on_main=True)
+    try:
+        # main holds all of an old landing, and an item changed on main since. A shallow clone cannot see the first part.
+        sh(world.seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/landing")
+        edit_item(world.seed, "write-the-summary", check="Then the summary shows, by the person's ruling.")
+        commit_all(world.seed)
+        sh(world.seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/main")
+        thread = os.path.join(world.root, "thread")
+        sh(world.root, "git", "clone", "--quiet", "--depth", "1", "file://" + world.remote, thread)
+        sh(thread, "git", "switch", "--quiet", "-c", "w-work")
+        with open(os.path.join(thread, "summary.txt"), "w") as handle:
+            handle.write("The summary.\n")
+        commit_all(thread)
+        r = pushed(thread)
+        check("MAST-164 S2: an old landing does not stop an honest push from a shallow clone", r.returncode == 0, r.stderr)
+    finally:
+        world.end()
 
     world = World()
     try:
