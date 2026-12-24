@@ -422,6 +422,7 @@ five; set the others by hand when you need them.
 | `ARCHITECTURE_DOC` | Your architecture doc, such as `docs/architecture.md` |
 | `PROJECT_LANDFALL` | `on` when this repository lands through Landfall. Workers then build in their own checkout, run the tests the code index names for their change, and hand their work in on their own work branch with git alone, with no `landfall` program, server address, name or key |
 | `PROJECT_LANDFALL_BRANCH` | `main` when Landfall lands straight on main here. There is then no `landing` branch and no batch run, so main can be briefly broken between a landing and its fix, and your own workflow must run the full tests before a deploy. Coming from the batch run, first move what is on `landing` to main with a last batch, then delete the ruleset that locks main to the batch App, or Landfall cannot land. Leave it out for `landing`. Start Landfall's own server on the same branch |
+| `PROJECT_TEST_LABELS` | `on` when this repository labels its tests with the function each one checks, as [Pluck](https://hex.pm/packages/pluck) does for Elixir. Whoever writes an issue or a test then asks for that function's labeled tests first. Off when missing, and nothing asks for labels |
 | `PROJECT_WARM_BUILD` | A command that builds the repository once, so local workers copy the build instead of each building from nothing |
 | `PROJECT_WARM_PATHS` | Which built paths a worker copies (by default, every path git ignores) |
 | `PROJECT_GRAPH_DIR` | The work map's folder, if not `graph` |

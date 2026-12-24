@@ -167,10 +167,12 @@ def repo_key(path):
 LANDFALL_FACT = "PROJECT_LANDFALL"
 # The branch Landfall lands on: "main", or anything else for `landing`.
 LANDFALL_BRANCH_FACT = "PROJECT_LANDFALL_BRANCH"
+# The setting that says a repository labels its tests with the function each one checks, "on".
+TEST_LABELS_FACT = "PROJECT_TEST_LABELS"
 
 
-def landfall_on(value):
-    """Whether a PROJECT_LANDFALL value turns Landfall on: off, 0, false and no read as off, as Masthead's other switches do."""
+def switched_on(value):
+    """Whether a setting's value turns it on: off, 0, false and no read as off, as Masthead's other switches do."""
     value = (value or "").strip().lower()
     return bool(value) and value not in ("off", "0", "false", "no")
 
@@ -668,7 +670,7 @@ SHIPS_LANDFALL = "landfall"
 
 def landfall(root=None):
     """Whether this repository lands through Landfall: PROJECT_LANDFALL is on."""
-    return landfall_on(fact(LANDFALL_FACT, None, root))
+    return switched_on(fact(LANDFALL_FACT, None, root))
 
 
 def committed_blob(top, ref, relative):
@@ -762,6 +764,11 @@ def landfall_branch(root=None):
     return "main" if named == "main" and ships(root) == SHIPS_LANDFALL else "landing"
 
 
+def test_labels(root=None):
+    """Whether this repository labels its tests with the function each one checks: PROJECT_TEST_LABELS is on."""
+    return switched_on(fact(TEST_LABELS_FACT, None, root or project_root()))
+
+
 def batch_run(root=None):
     """Whether the repository opted in to the batch run to main, which a Landfall repository keeps too.
 
@@ -813,7 +820,7 @@ def main(argv):
     # Skills run these from the shell, so with no --root the repository is repo_root's. When that is
     # unclear the skill stops with its one line, never reading the defaults of no repository.
     if argv in (["--tracker"], ["--linear-team"], ["--architecture-doc"], ["--state-path"],
-                ["--gate"], ["--ships"], ["--landfall-branch"]) and root is None:
+                ["--gate"], ["--ships"], ["--landfall-branch"], ["--test-labels"]) and root is None:
         try:
             root = repo_root(None, os.getcwd())
         except RepoUnclear as unclear:
@@ -874,6 +881,11 @@ def main(argv):
     # --landfall-branch prints landing or main: the branch Landfall lands on here.
     if argv == ["--landfall-branch"]:
         print(landfall_branch(root))
+        return 0
+    # --test-labels prints on or off: whether to ask for a function's labeled tests
+    # (references/test-examples.md, section 5).
+    if argv == ["--test-labels"]:
+        print("on" if test_labels(root) else "off")
         return 0
     as_path = bool(argv) and argv[0] == "--path"
     if as_path:
