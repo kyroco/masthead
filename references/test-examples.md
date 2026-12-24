@@ -269,10 +269,17 @@ Do this before you write a scenario or a test.
 3. When labels are on and no test is labeled for the function, nobody has
    looked yet. That never means nothing tests it. Go by the words the tool
    prints, not its exit code: Pluck exits 0 here. Then find the tests that
-   call the function, by step 4 or with
-   `mix pluck.callers "Shop.Cart.total/1" <folder>`. That one runs the tests in
-   the folder, so whoever writes an issue leaves it as the worker's first step
-   when the folder is large.
+   call the function:
+   - Search a recent map of the project first, when there is one. With Pluck,
+     `mix pluck.itall` writes it to `_build/test/pluck_itall.txt`, one function
+     and one test on each line. It is a snapshot: it misses tests that did not
+     run and code changed since.
+   - With no map, use step 4, or `mix pluck.callers "Shop.Cart.total/1"
+     <folder>`. It runs the tests in that folder, and finding none there
+     speaks only for that folder.
+
+   Both commands run tests, so whoever writes an issue does not start them on a
+   large project: the issue names the command as the worker's first step.
 4. Find the tests that call the function with `code_locate` and `code_links`,
    and with a text search. The list may be incomplete, so say so: a code index
    misses a call made through a variable, and can name a test that never makes

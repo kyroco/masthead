@@ -145,7 +145,10 @@ These are the test rules, and they are the only ones:
    This holds for a scenario too: when an existing test already proves it,
    that test is the scenario's one test, and your report names it. When the
    issue names tests for you to label, read them and label every one that is
-   there to check the function, or none. A bug or a review
+   there to check the function, or none. Where
+   `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --test-labels` prints
+   `on`, label each new test too, the way the project's docs say, or write why
+   it checks no function (with Pluck, `unlabeled "reason"`). A bug or a review
    item changes the test of the scenario it touches, when that
    scenario has a test, and never adds a second one. For a bug, commit the
    changed test, failing, first, then the fix. Before you delete a test

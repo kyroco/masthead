@@ -12,7 +12,7 @@ For everyone whose issues Masthead writes.
 | An issue says what your product already does | A new section, What it does today, comes before Scenarios. It lists what the product already does in that area and the test that proves each thing. Something no test proves is named as a gap. |
 | Scenarios hold only what changes | Each scenario becomes a test, so a scenario for something you already have became a test you already have. Now only something new, a new way to fail, or a gap is a scenario. |
 | Existing tests are looked up first | The issue drafter and the worker find the tests that call the code and read them before anyone writes a new one. The issue says how it found them, and that the list may be incomplete. |
-| Labeled tests are a switch, off by default | If your project labels its tests with the function each one checks, as [Pluck](https://hex.pm/packages/pluck) does for Elixir, set `PROJECT_TEST_LABELS` to `on`. The drafter and the worker then ask for the labeled tests first. Leave it out and nothing asks for labels. |
+| Labeled tests are a switch, off by default | If your project labels its tests with the function each one checks, as [Pluck](https://hex.pm/packages/pluck) does for Elixir, set `PROJECT_TEST_LABELS` to `on`. The drafter and the worker then ask for the labeled tests first, and the worker labels each new test. Leave it out and nothing asks for labels. |
 
 Not yet proven: no issue written this way has been built yet.
 

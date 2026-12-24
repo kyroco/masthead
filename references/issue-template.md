@@ -70,7 +70,10 @@ What goes in each:
   same is not a scenario: its test is named above and must still pass. Never
   a rule the work only reuses from code whose own tests already prove it: a
   new way in to an existing step gets one scenario, that the step can be done
-  through it. One row per outcome, then one per what-if this issue adds or
+  through it. A promise about who can see or do what, made anywhere in the
+  issue, that this change could break is a new way to fail, so it gets a row.
+  When a test named above already covers most of a row, say under the table
+  which test to change. One row per outcome, then one per what-if this issue adds or
   changes: no, cancel, expired, an AI tool that cannot ask, empty, invalid
   input, timeout, not allowed. Each row is a behavior a customer or production
   hits. Words shown are the exact words on screen or in the reply. Each

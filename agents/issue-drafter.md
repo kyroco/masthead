@@ -54,8 +54,12 @@ gap as an open question for them, never as your own answer.
    write: name it in **What it touches** as new, never as a question.
 5. Fill **What it does today** before you write a scenario. Then write
    scenarios only for what this issue changes, and one for each gap. Before
-   you file, hold each scenario against that section and take out any that
-   repeats a row a test already proves.
+   you file, hold each scenario against that section: take out any that
+   repeats a row a test already proves, name the test to change where one
+   covers most of it, and make two scenarios that one test can prove into one.
+   Then read the issue's requirements and non-goals for each promise about who
+   can see or do what, and check that each one this change could break has a
+   scenario.
 6. Write in plain English for a person: a picture where one helps, and
    otherwise numbered or bulleted lists that say simply what each thing is.
 7. File each issue in Backlog, as the tracker's skill says. One with an open
