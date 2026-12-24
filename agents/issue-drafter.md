@@ -60,7 +60,9 @@ gap as an open question for them, never as your own answer.
    covers most of it, and make two scenarios that one test can prove into one.
    Then read the issue's requirements and non-goals for each promise about who
    can see or do what, and check that each one something new could break has
-   a scenario.
+   a scenario. Last, take each step and each case the issue names, one at a
+   time, and check that a scenario or a line of **What must still be true**
+   covers it: the reviewer asks for no test the issue has no line for.
 6. Write in plain English for a person: a picture where one helps, and
    otherwise numbered or bulleted lists that say simply what each thing is.
 7. File each issue in Backlog, as the tracker's skill says. One with an open
