@@ -4,7 +4,7 @@
 
 0. Before you write a test, find what already covers the behavior: another
    test, a migration, a check the build already runs, or a one-time job that
-   has finished. Then change that test, or write nothing.
+   has finished. Section 5 says how. Then change that test, or write nothing.
 1. A test checks what someone can see: a result, the rows, who can do what,
    the error they get. Never how the code gets there.
 2. Rewrite the code without changing what it does, and every test stays green.
@@ -254,3 +254,30 @@ Delete. Three tests already cover the chain: one checks a refused call sends
 the event, one checks the counter is registered, and one checks the alarm's
 allowlist names it. This test only joins the last two links, and that join is
 the metrics library turning dots into underscores.
+
+## 5. Find the tests that already exist
+
+Do this before you write a scenario or a test.
+
+1. Name the function that makes the decision, not the page or the AI tool that
+   calls it.
+2. Run `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --test-labels`. On
+   `off`, go to step 4 and say nothing of labels. On `on`, this project labels
+   its tests with the function each one checks, so ask for that function's
+   tests, the way the project's own docs say. With Pluck, in Elixir, that is
+   `mix pluck.tests "Shop.Cart.total/1"`, which runs no test.
+3. When labels are on and no test is labeled for the function, nobody has
+   looked yet. That never means nothing tests it. Go by the words the tool
+   prints, not its exit code: Pluck exits 0 here. Then find the tests that
+   call the function, by step 4 or with
+   `mix pluck.callers "Shop.Cart.total/1" <folder>`. That one runs the tests in
+   the folder, so whoever writes an issue leaves it as the worker's first step
+   when the folder is large.
+4. Find the tests that call the function with `code_locate` and `code_links`,
+   and with a text search. The list may be incomplete, so say so: a code index
+   misses a call made through a variable, and can name a test that never makes
+   the call. Never write "no test covers this" from a search; write "no test
+   found", with where you looked.
+5. Read each test before you say it proves something. A label shows the test
+   runs the function, and a name shows what its writer meant. Neither shows
+   that it checks the behavior.

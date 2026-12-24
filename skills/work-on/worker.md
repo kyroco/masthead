@@ -140,7 +140,12 @@ These are the test rules, and they are the only ones:
 3. **Never test** the test bench, words (in output, documents or tests), word
    counts, tests themselves, or a state the scenario does not name.
 4. **Change, don't add.** Before you write a test, find the one that already
-   covers that behavior and change it, or write nothing. A bug or a review
+   covers that behavior, from the issue's **What it does today** and then as
+   section 5 of `test-examples.md` says, and change it, or write nothing.
+   This holds for a scenario too: when an existing test already proves it,
+   that test is the scenario's one test, and your report names it. When the
+   issue names tests for you to label, read them and label every one that is
+   there to check the function, or none. A bug or a review
    item changes the test of the scenario it touches, when that
    scenario has a test, and never adds a second one. For a bug, commit the
    changed test, failing, first, then the fix. Before you delete a test

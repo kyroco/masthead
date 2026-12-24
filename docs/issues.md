@@ -5,14 +5,15 @@ Back to the [README](../README.md).
 ## What an issue has to say
 
 Every issue is written from one template,
-[references/issue-template.md](../references/issue-template.md), in ten sections:
+[references/issue-template.md](../references/issue-template.md), in eleven sections:
 
 | Section | What it holds |
 |---|---|
 | **Why** | The goal from the customer's side, in your words |
 | **What happens** | The customer's steps, numbered, with each choice and answer |
 | **Mockup** | A link to the reviewed mockup, or "No screen." |
-| **Scenarios** | One "Given, When, Then" row per outcome and per what-if, with the exact words shown |
+| **What it does today** | What the product already does in this area, and the test that proves each thing, or "Gap: no test found" |
+| **Scenarios** | Only what changes: one "Given, When, Then" row per new outcome, new what-if and gap, with the exact words shown |
 | **Non-functional requirements** | Targets such as speed, measured by the database designer |
 | **Non-goals, and what must not change** | What this issue leaves to another, and the behavior that stays |
 | **What it touches** | Each component, endpoint, table and test, existing or new, with the designer's SQL |
