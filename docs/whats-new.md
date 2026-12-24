@@ -3,6 +3,19 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 2.0.10
+
+For everyone whose issues Masthead writes.
+
+| Change | What it means for you |
+|---|---|
+| An issue says what must still be true | A new section, What must still be true, comes before Scenarios. It lists what your product already does that the change could break, with the test found for each. It never claims a test is missing, since a search cannot show that. |
+| Scenarios hold only what is new | Each scenario becomes a test, so a scenario for something you already have became a test you already have. Now only something new, or a new way to fail, is a scenario. |
+| Workers extend the tests you have | Before changing the code, the worker finds the test that would catch a break in each of those lines, and extends the closest one when none would. The reviewers then ask of each line: if this change broke this, which test would fail? |
+| Labeled tests are a switch, off by default | If your project labels its tests with the function each one checks, as [Pluck](https://hex.pm/packages/pluck) does for Elixir, set `PROJECT_TEST_LABELS` to `on`. The drafter and the worker then ask for the labeled tests first, and the worker labels each new test. When the worker says a test needs no label, a reviewer checks the reason, and a disagreement comes to you. Leave the setting out and nothing asks for labels. |
+
+Not yet proven: no issue written this way has been built yet.
+
 ## 2.0.9
 
 For everyone who installs Masthead.

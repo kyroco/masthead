@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""A repository says where its issues live.
+"""A repository says where its issues live, and whether its tests are labeled.
 
 `project_fact.py --tracker` prints `github` or `linear` for the repository, from
 ISSUE_TRACKER in the env block of its .claude settings; no setting, or one that
 names neither, is GitHub, exactly as before. `--linear-team` prints the team key
-from LINEAR_TEAM_KEY, upper case, or nothing.
+from LINEAR_TEAM_KEY, upper case, or nothing. `--test-labels` prints `on` or
+`off`, from PROJECT_TEST_LABELS; no setting is `off`.
 
 Run from anywhere: python3 hooks/tests/tracker-fact-test.py
 """
@@ -105,6 +106,14 @@ env = dict(os.environ, CLAUDE_PROJECT_DIR=repo())
 out = subprocess.run([sys.executable, SCRIPT, "--root", other, "--tracker"], env=env,
                      capture_output=True, text=True, check=True).stdout.strip()
 expect("another repository's settings", out, "github")
+
+# MAST-168 S5: only a repository that turned test labels on is asked for them.
+root = repo()
+expect("MAST-168 S5: test labels, never set", ask(root, "--test-labels", project=False), "off")
+settings(root, {"PROJECT_TEST_LABELS": "on"})
+expect("MAST-168 S5: test labels, turned on", ask(root, "--test-labels", project=False), "on")
+settings(root, {"PROJECT_TEST_LABELS": "off"})
+expect("MAST-168 S5: test labels, turned off", ask(root, "--test-labels", project=False), "off")
 
 print("{} passed, {} failed".format(passed, failed))
 sys.exit(1 if failed else 0)

@@ -133,10 +133,16 @@ in its `CLAUDE.md` and `docs/conventions/`.
    - A finding of the database designer or the security reviewer: fix it,
      or send one you believe wrong to the foreman with its path and your
      line; never reject it yourself.
+   - A reason for no label that a reviewer says is wrong: add the label it
+     names. When you disagree, send it to the foreman (to the user when there
+     is none) with the reviewer's line and yours, whatever its score and
+     whichever reviewer raised it, and never hand in before the user answers.
    Fix each in this change, test first, in two commits of its own: the
    scenario's test, changed so it catches the item and fails, then the fix.
    An item means a scenario's test missed something, so it is fixed by
-   changing that test, never by adding a second one. When no test can show
+   changing that test, never by adding a second one. When the item is a line
+   of **What must still be true** that no test would catch, the code is not
+   wrong: extend the closest test, as test rule 4 of `worker.md` says. When no test can show
    it (instruction text, a fault only a deployed system shows), fix it in one
    commit and say why in the did-not-prove list. First name in one sentence
    why the code goes wrong, and fix that cause, so the other wrong results it

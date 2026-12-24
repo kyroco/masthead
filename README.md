@@ -15,7 +15,7 @@ It is for anyone who already uses Claude Code on a real codebase and wants to ha
 it a list of work without watching over its shoulder: a solo developer or a team,
 with issues in GitHub or in Linear.
 
-Version 2.0.9. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
+Version 2.0.10. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## Contents
 
@@ -209,6 +209,9 @@ worker then answers every item:
 - **Found by one, scored 8 or more:** fixed, or rejected with the file and line
   that show the code is right.
 - **Found by one, scored under 8:** dropped.
+- **A reason a worker gives for a test having no label** (only where
+  `PROJECT_TEST_LABELS` is on): the reviewer shows it is right or names the
+  label to add. When the worker disagrees, it comes to you, whatever its score.
 - **From the database designer or the security reviewer:** fixed, or sent to the
   foreman when the worker thinks it is wrong.
 
@@ -422,6 +425,7 @@ five; set the others by hand when you need them.
 | `ARCHITECTURE_DOC` | Your architecture doc, such as `docs/architecture.md` |
 | `PROJECT_LANDFALL` | `on` when this repository lands through Landfall. Workers then build in their own checkout, run the tests the code index names for their change, and hand their work in on their own work branch with git alone, with no `landfall` program, server address, name or key |
 | `PROJECT_LANDFALL_BRANCH` | `main` when Landfall lands straight on main here. There is then no `landing` branch and no batch run, so main can be briefly broken between a landing and its fix, and your own workflow must run the full tests before a deploy. Coming from the batch run, first move what is on `landing` to main with a last batch, then delete the ruleset that locks main to the batch App, or Landfall cannot land. Leave it out for `landing`. Start Landfall's own server on the same branch |
+| `PROJECT_TEST_LABELS` | `on` when this repository labels its tests with the function each one checks, as [Pluck](https://hex.pm/packages/pluck) does for Elixir. Whoever writes an issue or a test then asks for that function's labeled tests first. Off when missing, and nothing asks for labels |
 | `PROJECT_WARM_BUILD` | A command that builds the repository once, so local workers copy the build instead of each building from nothing |
 | `PROJECT_WARM_PATHS` | Which built paths a worker copies (by default, every path git ignores) |
 | `PROJECT_GRAPH_DIR` | The work map's folder, if not `graph` |

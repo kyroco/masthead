@@ -29,15 +29,17 @@ gap as an open question for them, never as your own answer.
    doc, the mockups, the database designer's design.
 4. Search Korium with stance "position" and a `limit` of 10 for the person's
    rulings on the work, and quote each one that governs an issue's area.
-5. For each issue, find the code it touches and the tests that already cover
-   that behavior, with `code_locate`, so **What it touches** names them.
-   When Korium is off, skip the search in step 4, find the code and tests
-   with grep, and say in your report that Korium was off.
+5. For each issue, find the code it touches with `code_locate`, then what
+   that code already does that the change could break, and its tests, as
+   section 5 of `${CLAUDE_PLUGIN_ROOT}/references/test-examples.md` says. Read
+   each test: its name is never enough. When Korium is off, skip the search in step 4,
+   find the code and tests with grep, and say in your report that Korium was
+   off.
 6. Check the tracker for issues already filed on the same work.
 
 ## Write
 
-1. Write each issue in the issue template's ten sections, in order, and the
+1. Write each issue in the issue template's eleven sections, in order, and the
    milestone's description in the milestone template's sections.
 2. Hold each section against the good-issue spec. Where the sources do not
    settle something, write it as an open question with where you looked;
@@ -50,8 +52,17 @@ gap as an open question for them, never as your own answer.
 4. Put the database designer's design for the issue under **Database
    design**, word for word. A query the design lacks is the worker's to
    write: name it in **What it touches** as new, never as a question.
-5. List the existing tests that cover each behavior as existing, to change,
-   before any new test.
+5. Fill **What must still be true** before you write a scenario, and never say
+   there that a test is missing. Then write scenarios only for what this issue
+   makes new. Before
+   you file, hold each scenario against that section: take out any that
+   repeats a row, name the test to change where one
+   covers most of it, and make two scenarios that one test can prove into one.
+   Then read the issue's requirements and non-goals for each promise about who
+   can see or do what, and check that each one something new could break has
+   a scenario. Last, take each step and each case the issue names, one at a
+   time, and check that a scenario or a line of **What must still be true**
+   covers it: the reviewer asks for no test the issue has no line for.
 6. Write in plain English for a person: a picture where one helps, and
    otherwise numbered or bulleted lists that say simply what each thing is.
 7. File each issue in Backlog, as the tracker's skill says. One with an open

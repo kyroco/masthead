@@ -138,6 +138,8 @@ Its sections hold:
 - **Title**: what to do, such as "Reach billing data only through
   Billing.Accounts".
 - **Why**: the cause in one or two sentences, with its `file:line`s.
+- **What must still be true**: what the code at those lines does for a person
+  that the fix could break, with the test found for each, as the template says.
 - **Scenarios**: one for each build the doc names (the script's
   `builds <doc>` lists them), each "Given <that build>, When <...>, Then
   <...>". When `builds` prints nothing, ask the person which builds the

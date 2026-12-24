@@ -43,7 +43,8 @@ are from a made-up recipe app.
    on. A live try finds a broken behavior before it is built on.
 5. Hold the issue against the good-issue spec. List each gap: a missing why,
    a question with fewer than five answers, missing words shown, a missing
-   number, a missing non-goal.
+   number, a missing non-goal, a scenario for something the product already
+   does.
 6. Drop from the list anything a ruling of the person's or the issue already
    settles, and keep the quote that settles it. A step the issue takes from
    the code, not from the person, stays on the list: you say it first, as

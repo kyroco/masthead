@@ -116,8 +116,10 @@ designer measures each new or changed query on a large copy of the data.
 When a worker thinks it's done, it doesn't grade its own work. It sends two
 reviewers at once, each alone, with the issue, the diff, the decision record,
 the architecture doc, the principles, the mockup pages, the README's opening
-paragraph on who uses the product, and the designer's measurements. Nothing
-else: not its notes, not an earlier review.
+paragraph on who uses the product, the designer's measurements, the name of
+the test for each line of the issue's **What must still be true**, and whether
+the project labels its tests. Nothing else: not its notes, not an earlier
+review.
 
 Each reviewer goes scenario by scenario first: is each Then true in every
 state production can reach, starting from a real entry point such as a route,
@@ -140,7 +142,10 @@ it wrote itself in its scratch folder can still do anything.
 
 The worker answers the merged list. It fixes every item both reviewers found,
 test first again. A single item scored 8 or more it fixes, or rejects with the
-line of code that shows it wrong; one under 8 it drops. The same reviewer then
+line of code that shows it wrong; one under 8 it drops. Where your project
+labels its tests, a reviewer also checks each reason the worker gives for a
+test having no label. A wrong one gets its label, and when the worker
+disagrees it comes to you, whatever its score. The same reviewer then
 checks the fixes and each rejection, once. It keeps a rejected item only with
 the path from a real entry point to the wrong result, each step at a file and
 line. What it still keeps goes to the foreman, which asks you with both paths
@@ -195,8 +200,9 @@ issue with a comment saying what happened, and the run goes on without it.
 
 When a pull request is ready, or a worker's work has landed, every review item
 its worker's rule says to fix is already fixed in it, and nothing else reaches
-you unless a worker disputes an item the reviewer kept or the decision record
-and a mockup disagree; that comes one item at a time, and you answer it.
+you unless a worker disputes an item the reviewer kept, a worker and a
+reviewer disagree on a test having no label, or the decision record and a
+mockup disagree; that comes one item at a time, and you answer it.
 
 No issue is ever filed from a review.
 

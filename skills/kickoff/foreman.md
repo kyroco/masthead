@@ -198,17 +198,21 @@ a whole run was pulled back. When you steer a worker away from something, name
 what it should still read: the issue, the project README, the decision record,
 the architecture doc and the mockups. Never write "build what the issue says".
 
-A worker sends you a review item in three cases: one found by both
+A worker sends you a review item in four cases: one found by both
 reviewers that it believes is outside the issue, a security reviewer's or
-database designer's finding it believes wrong, and one the reviewer still upholds after its one
-re-check that the worker still disputes. You rule on none of them: each is
+database designer's finding it believes wrong, one the reviewer still upholds after its one
+re-check that the worker still disputes, and a reason for a test having no
+label that a reviewer says is wrong and the worker believes right, whatever
+its score. You rule on none of them: each is
 a design or product question, and those are the person's. Ask the person,
 one item at a time, with the reviewer's path from the entry point to the
 wrong result and the worker's line, and their answer is the ruling. Put it
 on the issue as a comment that quotes their answer and send the worker its
 link: the worker puts `Finding-ruled: <name> <n> <link>` in a commit's
 message, and `hard-gate.sh` refuses its landing, or its PR, until each upheld
-item has that line or a fix commit. An ADR line and a mockup that disagree go
+item has that line or a fix commit. A ruling on a reason for no label needs no
+such line: the worker waits for it, then adds the label or keeps the reason as
+it says. An ADR line and a mockup that disagree go
 to the person as they stand. Everything else a worker settles by the
 reviewer's score, as step 4 of **Opening a PR** says, and you rule on none of
 it.
