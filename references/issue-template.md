@@ -17,10 +17,10 @@ English, a picture where one helps, and otherwise numbered or bulleted lists.
 ## Mockup
 Link to the reviewed mockup, or "No screen."
 
-## What it does today
-How the tests were found, and where nobody has looked.
+## What must still be true
+How the tests were looked for, and where nobody has looked.
 
-| What the product already does here | The test that proves it, or "Gap: no test found" |
+| What the product does today that this change could break | The test found, or "None found" |
 |---|---|
 
 ## Scenarios
@@ -55,25 +55,25 @@ What goes in each:
   open question.
 - **What happens.** The customer's steps, numbered, with each choice and each
   answer to it.
-- **What it does today.** What the product already does in the area this
-  issue changes, one row each, with the file and name of the test that proves
-  it. Find the tests as section 5 of `test-examples.md`, beside this file,
-  says, and read each one before you name it. Above the table, say in one line
-  how you found them, and that a list from a search may be incomplete. Where
-  the project labels its tests and none is labeled for this code, that line
-  says "Nobody has looked yet" and names the tests that call it, for the
-  worker to label. Something the product does that no test proves is a gap:
-  write "Gap: no test found" and give it one row in Scenarios. When the area
-  is all new, "Nothing yet."
+- **What must still be true.** What the product already does that this change
+  could break, one row each, with the file and name of the test you found for
+  it. Leave out what this change cannot break. Look for the tests as section 5
+  of `test-examples.md`, beside this file, says, and read each one before you
+  name it. The test is a lead for the worker: "None found" means only that you
+  found none, never that a test is missing, and it asks for no test. Above the
+  table, say in one line how you looked. Where the project labels its tests
+  and none is labeled for this code, that line says "Nobody has looked yet"
+  and names the tests that call it, for the worker to label. When the area is
+  all new, "Nothing yet."
 - **Scenarios.** Only what this issue changes: something new a person can see
-  or do, a new way to fail, or a gap named above. Something that stays the
-  same is not a scenario: its test is named above and must still pass. Never
+  or do, or a new way to fail. Something that stays the same is not a
+  scenario: it goes above. Never
   a rule the work only reuses from code whose own tests already prove it: a
   new way in to an existing step gets one scenario, that the step can be done
   through it. A promise about who can see or do what, made anywhere in the
-  issue, that this change could break is a new way to fail, so it gets a row.
-  When a test named above already covers most of a row, say under the table
-  which test to change. One row per outcome, then one per what-if this issue adds or
+  issue, that something new here could break is a new way to fail, so it gets
+  a row. When an existing test already covers most of a row, say under the
+  table which test to change. One row per outcome, then one per what-if this issue adds or
   changes: no, cancel, expired, an AI tool that cannot ask, empty, invalid
   input, timeout, not allowed. Each row is a behavior a customer or production
   hits. Words shown are the exact words on screen or in the reply. Each
@@ -90,7 +90,7 @@ What goes in each:
   by key or number when it exists, and the behavior that stays as it is.
 - **What it touches.** Each component, endpoint, table and test, existing or
   new. A test is listed here only when this issue changes it; what the
-  existing tests prove is under **What it does today**. Under **Database
+  existing tests prove is under **What must still be true**. Under **Database
   design**, the database designer's design for this issue word for word: its tables, its
   SQL and the snapshot it was measured on, or "None." A worker uses that SQL
   as written.

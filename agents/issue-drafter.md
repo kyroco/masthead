@@ -30,9 +30,9 @@ gap as an open question for them, never as your own answer.
 4. Search Korium with stance "position" and a `limit` of 10 for the person's
    rulings on the work, and quote each one that governs an issue's area.
 5. For each issue, find the code it touches with `code_locate`, then what
-   that code already does and the tests that prove it, as section 5 of
-   `${CLAUDE_PLUGIN_ROOT}/references/test-examples.md` says. Read each test:
-   its name is never enough. When Korium is off, skip the search in step 4,
+   that code already does that the change could break, and its tests, as
+   section 5 of `${CLAUDE_PLUGIN_ROOT}/references/test-examples.md` says. Read
+   each test: its name is never enough. When Korium is off, skip the search in step 4,
    find the code and tests with grep, and say in your report that Korium was
    off.
 6. Check the tracker for issues already filed on the same work.
@@ -52,14 +52,15 @@ gap as an open question for them, never as your own answer.
 4. Put the database designer's design for the issue under **Database
    design**, word for word. A query the design lacks is the worker's to
    write: name it in **What it touches** as new, never as a question.
-5. Fill **What it does today** before you write a scenario. Then write
-   scenarios only for what this issue changes, and one for each gap. Before
+5. Fill **What must still be true** before you write a scenario, and never say
+   there that a test is missing. Then write scenarios only for what this issue
+   makes new. Before
    you file, hold each scenario against that section: take out any that
-   repeats a row a test already proves, name the test to change where one
+   repeats a row, name the test to change where one
    covers most of it, and make two scenarios that one test can prove into one.
    Then read the issue's requirements and non-goals for each promise about who
-   can see or do what, and check that each one this change could break has a
-   scenario.
+   can see or do what, and check that each one something new could break has
+   a scenario.
 6. Write in plain English for a person: a picture where one helps, and
    otherwise numbered or bulleted lists that say simply what each thing is.
 7. File each issue in Backlog, as the tracker's skill says. One with an open

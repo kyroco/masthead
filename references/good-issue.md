@@ -11,17 +11,18 @@ simply, in plain words, what it is and what we mean.
 | 3 | It clearly defines the UI where appropriate through a pointer to a mockup that has been reviewed | Mockup |
 | 4 | It clearly states the expected outcomes (Given, When, Then) | Scenarios, only what this issue changes |
 | 5 | It clearly defines what ifs (edge cases) | Scenarios, one row for each this issue adds or changes |
-| 6 | It defines expected system behavior for empty states, invalid inputs, timeouts, and unauthorized access | Scenarios, one row for each this issue adds or changes; one the product already handles goes in What it does today |
+| 6 | It defines expected system behavior for empty states, invalid inputs, timeouts, and unauthorized access | Scenarios, one row for each this issue adds or changes; one the product already handles goes in What must still be true |
 | 7 | It clearly spells out non-functional requirements | Non-functional requirements |
-| 8 | It clearly lists explicit non-goals and existing behaviors that must remain untouched | What it does today, with the test that proves each behavior, and Non-goals, and what must not change |
+| 8 | It clearly lists explicit non-goals and existing behaviors that must remain untouched | What must still be true, with the test found for each behavior this change could break, and Non-goals, and what must not change |
 | 9 | It identifies the relevant repository, existing components, API endpoints, or database tables affected (or explicitly states if they are net-new) | What it touches, with the database designer's SQL and the tests this issue changes |
 | 10 | It specifies any telemetry or logging required to verify it in production | Telemetry |
 | 11 | It separates confirmed facts from assumptions, and explicitly flags any ambiguities that require human sign-off before execution | Facts and assumptions, and Open questions |
 
 For principles 4, 5 and 6, each scenario becomes a test, so a scenario for
 something the product already does becomes a test we already have. That
-behavior goes in What it does today, with its test. One that no test proves is
-a gap, and gets one scenario.
+behavior goes in What must still be true when this change could break it, with
+the test found for it. Finding none means only that nobody found one. The
+worker and the reviewer settle it with the code in front of them.
 
 For principle 11, a fact is only as strong as its source. What the code does
 is a fact about what is built, never a ruling on what the person wants: a step
@@ -37,7 +38,7 @@ A made-up app where people share files with a team.
 |---|---|---|
 | 2, the what | "Ask before sharing." | "Share these 3 files with Design? Everyone in Design can open them." |
 | 5, what ifs | Yes shares the files; nothing else is said | Yes: shared, "3 files shared with Design." No: nothing shared, "Nothing was shared." Cancel: nothing shared, nothing said. Question expired: "Your question timed out. Please try again." |
-| 5 and 6, what the product already does | A scenario: "A person who is not on the team opens the link. They are refused, as today." | No scenario. In What it does today: "A person who is not on the team is refused: `share_test.py`, 'someone outside the team cannot open a shared file'." |
+| 5 and 6, what the product already does | A scenario: "A person who is not on the team opens the link. They are refused, as today." | No scenario. In What must still be true: "A person who is not on the team is refused: `share_test.py`, 'someone outside the team cannot open a shared file'." |
 | 6, unauthorized | "Refused." | "Only the file's owner can share it. Please ask Dana Lee, who owns it." |
 | 7, non-functional | "Should be fast." | "The share list loads as fast as the database designer's measured query, and its time does not grow with the size of the team." |
 | 8, non-goals | Nothing said | "Sharing a whole folder is not in this issue. Sharing from the mobile app must not change." |

@@ -209,6 +209,9 @@ worker then answers every item:
 - **Found by one, scored 8 or more:** fixed, or rejected with the file and line
   that show the code is right.
 - **Found by one, scored under 8:** dropped.
+- **A reason a worker gives for a test having no label** (only where
+  `PROJECT_TEST_LABELS` is on): the reviewer shows it is right or names the
+  label to add. When the worker disagrees, it comes to you, whatever its score.
 - **From the database designer or the security reviewer:** fixed, or sent to the
   foreman when the worker thinks it is wrong.
 

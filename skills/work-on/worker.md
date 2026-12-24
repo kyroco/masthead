@@ -132,7 +132,8 @@ These are the test rules, and they are the only ones:
 1. **One test per scenario.** Each scenario gets one test, named for it
    (`DEF-12 S2` in its name). It sets up the Given, does the When the way
    production does, and checks the Then. A scenario about a document or
-   instructions gets no test. Nothing else gets a test.
+   instructions gets no test. Nothing else gets a test, but for what rule 4
+   allows.
 2. **A new way in gets one test.** A new way in to a step the code already
    has (a tool that calls a shared function, say) gets one test: the step
    works through it. The rules of that step are already tested where they
@@ -140,15 +141,23 @@ These are the test rules, and they are the only ones:
 3. **Never test** the test bench, words (in output, documents or tests), word
    counts, tests themselves, or a state the scenario does not name.
 4. **Change, don't add.** Before you write a test, find the one that already
-   covers that behavior, from the issue's **What it does today** and then as
+   covers that behavior, from the issue's **What must still be true** and then as
    section 5 of `test-examples.md` says, and change it, or write nothing.
    This holds for a scenario too: when an existing test already proves it,
-   that test is the scenario's one test, and your report names it. When the
-   issue names tests for you to label, read them and label every one that is
+   that test is the scenario's one test, and your report names it.
+   Before you change the code, take each line of **What must still be true**
+   and find the test that would fail if this change broke it. When none
+   would, extend the closest one, and write a new one only when no existing
+   test sets up that situation. Run it on the code as it is, where it must
+   pass, and commit it first. One added later must pass on the code from
+   before your change too, or it only describes the new code. Hand the
+   reviewers the name of the test for each line, and nothing else about how
+   you looked. When the issue names tests for you to label, read them and label every one that is
    there to check the function, or none. Where
    `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --test-labels` prints
    `on`, label each new test too, the way the project's docs say, or write why
-   it checks no function (with Pluck, `unlabeled "reason"`). A bug or a review
+   it checks no function (with Pluck, `unlabeled "reason"`). The reviewers
+   judge each reason you add. A bug or a review
    item changes the test of the scenario it touches, when that
    scenario has a test, and never adds a second one. For a bug, commit the
    changed test, failing, first, then the fix. Before you delete a test

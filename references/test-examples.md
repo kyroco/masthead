@@ -260,7 +260,8 @@ the metrics library turning dots into underscores.
 Do this before you write a scenario or a test.
 
 1. Name the function that makes the decision, not the page or the AI tool that
-   calls it.
+   calls it. When the change is in another function, look for the tests of
+   both. The test to extend may never call the function that changes.
 2. Run `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --test-labels`. On
    `off`, go to step 4 and say nothing of labels. On `on`, this project labels
    its tests with the function each one checks, so ask for that function's
@@ -283,8 +284,8 @@ Do this before you write a scenario or a test.
 4. Find the tests that call the function with `code_locate` and `code_links`,
    and with a text search. The list may be incomplete, so say so: a code index
    misses a call made through a variable, and can name a test that never makes
-   the call. Never write "no test covers this" from a search; write "no test
-   found", with where you looked.
+   the call. Never write that no test covers something; write "None found",
+   with where you looked.
 5. Read each test before you say it proves something. A label shows the test
    runs the function, and a name shows what its writer meant. Neither shows
    that it checks the behavior.

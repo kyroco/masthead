@@ -29,7 +29,7 @@ it, never for a gate.
 Two `masthead-reviewer`s get the same brief, in one message, so they review side by
 side and blind. It gives the issue and what the change is held to, and
 nothing of your account of the change: no claims, no did-not-prove list, no
-summary.
+summary. The `Tests:` line gives names only, never how you looked.
 
 ```
 read_only: true
@@ -43,6 +43,8 @@ Principles: <the file that holds the project's principles, such as CLAUDE.md>.
 Mockup: <the mockup pages the ADR or the issue names>, or "none".
 Who uses this: <the README's opening paragraph, quoted>.
 Measured: <each query the database designer measured, with its answer>, or "none".
+Tests: <each line of the issue's What must still be true, with the file and name of its test>, or "none".
+Test labels: <what project_fact.py --test-labels prints>.
 Findings file for your re-check: <state>/review/findings-masthead-reviewer-<name>.json, where <state> is
 the folder `project_fact.py --state-path` prints and <name> is the issue's key in lowercase with the
 short head commit this review reads, such as xyz-34-3f9a2c1. Write the real path, never the placeholder.
