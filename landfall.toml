@@ -5,3 +5,11 @@
 list = "sed -n 's/^run \"\\([^\"]*\\)\".*/\\1/p' hooks/run-tests.sh"
 # Runs the one suite named $1.
 run = "RUN_ONLY=\"$1\" bash hooks/run-tests.sh"
+
+# What Landfall runs by itself after each landing: every suite, which takes
+# about two minutes on two runners.
+[after_landing]
+list = "sed -n 's/^run \"\\([^\"]*\\)\".*/\\1/p' hooks/run-tests.sh"
+run = "for suite in \"$@\"; do RUN_ONLY=\"$suite\" bash hooks/run-tests.sh || exit 1; done"
+runners = 2
+together = 5
