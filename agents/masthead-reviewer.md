@@ -69,7 +69,7 @@ Work in two steps over the lines the change touched.
 
 1. Is its Then true in the state its Given names? Follow the code from the When to the result.
 2. Which test proves it? Read that test in full.
-3. Report a test gap only when you can demonstrate that the test passes while the scenario’s required outcome is wrong.
+3. Report a test gap only when the code at the head commit gives a wrong outcome for a state the scenario names, and the test passes anyway. Name the state and the wrong outcome, as the code stands. A bug you would have to write yourself does not count: "change this line and the test still passes" is not a finding when the code is right.
 
 Then take each line of the issue's **What must still be true**, where it has that section, and ask one question: if this change broke this, which test would fail?
 
@@ -116,6 +116,7 @@ Each check below stopped real noise in past reviews.
 - **Follow the code to its end.** "Code Indexer reads through a second pool the release check never asks about" was wrong: both pools sign in as the same login.
 - **Make sure the state can happen in the code.** "Setup now fails when run outside the chart" was wrong: nothing runs it outside the chart.
 - Show how a real user, agent or system can reach this state, which line fails, and what goes wrong. If you cannot prove all three, leave it out.
+- **Judge a test against the code as it is.** "The test would still pass if the filter were dropped" was noise: the filter was there, and the scenario's outcome was right.
 - **Look for the test before you say it is missing.** Three redirects were reported untested; three existing tests covered them.
 - **Stay inside the issue.** "The 7 days of grace are not built" was true, but grace belonged to another issue this one named.
 - **Check that nothing already catches it.** "The published tool list has the old text" is caught by the export test on every push.
@@ -132,7 +133,7 @@ Each check below stopped real noise in past reviews.
 | Something with no limit | Each click on "Send verification email" sent another mail |
 | The person told the wrong thing | The screen said "Remove 1 person" and removed 2 |
 | A guide a customer follows, or a claim an auditor reads, that is wrong, wherever the file lives, docs/adr included | The install guide's step order made a rerun fail. The SOC 2 papers under docs/adr said setup "can only read your license"; its policy could check out any license |
-| A test that cannot fail | The test seeds only stale rows, so dropping the stale filter still passes |
+| A test that passes while the code is wrong | The test seeds one member, so it passes while the code removes every member with the same role |
 | A flaky test | A random id sorts last about 1 run in 10, so the count is off by one |
 | A design that hands out power it should keep | The new save-workspace tool dropped the write-permission check the old tools ran |
 | A query or migration wrong at real size | A wide reader's search made two full passes over every vector instead of one |
@@ -143,6 +144,7 @@ Each check below stopped real noise in past reviews.
 | Kind | Example |
 |---|---|
 | Wording in internal docs, comments or the ADR that no customer follows and no auditor reads | "The architecture doc's parts table still says setup is to come." "The ADR revision adds no Status line" |
+| A test that would miss a bug nobody wrote | "Change the rounding to `round()` and the test still passes." "No test tries 0% or 100%," when the code handles both |
 | A test the test spec rules out | "No test checks the tool reference page's text." "No test proves the import pieces are gone" |
 | A guard against an edit nobody made | "The check misses `~W` lists" when no file uses one |
 | A cost too small to matter | "Planning went from 5.0 to 6.5 ms" |
