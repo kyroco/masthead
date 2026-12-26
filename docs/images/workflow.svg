@@ -24,19 +24,19 @@
   <text x="228" y="460" text-anchor="middle" font-size="13" fill="#0f172a">1. read the issue, the README, the decisions</text>
   <text x="228" y="478" text-anchor="middle" font-size="13" fill="#0f172a">2. build, test first; search memory</text>
   <text x="228" y="496" text-anchor="middle" font-size="13" fill="#0f172a">3. two reviewers side by side, lists merged</text>
-  <text x="228" y="514" text-anchor="middle" font-size="13" fill="#0f172a">4. fix by score, test first; one re-check</text>
+  <text x="228" y="514" text-anchor="middle" font-size="13" fill="#0f172a">4. verify findings, fix, then re-check</text>
   <rect x="451" y="414" width="375" height="118" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
   <text x="639" y="442" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">worker for issue #42</text>
   <text x="639" y="460" text-anchor="middle" font-size="13" fill="#0f172a">1. read the issue, the README, the decisions</text>
   <text x="639" y="478" text-anchor="middle" font-size="13" fill="#0f172a">2. build, test first; search memory</text>
   <text x="639" y="496" text-anchor="middle" font-size="13" fill="#0f172a">3. two reviewers side by side, lists merged</text>
-  <text x="639" y="514" text-anchor="middle" font-size="13" fill="#0f172a">4. fix by score, test first; one re-check</text>
+  <text x="639" y="514" text-anchor="middle" font-size="13" fill="#0f172a">4. verify findings, fix, then re-check</text>
   <rect x="862" y="414" width="375" height="118" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
   <text x="1050" y="442" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">worker for issue #45</text>
   <text x="1050" y="460" text-anchor="middle" font-size="13" fill="#0f172a">1. read the issue, the README, the decisions</text>
   <text x="1050" y="478" text-anchor="middle" font-size="13" fill="#0f172a">2. build, test first; search memory</text>
   <text x="1050" y="496" text-anchor="middle" font-size="13" fill="#0f172a">3. two reviewers side by side, lists merged</text>
-  <text x="1050" y="514" text-anchor="middle" font-size="13" fill="#0f172a">4. fix by score, test first; one re-check</text>
+  <text x="1050" y="514" text-anchor="middle" font-size="13" fill="#0f172a">4. verify findings, fix, then re-check</text>
   <path d="M 511 344 L 511 384 L 228 384 L 228 412" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m7c3aed)"/>
   <path d="M 511 344 L 511 384 L 639 384 L 639 412" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m7c3aed)"/>
   <path d="M 511 344 L 511 384 L 1050 384 L 1050 412" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m7c3aed)"/>

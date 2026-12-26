@@ -198,8 +198,8 @@ a whole run was pulled back. When you steer a worker away from something, name
 what it should still read: the issue, the project README, the decision record,
 the architecture doc and the mockups. Never write "build what the issue says".
 
-A worker sends you a review item in four cases: one found by both
-reviewers that it believes is outside the issue, a security reviewer's or
+A worker sends you a review item in four cases: one it believes is outside
+the issue that both reviewers found or the other confirmed, a security reviewer's or
 database designer's finding it believes wrong, one the reviewer still upholds after its one
 re-check that the worker still disputes, and a reason for a test having no
 label that a reviewer says is wrong and the worker believes right, whatever
@@ -213,9 +213,8 @@ message, and `hard-gate.sh` refuses its landing, or its PR, until each upheld
 item has that line or a fix commit. A ruling on a reason for no label needs no
 such line: the worker waits for it, then adds the label or keeps the reason as
 it says. An ADR line and a mockup that disagree go
-to the person as they stand. Everything else a worker settles by the
-reviewer's score, as step 4 of **Opening a PR** says, and you rule on none of
-it.
+to the person as they stand. The worker settles everything else by step 4
+of **Opening a PR**.
 
 Permission prompts belong to the person: tell them which session and what it
 asks, as **A permission prompt** in `hosts.md` says. Never perform the
@@ -236,9 +235,8 @@ conflict, a dependency, or changes that interact. Say which.
 
 ## Land, and clean up
 
-A review item is settled by its worker by the reviewer's score, as step 4
-of **Opening a PR** says, never by you or the person, except one sent to
-you as above, which the person rules on. When a worker reports its landing with an item that rule says
+The worker settles each review item by step 4 of **Opening a PR** unless
+it comes to you for the person's ruling. When a worker reports its landing with an item that rule says
 to fix and it neither fixed nor rejected it with its line, send it back to
 fix it, without asking the person.
 

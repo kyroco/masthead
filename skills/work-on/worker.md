@@ -197,7 +197,8 @@ file says how the work leaves your hands.
 Report one row per scenario: done or not, and the evidence (a command and
 its result, a file:line, or a check), with your PR or your landing. Then each
 review item you fixed, rejected or sent to the foreman, in plain words, with
-its score and its test; and how many you dropped under 8, as a count.
+its score and its test. Count disproved findings and unresolved findings
+dropped under 8 separately.
 Dispatched, send it to your foreman.
 
 ## A question

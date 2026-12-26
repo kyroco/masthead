@@ -149,7 +149,7 @@ WORKER_STEPS = [
     "1. read the issue, the README, the decisions",
     "2. build, test first; search memory",
     "3. two reviewers side by side, lists merged",
-    "4. fix by score, test first; one re-check",
+    "4. verify findings, fix, then re-check",
 ]
 
 
@@ -252,14 +252,14 @@ def review():
     c.arrow(right(worker), worker[1] + 40, revs[0][0] - 2, worker[1] + 40)
 
     jx = right(revs[0]) + 70
-    merged = c.box(jx, 150, [("one merged list", "title"), ("reviewer B folds in A's list:", "body"), ("the same line and fault is", "body"), ("one item, found by both", "body")], JUDGE)
+    merged = c.box(jx, 150, [("one merged list", "title"), ("when only one finds a bug,", "body"), ("the reviewer who missed", "body"), ("it checks the evidence", "body")], JUDGE)
     c.arrow(right(revs[0]), revs[0][1] + 30, merged[0] - 2, merged[1] + 30)
     c.arrow(right(revs[1]), revs[1][1] + 30, merged[0] - 2, merged[1] + 60)
 
     ox = right(merged) + 60
-    fix = c.box(ox, 110, [("fixed", "title"), ("every item found by both, and each", "body"), ("single item scored 8 or more, or", "body"), ("rejected with the line that shows it", "body")], GOOD)
+    fix = c.box(ox, 110, [("fixed", "title"), ("found by both or confirmed", "body"), ("unresolved at 8 or higher", "body"), ("unless rebutted with proof", "body")], GOOD)
     new = c.box(ox, bottom(fix) + 24, [("to the foreman", "title"), ("what the re-check still keeps:", "body"), ("it asks you; you rule", "body")], INK)
-    out = c.box(ox, bottom(new) + 24, [("dropped", "title"), ("a single item scored under 8;", "body"), ("nothing is filed", "body")], OUTBOX)
+    out = c.box(ox, bottom(new) + 24, [("dropped", "title"), ("disproved at any score", "body"), ("or unresolved below 8", "body")], OUTBOX)
     c.arrow(right(merged), merged[1] + 30, fix[0] - 2, fix[1] + fix[3] / 2, color=GOOD["stroke"])
     c.arrow(right(merged), merged[1] + 50, new[0] - 2, new[1] + new[3] / 2)
     c.arrow(right(merged), merged[1] + 70, out[0] - 2, out[1] + out[3] / 2, dash=True)

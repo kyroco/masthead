@@ -116,18 +116,21 @@ in its `CLAUDE.md` and `docs/conventions/`.
    the repo's security conventions call for it, with those conventions as
    its claims. Brief each as `references/dispatch-brief.md` says.
    `/code-review` is not used. Step 8 runs the pre-push check, once.
-3. When both reviewers are done, resume the first one with the second one's
-   answer, word for word, and tell it to merge. It folds the two lists into
-   one: the same file, line and fault becomes one item marked found by
-   both. That reviewer does the re-check in step 5. You do not merge, drop
-   or re-score anything yourself.
+3. Once both blind reviews are in, resume the first reviewer with the
+   second's full answer to merge the lists and verify findings only the
+   second raised. If the first reviewer marked any findings `one pending`,
+   send just those numbered findings to the second reviewer to verify.
+   Use its verdict and evidence for each number before step 4. Only the
+   reviewers decide the verdicts.
 4. Answer every item on the merged list. You never change a score.
-   - Found by both: fix it. One you believe is outside the issue goes to
+   - Found by both or confirmed by the other reviewer: fix it.
+     One you believe is outside the issue goes to
      the foreman (to the user when there is none) with the reason; you never
      reject it yourself.
-   - Found by one and scored 8 or more: fix it, or reject it with the file
+   - Disproved by the other reviewer: drop it at any score.
+   - Unresolved and scored 8 or more: fix it, or reject it with the file
      and line that prove the code fine.
-   - Found by one and scored under 8: drop it. Bring it to no one and file
+   - Unresolved and scored under 8: drop it. Bring it to no one and file
      nothing.
    - Not sure: settle it with a fix, or with the line that settles it.
    - A finding of the database designer or the security reviewer: fix it,
@@ -148,7 +151,7 @@ in its `CLAUDE.md` and `docs/conventions/`.
    why the code goes wrong, and fix that cause, so the other wrong results it
    causes go too. When only a new approach would fix it, stop and ask before
    rewriting.
-5. Resume the same reviewer once with your answer to each item: the fix
+5. Resume the first reviewer once with your answer to each item: the fix
    commits, each rejection with its file and line, the line that settled
    each not-sure item, and what you dropped or sent to the foreman. It
    re-checks the fix's new lines and each rejection, upholds a rejection only

@@ -9,7 +9,8 @@ One session works on one issue, on GitHub or in Linear. Starting hundreds of sho
 fine; one session carrying several issues drifts.
 
 The worker writes and tests the issue's code itself, then hands the finished change to two blind
-`masthead-reviewer`s side by side, answers their merged list, and has the same reviewer re-check once.
+`masthead-reviewer`s side by side. Each verifies findings only the other raised. The worker
+answers the merged list and has the first reviewer re-check once.
 `worker.md` and **Opening a PR** say how.
 
 ## What you typed decides the role

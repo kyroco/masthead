@@ -59,11 +59,10 @@ re-checks writes the file. Its brief names no Korium memory search, since
 it holds only `code_locate`. Its shell is read-only
 (`hooks/shell-read-only.py`).
 
-To merge, resume the first reviewer (SendMessage, with its agent id) with
-the second one's answer word for word and the line "Merge these into your
-list." To re-check, resume the same reviewer with your answer to each item
-of the merged list, as step 5 of **Opening a PR** says. A resumed reviewer
-is not a new dispatch, so no brief check reads it.
+Use SendMessage with the reviewer's agent id for step 3 of **Opening a PR**.
+Resume the first reviewer to merge and the second only to verify any
+`one pending` findings. Resume the first for the single re-check in step 5.
+A resumed reviewer is not a new dispatch, so no brief check reads it.
 
 **The security reviewer's brief** has the same lines, with two more: under
 an exact `Claims:` line, the repository's security conventions (its

@@ -201,14 +201,16 @@ finding from 1 to 10 for what a customer would see or lose. The database
 designer also reads the worker's reason for each difference from the design.
 Neither it nor the security reviewer scores. None of them can edit files with
 Claude's editing tools. When both are done, the first reviewer merges the
-two lists: the same fault on the same line becomes one item, found by both. The
-worker then answers every item:
+two lists. The same fault on the same line becomes one item, found by both.
+For each finding raised by just one reviewer, the other checks the code
+and cites the line that settles it or says what is missing.
 
-- **Found by both:** fixed. One the worker thinks is outside the issue goes to the
-  foreman.
-- **Found by one, scored 8 or more:** fixed, or rejected with the file and line
+- **Found by both or confirmed by the other reviewer:** fixed. One the worker
+  thinks is outside the issue goes to the foreman.
+- **Disproved by the other reviewer:** dropped at any score.
+- **Unresolved, scored 8 or more:** fixed, or rejected with the file and line
   that show the code is right.
-- **Found by one, scored under 8:** dropped.
+- **Unresolved, scored under 8:** dropped.
 - **A reason a worker gives for a test having no label** (only where
   `PROJECT_TEST_LABELS` is on): the reviewer shows it is right or names the
   label to add. When the worker disagrees, it comes to you, whatever its score.

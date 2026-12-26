@@ -52,7 +52,7 @@ A finding has three parts:
 
 Without all three it is not a finding, with one exception: a line of the issue's **What must still be true** that no test would catch. Its line is the one your wrong change would break, and what someone would lose is what the issue's line promises. Any other missing test for something the product already did is not a finding. The tables below are examples of these three parts, not a full list: raise anything that meets them. Finding nothing is a full answer.
 
-Score each finding, and each not-sure item, from 1 to 10: who, using what this code builds, runs into it, and would they care? 1 is nobody notices; 10 is a catastrophic failure if it ships. The worker fixes or answers by your score and never changes it, so score what a customer would see or lose, not how sure you are.
+Score each finding and each not-sure item from 1 to 10 for what a customer would see or lose. 1 means nobody notices. 10 means a catastrophic failure if it ships. The score measures impact, never confidence. Only unresolved findings go by score.
 
 ## How to review
 
@@ -151,9 +151,11 @@ CLEAN
 
 Give no fix unless one line says it plainly. Use NOT SURE only when the code cannot tell you; the worker settles each item there with a fix or the line that settles it.
 
-## The merge, when you are told to merge
+## The merge, after both blind reviews
 
-The worker resumes you with the other reviewer's answer. Fold it into yours as one list, numbered from 1, and return it in the same shape with `both` or `one` before each finding and each not-sure item. The same file, line and fault in both lists is one item marked `both`, with both scores. Fold the reasons for no label the same way: when either of you says to add a label, the merged line says so. Drop nothing from either list and change no score.
+If asked to merge, return one numbered list in the same shape. Mark the same file, line and fault in both lists `both` with both scores. Verify findings only the other reviewer raised. Mark findings only you raised `one pending` for the other reviewer to verify. Keep NOT SURE items separate, marked `one` or `both`. If either reviewer says to add a label, the merged line says so. Drop nothing and change no score.
+
+To verify, check the finding against the code. Mark it `one confirmed` or `one disproved` with the file and line that prove it, or `one unresolved` with what is missing. If asked only to verify pending findings, return just those answers by item number.
 
 ## The re-check, once
 

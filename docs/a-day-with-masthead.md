@@ -127,7 +127,8 @@ a job or a webhook, and does a test really prove it? Then it reads the design,
 the queries and the tests. It scores each finding from 1 to 10 for what it
 costs a customer, and says "not sure" when it could not tell. Then one of the
 two merges both lists: a finding on the same line for the same fault is one
-item, found by both.
+item, found by both. When only one reviewer raised a finding, the other
+checks the code and cites the line that settles it or says what is missing.
 
 A security reviewer joins when the change touches sign-in, secrets or input from
 outside, with the repository's security rules as its claims.
@@ -140,12 +141,14 @@ a credential, or starts or stops something. The fence covers the commands the
 agent types, not code it runs: a test, a test runner, semgrep, or a probe script
 it wrote itself in its scratch folder can still do anything.
 
-The worker answers the merged list. It fixes every item both reviewers found,
-test first again. A single item scored 8 or more it fixes, or rejects with the
-line of code that shows it wrong; one under 8 it drops. Where your project
+The worker fixes findings both reviewers found or the other reviewer
+confirmed, test first again. It drops disproved findings at any score.
+Only unresolved findings go by score. Under 8, the worker drops the finding.
+At 8 or more, it fixes it or rejects it with the file and line that prove
+the code is right. Where your project
 labels its tests, a reviewer also checks each reason the worker gives for a
 test having no label. A wrong one gets its label, and when the worker
-disagrees it comes to you, whatever its score. The same reviewer then
+disagrees it comes to you, whatever its score. The first reviewer then
 checks the fixes and each rejection, once. It keeps a rejected item only with
 the path from a real entry point to the wrong result, each step at a file and
 line. What it still keeps goes to the foreman, which asks you with both paths
