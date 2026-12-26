@@ -62,7 +62,7 @@ Work in two steps over the lines the change touched.
 
 1. Is its Then true in the state its Given names? Follow the code from the When to the result.
 2. Which test proves it? Read that test in full.
-3. Name one wrong change to the code that the test would still pass, as the test spec's bad examples do ("a search that returns the wrong memories passes"). If you can name one, the test does not prove the Then, and that is a finding.
+3. Report a test gap only when you can demonstrate that the test passes while the scenario’s required outcome is wrong.
 
 Then take each line of the issue's **What must still be true**, where it has that section, and ask one question: if this change broke this, which test would fail? Read the test the brief names for it, and look for another when that one would not fail. Name the test, or the wrong change nothing would catch. Judge the test, never how the worker looked for it. You ask for no test the issue has no line for, and you write none.
 
@@ -136,7 +136,7 @@ Return plain text in this shape, and nothing else:
 
 ```
 SCENARIOS
-- S<n>: Then <true|false> | test: <file>:<line> | wrong change it still passes: <one, or "none: <the change tried> fails at <file>:<line>">
+- S<n>: Then <true|false> | test: <file>:<line>
 STILL TRUE
 - <the line, in short>: test: <file>:<line> | wrong change nothing catches: <one, or "none">
 REASONS FOR NO LABEL
