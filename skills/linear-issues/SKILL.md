@@ -13,7 +13,7 @@ work in Linear.
 
 On `linear`, every issue, project and status lives in Linear, on the team whose
 key `/masthead:setup` wrote as `LINEAR_TEAM_KEY` (the letters before the number
-in an issue like `DEF-12`). Pull requests, CI, the merge queue and the
+in an issue like `DEF-12`). The code, CI and the
 decision records stay on GitHub; only issues and projects live in Linear.
 
 ## Structure
@@ -97,7 +97,7 @@ every section an issue has and what goes in each, and done.
 and is not dispatched. When the question is answered, put the answer on the
 issue as a comment in the person's words and move it back to Todo.
 
-**Size.** One issue is one PR, or one landing in the Landfall way, built and proved by one worker in one fresh
+**Size.** One issue is one landing, built and proved by one worker in one fresh
 session, sliced and merged as the `github-issues` skill's Size rule says.
 
 ## Which Linear call makes each action
@@ -105,8 +105,7 @@ session, sliced and merged as the `github-issues` skill's Size rule says.
 Every call goes through the Linear connector (its tools show as
 `mcp__<server>__RetrieveEntities` and the like). An issue is named by its key, such
 as `DEF-12`, when you read it. Every call that writes takes ids instead, which a read or `SearchEntities` gives you.
-A read leaves out what you do not ask for, the description and comments among them. Commits and pushes still go through git, and pull requests and
-the merge queue through GitHub, as the `github-issues` skill says.
+A read leaves out what you do not ask for, the description and comments among them. Commits and pushes still go through git.
 
 | Action | GitHub form | Linear call |
 |---|---|---|
@@ -143,18 +142,14 @@ the merge queue through GitHub, as the `github-issues` skill says.
 - **The branch** is the key in lowercase and nothing else, such as `def-12`,
   never Linear's own `gitBranchName`, so Landfall answers it on
   `refs/landfall/answers/def-12`. Make it with `git switch -c def-12`; Linear links the
-  commits, and a PR, that carry the key.
-- **One checkout per issue**, deleted when the pull request merges, or in the
-  Landfall way once Landfall lands it, and **one issue per session**.
-- **Status.** `/work-on` sets In Progress. In the pull request way, it sets
-  In Review once the PR is open: Linear does not move it there on its own.
-  `Fixes <key>` in the PR body moves the issue to Done when the PR merges.
-  When it did not, set Done yourself and say so. In the Landfall way, once
-  Landfall has landed the worker's work, it posts the change's record as
-  a comment and sets Done itself, as step 10 of the Landfall way's file says:
-  a commit message moves nothing in Linear. A red batch later reopens it.
-  `project_fact.py --ships` says which way a repository ships (**Opening a
-  PR**).
+  commits that carry the key.
+- **One checkout per issue**, deleted once Landfall has landed its work,
+  and **one issue per session**.
+- **Status.** `/work-on` sets In Progress. Once Landfall has landed the
+  worker's work and its check of that landing shows no break of the
+  worker's, the worker posts the change's record as a comment and sets Done
+  itself, as step 10 of `worker.md` says: a commit message moves nothing in
+  Linear.
 - **`refs <key>`** when a change touches an issue without finishing it.
 - **"Close it" means Done** when the issue's work shipped. Canceled is only
   for work that will not be done, and only when the user says so in those

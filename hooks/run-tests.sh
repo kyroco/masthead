@@ -31,9 +31,6 @@ ENGRAM="hooks/engram-protocol.sh hooks/agent-brief-gates.sh hooks/dispatch-recor
 SHELL_SCOPE="hooks/shell-read-only.py hooks/db_program.py hooks/review-write-fence.py"
 SECRETS="hooks/block-secret-reads.py hooks/block-secret-fetches.py"
 ADR="hooks/adr-sections-gate.py hooks/adr-structure-gate.sh hooks/adr_shape.py hooks/prime-context.py"
-BATCH="skills/setup/gate.py skills/setup/batch.py skills/setup/batch-starter.yml skills/work-on/batch-go.py
-  skills/work-on/batch-issues.py skills/work-on/red-run.py .github/workflows/batch-plan.yml .github/workflows/batch-move.yml
-  hooks/ci_change_ok.py hooks/tests/fake_gh.py hooks/tests/fake-gh.py"
 PUSH="hooks/hard-gate.sh hooks/ci_change_ok.py skills/work-on/graph.py skills/setup/push-check.sh .claude/push-check.sh
   .claude/push-check.cmd"
 MIGRATE="skills/migrate-issues/migrate.py"
@@ -146,13 +143,7 @@ run "verdict gate"            "hooks/verdict-gate.sh" bash "$here/tests/verdict-
 run "tool output scan"        "hooks/scan-tool-output-for-secrets.py" python3 "$here/tests/run-scan-tool-output-cases.py"
 run "issue tracker fact"      "" python3 "$here/tests/tracker-fact-test.py"
 run "architecture doc"        "skills/setup/architecture-doc.py hooks/project_fact.py" python3 "$here/tests/architecture-doc-test.py"
-run "gate fact"               "skills/setup/gate.py skills/setup/batch-starter.yml" python3 "$here/tests/gate-fact-test.py"
-run "gate snags"              "skills/setup/gate.py skills/setup/batch-starter.yml" python3 "$here/tests/gate-snags-test.py"
-run "ships fact"              "" python3 "$here/tests/ships-fact-test.py"
-run "batch run"               "$BATCH" python3 "$here/tests/batch-run-test.py"
-run "batch go"                "$BATCH skills/work-on/graph.py" python3 "$here/tests/batch-go-test.py"
-run "batch setup"             "skills/setup/batch.py skills/setup/gate.py skills/setup/batch-starter.yml hooks/tests/fake_gh.py" python3 "$here/tests/batch-setup-test.py"
-run "batch issues"            "skills/work-on/batch-issues.py skills/work-on/red-run.py hooks/tests/fake-gh.py" python3 "$here/tests/batch-issues-test.py"
+run "landfall fact"           "" python3 "$here/tests/landfall-fact-test.py"
 run "work graph"              "skills/work-on/graph.py" python3 "$here/tests/work-graph-test.py"
 run "hand in"                 "skills/work-on/hand-in.py" python3 "$here/tests/hand-in-test.py"
 run "helper gate"             "hooks/helper-gate.py agents/*.md $ENGRAM $SHELL_SCOPE" python3 "$here/tests/helper-gate-test.py"

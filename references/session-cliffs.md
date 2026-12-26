@@ -72,21 +72,16 @@ To undo an edit of your own, reverse it with an Edit call, or copy the file
 to the scratchpad first and restore from the copy. Commit first, so
 HEAD is where your work is.
 
-**Opening a PR.** Every change reaches main in this order, and the
-repository's committed facts say which way. Run `git fetch origin`, then
-`python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --ships`. It prints one
-of two ways, and each has its own file, read only when `--ships` prints that
-way. It prints `landfall` when the repository's settings say it lands through
-Landfall (`PROJECT_LANDFALL`): steps 1 to 7 hold, and
-`${CLAUDE_PLUGIN_ROOT}/skills/work-on/landfall-way.md` takes the place of
-steps 8 to 11. Anything else prints `pull-request`, a repository that opted
-in to the batch run included: one reviewed PR per issue, and
-`${CLAUDE_PLUGIN_ROOT}/skills/work-on/pull-request-way.md` holds its steps 9
-and 10. No worker rebases onto `landing`, waits for a turn or pushes to
-`landing`. The lead keeps its old name so a repository's own version still
-replaces it. The steps live here and in those two files and nowhere else; a
-repo supplies only its own facts (its pre-push check, its changelog format)
-in its `CLAUDE.md` and `docs/conventions/`.
+**Opening a PR.** Every change reaches main in this order, and no pull
+request is opened: a Masthead repository ships one way, through Landfall,
+which lands the work on main. The lead keeps its old name so a repository's
+own version still replaces it. Steps 1 to 7 are here, and step 8 points at
+the hand-in steps in `${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md`; they
+live nowhere else. A repo supplies only its own facts (its changelog format,
+its test commands) in its `CLAUDE.md` and `docs/conventions/`. When
+`python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --landfall` prints
+`off`, the repository is not set up: tell the person to run
+`/masthead:setup`, and stop.
 
 1. Build on a branch and commit, testing by the five test rules in **Build
    it** of the worker's steps (`skills/work-on/worker.md`). Keep one list:
@@ -115,7 +110,7 @@ in its `CLAUDE.md` and `docs/conventions/`.
    change touches authorization, secrets, untrusted input or privilege, or
    the repo's security conventions call for it, with those conventions as
    its claims. Brief each as `references/dispatch-brief.md` says.
-   `/code-review` is not used. Step 8 runs the pre-push check, once.
+   `/code-review` is not used.
 3. Once both blind reviews are in, resume the first reviewer with the
    second's full answer to merge the lists and verify findings only the
    second raised. If the first reviewer marked any findings `one pending`,
@@ -166,36 +161,21 @@ in its `CLAUDE.md` and `docs/conventions/`.
    foreman asks the user and puts the user's answer on the issue as a
    comment, the ruling. Then put `Finding-ruled: <name> <n> <link to that comment>` in a
    commit's message, and make the fix when the ruling says to. `hard-gate.sh`
-   refuses the PR while an upheld item has neither line. In the Landfall way the push gate does
-   not check the hand-in for them, so never hand in while an upheld item has
-   neither line.
+   refuses your hand-in while an upheld item has neither line.
 6. Log nothing and file nothing. There is no Nit log: an item is fixed,
    rejected, brought to the foreman, or dropped.
 7. Add the changelog entry when the repo keeps one, or its label for internal
    work.
-8. Commit, then run the repo's pre-push check on that last commit: the script
-   its settings name as `PROJECT_PUSH_CHECK` (`settings.local.json` over
-   `settings.json`, as `hooks/project_fact.py` reads them), or its own
-   test command when it names none, in one command with nothing sourced. Run
-   it one time, after the last fix is in. Do not start it early, with the
-   reviewers, to save time: any commit made after it starts makes its
-   receipt stale. Do not commit while it runs: the run is then thrown away,
-   because its receipt names a commit that is no longer the last one. Read
-   the output, not the exit code. When it cannot reach its test stack, do what
-   it prints, and stop and report only when that fails too. `hard-gate.sh`
-   refuses the push and the PR until the check's receipt matches the commit;
-   it reads the receipt before its slower checks, so a refusal comes back in
-   seconds. This run settles each not-sure item that needed a database. One
-   it does not cover goes on your did-not-prove list. A commit that changes a
-   file under `.github/` or `scripts/ci/` needs the person's OK first: ask,
-   with the reason for the change, and once they say OK in a comment on the
-   issue, add the line `CI-change-OK: <link to that comment>` to that
-   commit's message; `hard-gate.sh` refuses the push without it.
+8. Hand the work in to Landfall, as **Hand in, steps 8 to 11** of
+   `${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md` says: commit, run the
+   tests the code index names for your change, hand in with git, read
+   Landfall's check of your landing, fix what you broke, and only then set
+   the issue Done. A commit that changes a file under `.github/` or
+   `scripts/ci/` needs the person's OK first: ask, with the reason for the
+   change, and once they say OK in a comment on the issue, add the line
+   `CI-change-OK: <link to that comment>` to that commit's message;
+   `hard-gate.sh` refuses the push without it.
 
 **Updating main.** Never commit or push directly to main. Build on a branch
-and ship it the way `project_fact.py --ships` names, as **Opening a PR**
-says. In the pull request way, open a PR, and let main change only by merging
-the reviewed PR once its checks are green. In the Landfall way, hand it in;
-main moves forward only from `landing`, when one run of the repo's Gate passes
-on the batch, or by Landfall itself where `project_fact.py --landfall-branch`
-prints `main`.
+and hand it in to Landfall, as **Opening a PR** says. Main moves only when
+Landfall lands a hand-in.

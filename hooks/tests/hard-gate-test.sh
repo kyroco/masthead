@@ -245,7 +245,7 @@ ok "$STATUS" "2" "a push of another branch carried over two lines is refused"
 run_gate "$d" "bash -c \"git fetch; git push origin other\""
 ok "$STATUS" "2" "a push of another branch inside a quoted command line is refused"
 
-echo "8b. Landfall: a hand-in of the agent's own work branch needs no receipt (MAST-134), and no agent pushes to landing (MAST-140)"
+echo "8b. Landfall: a hand-in of the agent's own work branch needs no receipt (MAST-134), and no agent pushes to main (MAST-140)"
 d="$(newrepo landfallhandin)"
 mkdir -p "$d/scripts" "$d/.claude"
 echo '{"env": {"PROJECT_PUSH_CHECK": "scripts/local-tests.sh", "PROJECT_LANDFALL": "on"}}' > "$d/.claude/settings.json"
@@ -262,13 +262,11 @@ chmod +x "$TMP/handinbin/mix"
 echo 0 > "$TMP/handin-mixcode"
 handin_gate() { run_gate "$d" "$1" "$d" PATH="$TMP/handinbin:$PATH"; }
 touch "$d/.pass"
-handin_gate "git push origin HEAD:landing"
-ok "$STATUS" "2" "MAST-140 S1: with a passing receipt, a push to landing is refused"
+handin_gate "git push origin HEAD:main"
+ok "$STATUS" "2" "MAST-140 S1: with a passing receipt, a push to main is refused"
 ( cd "$d" && git commit -q --allow-empty -m "landfall: hand in" -m '{"results":[]}' ) >/dev/null 2>&1
-handin_gate "git push origin HEAD:landing"
-ok "$STATUS" "2" "MAST-140 S2: a hand-in pushed to landing is refused, receipt or not"
-handin_gate "git push"
-ok "$STATUS" "0" "MAST-140 S4: a push that names no branch is unchanged, and passes on its receipt"
+handin_gate "git push origin HEAD:main"
+ok "$STATUS" "2" "MAST-140 S2: a hand-in pushed to main is refused, receipt or not"
 handin_gate "git push origin HEAD:robert/landing-notes"
 ok "$STATUS" "0" "MAST-140 S4: a push to another named branch, even one with landing in its name, passes on its receipt"
 rm -f "$d/.pass"
@@ -288,25 +286,22 @@ ok "$STATUS" "2" "S2: a top commit that is not the hand-in still needs the recei
 ( cd "$d" && git commit -q --allow-empty -m "landfall: claim" -m '{"red":3}' ) >/dev/null 2>&1
 run_gate "$d" "git push origin robert/def-1"
 claim="$STATUS"
-run_gate "$d" "git push origin HEAD:landing"
-ok "$claim $STATUS" "0 2" "MAST-149: a claim of a red pushed to the agent's own work branch passes with no receipt, and is refused on landing"
+run_gate "$d" "git push origin HEAD:main"
+ok "$claim $STATUS" "0 2" "MAST-149: a claim of a red pushed to the agent's own work branch passes with no receipt, and is refused on main"
 ( cd "$d" && git commit -q --allow-empty -m "landfall: release" -m '{"holder":"robert/def-2"}' ) >/dev/null 2>&1
 run_gate "$d" "git push origin robert/def-1"
 ok "$STATUS" "0" "MAST-149: a release of a worker's reds pushed to the agent's own branch passes with no receipt"
 ( cd "$d" && git commit -q --allow-empty -m "landfall: close" -m '{"red":2,"why":"the check ran in the wrong folder"}' ) >/dev/null 2>&1
 run_gate "$d" "git push origin robert/def-1"
 close="$STATUS"
-run_gate "$d" "git push origin HEAD:landing"
-ok "$close $STATUS" "0 2" "MAST-156 S6: a close of a false red pushed to the agent's own branch passes with no receipt, and is refused on landing"
-# MAST-164: with Landfall landing on main and a passing receipt, only the setting refuses a push to main.
+run_gate "$d" "git push origin HEAD:main"
+ok "$close $STATUS" "0 2" "MAST-156 S6: a close of a false red pushed to the agent's own branch passes with no receipt, and is refused on main"
+# MAST-164: Landfall lands on main, so even with a passing receipt an agent's own push to main is refused.
 touch "$d/.pass"
 echo 0 > "$TMP/handin-mixcode"
 ( cd "$d" && git commit -q --allow-empty -m "the last change (DEF-1)" ) >/dev/null 2>&1
 handin_gate "git push origin HEAD:main"
-before="$STATUS"
-echo '{"env": {"PROJECT_PUSH_CHECK": "scripts/local-tests.sh", "PROJECT_LANDFALL": "on", "PROJECT_LANDFALL_BRANCH": "main"}}' > "$d/.claude/settings.json"
-handin_gate "git push origin HEAD:main"
-ok "$before $STATUS" "0 2" "MAST-164 S3: where Landfall lands on main, an agent's own push to main is refused"
+ok "$STATUS" "2" "MAST-164 S3: an agent's own push to main is refused"
 while IFS= read -r spelled; do
   handin_gate "$spelled"
   ok "$STATUS" "2" "MAST-164 S3: so is '$spelled', which can reach main"
@@ -498,47 +493,59 @@ d="$(newrepo graph-delete)"
     && python3 "$GRAPH_PY" add save-the-call write-the-summary --title "Write the summary" \
          --check "Given a saved call, When it ends, Then a summary shows." --issue DEF-12 \
     && git add -A && git commit -qm "Set up the graph (DEF-12)" \
-    && git update-ref refs/remotes/origin/main HEAD && git update-ref refs/remotes/origin/landing HEAD \
+    && git update-ref refs/remotes/origin/main HEAD && git checkout -qb def-12 \
     && git rm -q graph/save-the-call/write-the-summary.json && git commit -qm "Drop the file (DEF-12)" ) >/dev/null 2>&1
-run_gate "$d" "git push origin HEAD:landing"
+run_gate "$d" "git push origin def-12"
 ok "$STATUS" "2" "a commit that deletes an item's file is refused"
 
-echo "14. MAST-118 S6: a landing waits on each finding the reviewer still upholds after its re-check"
+echo "14. MAST-118 S6: a hand-in waits on each finding the reviewer still upholds after its re-check"
 RULED="Finding-ruled: abc-1-3f9a2c1 5 https://linear.app/acme/issue/ABC-1/x#comment-40b88778"
+# A repository that lands through Landfall, with a worker on its own work branch, abc-1.
 upheld_repo() {
   d="$(newrepo "$1")"
   ( cd "$d" && mkdir -p .claude/state/review && echo '.claude/state/' > .gitignore && echo base > README.md \
+      && echo '{"env": {"PROJECT_LANDFALL": "on"}}' > .claude/settings.json \
       && git add -A && git commit -qm base && git update-ref refs/remotes/origin/main HEAD \
-      && git update-ref refs/remotes/origin/landing HEAD && echo change >> README.md && git commit -qam "Change (ABC-1)" \
+      && git checkout -qb abc-1 && echo change >> README.md && git commit -qam "Change (ABC-1)" \
       && printf '{"upheld": [{"n": 2, "at": "README.md:2"}, {"n": 5, "at": "README.md:1"}]}\n' \
            > .claude/state/review/findings-masthead-reviewer-abc-1-3f9a2c1.json ) >/dev/null 2>&1
   printf '%s' "$d"
 }
+# The worker hands in: the hand-in commit goes on top, the push is gated, and the worker is back on its work.
+hand_in() {
+  ( cd "$d" && git commit -q --allow-empty -m "landfall: hand in" -m '{"results":[]}' ) >/dev/null 2>&1
+  run_gate "$d" "git push origin abc-1"
+  ( cd "$d" && git reset -q --keep HEAD^1 ) >/dev/null 2>&1
+}
 d="$(upheld_repo upheld-open)"
-run_gate "$d" "git push origin HEAD:landing"
-ok "$STATUS" "2" "a landing with two upheld findings and no fix or ruling is refused"
+hand_in
+ok "$STATUS" "2" "a hand-in with two upheld findings and no fix or ruling is refused"
 run_gate "$d" "gh pr create --fill"
 ok "$STATUS" "2" "a pull request with an upheld finding unsettled is refused"
-run_gate "$d" "git push -u origin HEAD"
-ok "$STATUS" "0" "a push of the worker's own branch is no landing, and goes through"
+run_gate "$d" "git push origin abc-1"
+ok "$STATUS" "0" "a push of the worker's own branch with no hand-in on it lands nothing, and goes through"
 ( cd "$d" && echo fix >> README.md && git commit -qam "Fix the second finding (ABC-1)" -m "Finding-fixed: abc-1-3f9a2c1 2" ) >/dev/null 2>&1
-run_gate "$d" "git push origin HEAD:landing"
+hand_in
 ok "$STATUS" "2" "a fix commit for one finding leaves the other one refusing"
 ( cd "$d" && git commit -q --allow-empty -m "Record the foreman's ruling (ABC-1)" -m "$RULED" ) >/dev/null 2>&1
-run_gate "$d" "git push origin HEAD:landing"
-ok "$STATUS" "0" "a fix commit for one and the foreman's ruling on the other let the landing through"
+hand_in
+ok "$STATUS" "0" "a fix commit for one and the foreman's ruling on the other let the hand-in through"
 ( cd "$d" && git update-ref refs/remotes/origin/main HEAD \
     && echo next >> README.md && git commit -qam "Next issue (ABC-2)" ) >/dev/null 2>&1
-run_gate "$d" "git push origin HEAD:landing"
-ok "$STATUS" "0" "MAST-119 S1: findings an earlier issue settled, now on main, do not hold up the next landing from the same checkout"
+hand_in
+ok "$STATUS" "0" "MAST-119 S1: findings an earlier issue settled, now on main, do not hold up the next hand-in from the same checkout"
 d="$(upheld_repo upheld-wrong-name)"
 ( cd "$d" && git commit -q --allow-empty -m "Fixes (ABC-1)" -m "Finding-fixed: abc-1-8e0d4b7 2" -m "Finding-ruled: abc-1-8e0d4b7 5 https://x/y#comment-1" ) >/dev/null 2>&1
-run_gate "$d" "git push origin HEAD:landing"
+hand_in
 ok "$STATUS" "2" "lines naming another review's findings settle nothing here"
 d="$(upheld_repo upheld-bad-bytes)"
 ( cd "$d" && git commit -q --allow-empty -m "$(printf 'Notes \377 (ABC-1)')" && git config i18n.logOutputEncoding ISO-8859-1 ) >/dev/null 2>&1
-run_gate "$d" "git push origin HEAD:landing"
+hand_in
 ok "$STATUS" "2" "a commit message git prints that is not UTF-8 does not let an upheld finding through"
+d="$(upheld_repo upheld-not-landfall)"
+( cd "$d" && echo '{"env": {}}' > .claude/settings.json && git commit -qam "No Landfall here (ABC-1)" ) >/dev/null 2>&1
+hand_in
+ok "$STATUS" "0" "outside a repository that lands through Landfall, a commit with that title is no hand-in"
 
 echo "41. MAST-107: a push of another branch from a clean checkout at origin/main is checked"
 d="$(newrepo mast107-check)"

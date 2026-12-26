@@ -50,8 +50,7 @@ where a break it missed shows, and the break goes straight back to the worker th
     4 failed        a test failed; it names each failed line, and the landing's worker fixes it
     3 not checked   no note, or a note that is not a finished check with every test run (it ran none, ran out
                     of time with tests picked and not run, or is one this does not know); it shows the note's
-                    own words. Nothing to do: the next full run (the batch's, or the repository's own where
-                    Landfall lands on main) covers the landing
+                    own words. Read again later: the check may not have finished
     2 unread        the notes could not be read, which is none of the above; read again
 
 `claim` and `release` each make one empty commit on top of your own branch, titled "landfall: claim" with
@@ -97,7 +96,7 @@ REDS_FILE = "reds.json"
 # The endings of a test Landfall ran again itself: one that still fails and is no new break, and one that passed.
 OLD = ("(failing before this landing)", "(passed, then failed when run again)")
 FLAKY = "(failed, then passed when run again)"
-SHARED = ("main", "landing")
+SHARED = ("main",)
 EVERY = 2
 
 
@@ -113,18 +112,13 @@ def out(*args):
 
 
 def shared():
-    """The branch Landfall lands on in this repository: `landing` or `main`."""
-    try:
-        return project_fact.landfall_branch(project_fact.repo_root(None, os.getcwd()))
-    except project_fact.RepoUnclear:
-        return "landing"
+    """The branch Landfall lands on: main, in every repository."""
+    return "main"
 
 
 def covered():
     """What still tests a landing Landfall's own check did not."""
-    if shared() == "main":
-        return "the repository's next full test run on main covers this landing"
-    return "the batch's full run covers this landing"
+    return "the repository's next full test run on main covers this landing"
 
 
 def work_branch():
@@ -298,7 +292,7 @@ def tell(said, taken, branch):
             ", ".join(told.get("files") or []) or "none named",
             "Other agents' work branches: {}.".format(", ".join(others)) if others
             else "It clashed with work already on the shared branch, so the fix is yours alone."))
-        print("Settle it as step 9 of landfall-way.md says: 'git reset --keep HEAD^1', 'git fetch origin', "
+        print("Settle it as step 9 of worker.md says: 'git reset --keep HEAD^1', 'git fetch origin', "
               "'git rebase origin/{}', then hand in again.".format(shared()))
         return 4
     if kind == "refused":

@@ -43,6 +43,7 @@ Run from a checkout of the repository:
     graph.py asked <item> --question Q  this item waits on the person
     graph.py defer <chapter> --to M --reason R   its items wait for a later milestone
     graph.py resume <chapter>           a deferred chapter's items go back to work
+                                        (both change the files in this checkout: commit them and hand them in)
     graph.py log [<chapter>]
     graph.py packet <item>              the searches that build its Korium packet
     graph.py packet-check <item>        the packet holds its five parts, outside git
@@ -50,8 +51,8 @@ Run from a checkout of the repository:
     graph.py same-code <old> <new>      the two differ only in the graph's files
     graph.py carries --base <merge base with main>   the push check's last pass stands for HEAD
 
-The graph's files live on the shared branch: `landing`, or `main` in a repository that ships the pull
-request way and has no `landing`. A worker reads them there. A worker claims for itself, and never pushes
+The graph's files live on the shared branch, `main`, where Landfall lands every change. A worker reads
+them there. A worker claims for itself, and never pushes
 to the shared branch to do it: it writes the claim file in one commit on top of the shared branch's newest
 commit and pushes that commit as a new branch of its own, its task branch, `item-<item>`. If git refuses
 the push, that branch is already there: another worker holds the item, the claim is lost (exit 3), and the
@@ -67,14 +68,13 @@ session ended.
 The guard is what keeps passing from being redefined: agents add, split and link items freely,
 but compared with <base>, no item file, log entry or claim is gone, no item's
 check, chapter, issue or outcome mark has changed, and an outcome check is
-never dropped. The push gate runs it on every push, and the go runs it on the
-pile before a batch starts.
+never dropped. The push gate runs it on every push.
 
 A commit that changes only the graph's files (a question, a done mark with no
 code) does not undo a test run: `same-code` tells the push gate that the commit
 to push differs from the one the tests passed on only in the graph's folder,
 and the gate lets it land. In the first run through the graph, twenty workers
-lost six finished test runs because the pile moved under them.
+lost six finished test runs because the shared branch moved under them.
 
 Only the claim sits on the task branch until it lands with the code: the items, their checks, their order
 and their done marks stay on the shared branch, so the graph is not split in two. A claim no longer sets
@@ -98,7 +98,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "hooks")
 import project_fact  # noqa: E402
 
 REMOTE = "origin"
-DEFAULT_PILE = "landing"
+SHARED = "main"
 GRAPH_FACT = "PROJECT_GRAPH_DIR"
 GRAPH_DEFAULT = "graph"
 SCOPE_FACT = "PROJECT_KORIUM_SCOPE"
@@ -112,7 +112,6 @@ FIXED = ("chapter", "check", "issue", "outcome")
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
 # The one line a push check writes, in the checkout's own git folder, when its tests pass.
 TESTED_RECORD = "masthead-push-check-passed"
-CLAIM_TRIES = 5
 LOST = 3
 PACKET_DIR = "masthead-packets"
 PACKET_PARTS = ("The story and chapter", "The person's decisions", "Past failures", "Code nearby",
@@ -125,10 +124,6 @@ class Stop(Exception):
 
 class Lost(Exception):
     """Someone else holds the item."""
-
-
-class Moved(Exception):
-    """git refused the push because the pile moved."""
 
 
 def say(line=""):
@@ -250,16 +245,8 @@ def standing(name, items, held=()):
 
 
 def shared_branch(root):
-    """The branch the graph's files live on: `main` in a repository that ships the pull request way or
-    whose Landfall lands on main, otherwise `landing` when the remote has it, else `main`."""
-    try:
-        if project_fact.trusted(root) and (project_fact.ships(root) == project_fact.SHIPS_PR
-                                           or project_fact.landfall_branch(root) == "main"):
-            return "main"
-    except Exception:
-        pass
-    there = git("ls-remote", "--exit-code", "--heads", REMOTE, DEFAULT_PILE, check=False, cwd=root)
-    return DEFAULT_PILE if there.returncode == 0 else "main"
+    """The branch the graph's files live on: `main`, where Landfall lands every change."""
+    return SHARED
 
 
 def fetch_shared(root, branch):
@@ -443,49 +430,6 @@ def holder(root, name):
             return handle.read().strip() or "nobody named"
     except OSError:
         return "nobody named"
-
-
-def on_pile(root, pile, change):
-    """Make one commit on top of the pile's newest commit and push it, with no force. `change(tree)` writes
-    the files in a checkout of that commit and returns (paths, message), or None when there is nothing to
-    push. Returns the commit the pile is at afterwards, and raises Moved when git refused the push because
-    someone pushed first: that refusal is the lock."""
-    ref = "refs/remotes/{}/{}".format(REMOTE, pile)
-    git("fetch", "--quiet", "--no-tags", REMOTE, "+refs/heads/{0}:{1}".format(pile, ref), cwd=root)
-    work = tempfile.mkdtemp(prefix="masthead-claim-")
-    tree = os.path.join(work, "tree")
-    try:
-        git("worktree", "add", "--quiet", "--detach", tree, ref, cwd=root)
-        made = change(tree)
-        if made is None:
-            return git("rev-parse", ref, cwd=root).stdout.strip()
-        paths, message = made
-        git("add", "--", *paths, cwd=tree)
-        git("commit", "--quiet", "-m", message, "--", *paths, cwd=tree)
-        sha = git("rev-parse", "HEAD", cwd=tree).stdout.strip()
-        push = git("push", "--quiet", REMOTE, "{}:refs/heads/{}".format(sha, pile), check=False, cwd=tree)
-        if push.returncode == 0:
-            git("update-ref", ref, sha, cwd=root)
-            return sha
-        refusal = (push.stderr or push.stdout).strip()
-        # Someone pushed first: git says so in one of these ways. Any other refusal (a server rule, no
-        # permission, no network) is not a lost race, and trying again would only repeat it.
-        if not re.search(r"\[rejected\]|non-fast-forward|fetch first|cannot lock ref", refusal):
-            raise Stop("git could not push to {}, and not because someone pushed first: {}".format(pile, refusal))
-        raise Moved()
-    finally:
-        git("worktree", "remove", "--force", tree, check=False, cwd=root)
-        shutil.rmtree(work, ignore_errors=True)
-
-
-def a_pile(root, pile):
-    """The pile's name, checked: `landing`."""
-    if pile != DEFAULT_PILE:
-        raise Stop("The pile is {}, and '{}' is not it.".format(DEFAULT_PILE, pile))
-    if project_fact.landfall_branch(root) == "main":
-        raise Stop("Landfall lands on main here and only Landfall moves it, so nothing was changed: this command "
-                   "pushes to the shared branch itself. Change the items' files on a work branch and hand it in.")
-    return pile
 
 
 def lost_race(refusal):
@@ -697,8 +641,8 @@ def cmd_done(args):
 
 def cmd_release(args):
     """Give an item up: its task branch goes from the remote, so it is ready again for every worker. An item
-    whose file on this checkout says claimed or done (a claim from before task branches, or an item a red
-    batch sends back) is set back in the file too, and that change lands like any other."""
+    whose file on this checkout says claimed or done (a claim from before task branches, or an item a
+    failed check sends back) is set back in the file too, and that change lands like any other."""
     root = top()
     name = named(args.item, "The item")
     reason = " ".join((args.reason or "").split())
@@ -714,7 +658,7 @@ def cmd_release(args):
         work = unlanded(root, name, fetch_shared(root, shared_branch(root)))
         if work:
             raise Stop("{}{} holds work that has not landed: {}{}. If its worker handed it in, wait for the "
-                       "landing; Landfall or the pull request still needs that branch. To throw the work away, "
+                       "landing; Landfall still needs that branch. To throw the work away, "
                        "release with --discard.".format(TASK, name, ", ".join(work[:5]),
                                                         " and {} more".format(len(work) - 5) if len(work) > 5 else ""))
     if name in held:
@@ -747,20 +691,11 @@ def cmd_asked(args):
     say("Logged. Set the chapter's issue to Needs Human now, and send the question to your foreman.")
 
 
-def on_pile_tries(root, pile, change, what):
-    """on_pile, tried again while git refuses the push because someone pushed first."""
-    for _try in range(CLAIM_TRIES):
-        try:
-            return on_pile(root, pile, change)
-        except Moved:
-            say("git refused the push: {} moved. Looking again.".format(pile))
-    raise Stop("{} moved {} times in a row while {}. Run this again.".format(pile, CLAIM_TRIES, what))
-
-
 def cmd_defer(args):
     """The person moved the chapter's issue to a later milestone: every item of it not done or dropped is
-    kept and waits for that milestone. It reads and lands on the pile's newest commit, as a claim does, so
-    an item a worker claimed a moment ago is seen as held, and a held item is refused."""
+    kept and waits for that milestone. It changes the files in this checkout, which the caller commits on a
+    work branch and hands in. Who holds an item is read from the remote's task branches, so an item a worker
+    claimed a moment ago is seen as held, and a held item is refused."""
     root = top()
     chapter = named(args.chapter, "The chapter")
     later = " ".join(args.to.split())
@@ -769,7 +704,6 @@ def cmd_defer(args):
         raise Stop("Say which milestone the chapter waits for: --to.")
     if not reason:
         raise Stop("Say why: --reason, in the person's words. It stays in each item's file and in the log.")
-    pile = a_pile(root, args.pile)
     moved = []
     branches = held_items(root)
 
@@ -797,16 +731,16 @@ def cmd_defer(args):
             raise Stop("Every item of chapter {} is done or dropped, so there is nothing to defer.".format(chapter))
         return paths, "Defer {} to {} ({})".format(chapter, later, items[names[0]][1].get("issue", ""))
 
-    sha = on_pile_tries(root, pile, change, "{} was being deferred".format(chapter))
-    say("Deferred to {}: {}. {} is on {}.".format(later, ", ".join(moved), sha[:12], pile))
+    change(root)
+    say("Deferred to {}: {}. Commit the graph's files on a work branch and hand them in.".format(
+        later, ", ".join(moved)))
 
 
 def cmd_resume(args):
     """The later milestone has started: each deferred item of the chapter goes back to ready, or waiting.
-    It lands on the pile's newest commit, as defer does."""
+    It changes the files in this checkout, as defer does."""
     root = top()
     chapter = named(args.chapter, "The chapter")
-    pile = a_pile(root, args.pile)
     back = []
 
     def change(tree):
@@ -829,8 +763,8 @@ def cmd_resume(args):
             back.append("{} is {}".format(name, item["status"]))
         return paths, "Resume {} ({})".format(chapter, items[names[0]][1].get("issue", ""))
 
-    sha = on_pile_tries(root, pile, change, "{} was being resumed".format(chapter))
-    say("Resumed: {}. {} is on {}.".format("; ".join(back), sha[:12], pile))
+    change(root)
+    say("Resumed: {}. Commit the graph's files on a work branch and hand them in.".format("; ".join(back)))
 
 
 def cmd_log(args):
@@ -1079,11 +1013,9 @@ def main(argv):
     p.add_argument("chapter")
     p.add_argument("--to", required=True)
     p.add_argument("--reason", required=True)
-    p.add_argument("--pile", default=DEFAULT_PILE)
     p.set_defaults(run=cmd_defer)
     p = sub.add_parser("resume")
     p.add_argument("chapter")
-    p.add_argument("--pile", default=DEFAULT_PILE)
     p.set_defaults(run=cmd_resume)
     p = sub.add_parser("asked")
     p.add_argument("item")

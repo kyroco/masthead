@@ -24,7 +24,7 @@ Quietly gather these, with commands that read and change nothing:
   `.claude/settings.local.json` for an `env` block with `PROJECT_PUSH_CHECK`,
   `PROJECT_STATE_DIR`, `ADR_DIR`, `ISSUE_TRACKER` or `LINEAR_TEAM_KEY`.
   If Masthead was set up before, say so and
-  offer to change answers rather than starting over. Step 9, the Gate, runs
+  offer to change answers rather than starting over. Step 9, Landfall, runs
   on every run all the same, as it says.
 - The architecture doc: run `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --architecture-doc-status`.
   `found` gives the file for step 8. `unset` means none recorded.
@@ -46,9 +46,9 @@ Quietly gather these, with commands that read and change nothing:
   `adr` at the top of the repository.
 - The project's principles: the file that numbers them P1, P2 and on, usually
   `CLAUDE.md` at the top of the repository.
-- How the repository's Gate is run: `python3 ${CLAUDE_PLUGIN_ROOT}/skills/setup/gate.py look`
-  prints it as JSON and writes nothing. A stored answer comes back as
-  `"status": "stored"` and is never worked out again; step 9 uses the rest.
+- Whether the repository lands through Landfall:
+  `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --landfall` prints
+  `on` or `off`. Step 9 uses it.
 - Whether Korium memory is connected: `claude mcp list` names a server called
   `korium`, or the person tells you.
 
@@ -197,179 +197,24 @@ the doc too. If they say no, do not record the doc: say the reviewers
 need the seven rules stated to hold each change to them, and that running
 `/masthead:setup` again brings the question back.
 
-## 9. The Gate, and an optional batch run
+## 9. Landfall
 
-The Gate is the GitHub Actions workflow that runs this repository's checks.
-Masthead's batch run tests everything landed since the last run with one
-Gate run. It reads how the Gate is run from `.claude/gate.json`, which only this
-step writes, and only after a yes. The batch run is an option: without it the
-repository ships the way it does today. Ask this step on every run of `/masthead:setup`, a first one or not, whatever
-else is recorded: a repository set up before Masthead knew the Gate has
-never been asked. Use what `gate.py look` printed:
+Masthead ships one way: each worker hands its finished work to
+[Landfall](https://github.com/kyroco/landfall), a separate program on the
+person's machine, and Landfall lands it on main. `/work-on` and `/kickoff`
+need it. Ask this step on every run of `/masthead:setup`, a first one or
+not. Use what `project_fact.py --landfall` printed:
 
-- `stored`: say "This repository's Gate is `<workflow>`, stored before." and
-  ask nothing, unless the person asks to change it; then run
-  `gate.py store <workflow>` with the one they name.
-- `found`: ask "This repository's Gate looks like `<workflow>` (<name>),
-  which can be started by <starts>. Shall Masthead remember that, so its
-  batch run starts this Gate?" On yes, run
-  `python3 ${CLAUDE_PLUGIN_ROOT}/skills/setup/gate.py store <workflow>`.
-- `choose`: list the choices and ask "Which of these is this repository's
-  Gate, or none?" The one they name is the yes; store it the same way.
-- `none`, or `store` refusing: write nothing and say the one line `look`
-  gave (or `store` printed): "Masthead could not work out how this
-  repository's Gate is run, so it keeps shipping the way it does today." Add
-  why in one more line when `look` gave a reason.
-- A no to `found`, or "none" to `choose`: write nothing and say the one
-  line "Masthead will not use a batch run here, so this repository keeps
-  shipping the way it does today."
+- `on`: say "This repository lands through Landfall, set before." and ask
+  nothing.
+- `off`: ask "Masthead's workers hand their work to Landfall, which lands it
+  on main. Is Landfall running for this repository?" On yes, add
+  `PROJECT_LANDFALL` with the value `on` to the env block step 10 writes. On
+  no, write nothing and say the one line "Masthead's guard rails are on, but
+  /work-on and /kickoff will not run here until Landfall is set up and you
+  run /masthead:setup again."
 
-Once stored, say to commit `.claude/gate.json`: the batch run reads it on
-GitHub, where only committed files exist. Changing a workflow to make it
-startable is a change to `.github/`, so suggest it and never make it here.
-
-### Then the batch run, only with a Gate stored
-
-With no Gate stored, say nothing of the batch run. With one stored, run
-`python3 ${CLAUDE_PLUGIN_ROOT}/skills/setup/batch.py check` first and read its
-`"offer"`. When `"offer"` is false, ask nothing and say its `"why"` in one
-line: the repository does not land through Landfall, which the batch run
-serves, the batch run is already in place, the stored Gate cannot be started
-the way the batch run starts it, or the repository is on a personal account,
-which the App steps do not cover. Only when `"offer"` is true ask: "Shall
-Masthead put its batch run into this repository? What Landfall lands on
-`landing` then piles up there with no run; when you say go, for a
-milestone or a set of issues, one Gate run tests the pile, and main moves only
-when that run is green. Main gets locked, so after this nobody, not you, a session or a
-pull request merge, can push main directly; only the batch run moves it. Say
-no and this repository keeps shipping the way it does today."
-On no, write nothing and say the one line "Masthead will not use a batch run
-here, so this repository keeps shipping the way it does today."
-
-On yes, in this order, each `batch.py` command with `--root` the repository.
-Each step waits for the one before it: if any of them fails, stop there, say
-the line it printed, and do not go on to the lock. A main locked before the
-batch run can move it would never move again.
-
-1. The App. One batch App serves the whole organization, installed only on
-   the repositories that chose the batch run. Ask whether the organization already has
-   a batch App. Print `batch.py steps` and show the person the part that
-   fits, every line of it as printed, with nothing left out. With no App yet,
-   they register it, copy its App ID, make the key and install it on this
-   repository alone. With one already, reuse it: they follow
-   "Add this repository to an App you already have" and keep its App ID and
-   `.pem` file. If no one has the `.pem` file any more, also show steps 11 and
-   12 as printed: they make a new key and store it in every repository that
-   uses the App before deleting the old one. Wait until they say they are done, then ask for the App ID, the
-   number on the App's page.
-2. Say what the next three change, and ask one question, "Shall I make
-   these?": the starter file `.github/workflows/masthead-batch.yml`, the
-   `landing` branch (made from main through GitHub's API, only when missing),
-   and the `masthead-batch` environment that only `landing` may use. On yes,
-   run `batch.py write`, `batch.py landing` and `batch.py environment`. A
-   repository that deletes a branch when its pull request merges loses
-   `landing` if anyone merges a pull request from it; the batch run never
-   does, but say so when `gh api repos/<owner>/<repo> --jq .delete_branch_on_merge`
-   prints true, and that `batch.py landing` makes it again.
-3. The secrets. Show the two `gh secret set ... --env masthead-batch` lines
-   from the steps, filled in with this repository and the App ID, and ask the
-   person to run them in their own terminal: no session may set a secret.
-   Wait until they say they are done.
-4. Ready the Gate, before the first batch. A Gate that routes by event can
-   miss a batch run in three ways, all found on Kyroco's first batch run
-   (November 19, 2026). Say each to the person in plain words:
-   - The event. Under the starter the Gate runs as a called workflow of a
-     `workflow_dispatch` run on `landing`, started when the person says go,
-     never on a push, and `github.workflow_ref` names `masthead-batch.yml`,
-     not the Gate. A test keyed on `workflow_dispatch` alone is true for a
-     batch run; one keyed on `github.workflow_ref` (a runner picker, a plan
-     check) is false. The match for a batch run: event `workflow_dispatch`,
-     ref `refs/heads/landing`, and `github.workflow_ref` ending in
-     `masthead-batch.yml@refs/heads/landing`. A batch arm keyed on the event
-     `push`, as Kyroco's first was, is never true now.
-   - The diff base. A go is not a push, so `github.event.before` is empty.
-     Diff a batch run against main.
-   - Other workflows. A batch run starts only on a go, but any workflow
-     that runs on every push still runs on each push to `landing` and uses
-     minutes there. `gate.py snags` names each one as `landing-push`; keeping
-     it off `landing` (`branches-ignore: [landing]`) is a change to
-     `.github/`, so suggest it and never make it here. A workflow that runs
-     on a push to main runs again when the batch run moves main, on the
-     commit the batch run just proved; `gate.py snags` names each one as
-     `main-push`. One that only tests is kept off main the same way
-     (`branches-ignore: [main]`); one that deploys or releases stays.
-   - The names. The starter calls the Gate from its job named `gate`, so each
-     of the Gate's checks is named `gate / <job>`, the Gate's own job name
-     after `gate / ` (Kyroco's verdict job is named `gate`, so its check is
-     `gate / gate`). The run is named `Masthead batch`, so a `workflow_run`
-     helper listening to the name "Gate" never starts after a batch.
-
-   Then run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/setup/gate.py snags` and
-   show each snag it prints in a table: the file and line, the line itself,
-   and what a batch run would miss. It reads the stored Gate, every workflow
-   it calls, and every `workflow_run` helper that names it; it does not read
-   scripts they run, so ask the person to search those for the same words.
-   With `"clear"`, say the Gate keys on none of the three. Fixing a snag is a
-   change to `.github/`, so suggest it and never make it here; the starter
-   may still land, but say which snag will misroute or skip what in the
-   first batch.
-5. Land the starter. Commit `.github/workflows/masthead-batch.yml` with
-   `.claude/gate.json`. The commit changes a file under `.github/`, so it
-   needs the person's OK like any change to the checks: ask which issue holds
-   this setup, ask them to say OK in a comment on it, with the reason (it
-   turns on the batch run), and add the line `CI-change-OK: <link to that
-   comment>` to the commit's message; `hard-gate.sh` refuses the push
-   without it. When the repository names a push check, run it on that
-   commit. Then hand it in through Landfall, on a branch of your own made
-   from `origin/landing`, as step 9 of
-   `${CLAUDE_PLUGIN_ROOT}/skills/work-on/landfall-way.md` says, so Landfall lands it on `landing`, with no pull request.
-   The push starts no run: GitHub runs the starter only from a commit on that
-   branch, and only when the person says go (`skills/work-on/batch-go.py`,
-   `references/batch-run.md`). GitHub starts a workflow by hand only when its
-   file is on the default branch too, so the starter must be on main before
-   the first go: in a repository whose main does not hold
-   `.github/workflows/masthead-batch.yml` yet, put that same commit on main
-   once as well, by the repository's usual way to change main (a pull
-   request where main needs one), before step 6 locks main. That first go is
-   the first proof it works. This push is the switch: `batch-go.py` starts a
-   batch only once both files are committed on `origin/landing`. A
-   repository with the batch run and no Landfall still ships the pull
-   request way (**Opening a PR** in `references/session-cliffs.md`).
-6. The lock, last, with a yes of its own. Ask "Shall I lock main so only the
-   batch App (App ID <n>) can move it?" On yes, run
-   `batch.py lock --app-id <n>`. It refuses until the landing branch on
-   GitHub holds the starter file setup wrote and the environment holds both
-   secrets; do what its line says, then ask again.
-7. Run `batch.py check --app-id <n>` and show each part in a table with its
-   line. A part not ok says what to do; do that, or tell the person, and
-   check again. When "other rules on main" is not ok, name each rule it
-   names and say main will not move until it lets the App through; change
-   none of them here.
-
-### Then which paths hold only documents, asked once
-
-A pile that changes only documents since main moves main with no Gate
-run, and setup decides once, with the person, which paths are documents; the
-batch run never guesses. Ask this only when the batch run is in place or was
-just chosen. Run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/setup/gate.py documents`:
-
-- `stored`: say "Documents here: <the list>, stored before." (or "No path
-  here holds only documents, stored before." for an empty list) and ask
-  nothing, unless the person asks to change it.
-- `ask`: show its `suggest` list and ask "A pile that changes only these
-  paths would reach main with no Gate run. Are these the paths that hold only
-  documents here? Change the list as you like, or say none." A pattern is a
-  path from the top of the repository, `*` stands for any run of characters,
-  folders included, and `?` for one character; say that `*.md` would take in
-  every Markdown file in every folder, instructions an agent reads included.
-  On yes, run `gate.py documents --store <pattern> ...` with the list they
-  agreed; on none, `gate.py documents --none`, so this is not asked again.
-  Say its `never` list in one line: changes to the checks and to
-  `.claude/gate.json` always run the Gate, whatever the list says.
-
-Say to commit `.claude/gate.json` and land it like any change: the batch run
-reads the list from main, so it applies to the piles after the one that
-carries it.
+Never install or start Landfall here: point the person at its own README.
 
 ## 10. Write, then show what is on
 
@@ -383,19 +228,16 @@ Keep it to the rails this repository has: dangerous-command and secret
 refusals (always on), blind review (always on), push check (on if set), where
 issues live (GitHub or Linear, with the team key), memory (on if connected),
 decision records (on if a folder was named), architecture doc (its path, or
-none), the Gate (its workflow when stored, or "not stored: ships the way it
-does today"), the batch run (on when `batch.py check`
-exits 0, or "off: ships the way it does today"). With a push check, say to commit
+none), Landfall (on, or "off: /work-on and /kickoff will not run here"). With a push check, say to commit
 `.claude/push-check.sh` and `.claude/push-check.cmd`: a branch without them
 cannot push. Check the tools the gates need with `command -v jq`, `command -v
 python3` and, where issues live on GitHub, `command -v gh`, and add one row for
 each one missing, saying what stays off until it is installed: no jq, the
 diagnoser and reader agents are refused every shell command, mix format
 and credo no longer run after an Elixir edit; no python3, Masthead's gates
-cannot run, so install it first; no gh, the foreman stops before queueing a
-PR or listing what a merge unblocks and says `gh` is needed, and with no
-GitHub connector either, no issue, status or pull request call can be made
-at all. If a check is refused, name the tool the refusal names as missing;
+cannot run, so install it first; no gh, the foreman stops before listing what a landing unblocks and says
+`gh` is needed, and with no GitHub connector either, no issue or status call
+can be made at all. If a check is refused, name the tool the refusal names as missing;
 one blocked with no message at all means a gate could not start, most often
 because python3 is missing.
 Then name the

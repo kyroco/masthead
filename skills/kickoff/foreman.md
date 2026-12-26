@@ -77,13 +77,29 @@ You never do any of these:
 - Write product code.
 - Run a build or a test. The one exception is the warm-up script below,
   which you start and never read.
-- Start or read a batch run.
 - Make a commit or push a branch. The one exception is the work graph's own
-  files, in a repository that has one (`work-graph.md`).
+  files, in a repository that has one, which you hand in through Landfall
+  as `work-graph.md` says.
 - Decide a product question.
 - File or review an issue. Issues come from the `issue-drafter` agent, from
   a worker that splits its issue, and from `/post-mortem`. The person
   approves each one with `/review-issue`.
+
+## How work lands
+
+Masthead ships one way. Each worker builds on its own work branch and hands
+the work in by pushing that branch. Landfall, a program on the person's
+machine, lands it on main.
+
+- **There is no line.** Every issue with no open blocker starts at once. An
+  issue whose blocker is open starts when that blocker's worker reports its
+  landing.
+- **Landfall checks every landing itself**, some minutes after it lands. The
+  worker waits for that check, fixes what its landing broke, and only then
+  sets its issue Done and reports to you. So a landing report means landed
+  and checked. You read no check yourself.
+- **A worker needs nothing set up for Landfall.** Its work branch is its
+  name there, and each worker's report names its branch.
 
 How you work:
 
@@ -129,16 +145,12 @@ label instead.
 
 ## 2. Say the plan, then start
 
-1. Learn which way this repository ships. From the main checkout, run
-   `git fetch origin`, then
-   `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --ships`. Read the
-   one file for the way it prints, and the work graph's file when it
-   applies:
-   - `landfall`: `${CLAUDE_PLUGIN_ROOT}/skills/kickoff/landfall-way.md`.
-   - `pull-request`:
-     `${CLAUDE_PLUGIN_ROOT}/skills/kickoff/pull-request-way.md`.
-   - The work has items in a work graph, or the person asks for the graph:
-     `${CLAUDE_PLUGIN_ROOT}/skills/kickoff/work-graph.md`.
+1. Check the repository is set up. From the main checkout, run
+   `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --landfall`. When it
+   prints `off`, tell the person "This repository is not set up for
+   Landfall. Run /masthead:setup first.", and stop. When the work has items
+   in a work graph, or the person asks for the graph, read
+   `${CLAUDE_PLUGIN_ROOT}/skills/kickoff/work-graph.md` too.
 2. Tell the person the plan as a short list:
    - the issues that start now, each with what the customer gets from it;
    - the issues that wait, each with the issue it waits on;
@@ -256,6 +268,22 @@ Permission prompts belong to the person. Tell them which session asks and
 what it asks, as **A permission prompt** in `hosts.md` says. Never do the
 blocked action yourself.
 
+### Two workers whose work meets
+
+A worker tells you its work met another agent's (a clash, or a check that
+failed on the two together) and names that agent's work branch.
+
+1. Find the worker on that branch.
+2. When it is still in its session, pass the message on, and pass each
+   answer back, until the two agree whose side changes and how. The worker
+   who changes its side hands in again.
+3. When that worker has ended, tell the first worker so. It fixes its own
+   side alone.
+
+This is a question for the person only when the two disagree on what an
+issue asks for. A clash that names no agent, only the shared branch, is the
+worker's to fix alone.
+
 ### A worker that split its issue
 
 It sends you the sub-issue numbers and stops, and that worker is free. Start
@@ -291,31 +319,61 @@ install gh, then gh auth login)". Never skip the step or report it done.
 Every other GitHub call goes through the connector when it is loaded, as
 **Which tool makes the call** in the github-issues skill says.
 
-## 5. Work whose worker is gone
+## 5. A break, and work whose worker is gone
 
-A worker answers for its own work until its issue is Done. You step in only
-when the worker is no longer there:
+A worker answers for its own work until its issue is Done, and for any test
+its landing broke. You step in only to pass a break to the right worker, or
+when the worker is no longer there. You fix nothing yourself.
 
-- **Its session ended before its issue was Done.** Start a new worker on the
-  issue. Its prompt says the earlier worker ended, and names that worker's
-  branch.
-- **Its landing broke a test after it left.** Your way's file says how you
-  hear, and how the break goes to a new worker.
+**A worker whose session ended before its issue was Done.** Start a new
+worker on the issue. Its prompt says the earlier worker ended, and names
+that worker's branch.
 
-You fix nothing yourself.
+**A red.** A red is a check that failed on main after a landing. Workers
+tell you each open red they see when they hand in. You can list them at any
+time, from the main checkout, with
+`python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/hand-in.py reds`. It gives
+each red's number, its check, the landings it came after, who holds it and
+the end of what it printed.
+
+Read what a red printed, then do one of these:
+
+- **A branch holds it and its worker is still working.** Nothing to do.
+- **Nobody holds it, and the worker whose landing it came after is still in
+  its session.** Tell that worker, with the red's number. It is theirs to
+  fix, even when they are already on their next issue.
+- **The worker who would fix it has ended, or says it cannot fix it.** Start
+  a new worker as **Hand a change back** in
+  `${CLAUDE_PLUGIN_ROOT}/references/hosts.md` says. Its prompt names the
+  red's number, the issue whose landing it came after, and any branch that
+  still holds the red, so the new worker releases that claim first (**A
+  red** in `${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md`).
+- **The check could not start** (no database, a test run from the wrong
+  folder). That is not a failure in the code, so no worker fixes it. Tell
+  the person which red it is and what it printed. When they say to close it,
+  tell a worker still in its session to close it as false, with one sentence
+  saying why. Never have a real failure closed.
+
+You never claim, release or close a red yourself. Each one is a commit and a
+push, and those are a worker's.
+
+When the command says the reds could not be read (exit 2), that is not "no
+open reds": read again before you tell the person main is clean.
 
 ## 6. End the run
 
 The run is over when every issue has landed, parked or been left out. Then:
 
-1. End any worker still running (**End a worker**, `hosts.md`).
-2. Remove the warm trees with
+1. List the reds one last time, as **A red** above says.
+2. End any worker still running (**End a worker**, `hosts.md`).
+3. Remove the warm trees with
    `${CLAUDE_PLUGIN_ROOT}/skills/work-on/warm-build.sh end`.
-3. Capture one Korium handoff: what landed, what parked and why, and the ids
+4. Capture one Korium handoff: what landed, what parked and why, and the ids
    of the notes that hold the person's answers. Their words are saved there
    already, so do not repeat them.
-4. Tell the person: one line per issue with its outcome, what each parked
-   issue needs from them, and the count of issues that landed.
+5. Tell the person: one line per issue with its outcome, what each parked
+   issue needs from them, the count of issues that landed, and each red
+   still open.
 
 ## On Linear
 

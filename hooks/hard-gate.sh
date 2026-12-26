@@ -268,7 +268,7 @@ if len(sys.argv) > 3 and sys.argv[3] == "revs":
                     out.append("--branches")  # ":" alone pushes every branch origin also has
     print("\n".join(dict.fromkeys(out)))
     sys.exit(0)
-# The landing rungs ask where each push of the line sends its commits: one branch of origin per
+# The rungs below ask where each push of the line sends its commits: one branch of origin per
 # line, and "?" for a push whose branch this reader cannot name (no refspec, another remote, HEAD or a full
 # ref outside refs/heads/ as the target, many branches at once). A "?" gets none of what those rungs allow.
 if len(sys.argv) > 3 and sys.argv[3] == "dests":
@@ -605,28 +605,16 @@ gate_ci_change() {
 # The work graph is held still on every push. agents add,
 # split and link items freely, an item is never deleted, only marked dropped with a reason, and the checks
 # stay fixed, so an agent cannot make work pass by changing what passing means. graph.py guard says what it
-# reads. The base is where this branch left landing, or main when origin has no landing, so only what this
-# push adds is read; a repository with no graph folder passes at once.
+# reads. The base is main as it is now, so only what this push adds is read; a repository with no graph
+# folder passes at once.
 gate_work_graph() {
   local graph base out
   graph="$_HOOK_DIR/../skills/work-on/graph.py"
   [ -f "$graph" ] || return 0
-  # Read landing as it is now: an old copy would hide an item that landed since the last fetch.
-  git fetch --quiet --no-tags origin '+refs/heads/landing:refs/remotes/origin/landing' 2>/dev/null || true
-  # The guard itself finds where this branch left landing, every such point when there are several.
+  # Read main as it is now: an old copy would hide an item that landed since the last fetch.
+  git fetch --quiet --no-tags origin '+refs/heads/main:refs/remotes/origin/main' 2>/dev/null || true
   base=""
-  git rev-parse --verify --quiet 'refs/remotes/origin/landing^{commit}' >/dev/null 2>&1 && base="origin/landing"
-  # Where Landfall lands on main, the items are on main. A landing left from before is read too while it holds
-  # work main does not, or naming main would hide the items on it. A shallow clone cannot tell, so it reads main.
-  if [ "$(project_fact "$TOP" --landfall-branch)" = main ]; then
-    git fetch --quiet --no-tags origin '+refs/heads/main:refs/remotes/origin/main' 2>/dev/null || true
-    if git rev-parse --verify --quiet 'refs/remotes/origin/main^{commit}' >/dev/null 2>&1; then
-      if [ "$(git rev-parse --is-shallow-repository)" = true ] || git merge-base --is-ancestor origin/landing origin/main 2>/dev/null; then
-        base=""
-      fi
-      base="$base origin/main"
-    fi
-  fi
+  git rev-parse --verify --quiet 'refs/remotes/origin/main^{commit}' >/dev/null 2>&1 && base="origin/main"
   [ -n "$base" ] || base="$BASE"
   local from
   # $base is split on purpose: each name is one branch to hold the push to.
@@ -639,15 +627,14 @@ gate_work_graph() {
 }
 
 # A landing waits on what the reviewer still upholds (MAST-118). After its one re-check the reviewer writes
-# findings-masthead-reviewer-<name>.json in the checkout's review folder, {"upheld": [{"n": 3, ...}]}. A push to
-# landing, or a pull request, is refused until each upheld item has a line in a commit message in the branch's
-# history or in main's or landing's: "Finding-fixed: <name> <n>" on its fix, or "Finding-ruled: <name> <n>
-# <link to the ruling>" for the person's ruling. Those branches are read too because a reused checkout keeps an earlier
-# issue's findings file, and that issue's lines may sit on a branch this one does not come from, such as landing for a
-# branch made from main (MAST-119); the name holds the issue and the reviewed commit, so no other review's line can
+# findings-masthead-reviewer-<name>.json in the checkout's review folder, {"upheld": [{"n": 3, ...}]}. A hand-in
+# to Landfall, or a pull request, is refused until each upheld item has a line in a commit message in the branch's
+# history or in main's: "Finding-fixed: <name> <n>" on its fix, or "Finding-ruled: <name> <n>
+# <link to the ruling>" for the person's ruling. Main is read too because a reused checkout keeps an earlier
+# issue's findings file, and that issue's lines are on main once it landed (MAST-119); the name holds the issue and the reviewed commit, so no other review's line can
 # settle it. Like the CI-change-OK line, the line is trusted, so this catches a mistake, not a lie.
 gate_upheld_findings() {
-  local review out dests rc refs pile
+  local review out rc refs pile
   if [ -n "${_GRAPH_ONLY:-}" ]; then
     local d done=""
     while IFS= read -r d; do
@@ -655,15 +642,15 @@ gate_upheld_findings() {
     done <<<"${_DESTS:-}"
     [ -z "$done" ] && return 0
   fi
-  dests="$_DESTS"
+  # A hand-in is the push that lands the work: HEAD is the hand-in commit, in a repository that lands through Landfall.
   case "$_CMD" in
     *"pr create"*|*create-pr*) ;;
-    *) printf '%s\n' "$dests" | grep -qx 'landing' || return 0 ;;
+    *) [ "$(git log -1 --format=%s HEAD 2>/dev/null)" = "landfall: hand in" ] && [ "$(project_fact "$TOP" --landfall)" = on ] || return 0 ;;
   esac
   review="$(project_fact "$TOP" --state-path)/review"
   [ -d "$review" ] || return 0
   refs=HEAD
-  for pile in main landing; do
+  for pile in main; do
     git rev-parse -q --verify "refs/remotes/origin/$pile" >/dev/null && refs="$refs refs/remotes/origin/$pile"
   done
   # $refs is split on purpose: each name is one argument to git log.
@@ -701,14 +688,12 @@ _DESTS="$(python3 -c "$_CMD_READER" "$_CMD" "" dests 2>/dev/null || echo '?')"
 # Only Landfall moves the branch it lands on. This runs before the exit below, since an empty commit changes no file.
 gate_landfall_branch() {
   # In a repository that lands through Landfall, an agent hands its work in on its own work branch and never
-  # pushes to landing itself, so such a push is refused before any receipt is asked for (MAST-140). Where
-  # Landfall lands on main, so is a push that goes to main or could (MAST-164).
+  # pushes to main itself, so a push that goes to main or could is refused before any receipt is asked for
+  # (MAST-140, MAST-164).
   local lands_on="" past
-  if grep -qx landing <<<"$_DESTS" && [ "$(project_fact "$TOP" --ships)" = landfall ]; then
-    lands_on=landing
-  else
+  if [ "$(project_fact "$TOP" --landfall)" = on ]; then
     past="$(python3 -c "$_CMD_READER" "$_CMD" "" past-main 2>/dev/null || echo '?')"
-    if [ -n "$past" ] && [ "$(project_fact "$TOP" --landfall-branch)" = main ]; then
+    if [ -n "$past" ]; then
       lands_on=main
       if [ "$past" != main ]; then
         echo "BLOCK: Landfall alone moves main in this repository, and this check cannot tell that this push goes elsewhere. Run the push as a command of its own that names your branch on both sides: git push origin <your work branch>:refs/heads/<your work branch>. Nothing was pushed." >&2
@@ -717,7 +702,7 @@ gate_landfall_branch() {
     fi
   fi
   if [ -n "$lands_on" ]; then
-    echo "BLOCK: this repository lands through Landfall, so an agent does not push to $lands_on. Hand the work in on your own work branch, as step 9 of $(cd "$_HOOK_DIR/../skills/work-on" 2>/dev/null && pwd)/landfall-way.md says. Nothing was pushed." >&2
+    echo "BLOCK: this repository lands through Landfall, so an agent does not push to $lands_on. Hand the work in on your own work branch, as step 9 of $(cd "$_HOOK_DIR/../skills/work-on" 2>/dev/null && pwd)/worker.md says. Nothing was pushed." >&2
     return 1
   fi
   return 0
@@ -1152,9 +1137,9 @@ gate_local_tests() {
   # of a red that was never a real failure (MAST-156).
   case "$(git log -1 --format=%s HEAD 2>/dev/null)" in
     "landfall: hand in"|"landfall: claim"|"landfall: release"|"landfall: close")
-      if [ "$(project_fact "$TOP" --ships)" = landfall ]; then
+      if [ "$(project_fact "$TOP" --landfall)" = on ]; then
         own="$(git branch --show-current 2>/dev/null)"
-        case "$own" in ""|main|landing) ;; *) [ "$_DESTS" = "$own" ] && _HAND_IN=yes ;; esac
+        case "$own" in ""|main) ;; *) [ "$_DESTS" = "$own" ] && _HAND_IN=yes ;; esac
       fi
       ;;
   esac

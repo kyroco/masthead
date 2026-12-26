@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """A worker hands its work in to Landfall with git alone, and reads Landfall's answer (MAST-142).
 
-Each test plays the worker's steps from landfall-way.md step 9: `hand-in.py commit`, a plain
+Each test plays the worker's steps from worker.md step 9: `hand-in.py commit`, a plain
 `git push origin <branch>`, then `hand-in.py answer`. Landfall's server is played by `serve` below, which
 does what Landfall 0.3.7 does with a hand-in (landfall crates/door/src/remote.rs): it reads the work from
-the hand-in's first parent, refuses work that holds an older hand-in, lands it on `landing` or names the
+the hand-in's first parent, refuses work that holds an older hand-in, lands it on `main` or names the
 clashing files, and writes its answer on refs/landfall/answers/<branch> as a commit whose first parent is
 the hand-in. Each test checks what landed and what the worker was told, by the answer's exit code, never
 its words.
@@ -57,7 +57,7 @@ def write(root, rel, text):
 
 
 class World:
-    """A bare remote with `main` and `landing`, and the seed checkout that made them."""
+    """A bare remote with `main`, and the seed checkout that made them."""
 
     def __init__(self):
         self.root = tempfile.mkdtemp(prefix="masthead-hand-in-test-")
@@ -67,7 +67,7 @@ class World:
         write(self.seed, "notes.txt", "one\ntwo\nthree\n")
         sh(self.seed, "git", "add", "notes.txt")
         sh(self.seed, "git", "commit", "--quiet", "-m", "Start (DEF-1)")
-        sh(self.seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/main", "HEAD:refs/heads/landing")
+        sh(self.seed, "git", "push", "--quiet", "origin", "HEAD:refs/heads/main")
 
     def clone(self, name):
         path = os.path.join(self.root, name)
@@ -75,25 +75,25 @@ class World:
         return path
 
     def worker(self, branch, worktree=False):
-        """A worker's checkout on its own work branch from landing: a worktree, as a terminal or desktop app
+        """A worker's checkout on its own work branch from main: a worktree, as a terminal or desktop app
         session has, or a clone, as a Project thread has."""
         if worktree:
             path = os.path.join(self.root, "tree-" + branch)
             sh(self.seed, "git", "fetch", "--quiet", "origin")
-            sh(self.seed, "git", "worktree", "add", "--quiet", "-b", branch, path, "origin/landing")
+            sh(self.seed, "git", "worktree", "add", "--quiet", "-b", branch, path, "origin/main")
         else:
             path = self.clone("clone-" + branch)
-            sh(path, "git", "switch", "--quiet", "-c", branch, "origin/landing")
+            sh(path, "git", "switch", "--quiet", "-c", branch, "origin/main")
         return path
 
     def bare(self, *args, ok=True):
         return sh(self.root, "git", "--git-dir", self.remote, *args, ok=ok)
 
     def landing(self):
-        return self.bare("rev-parse", "landing").stdout.strip()
+        return self.bare("rev-parse", "main").stdout.strip()
 
     def holds(self, text):
-        return text in self.bare("show", "landing:notes.txt").stdout
+        return text in self.bare("show", "main:notes.txt").stdout
 
     def answer(self, branch, hand_in, message):
         made = self.bare("commit-tree", hand_in + "^{tree}", "-p", hand_in, "-m", message).stdout.strip()
@@ -106,17 +106,17 @@ class World:
             self.answer(branch, hand_in, "landfall: taken")
             return
         work = hand_in + "^1"
-        old = self.bare("log", "--format=%s", work, "^landing").stdout.splitlines()
+        old = self.bare("log", "--format=%s", work, "^main").stdout.splitlines()
         if "landfall: hand in" in old:
             said = {"answer": "refused", "why": "your work has an old hand-in commit inside it"}
         else:
             lander = os.path.join(self.root, "lander")
             shutil.rmtree(lander, ignore_errors=True)
-            sh(self.root, "git", "clone", "--quiet", "--branch", "landing", self.remote, lander)
+            sh(self.root, "git", "clone", "--quiet", "--branch", "main", self.remote, lander)
             sh(lander, "git", "fetch", "--quiet", "origin", hand_in)
             merged = sh(lander, "git", "merge", "--quiet", "--no-edit", "FETCH_HEAD^1", ok=False)
             if merged.returncode == 0:
-                sh(lander, "git", "push", "--quiet", "origin", "HEAD:landing")
+                sh(lander, "git", "push", "--quiet", "origin", "HEAD:main")
                 said = {"answer": "landed", "commit": self.landing()}
             else:
                 files = sh(lander, "git", "diff", "--name-only", "--diff-filter=U").stdout.split()
@@ -210,9 +210,9 @@ world = World()
 try:
     w = world.worker("def-5")
     other = world.clone("other")
-    sh(other, "git", "switch", "--quiet", "landing")
+    sh(other, "git", "switch", "--quiet", "main")
     build(other, "def-9", "two, by another agent")
-    sh(other, "git", "push", "--quiet", "origin", "HEAD:landing")
+    sh(other, "git", "push", "--quiet", "origin", "HEAD:main")
     build(w, "def-5", "two, by def-5")
     hands_in(world, w, "def-5")
     before = world.landing()
@@ -222,7 +222,7 @@ try:
     nothing_landed = world.landing() == before and not world.holds("by def-5")
     sh(w, "git", "reset", "--quiet", "--keep", "HEAD^1")
     sh(w, "git", "fetch", "--quiet", "origin")
-    sh(w, "git", "rebase", "origin/landing", ok=False)
+    sh(w, "git", "rebase", "origin/main", ok=False)
     write(w, "notes.txt", "one\ntwo, by another agent and by def-5\nthree\n")
     sh(w, "git", "add", "notes.txt")
     sh(w, "git", "rebase", "--continue")
@@ -290,7 +290,7 @@ try:
     world.serve("def-11")
     hand_in(w, "answer")
     sh(w, "git", "fetch", "--quiet", "origin")
-    sh(w, "git", "switch", "--quiet", "-c", "def-11-red-3", "origin/landing")
+    sh(w, "git", "switch", "--quiet", "-c", "def-11-red-3", "origin/main")
     pushed = marks(world, w, "def-11-red-3", "claim", "3")
     title, asked = world.serve_red("def-11-red-3", {"answer": "claimed", "check": "lint"})
     told = hand_in(w, "answer")
@@ -299,7 +299,7 @@ try:
     again = hands_in(world, w, "def-11-red-3")
     world.serve("def-11-red-3")
     landed = hand_in(w, "answer")
-    in_work = "landfall: claim" in world.bare("log", "--format=%s", "landing").stdout
+    in_work = "landfall: claim" in world.bare("log", "--format=%s", "main").stdout
     check("MAST-149 S1: a claim reaches Landfall as its own commit, the worker is told the red is its own, and the "
           "fix then lands with no claim commit in the landed work",
           pushed and title == "landfall: claim" and asked == {"red": 3} and told.returncode == CLAIMED
@@ -428,19 +428,18 @@ try:
 finally:
     world.done()
 
-# MAST-164 S2: where Landfall lands on main, a clash sends the worker back to the newest main, and a repository that
-# names no branch sends it to landing.
-for named, base in ((None, "landing"), ("main", "main")):
+# MAST-164 S2: Landfall lands on main, so a clash sends the worker back to the newest main.
+for named, base in (("main", "main"),):
     world = World()
     try:
         w = world.worker("def-31")
         os.makedirs(os.path.join(w, ".claude"))
-        env = dict({"PROJECT_LANDFALL": "on"}, **({"PROJECT_LANDFALL_BRANCH": named} if named else {}))
+        env = {"PROJECT_LANDFALL": "on"}
         write(w, ".claude/settings.json", json.dumps({"env": env}))
         build(w, "def-31", "two, by def-31")
         hands_in(world, w, "def-31")
         there = dict(ENV, CLAUDE_PROJECT_DIR=w)
-        other = "landing" if base == "main" else "main"
+        other = "landing"
         handed = sh(w, "git", "rev-parse", "HEAD").stdout.strip()
         sh(w, "git", "reset", "--quiet", "--keep", "HEAD^1")
         said = [hand_in(w, *step, env=there).stdout for step in (("claim", "3"), ("close", "3", "it never ran"))]
@@ -471,7 +470,7 @@ try:
     landing = world.landing()
     no_notes_at_all = hand_in(w, "check", landing)
     # The usual case: other landings have notes, this one has none yet.
-    world.note(world.bare("rev-parse", "main").stdout.strip(), RAN + "test one (passed)\ntest two (passed)\n")
+    world.note(world.bare("rev-parse", "main^1").stdout.strip(), RAN + "test one (passed)\ntest two (passed)\n")
     none_yet = hand_in(w, "check", landing)
     world.note(landing, RAN + "test one (passed)\ntest two (passed)\n")
     good = hand_in(w, "check", landing)

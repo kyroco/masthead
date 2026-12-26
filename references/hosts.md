@@ -116,9 +116,9 @@ foreman starts one per ready item, with no cap
 
 ## Give a free worker its next issue
 
-A worker is free once its PR merged or it split its issue. In the Landfall
-way it is free once it reports its landing: it read Landfall's check, set
-its issue Done and cleaned up before it reported.
+A worker is free once it reports its landing, or once it split its issue.
+Before it reports a landing it has read Landfall's check, set its issue Done
+and cleaned up.
 
 - **Desktop app:** from any turn: `clear_session`, set its effort, send the
   prompt of **Start a worker** with `SendMessage`; a cleared session
@@ -127,9 +127,8 @@ its issue Done and cleaned up before it reported.
   `claude agents --json`, not from memory) and start the next issue in a new
   one, as **Start a worker** says.
 - **Project:** a thread is never given a second issue. Start the next issue
-  in a new thread, as **Start a worker** says. The free thread stays open
-  until its issue reaches main (**A worker's issue reached main**), or until
-  **End a worker**.
+  in a new thread, as **Start a worker** says. The free thread resolves
+  itself once it has reported its landing (**End a worker**).
 
 ## Reach the foreman
 
@@ -143,19 +142,25 @@ A dispatched worker sends every question and report to its foreman.
   Your thread's own replies reach the coordinator and the person, not the
   foreman.
 
-## Hear from a worker, and wait on a run
+## Hear from a worker
 
 - **Desktop app:** rely on the notes the app sends when a worker ends a
-  turn, and on `Monitor`, not a shell loop, for a queued PR or a CI run.
-- **Terminal:** rely on `notify_when_idle` notices, and on `Monitor`, not a
-  shell loop, for a queued PR or a CI run.
+  turn.
+- **Terminal:** rely on `notify_when_idle` notices.
 - **Project:** a worker's message arrives in the foreman thread as a turn of
   its own, and its wake names the worker's thread; note each worker's thread
-  id from it. A turn that holds a shell loop or a sleep holds the thread, so
-  for a queued PR or a CI run, schedule a message to this thread with
-  `send_later` and end the turn; when it arrives, read the run, with no
-  person prompting it, and schedule the next check further out while the
-  run is still going.
+  id from it.
+
+## Wait for Landfall's check
+
+A worker reads Landfall's check of its landing, which arrives some minutes
+after the landing (`worker.md`, step 10).
+
+- **Desktop app and terminal:** wait a few minutes between reads with one
+  `sleep` command, never a loop.
+- **Project:** a turn that holds a sleep holds the thread, so schedule a
+  message to your own thread with `send_later` and end the turn; when it
+  arrives, read the check again.
 
 ## Hand a change back
 
@@ -205,15 +210,3 @@ At the end of the run, every worker still running ends.
   it, with `message_thread`; it resolves its own thread with
   `set_thread_resolved`, since a thread can resolve only its own. Then
   resolve the foreman thread, last.
-
-## A worker's issue reached main
-
-Its PR merged, or in the Landfall way Landfall landed it.
-
-- **Desktop app and terminal:** nothing here; the session was already given
-  its next issue, or ends at the end of the run (**End a worker**).
-- **Project:** tell that issue's worker thread with `message_thread`; it
-  resolves its own thread with `set_thread_resolved`. In the Landfall way the
-  issue's work ends once its worker reports the landing: tell its thread
-  then, and a break found later goes to it again as **Hand a change back**
-  says.

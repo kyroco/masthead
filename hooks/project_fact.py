@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Read one fact about the repo a session is working in, from the env block of its .claude/settings.json."""
-import fnmatch
 import json
 import os
 import re
@@ -165,8 +164,6 @@ def repo_key(path):
 
 # The setting that says a repository lands through Landfall, "on".
 LANDFALL_FACT = "PROJECT_LANDFALL"
-# The branch Landfall lands on: "main", or anything else for `landing`.
-LANDFALL_BRANCH_FACT = "PROJECT_LANDFALL_BRANCH"
 # The setting that says a repository labels its tests with the function each one checks, "on".
 TEST_LABELS_FACT = "PROJECT_TEST_LABELS"
 
@@ -497,307 +494,16 @@ def architecture_doc(root=None):
     return path if status == "found" else None
 
 
-GATE_FILE = os.path.join(".claude", "gate.json")
-GATE_STARTS = ("workflow_call", "workflow_dispatch")
-GATE_PATH = re.compile(r"\.github/workflows/[A-Za-z0-9._-]+\.ya?ml")
-REPO_FILE_LIMIT = 64 * 1024
-
-
-def repo_file(top, relative):
-    """The full path of `relative` under `top` when it is a regular file reached
-    through no symlink at any step, else None. A cloned repository can commit
-    symlinks, so a file it supplies is only read or written when it really lives
-    in the checkout (SEC-1 to SEC-3)."""
-    path = top
-    parts = [p for p in relative.replace(os.sep, "/").split("/") if p]
-    if not parts or any(p in (".", "..") for p in parts):
-        return None
-    try:
-        for i, part in enumerate(parts):
-            path = os.path.join(path, part)
-            info = os.lstat(path)
-            if stat.S_ISLNK(info.st_mode):
-                return None
-            last = i == len(parts) - 1
-            if not last and not stat.S_ISDIR(info.st_mode):
-                return None
-            if last and not stat.S_ISREG(info.st_mode):
-                return None
-    except OSError:
-        return None
-    return path
-
-
-def read_repo_file(top, relative, limit=REPO_FILE_LIMIT):
-    """The text of a file the repository supplies, or None when it is not a
-    plain file in the checkout, is larger than `limit`, or is not UTF-8."""
-    path = repo_file(top, relative)
-    if not path:
-        return None
-    try:
-        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
-    except OSError:
-        return None
-    try:
-        info = os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode) or info.st_size > limit:
-            return None
-        data = os.read(fd, limit + 1)
-    except OSError:
-        return None
-    finally:
-        os.close(fd)
-    if len(data) > limit:
-        return None
-    try:
-        return data.decode("utf-8")
-    except UnicodeDecodeError:
-        return None
-
-
-def gate_answer(text, has_file):
-    """The stored Gate in `text`, the body of .claude/gate.json, as {"workflow", "starts"}, or None.
-
-    `has_file(path)` says whether the workflow it names is a plain file where
-    the answer is read from. One set of rules for gate and ships.
-    """
-    if text is None:
-        return None
-    try:
-        data = json.loads(text)
-    except (ValueError, RecursionError):
-        # Deep nesting raises RecursionError, not ValueError: still nothing stored.
-        return None
-    if not isinstance(data, dict):
-        return None
-    workflow = data.get("workflow")
-    starts = data.get("starts")
-    if not isinstance(workflow, str) or not GATE_PATH.fullmatch(workflow):
-        return None
-    if not isinstance(starts, list):
-        return None
-    starts = sorted({s for s in starts if s in GATE_STARTS})
-    if not starts or not has_file(workflow):
-        return None
-    return {"workflow": workflow, "starts": starts}
-
-
-def gate(root=None):
-    """How the repository's Gate is run, as setup stored it after the person's yes, or None.
-
-    Read from .claude/gate.json at the top of the checkout `root` is in, a file
-    the repository commits so the batch run on GitHub reads the same answer
-    (references/gate-fact.md). Returns {"workflow": path, "starts": [...]} only
-    when the path is a workflow file in the checkout and at least one way to
-    start it is named; anything else is None, and the repository ships the old
-    way. Never works the Gate out: with nothing stored, nothing is returned.
-    """
-    root = root or project_root()
-    if not trusted(root):
-        return None
-    top = checkout_top(root)
-    return gate_answer(read_repo_file(top, GATE_FILE), lambda path: bool(repo_file(top, path)))
-
-
-# Which paths hold only documents. Setup asks the person once and stores the answer in
-# .claude/gate.json as "documents", a list of patterns; a pile that changes only those paths moves main
-# with no Gate run. 
-# A pattern is a path from the top of the repository where * stands for any run of characters, a /
-# included, and ? for any one character, as both Python's fnmatch and a shell `case` read it; the batch
-# run's workflows read the same patterns with the same rule (DOCUMENT_PATTERN is written there too).
-DOCUMENT_PATTERN = r"^[A-Za-z0-9._*?+@-][A-Za-z0-9._*?/+@-]*$"
-DOCUMENT_PATTERN_LIMIT = 200
-# Never a document, whatever a pattern says: the checks themselves and the stored answer.
-NEVER_DOCUMENTS = (".github/*", ".claude/gate.json")
-
-
-def document_patterns(text):
-    """The document patterns stored in `text`, the body of .claude/gate.json: a list, possibly empty
-    (the person said no path holds only documents), or None when nothing is stored yet or the stored
-    list is not one Masthead can read the same way everywhere. A list with one bad entry is None as a
-    whole, so a typo never widens or narrows what counts as a document."""
-    try:
-        data = json.loads(text) if text is not None else None
-    except (ValueError, RecursionError):
-        return None
-    if not isinstance(data, dict) or not isinstance(data.get("documents"), list):
-        return None
-    patterns = data["documents"]
-    for p in patterns:
-        if not isinstance(p, str) or not good_document_pattern(p):
-            return None
-    return list(patterns)
-
-
-def good_document_pattern(pattern):
-    """A pattern the workflows read the same way: plain characters, * and ?, at least one letter or digit."""
-    return (len(pattern) <= DOCUMENT_PATTERN_LIMIT and re.match(DOCUMENT_PATTERN, pattern) is not None
-            and re.search(r"[A-Za-z0-9]", pattern) is not None)
-
-
-def is_document(path, patterns):
-    if any(fnmatch.fnmatchcase(path, never) for never in NEVER_DOCUMENTS):
-        return False
-    return any(fnmatch.fnmatchcase(path, p) for p in patterns or ())
-
-
-def changed_paths(top, base, head):
-    """Every path that differs between the trees of `base` and `head`, a rename as both its names; None when git cannot say."""
-    try:
-        r = subprocess.run(["git", "-C", top, "diff", "--no-renames", "--name-only", "-z", base, head, "--"],
-                           capture_output=True, timeout=30)
-    except (OSError, subprocess.SubprocessError):
-        return None
-    if r.returncode != 0:
-        return None
-    return [p.decode("utf-8", "replace") for p in r.stdout.split(b"\0") if p]
-
-
-def documents_only(top, base, head):
-    """Whether `head` differs from `base` only in document paths, read from `base`'s own .claude/gate.json
-    (never the pile's, so a pile cannot widen its own exemption). Nothing changed counts as only documents."""
-    paths = changed_paths(top, base, head)
-    if paths is None:
-        return False
-    if not paths:
-        return True
-    patterns = document_patterns(committed_file(top, base, GATE_FILE))
-    return bool(patterns) and all(is_document(p, patterns) for p in paths)
-
-
-# The batch run's starter file, which only setup writes, after the person's yes to the batch run.
-STARTER_FILE = ".github/workflows/masthead-batch.yml"
-# Where a session reads whether the repository opted in: the landing branch as last fetched from origin.
-SHIPS_REF = "origin/landing"
-# A shallow checkout that never fetched landing (a single-branch cloud clone) fetches it by name.
-SHIPS_FETCH_TIMEOUT = 60
-SHIPS_PR = "pull-request"
-SHIPS_LANDFALL = "landfall"
-
-
 def landfall(root=None):
-    """Whether this repository lands through Landfall: PROJECT_LANDFALL is on."""
-    return switched_on(fact(LANDFALL_FACT, None, root))
-
-
-def committed_blob(top, ref, relative):
-    """The object id of `relative` as committed at `ref` when it is a plain file
-    there (a symlink or a folder is not), else None. Reads no content, so it
-    answers at any size, as repo_file does for a file on disk."""
-    try:
-        listed = subprocess.run(["git", "-C", top, "ls-tree", "-z", ref, "--", relative],
-                                capture_output=True, timeout=10)
-    except (OSError, subprocess.SubprocessError):
-        return None
-    if listed.returncode != 0:
-        return None
-    entries = [e for e in listed.stdout.split(b"\0") if e]
-    if len(entries) != 1:
-        return None
-    head, _, path = entries[0].partition(b"\t")
-    parts = head.split()
-    if len(parts) != 3 or parts[0] not in (b"100644", b"100755") or parts[1] != b"blob" \
-            or path.decode("utf-8", "replace") != relative:
-        return None
-    return parts[2].decode()
-
-
-def committed_file(top, ref, relative, limit=REPO_FILE_LIMIT):
-    """The text of `relative` as committed at `ref`, or None when it is not a plain
-    file there (a symlink or a folder is not), is larger than `limit`, or is not UTF-8."""
-    blob_id = committed_blob(top, ref, relative)
-    if not blob_id:
-        return None
-    try:
-        blob = subprocess.run(["git", "-C", top, "cat-file", "blob", blob_id],
-                              capture_output=True, timeout=10)
-    except (OSError, subprocess.SubprocessError):
-        return None
-    if blob.returncode != 0 or len(blob.stdout) > limit:
-        return None
-    try:
-        return blob.stdout.decode("utf-8")
-    except UnicodeDecodeError:
-        return None
-
-
-def fetch_landing_once(top):
-    """Track origin's landing branch when this shallow checkout has never fetched it.
-
-    A cloud thread clones shallow and single-branch, so there a missing origin/landing
-    says nothing about the remote. A full clone, and a checkout that already has the
-    ref, keep landing as last fetched, as before. Landing's tip is fetched by name, and
-    when the remote has it, landing joins the branches the clone fetches, so every later
-    plain `git fetch origin` keeps origin/landing current (arch-1). A
-    remote with no landing, or no network, leaves the ref missing and the clone's fetch
-    as it was, and the answer is no batch run."""
-    known = subprocess.run(["git", "-C", top, "rev-parse", "-q", "--verify", "refs/remotes/" + SHIPS_REF],
-                           capture_output=True, timeout=10)
-    if known.returncode == 0:
-        return
-    shallow = subprocess.run(["git", "-C", top, "rev-parse", "--is-shallow-repository"],
-                             capture_output=True, text=True, timeout=10).stdout.strip() == "true"
-    if not shallow:
-        return
-    remote, branch = SHIPS_REF.split("/", 1)
-    command = ["git", "-C", top, "fetch", "-q", "--no-tags", "--depth", "1"]
-    command += [remote, "+refs/heads/{0}:refs/remotes/{1}/{0}".format(branch, remote)]
-    fetched = subprocess.run(command, capture_output=True, timeout=SHIPS_FETCH_TIMEOUT,
-                             env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
-    if fetched.returncode == 0:
-        subprocess.run(["git", "-C", top, "remote", "set-branches", "--add", remote, branch],
-                       capture_output=True, timeout=10)
-
-
-def ships(root=None):
-    """Which way a change reaches main here: "landfall" or "pull-request".
-
-    "landfall" when the repository's settings say it lands through Landfall (PROJECT_LANDFALL): the
-    worker hands its work to Landfall. Anything else is "pull-request": one reviewed PR per issue. A
-    repository that opted in to the batch run but has no Landfall ships the pull request way too; the
-    batch run itself stays for a Landfall repository (batch_run below).
-    """
+    """Whether this repository lands through Landfall: PROJECT_LANDFALL is on, in a checkout facts may be
+    read from. Landfall lands every change on main, and it is the one way a Masthead repository ships."""
     root = root or project_root()
-    if trusted(root) and landfall(root):
-        return SHIPS_LANDFALL
-    return SHIPS_PR
-
-
-def landfall_branch(root=None):
-    """The branch Landfall lands on here: `landing`, or `main` when the repository's settings name it, which has
-    no batch run. Only a repository that lands through Landfall can name main."""
-    root = root or project_root()
-    named = (fact(LANDFALL_BRANCH_FACT, None, root) or "").strip().lower()
-    return "main" if named == "main" and ships(root) == SHIPS_LANDFALL else "landing"
+    return trusted(root) and switched_on(fact(LANDFALL_FACT, None, root))
 
 
 def test_labels(root=None):
     """Whether this repository labels its tests with the function each one checks: PROJECT_TEST_LABELS is on."""
     return switched_on(fact(TEST_LABELS_FACT, None, root or project_root()))
-
-
-def batch_run(root=None):
-    """Whether the repository opted in to the batch run to main, which a Landfall repository keeps too.
-
-    True only when the stored Gate (.claude/gate.json, naming a workflow that is there too) and the
-    starter file setup writes are both committed on origin/landing, as last fetched, or fetched now when
-    this shallow checkout never fetched it. A part-way setup is False.
-    """
-    root = root or project_root()
-    if not trusted(root) or landfall_branch(root) == "main":
-        return False
-    top = checkout_top(root)
-    try:
-        fetch_landing_once(top)
-    except (OSError, subprocess.SubprocessError):
-        pass
-
-    # The starter and the Gate's workflow need only be plain files, at any size, as gate
-    # asks of the workflow on disk (arch-2); gate.json is read, as gate reads it.
-    if committed_blob(top, SHIPS_REF, STARTER_FILE) is None:
-        return False
-    stored = committed_file(top, SHIPS_REF, GATE_FILE)
-    return bool(gate_answer(stored, lambda path: committed_blob(top, SHIPS_REF, path) is not None))
 
 
 def main(argv):
@@ -827,7 +533,7 @@ def main(argv):
     # Skills run these from the shell, so with no --root the repository is repo_root's. When that is
     # unclear the skill stops with its one line, never reading the defaults of no repository.
     if argv in (["--tracker"], ["--linear-team"], ["--architecture-doc"], ["--architecture-doc-status"], ["--state-path"],
-                ["--gate"], ["--ships"], ["--landfall-branch"], ["--test-labels"]) and root is None:
+                ["--landfall"], ["--test-labels"]) and root is None:
         try:
             root = repo_root(None, os.getcwd())
         except RepoUnclear as unclear:
@@ -876,22 +582,10 @@ def main(argv):
         status, path = architecture_doc_status(root)
         print(status + " " + path if path else status)
         return 0
-    # --gate prints the stored Gate as one line of JSON, or nothing and exit 1
-    # when none is stored: the repository then ships the old way.
-    if argv == ["--gate"]:
-        stored = gate(root)
-        if not stored:
-            return 1
-        print(json.dumps(stored))
-        return 0
-    # --ships prints landfall or pull-request: which way a change reaches main here
-    # (references/session-cliffs.md, Opening a PR). Read after git fetch origin.
-    if argv == ["--ships"]:
-        print(ships(root))
-        return 0
-    # --landfall-branch prints landing or main: the branch Landfall lands on here.
-    if argv == ["--landfall-branch"]:
-        print(landfall_branch(root))
+    # --landfall prints on or off: whether this repository lands through Landfall, the one way Masthead ships
+    # (references/session-cliffs.md, Handing in). Off means the repository is not set up yet.
+    if argv == ["--landfall"]:
+        print("on" if landfall(root) else "off")
         return 0
     # --test-labels prints on or off: whether to ask for a function's labeled tests
     # (references/test-examples.md, section 5).

@@ -39,11 +39,11 @@ one helps, and otherwise numbered or bulleted lists.
 What goes in each:
 
 - **Roadmap.** The milestone's work graph, written before the person is asked
-  (`skills/kickoff/foreman.md`, **Set up the graph**, with no claim and no
+  (`skills/kickoff/work-graph.md`, **Set up the graph**, with no claim and no
   worker), drawn as a left-to-right Mermaid flowchart here and never in the
   project's overview or a comment. Its format is fixed:
-  - the person's yes as a coral start circle, and the green batch and their
-    go as a coral finish circle;
+  - the person's yes as a coral start circle, and every item landed as a
+    coral finish circle;
   - one column (a `subgraph`) per wave of items that can run at the same
     time, titled with its worker count, such as "Wave 2 · 5 workers";
   - one colour (a `classDef`) per line of work;
@@ -59,7 +59,7 @@ What goes in each:
     subgraph W2["Wave 2 · 1 worker"]
       l1["Legal flags<br/>A flag reaches Legal<br/>DEF-54"]:::legal
     end
-    done(("Batch green,<br/>then your go")):::you
+    done(("Every item<br/>landed")):::you
     yes --> a1 --> l1 --> done
     classDef you fill:#ff6f59,stroke:#b8412f,color:#fff
     classDef appr fill:#ffffff,stroke:#00463c,color:#10201c
