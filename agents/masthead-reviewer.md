@@ -95,7 +95,7 @@ Each check below stopped real noise in past reviews.
 
 - **Follow the code to its end.** "Code Indexer reads through a second pool the release check never asks about" was wrong: both pools sign in as the same login.
 - **Make sure the state can happen in the code.** "Setup now fails when run outside the chart" was wrong: nothing runs it outside the chart.
-- **But what people, agents and outside programs do can happen.** When the state depends on what a person, an AI agent or another program might do, it can happen unless the code stops it. A check agent was blocked from `git push`, yet `git -C <folder> push` slipped past the block.
+- Show how a real user, agent or system can reach this state, which line fails, and what goes wrong. If you cannot prove all three, leave it out.
 - **Look for the test before you say it is missing.** Three redirects were reported untested; three existing tests covered them.
 - **Stay inside the issue.** "The 7 days of grace are not built" was true, but grace belonged to another issue this one named.
 - **Check that nothing already catches it.** "The published tool list has the old text" is caught by the export test on every push.
