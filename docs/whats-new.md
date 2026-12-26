@@ -16,6 +16,7 @@ For everyone. Read this before you upgrade a repository that ships by pull reque
 | The foreman's job is smaller | It reads the issues and the brief, tells you the plan as a short list, and on your go starts a worker on every issue that can start. It does not ask how many workers to run. If you name a limit, it keeps to it. It brings you questions one at a time, starts what each landing unblocked, and reports at the end. It accepts no landing and reads no check. |
 | The worker reads its own check | After Landfall lands its work, the worker reads Landfall's check of that landing with `hand-in.py check`, and fixes any test its landing broke. Only then does it set its issue Done, clean up and report. A worker, never the foreman, claims, releases or closes a red. |
 | A hand-in is checked for review items | The push check refuses a hand-in while an item the reviewer still upholds has neither a `Finding-fixed:` nor a `Finding-ruled:` line in a commit message. An agent's own push to `main` is refused. |
+| A hand-in is checked against the architecture doc | A hand-in is refused when a decision record in it says it diverges from the architecture doc and the same hand-in leaves the doc unchanged. Before, only a pull request was checked for this. |
 | The work map lives on `main` | `graph.py defer` and `graph.py resume` push nothing now. They change the files in the checkout, and the foreman commits them on a work branch and hands them in. |
 
 ## 2.0.10

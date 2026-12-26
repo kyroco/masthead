@@ -147,8 +147,8 @@ refuses:
 - A decision record written without the sections in `hooks/adr_shape.py`, or an
   edit that drops one.
 - With an architecture doc recorded: a new record that does not say how it applies
-  the doc and which builds it must work in, and a pull request whose record
-  differs from the doc while leaving the doc unchanged.
+  the doc and which builds it must work in, and a Landfall hand-in or a pull
+  request whose record differs from the doc while leaving the doc unchanged.
 - A finish that leaves a record short of them, or with an unchecked claims list.
 - At session start, one line when `ADR_DIR` names a folder outside the repository,
   since decision records live in the repository.

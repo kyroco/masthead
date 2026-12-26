@@ -181,6 +181,21 @@ def open_pr(repo):
     return gate(repo, "Bash", {"command": "gh pr create --title 'Take orders' --body 'Builds the order page.'"})
 
 
+def hand_in(repo, landfall=True):
+    """The gate's decision on a worker's hand-in: the hand-in commit goes on top, the push is gated, and the
+    worker is back on its work."""
+    if landfall:
+        path = os.path.join(repo, ".claude", "settings.json")
+        with open(path) as handle:
+            settings = json.load(handle)
+        settings["env"]["PROJECT_LANDFALL"] = "on"
+        write(path, json.dumps(settings))
+    git(repo, "commit", "-q", "--allow-empty", "-m", "landfall: hand in", "-m", '{"results":[]}')
+    said = gate(repo, "Bash", {"command": "git push origin feature"})
+    git(repo, "reset", "-q", "--soft", "HEAD^1")
+    return said
+
+
 def expect(name, got, want):
     global passed, failed
     if got == want:
@@ -282,6 +297,29 @@ commit(r, {"docs/adr/ADR-0007-take-orders.md": adr(DIVERGES)}, "an older diverge
 git(r, "switch", "-q", "-c", "feature")
 commit(r, {"docs/adr/ADR-0007-take-orders.md": adr(DIVERGES).replace("Proposed", "Accepted")}, "Accept it")
 expect("a pull request that adds no new divergence is allowed", open_pr(r), "allow")
+
+# The Landfall hand-in.
+r = make_repo("hand-in-diverges")
+git(r, "switch", "-q", "-c", "feature")
+commit(r, {"docs/adr/ADR-0007-take-orders.md": adr(DIVERGES)}, "Write ADR-0007")
+expect("a push of the work branch with no hand-in on it is not checked",
+       gate(r, "Bash", {"command": "git push origin feature"}), "allow")
+expect("outside a repository that lands through Landfall, a commit with that title is no hand-in",
+       hand_in(r, landfall=False), "allow")
+expect("a hand-in whose ADR diverges and leaves the doc unchanged is refused", hand_in(r), "deny")
+commit(r, {"docs/architecture.md": DOC + "\nReports may read orders from the table (ADR-0007).\n"}, "Update the doc")
+expect("the same hand-in with the doc edited is allowed", hand_in(r), "allow")
+
+r = make_repo("hand-in-conforms")
+git(r, "switch", "-q", "-c", "feature")
+commit(r, {"docs/adr/ADR-0007-take-orders.md": section(CONFORMS_NOT_DIVERGES)}, "Write ADR-0007")
+expect("a hand-in whose ADR conforms is allowed", hand_in(r), "allow")
+
+r = make_repo("hand-in-old-divergence")
+commit(r, {"docs/adr/ADR-0007-take-orders.md": adr(DIVERGES)}, "an older divergence, already answered")
+git(r, "switch", "-q", "-c", "feature")
+commit(r, {"docs/adr/ADR-0007-take-orders.md": adr(DIVERGES).replace("Proposed", "Accepted")}, "Accept it")
+expect("a hand-in that adds no new divergence is allowed", hand_in(r), "allow")
 
 shutil.rmtree(T, ignore_errors=True)
 print("%d passed, %d failed" % (passed, failed))
