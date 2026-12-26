@@ -154,7 +154,7 @@ A dispatched worker sends every question and report to its foreman.
 ## Wait for Landfall's check
 
 A worker reads Landfall's check of its landing, which arrives some minutes
-after the landing (`worker.md`, step 10).
+after the landing (`worker.md`, step 8).
 
 - **Desktop app and terminal:** wait a few minutes between reads with one
   `sleep` command, never a loop.

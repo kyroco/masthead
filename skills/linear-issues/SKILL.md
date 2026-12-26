@@ -148,7 +148,7 @@ A read leaves out what you do not ask for, the description and comments among th
 - **Status.** `/work-on` sets In Progress. Once Landfall has landed the
   worker's work and its check of that landing shows no break of the
   worker's, the worker posts the change's record as a comment and sets Done
-  itself, as step 10 of `worker.md` says: a commit message moves nothing in
+  itself, as step 8 of `worker.md` says: a commit message moves nothing in
   Linear.
 - **`refs <key>`** when a change touches an issue without finishing it.
 - **"Close it" means Done** when the issue's work shipped. Canceled is only

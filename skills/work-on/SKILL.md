@@ -11,7 +11,7 @@ fine; one session carrying several issues drifts.
 The worker writes and tests the issue's code itself, then hands the finished change to two blind
 `masthead-reviewer`s side by side. Each verifies findings only the other raised. The worker
 answers the merged list and has the first reviewer re-check once.
-`worker.md` and **Opening a PR** say how.
+`worker.md` says how.
 
 ## What you typed decides the role
 
@@ -57,11 +57,7 @@ commits and pushes, and what an issue unblocks stays on `gh` (the github-issues
 skill, **Which tool makes the call**). The repo's own
 facts come first: where its `CLAUDE.md` or `docs/conventions/` sets a test
 command, a pre-push check, its changelog or a worktree
-standard, those bind. The review steps are **Opening a PR**, as
-`python3 ${CLAUDE_PLUGIN_ROOT}/hooks/prime-context.py show "Opening a PR"`
-prints them from the worktree: the repo's own version when its
-`.claude/references/session-cliffs.md` has that lead, otherwise the plugin's,
-the same steps the hook injects. When a step names a
+standard, those bind. When a step names a
 file this repo does not have, do what the step is for with what the repo has,
 and list in the issue's record comment each check the repo lacks. The `masthead-reviewer`
 and `security-reviewer` agents live in `${CLAUDE_PLUGIN_ROOT}/agents` and review every repo;

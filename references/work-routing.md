@@ -46,5 +46,5 @@ reads them.
 
 Send two `masthead-reviewer`s on every change, side by side. Send `security-reviewer` when the change touches authorization, secrets,
 untrusted input or privilege, or when the repo's own security conventions say
-to. The review steps are **Opening a PR** in
-`references/session-cliffs.md`.
+to. The review steps are **Review** in
+`skills/work-on/worker.md`.

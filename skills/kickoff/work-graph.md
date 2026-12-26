@@ -14,7 +14,7 @@ claim is its own task branch, `item-<item>`, on the remote.
 The graph's own files are the one place where you make commits: setting the
 graph up, resuming a chapter and deferring one. Each time, you change the
 files on a branch of your own made from `origin/main`, commit them naming
-the issue, and hand the branch in through Landfall, as step 9 of
+the issue, and hand the branch in through Landfall, as step 7 of
 `${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md` says. A hand-in of graph
 files alone needs no test run. You never push to main.
 

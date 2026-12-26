@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A worker hands its work in to Landfall with git alone, and reads Landfall's answer (MAST-142).
 
-Each test plays the worker's steps from worker.md step 9: `hand-in.py commit`, a plain
+Each test plays the worker's steps from worker.md step 7: `hand-in.py commit`, a plain
 `git push origin <branch>`, then `hand-in.py answer`. Landfall's server is played by `serve` below, which
 does what Landfall 0.3.7 does with a hand-in (landfall crates/door/src/remote.rs): it reads the work from
 the hand-in's first parent, refuses work that holds an older hand-in, lands it on `main` or names the

@@ -157,7 +157,7 @@ the table above.
   or pushed; `/work-on` sets In Progress. Once Landfall has landed the
   worker's work on main and its check of that landing shows no break of the
   worker's, the worker posts the change's record as a comment, closes the
-  issue and sets Done itself, as step 10 of `worker.md` says.
+  issue and sets Done itself, as step 8 of `worker.md` says.
 - **`refs #<n>`** when a change touches an issue without finishing it.
 - **"Close it" means closed as completed** when the issue's work shipped.
   Closed as not planned is only for work that will not be done, and only when

@@ -2,8 +2,7 @@
 
 Read this only when your foreman started you with `/work-on item`: the
 repository keeps a work graph. It changes the steps of
-`${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md` and of **Opening a PR** as
-below.
+`${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md` as below.
 
 A repository with a work graph keeps the state of the work in its own files:
 one small file per item in a folder per chapter, as
@@ -41,9 +40,9 @@ these changes. Run each `graph.py` command from your checkout.
 - **Step 3.** Your branch is the task branch your claim made,
   `item-<item>`. Switch to it (`git switch -c item-<item> origin/item-<item>`)
   and build on it. It is your work branch: hand it in on that branch as step
-  9 of `worker.md` says, with a plain push. Run the packet steps from that
+  7 of `worker.md` says, with a plain push. Run the packet steps from that
   branch.
-- **Step 4, what done is.** The item's `check` is what done means, and it
+- **What done is.** The item's `check` is what done means, and it
   stays as written. Until chapters exist it is a Given/When/Then of the
   item's issue. You never edit a check, an issue's scenarios or a chapter's
   outcome check, and you never delete an item's file: the push gate refuses a
@@ -63,7 +62,7 @@ these changes. Run each `graph.py` command from your checkout.
   When it can, leave the new item for the next worker. An item too big for
   one session is split the same way: add the parts, link them, drop or
   narrow nothing that would change the check.
-- **Step 6, land the item with its code.** When the check passes, run
+- **Step 7, hand in the item with its code.** When the check passes, run
   `graph.py done <item> --note "<one line a fresh session needs>"` and commit
   the graph's files with the code, in the same landing. Each commit names the
   item's issue. A landing whose item is not marked done is half finished.
@@ -74,7 +73,7 @@ these changes. Run each `graph.py` command from your checkout.
 - **A hand-in of graph files only.** When your item's check was already
   satisfied by an earlier item, so that marking it done changes nothing but
   the graph's files, or when you add a new item, commit the graph's files on
-  your task branch and hand them in as step 9 of `worker.md` says, with no
+  your task branch and hand them in as step 7 of `worker.md` says, with no
   test run: no code changed.
 - **Giving an item up.** When you cannot finish your item, run
   `graph.py release <item> --reason "..."`. It removes your task branch from
@@ -88,7 +87,7 @@ these changes. Run each `graph.py` command from your checkout.
   comes, put it on the issue as a comment in the words it came in.
 - **Lessons.** Save what this session learned in Korium under the chapter's
   scope, which `graph.py packet` names, so the next packet finds it.
-- **Step 7.** Report the item, its check and the evidence, the commits you
+- **Step 10.** Report the item, its check and the evidence, the commits you
   landed, and each item you added.
 
 You set no other status on the issue: your foreman copies it from the graph.

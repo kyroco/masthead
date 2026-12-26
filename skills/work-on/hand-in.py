@@ -292,7 +292,7 @@ def tell(said, taken, branch):
             ", ".join(told.get("files") or []) or "none named",
             "Other agents' work branches: {}.".format(", ".join(others)) if others
             else "It clashed with work already on the shared branch, so the fix is yours alone."))
-        print("Settle it as step 9 of worker.md says: 'git reset --keep HEAD^1', 'git fetch origin', "
+        print("Settle it as step 7 of worker.md says: 'git reset --keep HEAD^1', 'git fetch origin', "
               "'git rebase origin/{}', then hand in again.".format(shared()))
         return 4
     if kind == "refused":

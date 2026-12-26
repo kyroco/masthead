@@ -702,7 +702,7 @@ gate_landfall_branch() {
     fi
   fi
   if [ -n "$lands_on" ]; then
-    echo "BLOCK: this repository lands through Landfall, so an agent does not push to $lands_on. Hand the work in on your own work branch, as step 9 of $(cd "$_HOOK_DIR/../skills/work-on" 2>/dev/null && pwd)/worker.md says. Nothing was pushed." >&2
+    echo "BLOCK: this repository lands through Landfall, so an agent does not push to $lands_on. Hand the work in on your own work branch, as step 7 of $(cd "$_HOOK_DIR/../skills/work-on" 2>/dev/null && pwd)/worker.md says. Nothing was pushed." >&2
     return 1
   fi
   return 0

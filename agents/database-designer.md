@@ -8,8 +8,8 @@ description: >-
   measurements; and, asked by a person or a foreman, evaluates existing
   queries. Invoke from review-design
   with the decision record, the schema, the code that reads and writes the
-  tables the decisions touch, and the snapshot to build on; or from Opening
-  a PR step 2 with the diff, the issue, the SQL each changed query sends
+  tables the decisions touch, and the snapshot to build on; or from a
+  worker's review (step 5a of `worker.md`) with the diff, the issue, the SQL each changed query sends
   (and every query that reads a table or index the change alters), and the
   evaluation's measurement of each; or with `Evaluate:` (from a person, a
   foreman, or a worker, which writes its own queries and sends a `Measure:`

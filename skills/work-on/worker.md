@@ -1,81 +1,85 @@
 # The worker
 
-You work one issue, from a worktree to its landing, and you prove it as you
-go: you read the issue and the code, write the code and its tests yourself,
-and hand the finished change to two reviewers. Then you hand the work in to
-Landfall, which lands it on main, and you read Landfall's check of your
-landing before you call the issue done. That is the one way a Masthead
-repository ships. On a work graph (`/work-on item`), read
-`${CLAUDE_PLUGIN_ROOT}/skills/work-on/work-graph.md` too: it says which
-steps below change. You were started
-either by the person, with `/work-on #1418`, who is waiting and wants to see
-your brief before you build, or by a foreman, with
-`/work-on #1418 dispatched`, who wants you to build through to the landing,
-and send every question and report to it as **Reach the foreman** in
-`${CLAUDE_PLUGIN_ROOT}/references/hosts.md` says for your host. Nothing else
-decides which you are: not running in the background, not a message from
-another session. In a repo whose issues live in Linear, the issue is a key
-such as `DEF-12` in place of `#1418`, and **On Linear** at the end of this
-file says which steps change.
+You work one issue from start to finish. You read it, write the code and
+its tests, have the change reviewed, hand it in to Landfall, which lands it
+on main, and check that your landing broke nothing. Then the issue is Done.
 
-Time matters. Do not spend time that can be avoided, and the earlier a correct
-result is obtained, the better. 
+Read `${CLAUDE_PLUGIN_ROOT}/references/conduct.md` first. It says how you
+carry yourself and how you talk, and it holds for everything below.
 
-How you talk to the person is set by their own instructions and output style,
-never by this file. On GitHub, write "issue #1418", never "#1418" alone. When you stop to wait on
-something that is not the person (a blocker, CI), end your turn with a plain
-statement of what you wait on and the words "Nothing needed from the user",
-never a question: the session board reads a closing question as a request for
-their input.
+**Who started you.** Only what was typed decides this:
+
+- `/work-on #1418`: the person started you and is waiting. Show them what
+  you will build and wait for their go.
+- `/work-on #1418 dispatched`: a foreman started you. Build through to the
+  landing without waiting, and send every question and report to your
+  foreman, as **Reach the foreman** in
+  `${CLAUDE_PLUGIN_ROOT}/references/hosts.md` says.
+- `/work-on item`: you are on a work graph. Read
+  `${CLAUDE_PLUGIN_ROOT}/skills/work-on/work-graph.md` too.
+
+In a repository whose issues live in Linear, the issue is a key such as
+`DEF-12`, and **On Linear** at the end says what changes.
+
+When you stop to wait on something that is not the person, end your turn
+with what you wait on and the words "Nothing needed from the user", never a
+question. The session board reads a closing question as a request for them.
+
+## What done is
+
+All of these:
+
+- every scenario in the issue has one test, and it passes;
+- every UI element the issue touches works;
+- the tests you chose pass;
+- Landfall has landed your work;
+- Landfall's check of your landing shows no break of yours;
+- the change's record is a comment on the issue;
+- the issue is Done, and you have cleaned up.
+
+Then you stop.
+
+**Too big for one session?** Split the issue as the github-issues skill
+says, remove the branch you made, set the issue back to Todo, name the
+sub-issues to your foreman (or to the person), and stop.
 
 ## 1. A worktree of your own
 
-Dispatched, first add this session to the project's status page, as
-**Show the crew** in `${CLAUDE_PLUGIN_ROOT}/references/hosts.md` says.
+1. Run `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --landfall`.
+   When it prints `off`, tell the person "This repository is not set up for
+   Landfall. Run /masthead:setup first.", and stop.
+2. Dispatched: add this session to the project's status page, as **Show the
+   crew** in `hosts.md` says.
+3. Work in a worktree named after the issue, so #1418 is `1418-issue`, or
+   in the clone a Project thread already has. Install nothing for Landfall:
+   it works through the repository's own remote.
+4. When your foreman's prompt says "Warm build: <tree path>", clone it now,
+   from the worktree's top folder, before any command that fetches or
+   builds:
 
-Work in a worktree named after the issue, so #1418 is `1418-issue`, or in
-the clone a Project thread already has. Install nothing and start nothing
-for Landfall: it takes your work and answers you through the repository's
-own remote, with the git sign-in you already have.
+       ${CLAUDE_PLUGIN_ROOT}/skills/work-on/warm-build.sh clone <tree path>
 
-Before anything else, run
-`python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --landfall`. When it
-prints `off`, this repository is not set up to land through Landfall: tell
-the person "This repository is not set up for Landfall. Run /masthead:setup
-first.", and stop.
-
-When your foreman's prompt names a warm build ("Warm build: <tree path>"),
-clone it into your worktree now, from the worktree's top folder, before any
-command that fetches or builds:
-
-    ${CLAUDE_PLUGIN_ROOT}/skills/work-on/warm-build.sh clone <tree path>
-
-It clones the foreman's built output (for example the dependencies, `_build`
-and the Rust `target` folders) with an APFS clone, which takes a few seconds
-and no extra disk until a file changes, and keeps anything your worktree
-already has. Your first build then compiles only your own code and what
-differs from the warm tree. Exit 3 says why it cloned nothing (the tree is
-not ready, belongs to another repository, or is on another disk, where a
-clone would be a full copy): build cold, as you would with no warm build.
-Never clone a build from the main checkout or from another worker's
-worktree: only the tree your foreman names.
+   Your first build then compiles only what differs. Exit 3 says why it
+   cloned nothing: build cold. Never clone from the main checkout or from
+   another worker's worktree.
 
 ## 2. Understand what you are building
 
-Read the issue and every comment, since answers arrive as comments, and read
-its parent the same way. An issue with open sub-issues is a summary: build
-none of it, name the sub-issues and stop.
+1. Read the issue and every comment, since answers arrive as comments. Read
+   its parent the same way. An issue with open sub-issues is a summary:
+   build none of it, name the sub-issues and stop.
+2. Read the project README, which is the brief, and the milestone's
+   description.
+3. Read the decision record the issue links, all of it, with the
+   architecture doc and mockups it names. The record decides what gets built
+   and wins over the issue, the README, Korium and the foreman.
+4. For a screen, find the template its mockup page became. review-design
+   turns each accepted page into one, and its commit names the page and the
+   file.
+5. Search Korium for the person's decisions and for code already built
+   nearby.
 
-Read the project README, which is the brief, and the milestone's description.
-Then read the decision record the issue links, all of it, with the
-architecture doc and mockups it names. The record decides what gets built
-and wins over the issue, the README, Korium and the foreman. For a screen,
-find the template its mockup page became: review-design turns each accepted
-page into one in the repo, and its commit names the page and the file.
-
-Search Korium for the person's decisions and for code already built nearby.
-
-## 3. The branch, linked to the issue
+## 3. The branch
 
 Make the branch with `gh issue develop`, which links it to the issue, then
 fetch it and switch to it, each as its own command:
@@ -84,62 +88,56 @@ fetch it and switch to it, each as its own command:
     git fetch origin issue-1418
     git switch issue-1418
 
-The branch is `issue-` and the number, with no `/` and no words of the
-title. It is your work branch, and your name to Landfall, which answers on
-`refs/landfall/answers/issue-1418`. It starts from the newest main, so it
-holds every issue that has landed, your blockers among them. In a cloud
-session your work branch is the branch the session may push to: bring it up
-to `origin/main` with `git rebase` before you build. Push nothing until you
-hand in, and never push to main: Landfall alone moves it, and the push gate
-refuses you.
-Delete the `worktree-<name>` branch the worktree was made on. Set the issue's
-Status to In Progress with
-`${CLAUDE_PLUGIN_ROOT}/skills/work-on/set-status.sh` unless a foreman already
-did. Where the GitHub connector is loaded, set the Status and make every other
-issue call through it instead (the github-issues skill, **Which tool
-makes the call**); with no `gh`, make the branch with `git switch -c`,
-and the record comment of step 10 names the
-branch. The push itself is
-always git.
+- The name is `issue-` and the number, with nothing else. It is your work
+  branch and your name to Landfall, which answers on
+  `refs/landfall/answers/issue-1418`.
+- Delete the `worktree-<name>` branch the worktree was made on.
+- Set the issue's Status to In Progress with
+  `${CLAUDE_PLUGIN_ROOT}/skills/work-on/set-status.sh`, unless a foreman
+  already did.
+- Where the GitHub connector is loaded, make issue and Status calls through
+  it (the github-issues skill, **Which tool makes the call**). With no `gh`,
+  make the branch with `git switch -c`, and name the branch in the record
+  comment of step 8.
+- In a cloud session, your work branch is the branch the session may push
+  to: bring it up to `origin/main` with `git rebase` before you build.
+- Push nothing until you hand in, and never push to main. Landfall alone
+  moves main, and the push gate refuses you.
+- Where Korium's code index is on, run `korium-cli index` once after you
+  switch to the branch, so `code_locate` answers for it.
 
-Where Korium's code index is on, run `korium-cli index` once in the
-worktree after you switch to the branch, so `code_locate` answers for it.
-Where a commit hook already indexed it, this returns at once.
-
-## 4. What done is
-
-Done is all of these: every scenario in the issue has its one test, and it
-passes; if your work involves UI, every UI element related to this issue is
-functional; the tests you chose pass; Landfall has landed your work;
-Landfall's check of your landing shows no break of yours; the change's
-record is a comment on the issue; the issue is Done; and you have cleaned
-up. Then you stop.
-
-The reviewers will find more than the scenarios ask for. Each item they
-raise carries their score from 1 to 10, and you answer it as step 4 of
-**Opening a PR** says; you never score or re-score one.
-
-If the scenarios cannot all be done and proven in this session, split the
-issue as the github-issues skill says, remove the branch you made, set the
-issue back to Todo, and stop; name the sub-issues to your foreman, or at the
-end of your turn.
-
-## 5. Build it
+## 4. Build it
 
 Started by the person, tell them in a few lines what you will build and
-wait for their go; dispatched, build. You write the code and its tests
-yourself, and run the tests yourself. Use the SQL the issue's **What it
-touches** gives, as written; write any other query your change adds or
-changes by `${CLAUDE_PLUGIN_ROOT}/references/query-examples.md`. A database
-designer measures each on the large copy (**Opening a PR**, step 1).
+wait for their go. Dispatched, build.
 
-Before you write a test, read
-`${CLAUDE_PLUGIN_ROOT}/references/test-examples.md`, and judge every test
-written or touched by it: first what already covers the behavior, then keep,
-rewrite, fold or delete. A test checks what someone can see, never how the
-code gets there, how fast it runs or what words it shows.
+You write the code and its tests yourself, and you run the tests yourself.
+Keep one list as you go: what you did not prove.
 
-These are the test rules, and they are the only ones:
+**Queries.** Use the SQL the issue's `Database design` gives, as written.
+Write any other query your change adds or changes by
+`${CLAUDE_PLUGIN_ROOT}/references/query-examples.md`. You never measure a
+query yourself. When your change adds or edits a query and the issue's
+`Database design` names a snapshot, send a new `database-designer` a brief
+that opens `Evaluate:`, with:
+
+- a `Measure:` line for each such query, saying what it returns and who
+  calls it;
+- when the change alters a table or an index, a `Measure:` line for every
+  query that reads that table, touched or not;
+- the SQL log of a test run, and the snapshot.
+
+Put in the better version it writes for any query that needs one.
+
+**Screens.** A screen starts from the template its mockup page became, never
+from a drawing of the mockup. Add its data and events, and change none of
+its words or layout. A page with no template yet, or one whose words or
+layout would have to change, is a question, not a redraw.
+
+**Tests.** Before you write one, read
+`${CLAUDE_PLUGIN_ROOT}/references/test-examples.md`. A test checks what
+someone can see, never how the code gets there, how fast it runs or what
+words it shows. These five rules are the only ones:
 
 1. **One test per scenario.** Each scenario gets one test, named for it
    (`DEF-12 S2` in its name). It sets up the Given, does the When the way
@@ -148,317 +146,350 @@ These are the test rules, and they are the only ones:
    allows.
 2. **A new way in gets one test.** A new way in to a step the code already
    has (a tool that calls a shared function, say) gets one test: the step
-   works through it. The rules of that step are already tested where they
-   live; do not test them again.
-3. **Never test** the test bench, words (in output, documents or tests), word
-   counts, tests themselves, or a state the scenario does not name.
-4. **Change, don't add.** Before you write a test, find the one that already
-   covers that behavior, from the issue's **What must still be true** and then as
-   section 5 of `test-examples.md` says, and change it, or write nothing.
-   This holds for a scenario too: when an existing test already proves it,
-   that test is the scenario's one test, and your report names it.
-   Before you change the code, take each line of **What must still be true**
-   and find the test that would fail if this change broke it. When none
-   would, extend the closest one, and write a new one only when no existing
-   test sets up that situation. Run it on the code as it is, where it must
-   pass, and commit it first. One added later must pass on the code from
-   before your change too, or it only describes the new code. Hand the
-   reviewers the name of the test for each line, and nothing else about how
-   you looked. When the issue names tests for you to label, read them and label every one that is
-   there to check the function, or none. Where
-   `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --test-labels` prints
-   `on`, label each new test too, the way the project's docs say, or write why
-   it checks no function (with Pluck, `unlabeled "reason"`). The reviewers
-   judge each reason you add. A bug or a review
-   item changes the test of the scenario it touches, when that
-   scenario has a test, and never adds a second one. For a bug, commit the
-   changed test, failing, first, then the fix. Before you delete a test
-   because something else covers it, break the code it guards once, run the
-   tests in that area (its folder or app, never the whole suite), and put the
-   code back: delete it only if other tests went red too. Do this before the
-   review, and put the proof with the change (the break you made and each
-   test that went red), so the reviewers can see why it went. This is the only
-   time you break code on purpose. A test of a one-time job that has finished,
-   such as a migration that has shipped, needs no run.
-5. **Run each test once** for each version of the code. Never rerun a test to
-   show it is stable, and never rerun a red run on GitHub. A test that needs
-   repeats depends on time or order (a timer, a sleep, a clock, rows ordered
-   by a time): take that out and prove it with one run. A test that fails
-   for a reason you cannot explain means stop and ask; never weaken the test
-   or a gate to make it pass.
+   works through it. The step's own rules are tested where they live.
+3. **Never test** the test bench, words (in output, documents or tests),
+   word counts, tests themselves, or a state the scenario does not name.
+4. **Change, don't add.**
+   - Before you write a test, find the one that already covers that
+     behavior, from the issue's **What must still be true** and then as
+     section 5 of `test-examples.md` says. Change it, or write nothing.
+     When an existing test already proves a scenario, that is the
+     scenario's one test, and your report names it.
+   - Before you change the code, take each line of **What must still be
+     true** and find the test that would fail if you broke it. When none
+     would, extend the closest test. Write a new one only when no test sets
+     up that situation. Run it on the code as it is, where it must pass,
+     and commit it first. One added later must pass on the code from before
+     your change too, or it only describes the new code. Give the reviewers the name of the test for each
+     line, and nothing else about how you looked.
+   - A bug or a review item changes the test of the scenario it touches,
+     and never adds a second one. For a bug, commit the changed test,
+     failing, first, then the fix.
+   - When the issue names tests for you to label, label every one that
+     checks the function, or none. Where
+     `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --test-labels`
+     prints `on`, label each new test too, the way the project's docs say,
+     or write why it checks no function (with Pluck, `unlabeled "reason"`).
+     The reviewers judge each reason you add.
+   - Before you delete a test because another covers it, break the code it
+     guards once, run the tests in that area (its folder or app, never the
+     whole suite), and put the code back. Delete it only if other tests
+     went red too. Do this before the review, and put the proof with the
+     change: the break you made and each test that went red. This is the only time you break code on purpose. A test of a
+     one-time job that has finished, such as a shipped migration, needs no
+     run.
+5. **Run each test once** for each version of the code. Never rerun a test
+   to show it is stable, and never rerun a red run on GitHub. A test that
+   needs repeats depends on time or order (a timer, a sleep, a clock, rows
+   ordered by a time): take that out and prove it with one run. A test that fails for a reason
+   you cannot explain means stop and ask. Never weaken a test or a gate to
+   make it pass.
 
-A screen starts from the template its mockup page became, never from a
-drawing of the mockup: add its data and events, and change none of its words
-or layout. A screen whose page has no template yet, or whose words or layout
-would have to change, is a question, not a redraw.
+## 5. Review
 
-## 6. Prove it, then land it
+Two reviewers read every change, blind and side by side. You never score a
+finding or change a score. `/code-review` is not used.
 
-Follow steps 1 to 7 of **Opening a PR**, step by step, as this command
-prints them from your worktree:
+**5a. Send the reviewers**, all in one message, each briefed as
+`${CLAUDE_PLUGIN_ROOT}/references/dispatch-brief.md` says and told nothing
+of your own account:
 
-    python3 ${CLAUDE_PLUGIN_ROOT}/hooks/prime-context.py show "Opening a PR"
+- two `masthead-reviewer`s with the same brief, always;
+- a new `database-designer`, its brief opening `Review:`, when the diff adds
+  or changes a migration or alters a table or an index. Give it the issue's
+  key, the diff, the SQL of each changed query and of each query that reads
+  an altered table, the measurements from step 4, and under `Drift:` your
+  reason for each difference from the issue's `Database design`;
+- the `security-reviewer`, when the change touches authorization, secrets,
+  untrusted input or privilege, or the repo's security conventions call for
+  it, with those conventions as its claims.
 
-It prints the same steps the hook injects: your repository's own version when
-its `.claude/references/session-cliffs.md` has that lead, otherwise the
-plugin's. The lead keeps its old name; no pull request is opened. Then hand
-the work in, as **Hand in, steps 8 to 11** below says.
+**5b. Merge the two reviews.** Once both are in, resume the first reviewer
+with the second's full answer, to merge the lists and verify the findings
+only the second raised. When the first marks any finding `one pending`, send
+just those numbered findings to the second to verify. Only the reviewers
+decide the verdicts.
 
-## 7. Report
+**5c. Answer every item** on the merged list:
 
-Report one row per scenario: done or not, and the evidence (a command and
-its result, a file:line, or a check), with your landing commit, your work
-branch and what Landfall's check of the landing said. Then each
-review item you fixed, rejected or sent to the foreman, in plain words, with
-its score and its test. Count disproved findings and unresolved findings
-dropped under 8 separately.
-Dispatched, send it to your foreman.
+| The item | What you do |
+|---|---|
+| Found by both, or confirmed by the other reviewer | Fix it. If you believe it is outside the issue, send it to the foreman with the reason. Never reject it yourself. |
+| Disproved by the other reviewer | Drop it, at any score. |
+| Unresolved, scored 8 or more | Fix it, or reject it with the file and line that prove the code fine. |
+| Unresolved, scored under 8 | Drop it. Bring it to no one. |
+| You are not sure | Settle it with a fix, or with the line that settles it. |
+| From the database designer or the security reviewer | Fix it. If you believe it wrong, send it to the foreman with its path and your line. Never reject it yourself. |
+| A reviewer says your reason for no label is wrong | Add the label it names. If you disagree, send it to the foreman with both lines, and do not hand in before the person answers. |
 
-## Hand in, steps 8 to 11
+"The foreman" means the person when you have no foreman.
 
-These follow steps 1 to 7 of **Opening a PR**. You work and commit on your
-own work branch, in your own checkout, with git as usual. `hand-in.py` below
-is `${CLAUDE_PLUGIN_ROOT}/skills/work-on/hand-in.py`, run with `python3`
-from your checkout.
+How to fix one:
 
-8. Commit. Each commit message is a short summary that names the issue
-   (`#<issue>`, or its key, such as `DEF-12`): Landfall keeps every commit
-   as it is. Then, once the last fix is in, find the tests your change can
-   break and run those, no more and no fewer. You do not guess them and you
-   do not run everything: the code index names them. For each function,
-   module and file your change touches, find it with `code_locate` on your
-   branch and read who calls it with `code_links`, and follow those callers
-   the same way until you reach tests. The tests that reach your change are
-   the ones to run. Add what the call graph cannot see: a test that reads a
-   file you changed that is not code (a workflow, a settings file, a page),
-   found by searching the tests for that file's name, and a test of
-   behavior you changed on purpose (where a page now sends someone, what a
-   message says), found by searching the tests for the old behavior. Where
-   the repository has a command that lists the tests tied to the files a
-   branch changed, run it and add what it names. Run each test the way the
-   repository runs it, from the folder it is run from there. Fix what failed
-   and run those tests again. Write in the change's record what you changed,
-   the tests the index named and the tests you ran. With the code index
-   off, say so in the record and find the callers by reading. Do not run the
-   repository's push check: these tests take its place, and the push gate
-   lets your hand-in through without its receipt. Landfall checks your
-   landing itself afterwards, and you read that check and fix a break you
-   missed before the issue is Done (step 10).
-9. Hand the work in, in three steps, each its own command:
-   1. `python3 hand-in.py commit`: it puts one empty commit on top of your
-      work, titled `landfall: hand in`, which is what Landfall lands.
-   2. `git push origin <your work branch>`: your own branch, never the
-      shared one, and never forced.
-   3. `python3 hand-in.py answer`: it reads Landfall's answer to that
-      hand-in, waiting up to a minute, and says what it means. It also lists
-      each open red on main (`refs/landfall/reds`), with who
-      holds it and what it printed: tell your foreman each one, with its
-      number, its check and what it printed. A red is a check that failed on
-      main, and **A red** below says who fixes one and how.
+- First say in one sentence why the code goes wrong, and fix that cause, so
+  its other wrong results go too. When only a new approach would fix it,
+  stop and ask before you rewrite.
+- Fix it in this change, test first, in two commits: the scenario's test,
+  changed so it catches the item and fails, then the fix. Never add a
+  second test.
+- When the item is a line of **What must still be true** that no test would
+  catch, extend the closest test, as test rule 4 says.
+- When no test can show it (instruction text, a fault only a deployed system
+  shows), fix it in one commit and say why on your did-not-prove list.
 
-   The answer is one of these:
-   - `Landed`: your work is on main as the commit it names.
-     Go on to step 10 with that commit.
-   - `Taken`: your work and another agent's changed the same lines, and a
-     merge agent on the Landfall machine combines them and lands the result.
-     Your code is finished, but your issue is not: run
-     `python3 hand-in.py answer` again later, until it says landed, then go on
-     to step 10 with the commit it names. When it says clash, fix it as a
-     clash, below.
-   - `Clash`: nothing landed. It names the files and, when another agent's
-     work is in it, that agent's work branch. Fix your side: go back to your
-     work with `git reset --keep HEAD^1`, then `git fetch origin` and
-     `git rebase origin/main`, and settle what clashes keeping both
-     sides' intent. Never merge main into yours. Put each thing
-     you settled on your did-not-prove list. When the fix would change what
-     the other agent's work does, do not change it alone: tell your foreman
-     your work branch, the other agent's, and which files, and agree the fix
-     through the foreman before you make it. Then step 8 again and the three
-     hand-in steps again: the new hand-in keeps the old one as a second
-     parent, so the push is a plain one.
-   - `Refused`: it says in one sentence what to do: do it. When it asks you
-     to tell the person who runs Landfall, tell your foreman.
-   - No answer within the minute: Landfall has not answered. Tell your
-     foreman, and do not push to main or anywhere else.
-10. Once your work has landed, post the change's record on the issue as a
-    comment, in plain words: the landing commit the answer named, the
-    tests you ran and why those, what you did not prove, each review item you
-    fixed, rejected or sent to the foreman with its score, and each check the
-    repo lacks. Work a merge agent took has landed only once
-    `hand-in.py answer` says so (step 9).
+**5d. One re-check.** Resume the first reviewer once, with your answer to
+each item: the fix commits, each rejection with its file and line, the line
+that settled each not-sure item, and what you dropped or sent to the
+foreman. Send the `security-reviewer` again over the fix commits when you
+fixed a security finding. There is no second re-check. For each item the
+reviewer still upholds:
 
-    Then read Landfall's check of your landing. Landfall runs it some
-    minutes after the landing and writes the result on the landing commit:
+- You now agree: fix it, and put `Finding-fixed: <name> <n>` in the fix
+  commit's message. `<name>` is the part of the findings file's name after
+  `findings-masthead-reviewer-`.
+- You still dispute it: send it to the foreman with the reviewer's path and
+  your line. The foreman asks the person and puts their answer on the issue
+  as a comment. Put `Finding-ruled: <name> <n> <link to that comment>` in a
+  commit's message, and make the fix when the ruling says to.
 
-        python3 hand-in.py check <the landing commit>
+`hard-gate.sh` refuses your hand-in while an upheld item has neither line.
 
-    It says one of these:
-    - `Passed` (exit 0): go on.
-    - `Not checked` (exit 3): there is no finished result yet. Read again
-      every few minutes, for up to fifteen minutes, waiting as **Wait for
-      Landfall's check** in `${CLAUDE_PLUGIN_ROOT}/references/hosts.md` says
-      for your host. When it is still not
-      checked then, go on, and say in your report "Landfall has not checked
-      landing <commit>".
-    - `Failed` (exit 4), with each failed line. First find whose break it
-      is, because a check lists every test it saw fail, also one an earlier
-      landing had already broken. `python3 hand-in.py reds` names the
-      landings each open red came after. A test that an earlier landing
-      broke, or that another branch already holds a red for, is not yours:
-      go on. A test your landing broke is yours: fix it now, before anything
-      else, as **A red** below says, then read the check of the fix's
-      landing the same way.
-    - `Old failure` (exit 10): your landing broke nothing new, but each test
-      it names still fails. When your landing was made to fix one of them,
-      the fix did not work: keep fixing. Otherwise go on, and name those
-      tests in your report.
-    - `Unread` (exit 2): origin could not be read. Read again.
+**5e. File nothing.** An item is fixed, rejected, sent to the foreman or
+dropped. There is no log of the rest.
 
-    Then set the issue Done and close it yourself (in Linear, `UpdateIssue`
-    with `state` `Done`; on GitHub, `gh issue close <n>`, then
-    `set-status.sh` with Done). That is the end of the issue's work. Your report to your
-    foreman names the landing commit, your work branch and what the check
-    said. On a work graph (`/work-on item`) you build one item, not the
-    issue: read the check the same way, but set no status and close
-    nothing, since your foreman sets the issue Done once every item of its
-    chapter has landed (`work-graph.md`).
-11. Clean up once the issue is Done: bring down your test stack and tunnels
-    and delete your code index with the cleanup skill.
+**5f. The changelog.** Add the entry when the repo keeps one, or its label
+for internal work.
+
+## 6. Run the tests your change can break
+
+Once the last fix is in:
+
+1. Commit. Each commit message is a short summary that names the issue
+   (`#<issue>`, or its key, such as `DEF-12`). A commit that changes a file
+   under `.github/` or `scripts/ci/` needs the person's OK first: ask, with
+   the reason, and once they say OK in a comment on the issue, add
+   `CI-change-OK: <link to that comment>` to that commit's message.
+2. Find the tests your change can break. Do not guess, and do not run
+   everything: the code index names them.
+   - For each function, module and file your change touches, find it with
+     `code_locate` on your branch, read who calls it with `code_links`, and
+     follow those callers until you reach tests.
+   - Add a test that reads a file you changed that is not code (a workflow,
+     a settings file, a page). Search the tests for that file's name.
+   - Add a test of behavior you changed on purpose (where a page now sends
+     someone, what a message says). Search the tests for the old behavior.
+   - Where the repository has a command that lists the tests tied to the
+     files a branch changed, run it and add what it names.
+   - With the code index off, find the callers by reading, and say so in
+     the record.
+3. Run those tests, no more and no fewer, each the way the repository runs
+   it. Fix what failed and run those again.
+4. Do not run the repository's push check. These tests take its place, and
+   the push gate lets your hand-in through without its receipt.
+
+## 7. Hand in
+
+`hand-in.py` is `${CLAUDE_PLUGIN_ROOT}/skills/work-on/hand-in.py`, run with
+`python3` from your checkout. Three commands, each on its own:
+
+1. `python3 hand-in.py commit` puts one empty commit on top of your work,
+   titled `landfall: hand in`.
+2. `git push origin <your work branch>`. Your own branch, never main, and
+   never forced.
+3. `python3 hand-in.py answer` reads Landfall's answer, waiting up to a
+   minute. It also lists each open red on main: tell your foreman each one,
+   with its number, its check and what it printed.
+
+The answer is one of these:
+
+- **Landed.** Your work is on main as the commit it names. Go on to step 8
+  with that commit.
+- **Taken.** Your work and another agent's changed the same lines, and a
+  merge agent is combining them. Your code is finished but your issue is
+  not. Run `python3 hand-in.py answer` again later until it says landed,
+  then go on to step 8. When it says clash, treat it as a clash.
+- **Clash.** Nothing landed. It names the files and, when another agent's
+  work is in it, that agent's work branch.
+  1. Go back to your work: `git reset --keep HEAD^1`, then
+     `git fetch origin` and `git rebase origin/main`. Never merge main into
+     your branch.
+  2. Settle what clashes, keeping both sides' intent. Put each thing you
+     settled on your did-not-prove list.
+  3. When the fix would change what the other agent's work does, do not
+     change it alone. Tell your foreman your work branch, the other
+     agent's, and which files, and agree the fix through the foreman first.
+  4. Do step 6 and step 7 again. The new hand-in keeps the old one as a
+     second parent, so the push is a plain one.
+- **Refused.** It says in one sentence what to do: do it. When it asks you
+  to tell the person who runs Landfall, tell your foreman.
+- **No answer within the minute.** Tell your foreman, and push nowhere
+  else.
+
+## 8. Record it, read Landfall's check, then Done
+
+1. Post the change's record on the issue as a comment, in plain words: the
+   landing commit, what you changed, the tests the index named and the
+   tests you ran, what you did not prove, each review item you fixed,
+   rejected or sent to the foreman with its score, and each check the repo
+   lacks.
+2. Read Landfall's check of your landing. Landfall runs it some minutes
+   after the landing:
+
+       python3 hand-in.py check <the landing commit>
+
+   | It says | What you do |
+   |---|---|
+   | `Passed` (exit 0) | Go on. |
+   | `Not checked` (exit 3) | No finished result yet. Read again every few minutes, for up to fifteen minutes, waiting as **Wait for Landfall's check** in `hosts.md` says. Still not checked then: go on, and say in your report "Landfall has not checked landing <commit>". |
+   | `Failed` (exit 4) | Find whose break it is, below. |
+   | `Old failure` (exit 10) | Your landing broke nothing new, but the tests it names still fail. If your landing was made to fix one of them, the fix did not work: keep fixing. Otherwise go on, and name those tests in your report. |
+   | `Unread` (exit 2) | Origin could not be read. Read again. |
+
+   **Whose break is it?** A check lists every test it saw fail, also one an
+   earlier landing had already broken. `python3 hand-in.py reds` names the
+   landings each open red came after. A test an earlier landing broke, or
+   that another branch already holds a red for, is not yours: go on. A test
+   your landing broke is yours: fix it now, before anything else, as **A
+   red** below says, then read the check of the fix's landing the same way.
+3. Set the issue Done and close it yourself: on GitHub, `gh issue close
+   <n>`, then `set-status.sh` with Done. Close each parent up the chain
+   that has no open sub-issue left.
+
+On a work graph you build one item, not the issue. Read the check the same
+way, but set no status and close nothing: your foreman sets the issue Done
+once every item of its chapter has landed.
+
+## 9. Clean up
+
+Bring down your test stack and tunnels and delete your code index, with the
+cleanup skill. Keep your worktree and branch: your foreman may give you
+your next issue in this session, and you start it at step 3 on a new work
+branch from the newest main.
+
+## 10. Report
+
+- One row per scenario: done or not, and the evidence (a command and its
+  result, a file:line, or a check).
+- Your landing commit, your work branch, and what Landfall's check said.
+- Each review item you fixed, rejected or sent to the foreman, in plain
+  words, with its score and its test. Count disproved findings, and
+  unresolved findings dropped under 8, separately.
+
+Dispatched, send it to your foreman, ending with "cleaned up". Started by
+the person, it is your last message.
+
+After that, answer your foreman's messages for as long as your session
+lasts: another agent's clash with your work comes to you through it. When
+your foreman says the run is over for you, end as **End a worker** in
+`hosts.md` says. On a Project thread, resolve your own thread once you have
+reported: a message from your foreman opens it again.
 
 ## A red
 
-A red is a check that failed on main after a landing. Landfall
-finds most of them itself, some minutes after the landing, which is why you
-read the check of your own landing in step 10. `python3 hand-in.py reds`
-lists every open red at any time, each with its number, its check, the
-landings it came after, who holds it and what it printed. When the command
-says the reds could not be read, that is not "no open reds": run it again.
+A red is a check that failed on main after a landing.
+`python3 hand-in.py reds` lists every open red: its number, its check, the
+landings it came after, who holds it and what it printed. When it says the
+reds could not be read, that is not "no open reds": run it again.
 
-Read what a red printed before you believe it. A check that could not start
-(no database, the wrong folder) is a red too, and needs no fix in your code.
-Tell your foreman so, with the printed words, and fix nothing. Only the
-person decides that a red was never a real failure. When your foreman passes
-on their word to close it, close it yourself, from a branch made for that
-alone, each its own command: `git fetch origin`, then
-`git switch -c closes-<n> origin/main`, then
-`python3 hand-in.py close <n> "<one sentence saying why it was never a real
-failure>"`, `git push origin closes-<n>` and `python3 hand-in.py answer`.
-Never close a red that was a real failure: that one is fixed. A claim on a
-red someone closed is answered with who closed it and why (exit 9): there is
-nothing to fix, so tell your foreman.
+**Read what a red printed before you believe it.** A check that could not
+start (no database, the wrong folder) is a red too, and needs no fix in
+your code. Tell your foreman, with the printed words, and fix nothing. Only
+the person decides that a red was never a real failure.
 
-Landfall marks a red fixed only when work lands from the branch that holds
-it, and a branch holds a red only by claiming it. A fix handed in with no
-claim lands and leaves its red open for good. So when a red is yours to fix,
-in this order, each its own command:
+**To fix a red that is yours**, in this order, each its own command.
+Landfall marks a red fixed only when work lands from the branch that claimed
+it, so a fix handed in with no claim leaves its red open for good.
 
-1. Make a branch for this fix alone, from the newest main, named
-   for the issue whose landing the red came after and for the red:
-   `git fetch origin`, then `git switch -c <key>-red-<n> origin/main`,
-   such as `def-12-red-3`. When your checkout holds other work, the next
-   issue or anything uncommitted, leave it as it is and make the branch in a
-   worktree of its own: `git worktree add -b <key>-red-<n> <path>
-   origin/main`. Never claim on a branch that holds other work, since all
-   of it would land with the fix, unreviewed, nor on one whose hand-in has no
-   answer yet, since the claim's answer would take that answer's place.
+1. Make a branch for this fix alone, from the newest main, named for the
+   issue and the red: `git fetch origin`, then
+   `git switch -c <key>-red-<n> origin/main`, such as `def-12-red-3`. When
+   your checkout holds other work, make the branch in a worktree of its
+   own: `git worktree add -b <key>-red-<n> <path> origin/main`. Never claim
+   on a branch that holds other work, or on one whose hand-in has no answer
+   yet.
 2. `python3 hand-in.py claim <n>`, then `git push origin <key>-red-<n>`,
-   then `python3 hand-in.py answer`. The answer is one of:
-   - `Claimed`: the red is yours. Go on.
-   - `Held`: another branch holds it, and the answer names the branch. When
-     your foreman's prompt says that branch's worker has ended, release its
-     claim, each its own command: `git reset --keep HEAD^1`, then
-     `python3 hand-in.py release <that branch>`,
-     `git push origin <key>-red-<n>` and `python3 hand-in.py answer`. The
-     answer names the reds that are open again; then go back with
-     `git reset --keep HEAD^1` and claim again. When it says some reds stay
-     with a fix that branch handed in (exit 8), tell your foreman and wait.
-     Otherwise the red is not yours to fix: tell your foreman which branch
-     holds it.
-   - `Fixed`: a landing already fixed it, and the answer names the commit.
-     There is nothing to do.
-   - No answer: read again with `hand-in.py answer`, and fix nothing until
-     Landfall has answered.
-3. `git reset --keep HEAD^1`, so the fix is built below the claim and never
-   on it. Fix the red in a commit that names the issue, run the check the red
-   names the way the red says it was run, send the fix to the reviewer who
-   read the change it mends, as step 5 of **Opening a PR** says of any fix,
-   and hand in as steps 8 and 9 say, from this branch. The hand-in keeps the
-   claim as a second parent, so the push is a plain one, and when it lands
-   Landfall marks every red this branch holds as fixed.
+   then `python3 hand-in.py answer`:
+   - **Claimed.** The red is yours. Go on.
+   - **Held.** Another branch holds it. When your foreman's prompt says that
+     branch's worker has ended, release its claim, below, and claim again.
+     Otherwise it is not yours: tell your foreman which branch holds it.
+   - **Fixed.** A landing already fixed it. There is nothing to do.
+   - **Closed** (exit 9). Someone closed it as false, and it says who and
+     why. There is nothing to fix: tell your foreman.
+   - **No answer.** Read again, and fix nothing until Landfall has answered.
+3. `git reset --keep HEAD^1`, so the fix is built below the claim. Fix the
+   red in a commit that names the issue, and run the check the red names,
+   the way the red says it was run.
+4. Send the fix to the reviewer who read the change it mends (step 5d),
+   then do steps 6 and 7 from this branch. When it lands, Landfall marks
+   every red this branch holds as fixed.
 
 Claim only a red you will fix now. When you cannot fix one you hold, tell
-your foreman before you stop, naming the branch that holds it: the foreman
-starts another worker, which releases your claim and takes the red.
+your foreman before you stop, naming the branch that holds it.
+
+**To release an ended worker's claim**, on your fix branch, each its own
+command: `git reset --keep HEAD^1`, `python3 hand-in.py release <that
+branch>`, `git push origin <key>-red-<n>`, `python3 hand-in.py answer`. It
+names the reds that are open again. Then `git reset --keep HEAD^1` and
+claim. When it says some reds stay with a fix that branch handed in (exit
+8), tell your foreman and wait.
+
+**To close a false red**, only when your foreman passes on the person's word
+to close it, from a branch made for that alone, each its own command:
+`git fetch origin`, `git switch -c closes-<n> origin/main`,
+`python3 hand-in.py close <n> "<one sentence saying why it was never a real
+failure>"`, `git push origin closes-<n>`, `python3 hand-in.py answer`. Never
+close a red that was a real failure.
 
 ## A question
 
-When you have a question, re-read the issue and its comments. If the answer
-is not there, look in Korium. If you still can't find the answer, re-read the
-ADR, the architecture doc and finally the mockups. If the answer is still not
-there, send it to the foreman with the sources you checked and whether Korium
-yielded anything, and wait for an answer.
+Look for the answer in this order: the issue and its comments, Korium, the
+decision record, the architecture doc, the mockups. When it is in none of
+them, send the question to your foreman with what you checked and what
+Korium gave, and wait.
 
 ## When to stop
 
-Stop and ask, rather than guess or work around it, when a gate refuses the
-same thing twice, the work would change what was asked for, credentials are
-missing, or a test fails for a reason you cannot explain. Never change a
-gate to get past it.
+Stop and ask, never guess or work around it, when:
 
-## After the landing
+- a gate refuses the same thing twice;
+- the work would change what was asked for;
+- credentials are missing;
+- a test fails for a reason you cannot explain.
 
-Steps 10 and 11 end the issue's work. Close each parent up the chain that
-has no open sub-issue left. Dispatched: then report to your foreman, ending
-with "cleaned up". Keep your worktree and branch: your foreman may give you
-your next issue in the same session, and you start it on a new work branch
-from the newest main, as step 3 says.
-
-You answer for your landing for as long as your session lasts. Answer your
-foreman's messages: another agent's clash with your work comes to you
-through it, to agree a fix. Started by the person, with no foreman, your
-last message says what Landfall's check of your landing said.
-
-Dispatched: when your foreman says the run is over for you, end as **End a
-worker** in `${CLAUDE_PLUGIN_ROOT}/references/hosts.md` says for your host.
-On a Project thread, resolve your own thread once you have reported your
-landing: a message from your foreman opens it again.
+Never change a gate to get past it.
 
 ## On Linear
 
-When `project_fact.py --tracker` prints `linear`, the issue lives in Linear
+When `project_fact.py --tracker` prints `linear`, the issue lives in Linear,
 and every issue, project and status call goes through the Linear connector,
-as the `linear-issues` skill says. The code, CI and the decision records stay on GitHub. Every step above holds, with these changes,
-shown for `DEF-12`:
+as the `linear-issues` skill says. The code, CI and the decision records
+stay on GitHub. Every step above holds, with these changes, shown for
+`DEF-12`:
 
 - **Naming.** Write the key, "DEF-12", never a `#` number.
 - **Step 1.** The worktree for DEF-12 is `DEF-12-issue`.
 - **Step 2.** Read the issue with `RetrieveEntities`, asking for its
   description, relations and comments, and read every comment. Read its
-  parent (`parentIssue`) the same way. The Linear project's description is the
-  brief, in place of the project README: read its `content`, and the
-  milestone's description where the project has milestones.
+  parent (`parentIssue`) the same way. The Linear project's description is
+  the brief, in place of the README: read its `content`, and the milestone's
+  description where the project has milestones.
 - **Step 3.** The branch is the key in lowercase and nothing else, such as
-  `def-12`, never Linear's own `gitBranchName`: Landfall names its answer
-  after the branch, so it stays `refs/landfall/answers/def-12`. The key is in the
-  name, so Linear still links the branch and its commits to the issue. Make
-  it with `git switch -c def-12 origin/main`, after
-  `git fetch origin`, never `gh issue develop`. Push nothing yet: the
-  commits that name the key link the work to the issue when they land. Set the
-  status to `In Progress` with `UpdateIssue`, unless
-  a foreman already did, and never `set-status.sh`, which knows only GitHub
-  projects.
-- **Step 4.** A split follows the `linear-issues` skill, and the issue goes
-  back to `Todo` with `UpdateIssue`.
-- **Step 6.** Each commit message names `DEF-12`. A commit message moves nothing in Linear, so step 10
-  has you post the change's record with `PostComment`,
-  then set `Done` with `UpdateIssue`.
+  `def-12`, never Linear's own `gitBranchName`, so Landfall answers on
+  `refs/landfall/answers/def-12`. Make it with
+  `git switch -c def-12 origin/main`, after `git fetch origin`, never
+  `gh issue develop`. Set the status to `In Progress` with `UpdateIssue`,
+  unless a foreman already did, and never `set-status.sh`, which knows only
+  GitHub projects.
+- **Too big for one session.** A split follows the `linear-issues` skill,
+  and the issue goes back to `Todo` with `UpdateIssue`.
+- **Step 6.** Each commit message names `DEF-12`.
+- **Step 8.** Post the change's record with `PostComment`. Set `Done` with
+  `UpdateIssue`, and a parent with no open sub-issue left the same way.
 - **A question.** When nothing answers it, set the issue's status to
-  `Needs Human` with `UpdateIssue` before you ask, whether you ask the person
-  or your foreman. When the answer comes back, put the answer on the issue as
-  a comment in the words it came in, and set the status back to
+  `Needs Human` with `UpdateIssue` before you ask, whether you ask the
+  person or your foreman. When the answer comes back, put it on the issue
+  as a comment in the words it came in, and set the status back to
   `In Progress`.
-- **After the landing.** Set the issue to Done with `UpdateIssue` once
-  Landfall's check of your landing shows no break of yours (step 10). A parent with no open sub-issue left is set to
-  Done the same way.
 
 On a repository whose issues live on GitHub, none of this section applies.

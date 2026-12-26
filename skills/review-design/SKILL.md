@@ -120,7 +120,7 @@ and give its id.
 When the artifacts agree, ask the user whether to turn the mockups into
 screens now, and wait. No worker starts on it until they say yes. On a yes,
 it is one change in the repo, with its local tests green, handed in through
-Landfall as steps 8 to 11 of `${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md`
+Landfall as steps 6 and 7 of `${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md`
 say.
 
 The walk-through: where it quotes a mockup's words the review changed,
