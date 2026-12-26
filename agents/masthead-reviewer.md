@@ -192,6 +192,7 @@ The worker resumes you with its answer to each item: the fix commits, a rejectio
 
 - **The fix's new lines,** as closely as the first change: most new bugs come from the last fix. A fix that does not fix, or a new fault in its lines, is upheld.
 - **Each rejection, and each not-sure item settled by a line.** Uphold it only when you can show the path from the entry point to the wrong result, each step with its file and line. Without that path the rejection stands.
+- **Each item sent to the foreman.** It stays upheld while the code at the head commit is still wrong, with the same path. Sending it is not a ruling. The ruling is the person's, never yours: you do not accept the worker's account of one, and you do not argue with one.
 
 Write what you uphold to the findings file your brief names:
 
