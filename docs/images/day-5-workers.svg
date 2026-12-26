@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1144" height="307" viewBox="0 0 1144 307" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
-  <rect width="1144" height="307" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1090" height="307" viewBox="0 0 1090 307" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
+  <rect width="1090" height="307" fill="#ffffff"/>
   <defs><marker id="m16a34a" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="m334155" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="m3b82f6" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/></marker><marker id="m7c3aed" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="md97706" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="mdb2777" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="mdc2626" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
   <rect x="40" y="110" width="140" height="60" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
   <text x="110" y="136" text-anchor="middle" font-size="14" font-weight="700" fill="#3b0764">the foreman</text>
@@ -16,14 +16,14 @@
   <line x1="180" y1="140" x2="248" y2="66" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#m7c3aed)"/>
   <line x1="180" y1="140" x2="248" y2="128" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#m7c3aed)"/>
   <line x1="180" y1="140" x2="248" y2="192" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#m7c3aed)"/>
-  <rect x="640" y="40" width="465" height="113" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
-  <text x="872" y="65" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">a worker writes no plan and waits for no go</text>
-  <text x="872" y="83" text-anchor="middle" font-size="13" fill="#475569">it reads its issue and the decisions, and builds;</text>
-  <text x="872" y="101" text-anchor="middle" font-size="13" fill="#475569">two reviewers check the code</text>
-  <text x="872" y="119" text-anchor="middle" font-size="13" fill="#475569">its first message is a question, a split, or its report:</text>
-  <text x="872" y="137" text-anchor="middle" font-size="13" fill="#475569">its pull request, or the landing Landfall made</text>
+  <rect x="640" y="40" width="410" height="113" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+  <text x="845" y="65" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">a worker writes no plan and waits for no go</text>
+  <text x="845" y="83" text-anchor="middle" font-size="13" fill="#475569">it reads its issue and the decisions, and builds;</text>
+  <text x="845" y="101" text-anchor="middle" font-size="13" fill="#475569">two reviewers check the code</text>
+  <text x="845" y="119" text-anchor="middle" font-size="13" fill="#475569">its first message is a question, a split,</text>
+  <text x="845" y="137" text-anchor="middle" font-size="13" fill="#475569">or the report of its landing</text>
   <line x1="590" y1="128" x2="638" y2="128" stroke="#334155" stroke-width="1.8" marker-end="url(#m334155)"/>
-  <text x="40" y="251" text-anchor="start" font-size="12" fill="#475569">Done, in the pull request way: every scenario has a passing test, the push check passes, and its pull request is open.</text>
-  <text x="40" y="269" text-anchor="start" font-size="12" fill="#475569">Done, in the Landfall way: every scenario has a passing test, it landed, its record is on the issue, the issue is Done, and it cleaned up.</text>
+  <text x="40" y="251" text-anchor="start" font-size="12" fill="#475569">Done: every scenario has a passing test, Landfall landed it, and Landfall's check shows no break of its own.</text>
+  <text x="40" y="269" text-anchor="start" font-size="12" fill="#475569">Then its record is on the issue, the issue is Done, and it cleaned up.</text>
   <text x="40" y="287" text-anchor="start" font-size="12" fill="#475569">A line the sources don't settle is a question for you, not a guess.</text>
 </svg>

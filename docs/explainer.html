@@ -45,46 +45,49 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400&display=swap">
 <main>
 <div class="eyebrow">Masthead, a plugin for Claude Code</div>
-<h1>Give it the issues. Get back merged pull requests.</h1>
-<p class="lede">Masthead runs your GitHub issues for you: each one in its own session, checked before it starts, reviewed by readers who weren't in the room, tested on the exact commit that ships, and merged. You decide the things only you can decide.</p>
+<h1>Give it the issues. Get back finished work on main.</h1>
+<p class="lede">Masthead runs your GitHub issues for you: each one in its own session, checked before it starts, reviewed by readers who weren't in the room, tested, and landed on main through Landfall. You decide the things only you can decide.</p>
 
 <h2>Why we built it</h2>
 <p>We'd had the rules written down for a long time. "Search memory before you change anything" sat in the file Claude reads at the start of every session. Then we took out the small script that was enforcing it, and within two days a whole piece of work shipped with nothing saved. Nobody noticed until later.</p>
 <p>A rule in prose is a suggestion. A rule in front of the action is a rule. That's the idea under all of it: write the spec into the issue before the session starts, let the session run on its own, and put the rules that matter where they can't be forgotten.</p>
-<figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1000 400" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
-    <defs><marker id="gates-m16a34a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="gates-m6366f1" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker><marker id="gates-m6b7280" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="gates-md97706" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="gates-mdb2777" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="gates-mdc2626" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
-  <text x="40" y="40" text-anchor="start" font-size="20" font-weight="600" fill="#1f2937">A rule written in prose</text>
-  <text x="40" y="66" text-anchor="start" font-size="14" fill="#4b5563">"Never push without running the tests."</text>
+<figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1000 422" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
+    <defs><marker id="gates-m16a34a" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="gates-m334155" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="gates-m3b82f6" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/></marker><marker id="gates-m7c3aed" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="gates-md97706" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="gates-mdb2777" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="gates-mdc2626" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
+  <text x="40" y="40" text-anchor="start" font-size="20" font-weight="700" fill="#0f172a">A rule written in prose</text>
+  <text x="40" y="66" text-anchor="start" font-size="14" fill="#475569">"Never push without running the tests."</text>
   <rect x="40" y="90" width="400" height="150" rx="10" fill="#f9fafb" stroke="#d1d5db"/>
   <text x="60" y="116" text-anchor="start" font-size="13" fill="#374151">How strongly Claude follows it</text>
   <line x1="60" y1="216" x2="420" y2="216" stroke="#9ca3af"/>
-  <text x="60" y="234" text-anchor="start" font-size="12" fill="#6b7280">hour 1</text>
-  <text x="240" y="234" text-anchor="middle" font-size="12" fill="#6b7280">hour 2</text>
-  <text x="420" y="234" text-anchor="end" font-size="12" fill="#6b7280">hour 3</text>
+  <text x="60" y="234" text-anchor="start" font-size="12" fill="#475569">hour 1</text>
+  <text x="240" y="234" text-anchor="middle" font-size="12" fill="#475569">hour 2</text>
+  <text x="420" y="234" text-anchor="end" font-size="12" fill="#475569">hour 3</text>
   <path d="M 60 134 C 160 136, 240 164, 300 194 S 400 216, 420 216" fill="none" stroke="#dc2626" stroke-width="4" stroke-linecap="round"/>
-  <text x="40" y="276" text-anchor="start" font-size="14" fill="#4b5563">It fades as the session gets long, and nobody notices</text>
-  <text x="40" y="298" text-anchor="start" font-size="14" fill="#4b5563">until something has already slipped through.</text>
-  <text x="520" y="40" text-anchor="start" font-size="20" font-weight="600" fill="#1f2937">The same rule as a check</text>
-  <text x="520" y="66" text-anchor="start" font-size="14" fill="#4b5563">A small check runs before the action, every time.</text>
-  <rect x="520" y="100" width="100" height="42" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
-  <text x="570" y="126" text-anchor="middle" font-size="14" font-weight="600" fill="#312e81">Claude</text>
-  <rect x="680" y="92" width="136" height="74" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="748" y="118" text-anchor="middle" font-size="14" font-weight="600" fill="#78350f">the check</text>
-  <text x="748" y="134" text-anchor="middle" font-size="12" fill="#92400e">tests passed on</text>
-  <text x="748" y="150" text-anchor="middle" font-size="12" fill="#92400e">this commit?</text>
-  <line x1="620" y1="121" x2="678" y2="121" stroke="#6b7280" stroke-width="2" marker-end="url(#gates-m6b7280)"/>
-  <text x="650" y="113" text-anchor="middle" font-size="12" fill="#6b7280">git push</text>
-  <rect x="866" y="104" width="90" height="42" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
-  <text x="911" y="130" text-anchor="middle" font-size="14" font-weight="600" fill="#14532d">pushed</text>
-  <line x1="816" y1="122" x2="864" y2="122" stroke="#16a34a" stroke-width="2" marker-end="url(#gates-m16a34a)"/>
-  <text x="841" y="114" text-anchor="middle" font-size="12" fill="#16a34a">yes</text>
-  <rect x="618" y="216" width="260" height="58" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
-  <text x="748" y="242" text-anchor="middle" font-size="14" font-weight="600" fill="#7f1d1d">refused, with the reason</text>
-  <text x="748" y="258" text-anchor="middle" font-size="12" fill="#7f1d1d">"run the tests, then push again"</text>
-  <line x1="748" y1="166" x2="748" y2="214" stroke="#dc2626" stroke-width="2" marker-end="url(#gates-mdc2626)"/>
-  <text x="760" y="194" text-anchor="start" font-size="12" fill="#dc2626">no</text>
-  <text x="520" y="314" text-anchor="start" font-size="14" fill="#4b5563">Claude reads the reason and does the right thing instead.</text>
-  <text x="520" y="336" text-anchor="start" font-size="14" fill="#4b5563">The check runs the same way at hour one and at hour ten.</text>
+  <text x="40" y="276" text-anchor="start" font-size="14" fill="#475569">It fades as the session gets long, and nobody notices</text>
+  <text x="40" y="298" text-anchor="start" font-size="14" fill="#475569">until something has already slipped through.</text>
+  <text x="520" y="40" text-anchor="start" font-size="20" font-weight="700" fill="#0f172a">The same rule as a check</text>
+  <text x="520" y="66" text-anchor="start" font-size="14" fill="#475569">A small check runs before the action, every time.</text>
+  <rect x="520" y="100" width="100" height="42" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="570" y="126" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Claude</text>
+  <rect x="680" y="92" width="145" height="78" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+  <text x="752" y="118" text-anchor="middle" font-size="14" font-weight="700" fill="#78350f">the check</text>
+  <text x="752" y="136" text-anchor="middle" font-size="13" fill="#92400e">tests passed on</text>
+  <text x="752" y="154" text-anchor="middle" font-size="13" fill="#92400e">this commit?</text>
+  <line x1="620" y1="121" x2="678" y2="121" stroke="#334155" stroke-width="1.8" marker-end="url(#gates-m334155)"/>
+  <text x="650" y="113" text-anchor="middle" font-size="12" fill="#475569">git push</text>
+  <rect x="875" y="104" width="90" height="42" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="920" y="130" text-anchor="middle" font-size="14" font-weight="700" fill="#14532d">pushed</text>
+  <line x1="825" y1="122" x2="873" y2="122" stroke="#16a34a" stroke-width="1.8" marker-end="url(#gates-m16a34a)"/>
+  <text x="850" y="114" text-anchor="middle" font-size="12" fill="#16a34a">yes</text>
+  <rect x="622" y="220" width="278" height="60" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="761" y="246" text-anchor="middle" font-size="14" font-weight="700" fill="#7f1d1d">refused, with the reason</text>
+  <text x="761" y="264" text-anchor="middle" font-size="13" fill="#7f1d1d">"run the tests, then push again"</text>
+  <line x1="752" y1="170" x2="752" y2="218" stroke="#dc2626" stroke-width="1.8" marker-end="url(#gates-mdc2626)"/>
+  <text x="764" y="198" text-anchor="start" font-size="12" fill="#dc2626">no</text>
+  <text x="520" y="320" text-anchor="start" font-size="14" fill="#475569">Claude reads the reason and does the right thing instead.</text>
+  <text x="520" y="342" text-anchor="start" font-size="14" fill="#475569">The check runs the same way at hour one and at hour ten.</text>
+  <text x="520" y="370" text-anchor="start" font-size="12" fill="#475569">A worker's hand-in of its own branch to Landfall</text>
+  <text x="520" y="386" text-anchor="start" font-size="12" fill="#475569">needs no receipt: it ran the tests it chose.</text>
+  <text x="520" y="402" text-anchor="start" font-size="12" fill="#475569">A git push to main typed by an agent is refused.</text>
 </svg>
 </div>
 <figcaption>Left: a rule in prose fades over a long session. Right: the same rule as a check that runs before every push and refuses, with a reason, when the tests haven't passed on that commit.</figcaption></figure>
@@ -93,263 +96,272 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 <p>It's Monday. You have a milestone with nine issues in it, the kind of list that used to mean a week of watching over someone's shoulder. You open Claude Code in the repository and type one thing:</p>
 <pre>/kickoff milestone 4</pre>
 <figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 960 230" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
-    <defs><marker id="day1start-m16a34a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="day1start-m6366f1" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker><marker id="day1start-m6b7280" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="day1start-md97706" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="day1start-mdb2777" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="day1start-mdc2626" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
+    <defs><marker id="day1start-m16a34a" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="day1start-m334155" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="day1start-m3b82f6" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/></marker><marker id="day1start-m7c3aed" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="day1start-md97706" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="day1start-mdb2777" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="day1start-mdc2626" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
   <circle cx="90" cy="86" r="26" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
-  <text x="90" y="91" text-anchor="middle" font-size="13" font-weight="600" fill="#9d174d">you</text>
-  <text x="90" y="136" text-anchor="middle" font-size="12" fill="#6b7280">Monday morning</text>
+  <text x="90" y="91" text-anchor="middle" font-size="13" font-weight="700" fill="#831843">you</text>
+  <text x="90" y="136" text-anchor="middle" font-size="12" fill="#475569">Monday morning</text>
   <rect x="160" y="40" width="360" height="110" rx="10" fill="#1f2937"/>
   <circle cx="178" cy="56" r="4" fill="#f87171"/><circle cx="192" cy="56" r="4" fill="#fbbf24"/><circle cx="206" cy="56" r="4" fill="#34d399"/>
   <text x="180" y="100" text-anchor="start" font-size="18" font-family="Menlo, Consolas, monospace" fill="#e5e7eb">&gt; /kickoff milestone 4</text>
   <text x="180" y="130" text-anchor="start" font-size="12" font-family="Menlo, Consolas, monospace" fill="#9ca3af">one command, that's all you type</text>
-  <line x1="530" y1="95" x2="580" y2="95" stroke="#6b7280" stroke-width="2" marker-end="url(#day1start-m6b7280)"/>
-  <rect x="590" y="30" width="316" height="122" rx="10" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
-  <text x="748" y="56" text-anchor="middle" font-size="14" font-weight="600" fill="#374151">milestone 4: nine issues</text>
-  <text x="748" y="72" text-anchor="middle" font-size="12" fill="#4b5563">#41 the sign-in page remembers the email</text>
-  <text x="748" y="88" text-anchor="middle" font-size="12" fill="#4b5563">#42 export a month as a file</text>
-  <text x="748" y="104" text-anchor="middle" font-size="12" fill="#4b5563">#43 refuse a save past the plan limit</text>
-  <text x="748" y="120" text-anchor="middle" font-size="12" fill="#4b5563">#44 show who can read a note</text>
-  <text x="748" y="136" text-anchor="middle" font-size="12" fill="#4b5563">#45, #46, #47, #48, #49</text>
+  <line x1="530" y1="95" x2="580" y2="95" stroke="#334155" stroke-width="1.8" marker-end="url(#day1start-m334155)"/>
+  <rect x="590" y="30" width="340" height="132" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+  <text x="760" y="56" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">milestone 4: nine issues</text>
+  <text x="760" y="74" text-anchor="middle" font-size="13" fill="#475569">#41 the sign-in page remembers the email</text>
+  <text x="760" y="92" text-anchor="middle" font-size="13" fill="#475569">#42 export a month as a file</text>
+  <text x="760" y="110" text-anchor="middle" font-size="13" fill="#475569">#43 refuse a save past the plan limit</text>
+  <text x="760" y="128" text-anchor="middle" font-size="13" fill="#475569">#44 show who can read a note</text>
+  <text x="760" y="146" text-anchor="middle" font-size="13" fill="#475569">#45, #46, #47, #48, #49</text>
 </svg>
 </div></figure>
 <p>A foreman wakes up. It doesn't build anything yet. It reads. What earlier sessions wrote down in memory first. Then the project's README, because that's the brief: why this work exists, what shape it has, what rules it follows. Then every issue, with every comment, because your rulings tend to arrive as comments. It notes which decision record, architecture notes and mockups the issues point at, but it doesn't read those end to end yet. Every worker reads them in full, and when a worker asks a question, the foreman reads the section the answer sits in and quotes it. A foreman that reads everything up front runs out of room before the first worker starts.</p>
-<figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1000 305" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
-    <defs><marker id="day2read-m16a34a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="day2read-m6366f1" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker><marker id="day2read-m6b7280" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="day2read-md97706" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="day2read-mdb2777" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="day2read-mdc2626" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
-  <rect x="40" y="70" width="165" height="74" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
-  <text x="122" y="96" text-anchor="middle" font-size="14" font-weight="600" fill="#312e81">the foreman</text>
-  <text x="122" y="112" text-anchor="middle" font-size="12" fill="#4338ca">builds nothing yet.</text>
-  <text x="122" y="128" text-anchor="middle" font-size="12" fill="#4338ca">It reads.</text>
-  <rect x="255" y="24" width="218" height="45" rx="10" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
-  <text x="364" y="43" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">the project README</text>
-  <text x="364" y="59" text-anchor="middle" font-size="12" fill="#4b5563">why, shape, rules: the brief</text>
-  <rect x="255" y="77" width="239" height="45" rx="10" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
-  <text x="374" y="96" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">every issue, every comment</text>
-  <text x="374" y="112" text-anchor="middle" font-size="12" fill="#4b5563">your rulings arrive as comments</text>
-  <rect x="255" y="130" width="261" height="45" rx="10" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
-  <text x="385" y="149" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">the decision records</text>
-  <text x="385" y="165" text-anchor="middle" font-size="12" fill="#4b5563">named now, read by workers in full</text>
-  <rect x="255" y="183" width="273" height="45" rx="10" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
-  <text x="392" y="202" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">architecture notes and mockups</text>
-  <text x="392" y="218" text-anchor="middle" font-size="12" fill="#4b5563">named now, looked up by section</text>
-  <line x1="205" y1="110" x2="253" y2="110" stroke="#6b7280" stroke-width="2" marker-end="url(#day2read-m6b7280)"/>
-  <rect x="255" y="236" width="304" height="45" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="6 3"/>
-  <text x="407" y="255" text-anchor="middle" font-size="13" font-weight="600" fill="#4c1d95">memory</text>
-  <text x="407" y="271" text-anchor="middle" font-size="12" fill="#5b21b6">what earlier sessions learned (optional)</text>
-  <rect x="599" y="60" width="330" height="81" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="764" y="81" text-anchor="middle" font-size="13" font-weight="600" fill="#78350f">the one rule of reading</text>
-  <text x="764" y="97" text-anchor="middle" font-size="12" fill="#92400e">The brief and every issue: all of it.</text>
-  <text x="764" y="113" text-anchor="middle" font-size="12" fill="#92400e">An answer quotes the section it read.</text>
-  <text x="764" y="129" text-anchor="middle" font-size="12" fill="#92400e">An issue read alone builds the wrong thing.</text>
+<figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1019 315" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
+    <defs><marker id="day2read-m16a34a" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="day2read-m334155" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="day2read-m3b82f6" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/></marker><marker id="day2read-m7c3aed" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="day2read-md97706" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="day2read-mdb2777" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="day2read-mdc2626" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
+  <rect x="40" y="70" width="176" height="78" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="128" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#3b0764">the foreman</text>
+  <text x="128" y="114" text-anchor="middle" font-size="13" fill="#6b21a8">builds nothing yet.</text>
+  <text x="128" y="132" text-anchor="middle" font-size="13" fill="#6b21a8">It reads.</text>
+  <rect x="266" y="24" width="234" height="47" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+  <text x="383" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">the project README</text>
+  <text x="383" y="61" text-anchor="middle" font-size="13" fill="#475569">why, shape, rules: the brief</text>
+  <rect x="266" y="79" width="258" height="47" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+  <text x="395" y="98" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">every issue, every comment</text>
+  <text x="395" y="116" text-anchor="middle" font-size="13" fill="#475569">your rulings arrive as comments</text>
+  <rect x="266" y="134" width="281" height="47" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+  <text x="407" y="153" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">the decision records</text>
+  <text x="407" y="171" text-anchor="middle" font-size="13" fill="#475569">named now, read by workers in full</text>
+  <rect x="266" y="189" width="273" height="47" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+  <text x="403" y="208" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">architecture notes and mockups</text>
+  <text x="403" y="226" text-anchor="middle" font-size="13" fill="#475569">named now, looked up by section</text>
+  <line x1="216" y1="110" x2="264" y2="110" stroke="#334155" stroke-width="1.8" marker-end="url(#day2read-m334155)"/>
+  <rect x="266" y="244" width="328" height="47" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.5" stroke-dasharray="6 3"/>
+  <text x="430" y="263" text-anchor="middle" font-size="13" font-weight="700" fill="#134e4a">memory</text>
+  <text x="430" y="281" text-anchor="middle" font-size="13" fill="#115e59">what earlier sessions learned (optional)</text>
+  <rect x="634" y="60" width="355" height="87" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+  <text x="812" y="81" text-anchor="middle" font-size="13" font-weight="700" fill="#78350f">the one rule of reading</text>
+  <text x="812" y="99" text-anchor="middle" font-size="13" fill="#92400e">The brief and every issue: all of it.</text>
+  <text x="812" y="117" text-anchor="middle" font-size="13" fill="#92400e">An answer quotes the section it read.</text>
+  <text x="812" y="135" text-anchor="middle" font-size="13" fill="#92400e">An issue read alone builds the wrong thing.</text>
 </svg>
 </div></figure>
 <p>It doesn't check or fix the issues. You did that last week, with an agent: <code>/review-issue</code> on each one. The agent read the issue, your past rulings, the code it touches, and tried the behavior live. It started with the issues waiting on you. Each one opened with what it is about and your why, then the steps as they work today, and only then one question at a time. It proposed nothing of its own. Your answers went into the issue in your words, read back to you first, and each issue moved to Todo only on your yes. The foreman starts only issues in Todo, and names any issue you have not reviewed yet.</p>
-<figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1000 179" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
-    <defs><marker id="day3check-m16a34a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="day3check-m6366f1" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker><marker id="day3check-m6b7280" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="day3check-md97706" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="day3check-mdb2777" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="day3check-mdc2626" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
-  <text x="40" y="34" text-anchor="start" font-size="16" font-weight="600" fill="#1f2937">Before the run: you and an agent review each issue</text>
-  <rect x="40" y="50" width="467" height="105" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="274" y="75" text-anchor="middle" font-size="13" font-weight="600" fill="#78350f">/review-issue DEF-41</text>
-  <text x="274" y="91" text-anchor="middle" font-size="12" fill="#92400e">It reads the issue, your rulings, the code, and tries it live</text>
-  <text x="274" y="107" text-anchor="middle" font-size="12" fill="#92400e">It says what it's about and your why, then the steps today</text>
-  <text x="274" y="123" text-anchor="middle" font-size="12" fill="#92400e">It asks about each gap, one at a time</text>
-  <text x="274" y="139" text-anchor="middle" font-size="12" fill="#92400e">Only your words change it, read back first</text>
-  <rect x="537" y="50" width="381" height="89" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="728" y="75" text-anchor="middle" font-size="13" font-weight="600" fill="#78350f">ready only on your yes</text>
-  <text x="728" y="91" text-anchor="middle" font-size="12" fill="#92400e">The issue moves to Todo, with your yes quoted</text>
-  <text x="728" y="107" text-anchor="middle" font-size="12" fill="#92400e">The foreman starts only issues in Todo</text>
-  <text x="728" y="123" text-anchor="middle" font-size="12" fill="#92400e">One not reviewed yet is left out and named to you</text>
+<figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1024 187" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
+    <defs><marker id="day3check-m16a34a" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="day3check-m334155" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="day3check-m3b82f6" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/></marker><marker id="day3check-m7c3aed" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="day3check-md97706" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="day3check-mdb2777" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="day3check-mdc2626" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
+  <text x="40" y="34" text-anchor="start" font-size="17" font-weight="700" fill="#0f172a">Before the run: you and an agent review each issue</text>
+  <rect x="40" y="50" width="504" height="113" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+  <text x="292" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#78350f">/review-issue DEF-41</text>
+  <text x="292" y="93" text-anchor="middle" font-size="13" fill="#92400e">It reads the issue, your rulings, the code, and tries it live</text>
+  <text x="292" y="111" text-anchor="middle" font-size="13" fill="#92400e">It says what it's about and your why, then the steps today</text>
+  <text x="292" y="129" text-anchor="middle" font-size="13" fill="#92400e">It asks about each gap, one at a time</text>
+  <text x="292" y="147" text-anchor="middle" font-size="13" fill="#92400e">Only your words change it, read back first</text>
+  <rect x="574" y="50" width="410" height="95" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+  <text x="779" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#78350f">ready only on your yes</text>
+  <text x="779" y="93" text-anchor="middle" font-size="13" fill="#92400e">The issue moves to Todo, with your yes quoted</text>
+  <text x="779" y="111" text-anchor="middle" font-size="13" fill="#92400e">The foreman starts only issues in Todo</text>
+  <text x="779" y="129" text-anchor="middle" font-size="13" fill="#92400e">One not reviewed yet is left out and named to you</text>
 </svg>
 </div></figure>
-<p>Now the foreman tells you, in one sentence, what it is about to do, and asks how many workers. You pick a number. Say three. It names the three issues that fill those slots, each with what the customer gets. The order, the effort each worker runs at and what can run side by side are its calls, and it does not hand you a table to judge them by.</p>
-<figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1000 218" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
-    <defs><marker id="day4plan-m16a34a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="day4plan-m6366f1" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker><marker id="day4plan-m6b7280" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="day4plan-md97706" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="day4plan-mdb2777" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="day4plan-mdc2626" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
-  <rect x="40" y="30" width="414" height="158" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
-  <text x="247" y="58" text-anchor="middle" font-size="14" font-weight="600" fill="#312e81">the foreman, in a sentence</text>
-  <text x="247" y="74" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#4338ca">Got it: 9 issues, the first three can start today,</text>
-  <text x="247" y="90" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#4338ca">the rest wait on #41. How many workers?</text>
-  <text x="247" y="106" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#4338ca"></text>
-  <text x="247" y="122" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#4338ca">#41  a member shares a memory into a workspace</text>
-  <text x="247" y="138" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#4338ca">#42  the owner stops sharing it again</text>
-  <text x="247" y="154" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#4338ca">#44  the Inbox lists what needs your answer</text>
-  <text x="247" y="170" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#4338ca">#41 has one question for you; the other two have none</text>
-  <line x1="454" y1="120" x2="504" y2="120" stroke="#6b7280" stroke-width="2" marker-end="url(#day4plan-m6b7280)"/>
-  <circle cx="614" cy="70" r="26" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
-  <text x="614" y="75" text-anchor="middle" font-size="13" font-weight="600" fill="#9d174d">you</text>
-  <text x="614" y="34" text-anchor="middle" font-size="12" fill="#6b7280">you pick how many run at once</text>
-  <rect x="534" y="120" width="294" height="58" rx="10" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
-  <text x="681" y="146" text-anchor="middle" font-size="14" font-weight="600" fill="#9d174d">"three"</text>
-  <text x="681" y="162" text-anchor="middle" font-size="12" fill="#9d174d">nothing starts until you say a number</text>
+<p>Now the foreman tells you the plan as a short list: the issues that start now, each with what the customer gets, the issues that wait, each with the issue it waits on, and the issues left out, each with why. You say go, and every issue that can start gets a worker. The foreman does not ask how many to run. If you name a limit, it keeps to it. The order and the effort each worker runs at are its calls, and it does not hand you a table to judge them by.</p>
+<figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1000 226" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
+    <defs><marker id="day4plan-m16a34a" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="day4plan-m334155" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="day4plan-m3b82f6" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/></marker><marker id="day4plan-m7c3aed" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="day4plan-md97706" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="day4plan-mdb2777" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="day4plan-mdc2626" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
+  <rect x="40" y="30" width="355" height="172" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="218" y="58" text-anchor="middle" font-size="14" font-weight="700" fill="#3b0764">the foreman's plan, as a short list</text>
+  <text x="218" y="76" text-anchor="middle" font-size="13" font-family="Menlo, Consolas, monospace" fill="#6b21a8">Start now:</text>
+  <text x="218" y="94" text-anchor="middle" font-size="13" font-family="Menlo, Consolas, monospace" fill="#6b21a8">#41  the sign-in page remembers the email</text>
+  <text x="218" y="112" text-anchor="middle" font-size="13" font-family="Menlo, Consolas, monospace" fill="#6b21a8">#42  export a month as a file</text>
+  <text x="218" y="130" text-anchor="middle" font-size="13" font-family="Menlo, Consolas, monospace" fill="#6b21a8">#44  show who can read a note</text>
+  <text x="218" y="148" text-anchor="middle" font-size="13" font-family="Menlo, Consolas, monospace" fill="#6b21a8"></text>
+  <text x="218" y="166" text-anchor="middle" font-size="13" font-family="Menlo, Consolas, monospace" fill="#6b21a8">Wait: 6 issues, until #41 lands.</text>
+  <text x="218" y="184" text-anchor="middle" font-size="13" font-family="Menlo, Consolas, monospace" fill="#6b21a8">Left out: none. Shall I start?</text>
+  <line x1="395" y1="120" x2="445" y2="120" stroke="#334155" stroke-width="1.8" marker-end="url(#day4plan-m334155)"/>
+  <circle cx="555" cy="70" r="26" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="555" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#831843">you</text>
+  <text x="555" y="34" text-anchor="middle" font-size="12" fill="#475569">you say go</text>
+  <rect x="475" y="120" width="379" height="78" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="1.5"/>
+  <text x="665" y="146" text-anchor="middle" font-size="14" font-weight="700" fill="#831843">"go"</text>
+  <text x="665" y="164" text-anchor="middle" font-size="13" fill="#9d174d">a worker starts on every issue that can start</text>
+  <text x="665" y="182" text-anchor="middle" font-size="13" fill="#9d174d">your no to an issue means it is not built</text>
 </svg>
 </div></figure>
-<p>Three fresh sessions start, each with its own copy of the repository and a branch tied to its issue. Each worker reads its issue, the README and the decision record cover to cover, looks up what earlier sessions learned, and builds. It writes no plan and waits for no go: the design was reviewed before the issues were written, and two reviewers check each scenario and the design once the code exists. Where a mockup page has become a template in the app, the worker starts that screen from the template and keeps its words and layout. A worker is done when every scenario has a test that passes, the screens the issue touches work, the push check passes and the pull request is open. Then it stops.</p>
-<figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1230 265" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
-    <defs><marker id="day5workers-m16a34a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="day5workers-m6366f1" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker><marker id="day5workers-m6b7280" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="day5workers-md97706" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="day5workers-mdb2777" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="day5workers-mdc2626" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
-  <rect x="40" y="110" width="140" height="58" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
-  <text x="110" y="136" text-anchor="middle" font-size="14" font-weight="600" fill="#312e81">the foreman</text>
-  <text x="110" y="152" text-anchor="middle" font-size="12" fill="#4338ca">starts three</text>
-  <rect x="250" y="40" width="315" height="49" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
-  <text x="408" y="61" text-anchor="middle" font-size="13" font-weight="600" fill="#6b7280">worker for #41</text>
-  <text x="408" y="77" text-anchor="middle" font-size="12" fill="#6b7280">its own session, its own copy of the repo</text>
-  <rect x="250" y="101" width="315" height="49" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
-  <text x="408" y="122" text-anchor="middle" font-size="13" font-weight="600" fill="#6b7280">worker for #42</text>
-  <text x="408" y="138" text-anchor="middle" font-size="12" fill="#6b7280">its own session, its own copy of the repo</text>
-  <rect x="250" y="162" width="315" height="49" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
-  <text x="408" y="183" text-anchor="middle" font-size="13" font-weight="600" fill="#6b7280">worker for #44</text>
-  <text x="408" y="199" text-anchor="middle" font-size="12" fill="#6b7280">its own session, its own copy of the repo</text>
-  <line x1="180" y1="139" x2="248" y2="64" stroke="#6366f1" stroke-width="2" marker-end="url(#day5workers-m6366f1)"/>
-  <line x1="180" y1="139" x2="248" y2="126" stroke="#6366f1" stroke-width="2" marker-end="url(#day5workers-m6366f1)"/>
-  <line x1="180" y1="139" x2="248" y2="186" stroke="#6366f1" stroke-width="2" marker-end="url(#day5workers-m6366f1)"/>
-  <rect x="615" y="40" width="575" height="121" rx="10" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
-  <text x="903" y="65" text-anchor="middle" font-size="13" font-weight="600" fill="#374151">a worker's first message: a question, a split or its PR</text>
-  <text x="903" y="81" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#4b5563">scenario 1: change sign_in/form.ex,</text>
-  <text x="903" y="97" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#4b5563">  test: remembers the email on reload</text>
-  <text x="903" y="113" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#4b5563">scenario 2: change sign_in/cookie.ex,</text>
-  <text x="903" y="129" text-anchor="middle" font-size="12" font-family="Menlo, Consolas, monospace" fill="#4b5563">  test: the cookie expires after 30 days</text>
-  <text x="903" y="145" text-anchor="middle" font-size="12" fill="#4b5563">it read its issue and the decisions, and built; two reviewers check the code</text>
-  <line x1="565" y1="126" x2="613" y2="126" stroke="#6b7280" stroke-width="2" marker-end="url(#day5workers-m6b7280)"/>
-  <text x="40" y="245" text-anchor="start" font-size="12" fill="#6b7280">A worker is done when every scenario has a passing test and its PR is open. A line the sources don't settle is a question for you, not a guess.</text>
+<p>Three fresh sessions start, each with its own copy of the repository and a branch tied to its issue. Each worker reads its issue, the README and the decision record cover to cover, looks up what earlier sessions learned, and builds. It writes no plan and waits for no go: the design was reviewed before the issues were written, and two reviewers check each scenario and the design once the code exists. Where a mockup page has become a template in the app, the worker starts that screen from the template and keeps its words and layout. A worker is done when every scenario has a test that passes, the screens the issue touches work, Landfall has landed its work, Landfall's check of that landing shows no break of its own, its record is on the issue, the issue is Done, and it has cleaned up. Then it stops.</p>
+<figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1090 307" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
+    <defs><marker id="day5workers-m16a34a" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="day5workers-m334155" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="day5workers-m3b82f6" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/></marker><marker id="day5workers-m7c3aed" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="day5workers-md97706" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="day5workers-mdb2777" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="day5workers-mdc2626" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
+  <rect x="40" y="110" width="140" height="60" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="110" y="136" text-anchor="middle" font-size="14" font-weight="700" fill="#3b0764">the foreman</text>
+  <text x="110" y="154" text-anchor="middle" font-size="13" fill="#6b21a8">starts three</text>
+  <rect x="250" y="40" width="340" height="51" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="420" y="61" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">worker for #41</text>
+  <text x="420" y="79" text-anchor="middle" font-size="13" fill="#0f172a">its own session, its own copy of the repo</text>
+  <rect x="250" y="103" width="340" height="51" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="420" y="124" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">worker for #42</text>
+  <text x="420" y="142" text-anchor="middle" font-size="13" fill="#0f172a">its own session, its own copy of the repo</text>
+  <rect x="250" y="166" width="340" height="51" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="420" y="187" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">worker for #44</text>
+  <text x="420" y="205" text-anchor="middle" font-size="13" fill="#0f172a">its own session, its own copy of the repo</text>
+  <line x1="180" y1="140" x2="248" y2="66" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#day5workers-m7c3aed)"/>
+  <line x1="180" y1="140" x2="248" y2="128" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#day5workers-m7c3aed)"/>
+  <line x1="180" y1="140" x2="248" y2="192" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#day5workers-m7c3aed)"/>
+  <rect x="640" y="40" width="410" height="113" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+  <text x="845" y="65" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">a worker writes no plan and waits for no go</text>
+  <text x="845" y="83" text-anchor="middle" font-size="13" fill="#475569">it reads its issue and the decisions, and builds;</text>
+  <text x="845" y="101" text-anchor="middle" font-size="13" fill="#475569">two reviewers check the code</text>
+  <text x="845" y="119" text-anchor="middle" font-size="13" fill="#475569">its first message is a question, a split,</text>
+  <text x="845" y="137" text-anchor="middle" font-size="13" fill="#475569">or the report of its landing</text>
+  <line x1="590" y1="128" x2="638" y2="128" stroke="#334155" stroke-width="1.8" marker-end="url(#day5workers-m334155)"/>
+  <text x="40" y="251" text-anchor="start" font-size="12" fill="#475569">Done: every scenario has a passing test, Landfall landed it, and Landfall's check shows no break of its own.</text>
+  <text x="40" y="269" text-anchor="start" font-size="12" fill="#475569">Then its record is on the issue, the issue is Done, and it cleaned up.</text>
+  <text x="40" y="287" text-anchor="start" font-size="12" fill="#475569">A line the sources don't settle is a question for you, not a guess.</text>
 </svg>
 </div></figure>
 <p>Then they build. Each worker writes the code and its tests itself. A bug is fixed test first: a failing test in its own commit, then the fix. A worker writes its own SQL, and the database designer measures each new or changed query on a large copy of the data.</p>
-<p>When a worker thinks it's done, it doesn't grade its own work. It sends two reviewers at once, each alone, with the issue, the diff, the decision record, the architecture doc, the principles, the mockup pages, the README's opening paragraph on who uses the product, the designer's measurements, the name of the test for each line of the issue's "What must still be true", and whether the project labels its tests. Nothing else: not its notes, not an earlier review. Each reviewer goes scenario by scenario first: is each Then true in every state production can reach, starting from a real entry point such as a route, a job or a webhook, and does a test really prove it? Then it reads the design, the queries and the tests. It scores each finding from 1 to 10 for what it costs a customer, and says "not sure" when it could not tell. Then one of the two merges both lists: a finding on the same line for the same fault is one item, found by both. A security reviewer joins when the change touches sign-in, secrets or input from outside, with the repository's security rules as its claims. None of them can edit anything. None of them can reach the network. When only one reviewer finds a fault, the other checks the evidence. The worker fixes findings both saw or the other confirmed. It drops disproved findings. Only unresolved findings go by score. Below 8 the worker drops them. At 8 or higher it fixes them or cites the line proving the code is correct. Where your project labels its tests, a reviewer also checks each reason for a test having no label, and when the worker disagrees it comes to you, whatever its score. The first reviewer then checks the fixes and each rejection, once, and keeps a rejected item only with the path from a real entry point to the wrong result. What it still keeps goes to the foreman, which asks you with both paths; your answer is the ruling. A landing is refused until each kept item has a fix commit or that ruling. The tests run on the final commit and leave a receipt that names it, and nothing can be pushed until the receipt matches. Then one pull request goes up, with <code>Fixes #41</code> and the list of what wasn't proved, and the issue moves to In Review.</p>
-<figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1320 532" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
-    <defs><marker id="review-m16a34a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="review-m6366f1" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker><marker id="review-m6b7280" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="review-md97706" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="review-mdb2777" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="review-mdc2626" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
-  <text x="40" y="40" text-anchor="start" font-size="20" font-weight="600" fill="#1f2937">The review: two reviewers who read cold, one merged list, one re-check</text>
-  <rect x="40" y="120" width="251" height="74" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
-  <text x="166" y="146" text-anchor="middle" font-size="14" font-weight="600" fill="#312e81">the worker</text>
-  <text x="166" y="162" text-anchor="middle" font-size="12" fill="#4338ca">finishes the change and sends</text>
-  <text x="166" y="178" text-anchor="middle" font-size="12" fill="#4338ca">the issue, the diff, the design</text>
-  <rect x="341" y="70" width="265" height="66" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="474" y="92" text-anchor="middle" font-size="14" font-weight="600" fill="#78350f">reviewer A</text>
-  <text x="474" y="108" text-anchor="middle" font-size="12" fill="#92400e">scenario by scenario, then design,</text>
-  <text x="474" y="124" text-anchor="middle" font-size="12" fill="#92400e">queries and tests; scores 1 to 10</text>
-  <rect x="341" y="144" width="265" height="66" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="474" y="166" text-anchor="middle" font-size="14" font-weight="600" fill="#78350f">reviewer B</text>
-  <text x="474" y="182" text-anchor="middle" font-size="12" fill="#92400e">scenario by scenario, then design,</text>
-  <text x="474" y="198" text-anchor="middle" font-size="12" fill="#92400e">queries and tests; scores 1 to 10</text>
-  <rect x="341" y="218" width="236" height="32" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
-  <text x="459" y="238" text-anchor="middle" font-size="12" fill="#7f1d1d">security reviewer, when needed</text>
-  <rect x="341" y="260" width="279" height="48" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
-  <text x="481" y="280" text-anchor="middle" font-size="12" fill="#6b7280">each reads alone: no author's notes,</text>
-  <text x="481" y="296" text-anchor="middle" font-size="12" fill="#6b7280">no editing, no network</text>
-  <line x1="291" y1="160" x2="339" y2="160" stroke="#6b7280" stroke-width="2" marker-end="url(#review-m6b7280)"/>
-  <rect x="676" y="110" width="237" height="90" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="1.5"/>
-  <text x="794" y="136" text-anchor="middle" font-size="14" font-weight="600" fill="#164e63">one merged list</text>
-  <text x="794" y="152" text-anchor="middle" font-size="12" fill="#155e75">when only one finds a bug,</text>
-  <text x="794" y="168" text-anchor="middle" font-size="12" fill="#155e75">the reviewer who missed</text>
-  <text x="794" y="184" text-anchor="middle" font-size="12" fill="#155e75">it checks the evidence</text>
-  <line x1="606" y1="100" x2="674" y2="140" stroke="#6b7280" stroke-width="2" marker-end="url(#review-m6b7280)"/>
-  <line x1="606" y1="174" x2="674" y2="170" stroke="#6b7280" stroke-width="2" marker-end="url(#review-m6b7280)"/>
-  <rect x="973" y="70" width="287" height="90" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
-  <text x="1116" y="96" text-anchor="middle" font-size="14" font-weight="600" fill="#14532d">fixed</text>
-  <text x="1116" y="112" text-anchor="middle" font-size="12" fill="#166534">found by both or confirmed</text>
-  <text x="1116" y="128" text-anchor="middle" font-size="12" fill="#166534">unresolved at 8 or higher</text>
-  <text x="1116" y="144" text-anchor="middle" font-size="12" fill="#166534">unless rebutted with proof</text>
-  <rect x="973" y="184" width="244" height="74" rx="10" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
-  <text x="1095" y="210" text-anchor="middle" font-size="14" font-weight="600" fill="#374151">to the foreman</text>
-  <text x="1095" y="226" text-anchor="middle" font-size="12" fill="#4b5563">what the re-check still keeps:</text>
-  <text x="1095" y="242" text-anchor="middle" font-size="12" fill="#4b5563">it asks you; you rule</text>
-  <rect x="973" y="282" width="237" height="74" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
-  <text x="1091" y="308" text-anchor="middle" font-size="14" font-weight="600" fill="#6b7280">dropped</text>
-  <text x="1091" y="324" text-anchor="middle" font-size="12" fill="#6b7280">disproved at any score</text>
-  <text x="1091" y="340" text-anchor="middle" font-size="12" fill="#6b7280">or unresolved below 8</text>
-  <line x1="913" y1="140" x2="971" y2="115" stroke="#16a34a" stroke-width="2" marker-end="url(#review-m16a34a)"/>
-  <line x1="913" y1="160" x2="971" y2="221" stroke="#6b7280" stroke-width="2" marker-end="url(#review-m6b7280)"/>
-  <line x1="913" y1="180" x2="971" y2="319" stroke="#6b7280" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#review-m6b7280)"/>
-  <rect x="554" y="386" width="482" height="56" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
-  <text x="794" y="410" text-anchor="middle" font-size="12" fill="#4338ca">the same reviewer re-checks the fixes and each rejection, once;</text>
-  <text x="794" y="426" text-anchor="middle" font-size="12" fill="#4338ca">a landing waits until each item it keeps is fixed or ruled on</text>
-  <path d="M 1260 90 L 1284 90 L 1284 472 L 166 472 L 166 196" fill="none" stroke="#6366f1" stroke-width="2" stroke-linejoin="round" marker-end="url(#review-m6366f1)"/>
-  <text x="40" y="512" text-anchor="start" font-size="13" fill="#4b5563">Then: the tests run on the final commit, and the change lands, or one pull request goes up.</text>
+<p>When a worker thinks it's done, it doesn't grade its own work. It sends two reviewers at once, each alone, with the issue, the diff, the decision record, the architecture doc, the principles, the mockup pages, the README's opening paragraph on who uses the product, the designer's measurements, the name of the test for each line of the issue's "What must still be true", and whether the project labels its tests. Nothing else: not its notes, not an earlier review. Each reviewer goes scenario by scenario first: is each Then true in every state production can reach, starting from a real entry point such as a route, a job or a webhook, and does a test really prove it? Then it reads the design, the queries and the tests. It scores each finding from 1 to 10 for what it costs a customer, and says "not sure" when it could not tell. Then one of the two merges both lists: a finding on the same line for the same fault is one item, found by both. A security reviewer joins when the change touches sign-in, secrets or input from outside, with the repository's security rules as its claims. None of them can edit anything. None of them can reach the network. When only one reviewer finds a fault, the other checks the evidence. The worker fixes findings both saw or the other confirmed. It drops disproved findings. Only unresolved findings go by score. Below 8 the worker drops them. At 8 or higher it fixes them or cites the line proving the code is correct. Where your project labels its tests, a reviewer also checks each reason for a test having no label, and when the worker disagrees it comes to you, whatever its score. The first reviewer then checks the fixes and each rejection, once, and keeps a rejected item only with the path from a real entry point to the wrong result. What it still keeps goes to the foreman, which asks you with both paths; your answer is the ruling. A hand-in is refused until each kept item has a fix commit or that ruling. Then the worker runs the tests it chose and hands its own branch in with git. Landfall, a separate program on your machine, lands it on main and then checks the landing. The worker reads that check and fixes any test its landing broke. It posts its record on the issue, with the list of what wasn't proved, and sets the issue Done.</p>
+<figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1327 589" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
+    <defs><marker id="review-m16a34a" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="review-m334155" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="review-m3b82f6" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/></marker><marker id="review-m7c3aed" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="review-md97706" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="review-mdb2777" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="review-mdc2626" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
+  <text x="664" y="42" text-anchor="middle" font-size="26" font-weight="700" fill="#0f172a">The review</text>
+  <text x="664" y="70" text-anchor="middle" font-size="15" fill="#475569">Two reviewers who read cold, one merged list, one re-check.</text>
+  <rect x="40" y="170" width="270" height="78" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="175" y="196" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">the worker</text>
+  <text x="175" y="214" text-anchor="middle" font-size="13" fill="#0f172a">finishes the change and sends</text>
+  <text x="175" y="232" text-anchor="middle" font-size="13" fill="#0f172a">the issue, the diff, the design</text>
+  <rect x="360" y="110" width="285" height="70" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+  <text x="502" y="132" text-anchor="middle" font-size="14" font-weight="700" fill="#78350f">reviewer A</text>
+  <text x="502" y="150" text-anchor="middle" font-size="13" fill="#92400e">scenario by scenario, then design,</text>
+  <text x="502" y="168" text-anchor="middle" font-size="13" fill="#92400e">queries and tests; scores 1 to 10</text>
+  <rect x="360" y="188" width="285" height="70" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+  <text x="502" y="210" text-anchor="middle" font-size="14" font-weight="700" fill="#78350f">reviewer B</text>
+  <text x="502" y="228" text-anchor="middle" font-size="13" fill="#92400e">scenario by scenario, then design,</text>
+  <text x="502" y="246" text-anchor="middle" font-size="13" fill="#92400e">queries and tests; scores 1 to 10</text>
+  <rect x="360" y="266" width="254" height="33" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="487" y="287" text-anchor="middle" font-size="13" fill="#7f1d1d">security reviewer, when needed</text>
+  <rect x="360" y="307" width="309" height="33" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+  <text x="514" y="328" text-anchor="middle" font-size="13" fill="#92400e">database designer, when tables change</text>
+  <rect x="360" y="350" width="301" height="51" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="510" y="371" text-anchor="middle" font-size="13" fill="#475569">each reads alone: no author's notes,</text>
+  <text x="510" y="389" text-anchor="middle" font-size="13" fill="#475569">no editing, no network</text>
+  <line x1="310" y1="210" x2="358" y2="210" stroke="#334155" stroke-width="1.8" marker-end="url(#review-m334155)"/>
+  <rect x="715" y="150" width="231" height="96" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="1.5"/>
+  <text x="830" y="176" text-anchor="middle" font-size="14" font-weight="700" fill="#164e63">one merged list</text>
+  <text x="830" y="194" text-anchor="middle" font-size="13" fill="#155e75">when only one finds a bug,</text>
+  <text x="830" y="212" text-anchor="middle" font-size="13" fill="#155e75">the reviewer who missed</text>
+  <text x="830" y="230" text-anchor="middle" font-size="13" fill="#155e75">it checks the evidence</text>
+  <line x1="645" y1="140" x2="713" y2="180" stroke="#334155" stroke-width="1.8" marker-end="url(#review-m334155)"/>
+  <line x1="645" y1="218" x2="713" y2="210" stroke="#334155" stroke-width="1.8" marker-end="url(#review-m334155)"/>
+  <rect x="1006" y="110" width="231" height="96" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="1121" y="136" text-anchor="middle" font-size="14" font-weight="700" fill="#14532d">fixed</text>
+  <text x="1121" y="154" text-anchor="middle" font-size="13" fill="#14532d">found by both or confirmed</text>
+  <text x="1121" y="172" text-anchor="middle" font-size="13" fill="#14532d">unresolved at 8 or higher</text>
+  <text x="1121" y="190" text-anchor="middle" font-size="13" fill="#14532d">unless rebutted with proof</text>
+  <rect x="1006" y="230" width="262" height="78" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+  <text x="1137" y="256" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">to the foreman</text>
+  <text x="1137" y="274" text-anchor="middle" font-size="13" fill="#475569">what the re-check still keeps:</text>
+  <text x="1137" y="292" text-anchor="middle" font-size="13" fill="#475569">it asks you; you rule</text>
+  <rect x="1006" y="332" width="200" height="78" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="1106" y="358" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">dropped</text>
+  <text x="1106" y="376" text-anchor="middle" font-size="13" fill="#475569">disproved at any score</text>
+  <text x="1106" y="394" text-anchor="middle" font-size="13" fill="#475569">or unresolved below 8</text>
+  <line x1="946" y1="180" x2="1004" y2="158" stroke="#16a34a" stroke-width="1.8" marker-end="url(#review-m16a34a)"/>
+  <line x1="946" y1="200" x2="1004" y2="269" stroke="#334155" stroke-width="1.8" marker-end="url(#review-m334155)"/>
+  <line x1="946" y1="220" x2="1004" y2="371" stroke="#334155" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#review-m334155)"/>
+  <rect x="582" y="440" width="535" height="59" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+  <text x="850" y="465" text-anchor="middle" font-size="13" fill="#92400e">the same reviewer re-checks the fixes and each rejection, once;</text>
+  <text x="850" y="483" text-anchor="middle" font-size="13" fill="#92400e">the work leaves only once each item it keeps is fixed or ruled on</text>
+  <path d="M 1237 130 L 1292 130 L 1292 529 L 175 529 L 175 250" fill="none" stroke="#d97706" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#review-md97706)"/>
+  <text x="40" y="569" text-anchor="start" font-size="13" fill="#475569">Then the worker runs the tests it chose, hands its own branch in with git, and Landfall lands it on main.</text>
 </svg>
 </div>
 <figcaption>Two reviewers read independently. Each checks what the other alone found. The first merges the lists and checks fixes and rejections once. Disputes go to the foreman, who asks you. No issue is filed from a review.</figcaption></figure>
 <p>Meanwhile you're having coffee. A worker's question lands at the foreman, which re-reads the issue's comments and Korium for an answer you already gave and relays it with the line quoted. Anything you have not answered reaches you one question at a time, in customer words, and your answer goes back verbatim and onto the issue so the next session finds it. The foreman decides how the work runs; what the product does, says or charges, and who may do what, are yours. A worker that stops on a failure gets one message; a second failure parks the issue with a comment saying what happened, and the run goes on without it.</p>
-<p>When a pull request is ready, every review item its worker's rule says to fix is already fixed in it, and nothing else reaches you unless a worker disputes an item the reviewer kept, a worker and a reviewer disagree on a test having no label, or the decision record and a mockup disagree; that comes one item at a time, and you answer it. No issue is ever filed from a review. When its checks pass, its review is clean, every line is answered and the worker has cleaned up after itself, the foreman queues it to be merged. It closes the issue, and any big issue whose pieces are now all done, then starts the next issue, one that waited on this one first, in that worker in the desktop app or in a fresh session in the terminal. By the end of the day every issue is merged, parked or skipped, and you get one line per issue saying which, with how many merged.</p>
-<figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1090 282" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
-    <defs><marker id="day6coffee-m16a34a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="day6coffee-m6366f1" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker><marker id="day6coffee-m6b7280" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="day6coffee-md97706" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="day6coffee-mdb2777" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="day6coffee-mdc2626" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
+<p>When a worker's work has landed, every review item its worker's rule says to fix is already fixed in it, and nothing else reaches you unless a worker disputes an item the reviewer kept, a worker and a reviewer disagree on a test having no label, or the decision record and a mockup disagree; that comes one item at a time, and you answer it. No issue is ever filed from a review. A worker's report of its landing means the whole job is finished, so the foreman checks none of it again. It starts the issues that waited on this one, in that worker in the desktop app or in a fresh session in the terminal. By the end of the day every issue is landed, parked or left out, and you get one line per issue saying which, with how many landed.</p>
+<figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1136 288" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
+    <defs><marker id="day6coffee-m16a34a" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="day6coffee-m334155" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="day6coffee-m3b82f6" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/></marker><marker id="day6coffee-m7c3aed" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="day6coffee-md97706" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="day6coffee-mdb2777" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="day6coffee-mdc2626" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
   <circle cx="90" cy="64" r="26" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
-  <text x="90" y="69" text-anchor="middle" font-size="13" font-weight="600" fill="#9d174d">you</text>
+  <text x="90" y="69" text-anchor="middle" font-size="13" font-weight="700" fill="#831843">you</text>
   <path d="M 128 56 h 26 v 20 a 6 6 0 0 1 -6 6 h -14 a 6 6 0 0 1 -6 -6 z" fill="#fde68a" stroke="#d97706"/><path d="M 154 62 h 6 a 5 5 0 0 1 0 10 h -6" fill="none" stroke="#d97706"/>
-  <text x="90" y="180" text-anchor="middle" font-size="12" fill="#6b7280">having coffee</text>
-  <rect x="330" y="60" width="215" height="58" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
-  <text x="438" y="86" text-anchor="middle" font-size="14" font-weight="600" fill="#312e81">the foreman</text>
-  <text x="438" y="102" text-anchor="middle" font-size="12" fill="#4338ca">relays your earlier answer</text>
-  <rect x="655" y="50" width="395" height="73" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
-  <text x="853" y="75" text-anchor="middle" font-size="13" font-weight="600" fill="#6b7280">a worker asks</text>
-  <text x="853" y="91" text-anchor="middle" font-size="12" fill="#6b7280">"does the limit count drafts, or only saved notes?"</text>
-  <text x="853" y="107" text-anchor="middle" font-size="12" fill="#6b7280">it already re-read the issue's comments</text>
-  <line x1="655" y1="86" x2="547" y2="86" stroke="#6b7280" stroke-width="2" marker-end="url(#day6coffee-m6b7280)"/>
-  <rect x="330" y="154" width="322" height="48" rx="10" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
-  <text x="491" y="174" text-anchor="middle" font-size="12" fill="#4b5563">found in the decision record, line quoted:</text>
-  <text x="491" y="190" text-anchor="middle" font-size="12" fill="#4b5563">"saved notes only." Written on the issue.</text>
-  <line x1="438" y1="118" x2="438" y2="152" stroke="#6b7280" stroke-width="2" marker-end="url(#day6coffee-m6b7280)"/>
-  <path d="M 330 90 L 230 90 L 230 150 L 90 150 L 90 92" fill="none" stroke="#db2777" stroke-width="2" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#day6coffee-mdb2777)"/>
-  <text x="160" y="142" text-anchor="middle" font-size="11" fill="#9d174d">what you have not answered</text>
-  <rect x="682" y="154" width="322" height="48" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
-  <text x="844" y="174" text-anchor="middle" font-size="12" fill="#7c2d12">a worker fails twice: the issue is parked,</text>
-  <text x="844" y="190" text-anchor="middle" font-size="12" fill="#7c2d12">with a comment saying what happened</text>
-  <rect x="40" y="226" width="1010" height="32" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
-  <text x="545" y="246" text-anchor="middle" font-size="12" fill="#166534">end of day: #41 merged, #42 merged, #43 merged, #44 parked (needs a decision), #45 merged ... one line per issue</text>
+  <text x="90" y="180" text-anchor="middle" font-size="12" fill="#475569">having coffee</text>
+  <rect x="330" y="60" width="231" height="60" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="445" y="86" text-anchor="middle" font-size="14" font-weight="700" fill="#3b0764">the foreman</text>
+  <text x="445" y="104" text-anchor="middle" font-size="13" fill="#6b21a8">relays your earlier answer</text>
+  <rect x="671" y="50" width="426" height="77" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="884" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">a worker asks</text>
+  <text x="884" y="93" text-anchor="middle" font-size="13" fill="#0f172a">"does the limit count drafts, or only saved notes?"</text>
+  <text x="884" y="111" text-anchor="middle" font-size="13" fill="#0f172a">it already re-read the issue's comments</text>
+  <line x1="671" y1="86" x2="563" y2="86" stroke="#334155" stroke-width="1.8" marker-end="url(#day6coffee-m334155)"/>
+  <rect x="330" y="156" width="348" height="51" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+  <text x="504" y="177" text-anchor="middle" font-size="13" fill="#475569">found in the decision record, line quoted:</text>
+  <text x="504" y="195" text-anchor="middle" font-size="13" fill="#475569">"saved notes only." Written on the issue.</text>
+  <line x1="445" y1="120" x2="445" y2="154" stroke="#334155" stroke-width="1.8" marker-end="url(#day6coffee-m334155)"/>
+  <path d="M 330 90 L 230 90 L 230 150 L 90 150 L 90 92" fill="none" stroke="#db2777" stroke-width="1.8" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#day6coffee-mdb2777)"/>
+  <text x="160" y="142" text-anchor="middle" font-size="11" fill="#831843">what you have not answered</text>
+  <rect x="708" y="156" width="348" height="51" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="881" y="177" text-anchor="middle" font-size="13" fill="#7c2d12">a worker fails twice: the issue is parked,</text>
+  <text x="881" y="195" text-anchor="middle" font-size="13" fill="#7c2d12">with a comment saying what happened</text>
+  <rect x="40" y="231" width="1056" height="33" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="568" y="252" text-anchor="middle" font-size="13" fill="#14532d">end of day: #41 landed, #42 landed, #43 landed, #44 parked (needs a decision), #45 landed ... one line per issue</text>
 </svg>
 </div></figure>
-<figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1198 653" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
-    <defs><marker id="workflow-m16a34a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="workflow-m6366f1" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"/></marker><marker id="workflow-m6b7280" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="workflow-md97706" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="workflow-mdb2777" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="workflow-mdc2626" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
-  <text x="40" y="40" text-anchor="start" font-size="20" font-weight="600" fill="#1f2937">A run: you review the issues, a foreman plans, workers build in parallel</text>
-  <rect x="40" y="70" width="359" height="90" rx="10" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
-  <text x="220" y="96" text-anchor="middle" font-size="14" font-weight="600" fill="#374151">the work, written down</text>
-  <text x="220" y="112" text-anchor="middle" font-size="12" fill="#4b5563">project README: why, shape, rules</text>
-  <text x="220" y="128" text-anchor="middle" font-size="12" fill="#4b5563">issues: from one template, drafted by an agent</text>
-  <text x="220" y="144" text-anchor="middle" font-size="12" fill="#4b5563">decision records, mockups</text>
-  <rect x="439" y="70" width="431" height="90" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="655" y="96" text-anchor="middle" font-size="14" font-weight="600" fill="#78350f">/review-issue</text>
-  <text x="655" y="112" text-anchor="middle" font-size="12" fill="#92400e">you and an agent walk each issue, one question at a time</text>
-  <text x="655" y="128" text-anchor="middle" font-size="12" fill="#92400e">your answers go in word for word</text>
-  <text x="655" y="144" text-anchor="middle" font-size="12" fill="#92400e">ready only on your yes</text>
-  <line x1="399" y1="110" x2="437" y2="110" stroke="#6b7280" stroke-width="2" marker-end="url(#workflow-m6b7280)"/>
-  <rect x="171" y="220" width="568" height="74" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
-  <text x="455" y="246" text-anchor="middle" font-size="14" font-weight="600" fill="#312e81">/kickoff</text>
-  <text x="455" y="262" text-anchor="middle" font-size="12" fill="#4338ca">reads the brief and every issue, works out the order, asks how many workers</text>
-  <text x="455" y="278" text-anchor="middle" font-size="12" fill="#4338ca">you decide how many run at once</text>
-  <path d="M 655 160 L 655 190 L 455 190 L 455 218" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" marker-end="url(#workflow-m6b7280)"/>
-  <rect x="40" y="364" width="349" height="142" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
-  <text x="214" y="392" text-anchor="middle" font-size="14" font-weight="600" fill="#6b7280">worker for issue #41</text>
-  <text x="214" y="408" text-anchor="middle" font-size="12" fill="#6b7280">1. read the issue, the README, the decisions</text>
-  <text x="214" y="424" text-anchor="middle" font-size="12" fill="#6b7280">2. build, test first; search memory</text>
-  <text x="214" y="440" text-anchor="middle" font-size="12" fill="#6b7280">3. two reviewers side by side, lists merged</text>
-  <text x="214" y="456" text-anchor="middle" font-size="12" fill="#6b7280">4. verify findings, fix, then re-check</text>
-  <text x="214" y="472" text-anchor="middle" font-size="12" fill="#6b7280">5. push check: tests on this commit</text>
-  <text x="214" y="488" text-anchor="middle" font-size="12" fill="#6b7280">6. one pull request, Fixes #41</text>
-  <rect x="425" y="364" width="349" height="142" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
-  <text x="599" y="392" text-anchor="middle" font-size="14" font-weight="600" fill="#6b7280">worker for issue #42</text>
-  <text x="599" y="408" text-anchor="middle" font-size="12" fill="#6b7280">1. read the issue, the README, the decisions</text>
-  <text x="599" y="424" text-anchor="middle" font-size="12" fill="#6b7280">2. build, test first; search memory</text>
-  <text x="599" y="440" text-anchor="middle" font-size="12" fill="#6b7280">3. two reviewers side by side, lists merged</text>
-  <text x="599" y="456" text-anchor="middle" font-size="12" fill="#6b7280">4. verify findings, fix, then re-check</text>
-  <text x="599" y="472" text-anchor="middle" font-size="12" fill="#6b7280">5. push check: tests on this commit</text>
-  <text x="599" y="488" text-anchor="middle" font-size="12" fill="#6b7280">6. one pull request, Fixes #42</text>
-  <rect x="810" y="364" width="349" height="142" rx="10" fill="#f9fafb" stroke="#d1d5db" stroke-width="1.5"/>
-  <text x="984" y="392" text-anchor="middle" font-size="14" font-weight="600" fill="#6b7280">worker for issue #45</text>
-  <text x="984" y="408" text-anchor="middle" font-size="12" fill="#6b7280">1. read the issue, the README, the decisions</text>
-  <text x="984" y="424" text-anchor="middle" font-size="12" fill="#6b7280">2. build, test first; search memory</text>
-  <text x="984" y="440" text-anchor="middle" font-size="12" fill="#6b7280">3. two reviewers side by side, lists merged</text>
-  <text x="984" y="456" text-anchor="middle" font-size="12" fill="#6b7280">4. verify findings, fix, then re-check</text>
-  <text x="984" y="472" text-anchor="middle" font-size="12" fill="#6b7280">5. push check: tests on this commit</text>
-  <text x="984" y="488" text-anchor="middle" font-size="12" fill="#6b7280">6. one pull request, Fixes #45</text>
-  <path d="M 455 294 L 455 334 L 214 334 L 214 362" fill="none" stroke="#6366f1" stroke-width="2" stroke-linejoin="round" marker-end="url(#workflow-m6366f1)"/>
-  <path d="M 455 294 L 455 334 L 599 334 L 599 362" fill="none" stroke="#6366f1" stroke-width="2" stroke-linejoin="round" marker-end="url(#workflow-m6366f1)"/>
-  <path d="M 455 294 L 455 334 L 984 334 L 984 362" fill="none" stroke="#6366f1" stroke-width="2" stroke-linejoin="round" marker-end="url(#workflow-m6366f1)"/>
-  <text x="214" y="326" text-anchor="middle" font-size="12" fill="#4338ca">one fresh session per issue, each in its own worktree</text>
-  <path d="M 1128 364 L 1128 257 L 741 257" fill="none" stroke="#6b7280" stroke-width="2" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#workflow-m6b7280)"/>
-  <text x="751" y="249" text-anchor="start" font-size="11" fill="#6b7280">questions and reports come back to the foreman</text>
-  <rect x="40" y="546" width="1118" height="57" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
-  <text x="599" y="571" text-anchor="middle" font-size="13" font-weight="600" fill="#14532d">the foreman queues each finished PR, closes its issue, and gives that worker its next issue</text>
-  <text x="599" y="587" text-anchor="middle" font-size="12" fill="#166534">the run ends when every issue is merged, parked or skipped, with one line per issue saying which</text>
-  <line x1="214" y1="506" x2="214" y2="544" stroke="#16a34a" stroke-width="2" marker-end="url(#workflow-m16a34a)"/>
-  <line x1="599" y1="506" x2="599" y2="544" stroke="#16a34a" stroke-width="2" marker-end="url(#workflow-m16a34a)"/>
-  <line x1="984" y1="506" x2="984" y2="544" stroke="#16a34a" stroke-width="2" marker-end="url(#workflow-m16a34a)"/>
-  <text x="40" y="633" text-anchor="start" font-size="12" fill="#6b7280">A worker that stops on a failure gets one message; a second failure parks the issue with a comment. Memory steps run only when Korium is connected.</text>
+<figure><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 1277 856" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
+    <defs><marker id="workflow-m16a34a" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="workflow-m334155" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="workflow-m3b82f6" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/></marker><marker id="workflow-m7c3aed" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="workflow-md97706" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="workflow-mdb2777" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="workflow-mdc2626" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
+  <text x="638" y="42" text-anchor="middle" font-size="26" font-weight="700" fill="#0f172a">A run, from your issues to main</text>
+  <text x="638" y="70" text-anchor="middle" font-size="15" fill="#475569">You review the issues, a foreman plans, workers build side by side, and Landfall lands each piece on main.</text>
+  <rect x="40" y="110" width="387" height="96" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+  <text x="233" y="136" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">the work, written down</text>
+  <text x="233" y="154" text-anchor="middle" font-size="13" fill="#475569">project README: why, shape, rules</text>
+  <text x="233" y="172" text-anchor="middle" font-size="13" fill="#475569">issues: from one template, drafted by an agent</text>
+  <text x="233" y="190" text-anchor="middle" font-size="13" fill="#475569">decision records, mockups</text>
+  <rect x="467" y="110" width="465" height="96" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+  <text x="699" y="136" text-anchor="middle" font-size="14" font-weight="700" fill="#78350f">/review-issue</text>
+  <text x="699" y="154" text-anchor="middle" font-size="13" fill="#92400e">you and an agent walk each issue, one question at a time</text>
+  <text x="699" y="172" text-anchor="middle" font-size="13" fill="#92400e">your answers go in word for word</text>
+  <text x="699" y="190" text-anchor="middle" font-size="13" fill="#92400e">ready only on your yes</text>
+  <line x1="427" y1="150" x2="465" y2="150" stroke="#334155" stroke-width="1.8" marker-end="url(#workflow-m334155)"/>
+  <rect x="155" y="266" width="714" height="78" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="512" y="292" text-anchor="middle" font-size="14" font-weight="700" fill="#3b0764">/kickoff</text>
+  <text x="512" y="310" text-anchor="middle" font-size="13" fill="#6b21a8">reads the brief and every issue, works out the order, tells you the plan as a short list</text>
+  <text x="512" y="328" text-anchor="middle" font-size="13" fill="#6b21a8">on your go, starts a worker on every issue that can start</text>
+  <path d="M 699 206 L 699 236 L 512 236 L 512 264" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#workflow-m334155)"/>
+  <rect x="40" y="414" width="375" height="118" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="228" y="442" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">worker for issue #41</text>
+  <text x="228" y="460" text-anchor="middle" font-size="13" fill="#0f172a">1. read the issue, the README, the decisions</text>
+  <text x="228" y="478" text-anchor="middle" font-size="13" fill="#0f172a">2. build, test first; search memory</text>
+  <text x="228" y="496" text-anchor="middle" font-size="13" fill="#0f172a">3. two reviewers side by side, lists merged</text>
+  <text x="228" y="514" text-anchor="middle" font-size="13" fill="#0f172a">4. verify findings, fix, then re-check</text>
+  <rect x="451" y="414" width="375" height="118" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="639" y="442" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">worker for issue #42</text>
+  <text x="639" y="460" text-anchor="middle" font-size="13" fill="#0f172a">1. read the issue, the README, the decisions</text>
+  <text x="639" y="478" text-anchor="middle" font-size="13" fill="#0f172a">2. build, test first; search memory</text>
+  <text x="639" y="496" text-anchor="middle" font-size="13" fill="#0f172a">3. two reviewers side by side, lists merged</text>
+  <text x="639" y="514" text-anchor="middle" font-size="13" fill="#0f172a">4. verify findings, fix, then re-check</text>
+  <rect x="862" y="414" width="375" height="118" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="1050" y="442" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">worker for issue #45</text>
+  <text x="1050" y="460" text-anchor="middle" font-size="13" fill="#0f172a">1. read the issue, the README, the decisions</text>
+  <text x="1050" y="478" text-anchor="middle" font-size="13" fill="#0f172a">2. build, test first; search memory</text>
+  <text x="1050" y="496" text-anchor="middle" font-size="13" fill="#0f172a">3. two reviewers side by side, lists merged</text>
+  <text x="1050" y="514" text-anchor="middle" font-size="13" fill="#0f172a">4. verify findings, fix, then re-check</text>
+  <path d="M 512 344 L 512 384 L 228 384 L 228 412" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#workflow-m7c3aed)"/>
+  <path d="M 512 344 L 512 384 L 639 384 L 639 412" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#workflow-m7c3aed)"/>
+  <path d="M 512 344 L 512 384 L 1050 384 L 1050 412" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#workflow-m7c3aed)"/>
+  <text x="228" y="376" text-anchor="middle" font-size="12" fill="#6b21a8">one fresh session per issue, each in its own worktree</text>
+  <path d="M 1208 414 L 1208 305 L 871 305" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#workflow-m334155)"/>
+  <text x="881" y="297" text-anchor="start" font-size="11" fill="#334155">questions and reports come back to the foreman</text>
+  <path d="M 228 532 L 228 562" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M 639 532 L 639 562" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M 1050 532 L 1050 562" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M 228 562 L 1050 562" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
+  <rect x="40" y="588" width="1198" height="113" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="639" y="613" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">each worker ships through Landfall</text>
+  <text x="639" y="631" text-anchor="middle" font-size="13" fill="#14532d">5. runs the tests it chose, and says which and why</text>
+  <text x="639" y="649" text-anchor="middle" font-size="13" fill="#14532d">6. hand-in.py commit, git push of its own branch, hand-in.py answer; Landfall lands it on main</text>
+  <text x="639" y="667" text-anchor="middle" font-size="13" fill="#14532d">7. reads Landfall's check of its landing, and fixes any test it broke</text>
+  <text x="639" y="685" text-anchor="middle" font-size="13" fill="#14532d">8. posts its record, sets the issue Done, cleans up, and reports to the foreman</text>
+  <line x1="639" y1="562" x2="639" y2="586" stroke="#16a34a" stroke-width="1.8" marker-end="url(#workflow-m16a34a)"/>
+  <rect x="40" y="747" width="1198" height="59" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="639" y="772" text-anchor="middle" font-size="13" fill="#6b21a8">then the foreman starts what that issue blocked</text>
+  <text x="639" y="790" text-anchor="middle" font-size="13" fill="#6b21a8">the run ends when every issue is landed, parked or left out, one line per issue</text>
+  <line x1="639" y1="701" x2="639" y2="745" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#workflow-m7c3aed)"/>
+  <text x="40" y="836" text-anchor="start" font-size="12" fill="#475569">A worker that stops on a failure gets one message; a second failure parks the issue with a comment. Memory steps run only when Korium is connected.</text>
 </svg>
 </div>
-<figcaption>The whole run on one page: you review the issues, the foreman plans, you pick how many workers, each worker follows the same six steps, and the foreman merges and hands out the next issue.</figcaption></figure>
+<figcaption>The whole run on one page: you review the issues, the foreman plans and starts workers on your go, each worker follows the same eight steps and lands through Landfall, and the foreman starts what each landing unblocked.</figcaption></figure>
 <p>The whole time, a set of small checks runs underneath. Nobody, not a worker, not a reviewer, not Claude in a hurry, reads a secret, force-pushes, pushes untested code, or lands a change while a finding the reviewer kept has no fix or ruling. You don't see those checks unless one says no, and when it does, it says why and what to do instead.</p>
 
 <h3>One issue on its own</h3>
@@ -362,7 +374,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 <p>Open Claude Code in a repository and run these two inside the session, not in a terminal, because only the in-session install asks you the four install options (a terminal install takes the defaults silently):</p>
 <pre>/plugin marketplace add kyroco/masthead
 /plugin install masthead@masthead</pre>
-<p>It asks whether to connect Korium memory (off unless you say so), whether to keep a code index in Korium (off), whether to keep AI attribution out of commits (on), and whether to start a helper that names no model on Opus at medium effort (off). Then run <code>/masthead:setup</code>. It asks four questions about the repository, or three when a memory is already connected, and one or two more when it finds a folder of decision records or no ignore line for its working files, and one about the architecture doc (it names the one it finds, or offers to draft one from the code), and writes nothing until you say yes: just you or the team (whether the settings are committed with the code), tests before a push (it finds your test command), whether its issues live in GitHub or Linear (one at a time, never both), and whether to connect a memory now, later or not at all. Run it again whenever you want to change an answer.</p>
+<p>It asks whether to connect Korium memory (off unless you say so), whether to keep a code index in Korium (off), whether to keep AI attribution out of commits (on), and whether to start a helper that names no model on Opus at medium effort (off). Then run <code>/masthead:setup</code>. It asks four questions about the repository, or three when a memory is already connected, and one or two more when it finds a folder of decision records or no ignore line for its working files, and one about the architecture doc (it names the one it finds, or offers to draft one from the code), and writes nothing until you say yes: just you or the team (whether the settings are committed with the code), tests before a push (it finds your test command), whether its issues live in GitHub or Linear (one at a time, never both), and whether to connect a memory now, later or not at all. Last, it asks whether Landfall is running for the repository, because every worker lands its work through Landfall. Run it again whenever you want to change an answer.</p>
 <p>To change an install option later, run <code>/plugin configure masthead@masthead</code>:</p>
 <div class="tablewrap"><table>
 <tr><th>Option</th><th>Default</th><th>What it does</th></tr>
@@ -374,7 +386,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 <p>To remove it: <code>claude plugin uninstall masthead@masthead</code>. The settings file setup wrote and the push check script are yours to delete.</p>
 
 <h2>What an issue has to say</h2>
-<p>Every issue is written from one template, in eleven sections: <b>Why</b> (the goal from the customer's side, in your words), <b>What happens</b> (the customer's steps), <b>Mockup</b>, <b>What must still be true</b> (what the product already does that this change could break, and the test found for each), <b>Scenarios</b> (only what changes: one "Given, When, Then" row per new outcome and what-if, with the exact words shown), <b>Non-functional requirements</b>, <b>Non-goals, and what must not change</b>, <b>What it touches</b> (each component, table and test, with the database designer's SQL), <b>Telemetry</b>, <b>Facts and assumptions</b>, and <b>Open questions</b>. An agent, the issue drafter, writes them and leaves every gap as a question for you. One issue is one pull request, built and proved by one worker in one session.</p>
+<p>Every issue is written from one template, in eleven sections: <b>Why</b> (the goal from the customer's side, in your words), <b>What happens</b> (the customer's steps), <b>Mockup</b>, <b>What must still be true</b> (what the product already does that this change could break, and the test found for each), <b>Scenarios</b> (only what changes: one "Given, When, Then" row per new outcome and what-if, with the exact words shown), <b>Non-functional requirements</b>, <b>Non-goals, and what must not change</b>, <b>What it touches</b> (each component, table and test, with the database designer's SQL), <b>Telemetry</b>, <b>Facts and assumptions</b>, and <b>Open questions</b>. An agent, the issue drafter, writes them and leaves every gap as a question for you. One issue is one landing, built and proved by one worker in one session.</p>
 
 <h2>Every check, what it refuses, and where it falls short</h2>
 <p>Each check is a short script, run by Claude Code at a fixed moment: before a tool call, after one, or when a session or helper stops. It reads what is about to happen and either lets it through or refuses it with a reason Claude can act on. The off switches are environment variables read from the check's own environment, so a session can't switch a check off for itself.</p>
@@ -402,12 +414,12 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 <h3>Fully on once the repository states the fact setup writes</h3>
 <div class="tablewrap"><table>
 <tr><th>Check</th><th>Runs</th><th>Refuses</th><th>Needs</th></tr>
-<tr><td><code>hard-gate.sh</code></td><td>before <code>git push</code>, <code>gh pr create</code> or a GitHub connector's <code>create_pull_request</code>; the test receipt and the secret scan first, then the stack checks, which are skipped when this exact commit already passed them</td><td>a push that carries something shaped like a secret, or fails a changed stack's format, compile, lint or type check; with the test command, a push until the push check reports the tests passed on this exact commit, and a push of any other commit</td><td>nothing for the secret scan and the stack checks; the test command from setup for the test receipt</td></tr>
+<tr><td><code>hard-gate.sh</code></td><td>before <code>git push</code>, <code>gh pr create</code> or a GitHub connector's <code>create_pull_request</code>; the test receipt and the secret scan first, then the stack checks, which are skipped when this exact commit already passed them</td><td>a push that carries something shaped like a secret, or fails a changed stack's format, compile, lint or type check; with the test command, a push until the push check reports the tests passed on this exact commit, and a push of any other commit; a hand-in to Landfall while a review item the reviewer still upholds has no fix or ruling; an agent's own push to main</td><td>nothing for the secret scan and the stack checks; the test command from setup for the test receipt</td></tr>
 <tr><td><code>adr-sections-gate.py</code>, <code>adr-structure-gate.sh</code></td><td>before a write; at stop; at session start</td><td>a decision record written without its sections, or an edit that drops one; a finish that leaves one short of them or with an unchecked claims list; at session start, one line when the folder named is outside the repository, since decision records live in the repository</td><td>the two gates only with a decision records folder named inside the repository, which setup writes when you ask for the fixed shape, and nothing is held in a repository that named none or named a folder outside it</td></tr>
 <tr><td><code>elixir-toolchain-env.sh</code>, <code>elixir-format-after-edit.sh</code></td><td>at session start; after an edit</td><td>nothing; pins the Elixir toolchain and formats an edited file</td><td>an Elixir root</td></tr>
 </table></div>
-<p>Where these three fall short, together: the fact names a file, and the copy that runs is the one in the checkout you are in. A branch can change the push check script or the toolchain file, the same way CI runs a pull request's own tests. The record of which commit passed is a file in the checkout too. So the push check is a guard against forgetting, not against intent; a pull request review is the guard against intent.</p>
-<p>The push gate also remembers that a commit passed its stack checks, in one line in the checkout's git folder, so a second push or the pull request on the same commit does not wait for them again. The line holds for the same files, the same base on main, the same gate script, the same pinned toolchain and the same place on the path for the main tools the checks call, and only while nothing is uncommitted or untracked and no file git ignores (installed packages, build output) has been added, removed, or changed in size or time stamp. Nothing is remembered in a checkout that holds a submodule, or after a run that skipped a check because its tool was not installed. It does not see a tool upgraded in place, or a change inside another worktree of the repository kept in the checkout: that one is a checkout of its own, with its own files and its own line.</p>
+<p>Where these three fall short, together: the fact names a file, and the copy that runs is the one in the checkout you are in. A branch can change the push check script or the toolchain file, the same way CI runs a pull request's own tests. The record of which commit passed is a file in the checkout too. So the push check is a guard against forgetting, not against intent. The guard against intent is you, since a change to the checks themselves waits for your OK.</p>
+<p>The push gate also remembers that a commit passed its stack checks, in one line in the checkout's git folder, so a second push of the same commit does not wait for them again. The line holds for the same files, the same base on main, the same gate script, the same pinned toolchain and the same place on the path for the main tools the checks call, and only while nothing is uncommitted or untracked and no file git ignores (installed packages, build output) has been added, removed, or changed in size or time stamp. Nothing is remembered in a checkout that holds a submodule, or after a run that skipped a check because its tool was not installed. It does not see a tool upgraded in place, or a change inside another worktree of the repository kept in the checkout: that one is a checkout of its own, with its own files and its own line.</p>
 <h3>On or off with an install option</h3>
 <div class="tablewrap"><table>
 <tr><th>Check</th><th>Option</th><th>Refuses</th></tr>

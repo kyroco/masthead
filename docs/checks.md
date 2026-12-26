@@ -85,64 +85,6 @@ name.
 
 What the helpers' shells may run: any command that only reads, however it is written (cd, git -C, sed -n, pipes, globs, quotes), and the repository's tests. The database designer also runs `psql`, `pg_restore`, `createdb` or `dropdb`, by its path or inside `docker exec`, in a design or an evaluation. She alone may list containers in any job (`docker ps`, `logs`, `port`, `docker compose ps`), and in a design or an evaluation start and stop a local one (`docker start`, `stop`, `restart`, and the same three under `docker compose`), in their plain forms only. She makes no container: `docker run` and `docker compose up` stay refused. Her job is the opening of her brief, or of her first message when she is the session itself.
 
-Where they fall short:
-
-- Both block checks match file names and command text, so a secret in an oddly
-  named file is not recognized.
-- A 1Password reference passes inside `op run`, which hands the value only to the
-  command and masks it in output. It is refused if the same command also runs
-  `op read`, `op inject`, `op item get` or `op document get`.
-- The output scan is a backstop after the fact.
-
-### Issues and commits
-
-| Check | Runs | Refuses |
-|---|---|---|
-| `issue-edit-gate.py` | Before a shell command, a GitHub connector issue edit or a Linear `UpdateIssue` | An issue edit that drops a line quoted as yours, or adds a `[NEEDS CLARIFICATION]` question with no `looked in:` part |
-| `connector-commit-gate.py` | Before a GitHub connector call | `push_files`, `create_or_update_file` and `delete_file`. These write a commit on GitHub that never passes the push gate's test check. Work goes up with `git push`. |
-
-How `issue-edit-gate.py` reads an edit:
-
-- **A line quoted as yours** is three or more words in quotes, with your name on
-  the line or on a heading above it. It knows you by the first name in git config,
-  or "the user" when you are the one speaking. A document quote on the same line
-  as your words is kept too.
-- **A `looked in:` part** names the decision record, the README rule and the
-  Korium query searched. A question already on the issue is left alone.
-- **On the shell**, it reads the new body only from `--body-file <path>`: a real
-  file (not a link) inside the git checkout, with the edit alone in its own
-  command. It refuses `--body`, standard input, a heredoc, a here-string, a session
-  folder that is no checkout, and anything around the edit, such as `sudo`, `env`,
-  `$(...)`, a shell keyword, a `cd` or another command.
-- **A connector edit with no `gh`, and every Linear edit** of an issue's text, is
-  checked against the issue as the session last read it. It is refused when the
-  session has not read it. A Linear `patch` is applied to that copy first.
-
-Where they fall short: `issue-edit-gate.py` guards against a line dropped by
-accident, like the other checks. It does not stop a session set on getting past
-it. `connector-commit-gate.py` also refuses another server's tool with the same
-name.
-
-### Risky actions and the web
-
-| Check | Runs | Refuses | Falls short |
-|---|---|---|---|
-| `irreversible-action-gate.sh` | Before a shell command | Force pushes, hard resets, `git clean`, deleting a remote branch, `--no-verify`, and destructive data and infrastructure commands | It refuses; it does not ask |
-| `untrusted-domain-deny.py` | Before a web fetch or search | Requests to paste sites and other hosts code should not reach | The host list is in the script |
-| `web-to-memory-gate.py` | After a web fetch, and before a write | Copying web text into files every session loads, or into memory, without a marker saying the web was read | Files inside a git repository are left alone, since a pull request shows them |
-
-### Helpers and reviewers
-
-| Check | Runs | Refuses |
-|---|---|---|
-| `agent-brief-gates.sh` | Before a helper is sent | A security reviewer brief that leaves out the claims to check; an architecture reviewer brief (sent by setup) without the decision record's path, its alignment lines or the architecture doc's path |
-| `dispatch-record-gate.sh` | Before a helper is sent | Nothing. It records which model each helper ran on. |
-| `review-write-fence.py` | Before a file write | A reviewer, the security reviewer or the architecture reviewer writing anything but its own findings file, or a scratch file under the review folder |
-| `shell-read-only.py` | Before a shell command | A reviewer, security reviewer, architecture reviewer, judge, diagnoser, reader or database designer running a command that deletes or writes a file outside /tmp and the review scratch folder, changes git, reaches beyond this machine, reads a credential, or starts or stops something |
-| `helper-gate.py` | Before a helper is sent; before a reader's web, Korium or message call | A helper starting any agent but the reader, or a reader on another model, effort or checkout; a reader using a tool the helper that started it may not use |
-| `designer-gate.py` | Before a helper is sent; before a shell command | A designer brief that does not open with its job (Design:, Review: or Evaluate:); a database program from the designer in a review; in a design or an evaluation, a database program chained to anything |
-| `verdict-gate.sh` | When a session or helper stops | A diagnosis case file whose verdict names no file and line, or has fewer than two numbered observations |
-
 What the reviewers' shells may run:
 
 | Agent | Allowed |
@@ -192,10 +134,13 @@ refuses:
 4. With a test command set: a push until the push check reports the tests passed
    on this exact commit, a push of any other commit, and a command line that
    changes the commit before it pushes (a rebase, commit or pull ahead of the
-   push).
-5. A pull request while a review item the reviewer upheld after its re-check
-   has neither a `Finding-fixed:` nor a `Finding-ruled:` line in a commit
-   message.
+   push). A worker's hand-in of its own work branch to Landfall needs no
+   receipt: the worker ran the tests the code index named for its change.
+5. A hand-in to Landfall while a review item the reviewer upheld after its
+   re-check has neither a `Finding-fixed:` nor a `Finding-ruled:` line in a
+   commit message.
+6. In a repository that lands through Landfall, an agent's own push to `main`.
+   Only Landfall moves it.
 
 ### What the decision record gates refuse
 

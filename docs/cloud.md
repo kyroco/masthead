@@ -120,8 +120,5 @@ start. With none, or more than one, nothing is written and the run goes on.
 | The foreman thread | Plans the run, asks you questions in its own thread, and never starts threads itself |
 | A worker thread | Sends every question and report to the foreman thread. It never asks you directly. |
 
-A thread cannot sleep while it waits on a batch run, because that would hold the
-thread. The foreman schedules a message to itself for later and ends its turn.
-
 Every step that differs between the terminal, the desktop app and a Project is in
 [references/hosts.md](../references/hosts.md).

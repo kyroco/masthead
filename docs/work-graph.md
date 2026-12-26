@@ -5,13 +5,13 @@ matters. This page is for maintainers and for anyone reading what the agents do.
 The tool itself is [`skills/work-on/graph.py`](../skills/work-on/graph.py); its
 opening comment is the full reference.
 
-The graph's files live on the shared branch: `landing` in the Landfall
-way, `main` in a repository that ships the pull request way. A worker's claim is a
-branch of its own on the remote, so no worker pushes to the shared branch to claim.
+The graph's files live on `main`, where Landfall lands every change. A worker's
+claim is a branch of its own on the remote, so no worker pushes to `main` to
+claim.
 
 ## Where it lives
 
-The graph is a folder in your repository. It lands on `landing` with the code, so
+The graph is a folder in your repository. It lands on `main` with the code, so
 the graph and the code always agree.
 
 | Path | What it holds |
@@ -66,8 +66,8 @@ Run these from a checkout of the repository.
 | `graph.py release <item> --reason R` | Put an item back to ready: its task branch is removed from the remote. |
 | `graph.py drop <item> --reason R` | Drop an item. |
 | `graph.py asked <item> --question Q` | Log that this item waits on the person. |
-| `graph.py defer <chapter> --to M --reason R` | Move every item of a chapter that is not done to the later milestone M. Refused while a worker holds one of its items. |
-| `graph.py resume <chapter>` | When that milestone starts, put the chapter's deferred items back to ready, or waiting. |
+| `graph.py defer <chapter> --to M --reason R` | Move every item of a chapter that is not done to the later milestone M. Refused while a worker holds one of its items. It changes the files in the checkout and pushes nothing. |
+| `graph.py resume <chapter>` | When that milestone starts, put the chapter's deferred items back to ready, or waiting. It changes the files in the checkout and pushes nothing. |
 | `graph.py log [<chapter>]` | Read the progress log. |
 | `graph.py packet <item>` / `packet-check <item>` | Print the searches that build the item's Korium packet, then check the packet. |
 | `graph.py guard --base <ref> [--head <ref>]` | Check that no landed rule was changed (see below). |
@@ -79,36 +79,34 @@ lost to another worker.
 
 When the person moves an issue to a later milestone, its foreman runs
 `graph.py defer <chapter> --to "<milestone>" --reason "<the person's words>"`.
-It reads the newest commit of `landing` and the workers' task branches, and lands
-its own commit there, so an item a worker claimed a moment ago is seen as held. Done items stay done. The rest are deferred: they
+It changes the graph's files in the checkout and pushes nothing: the foreman
+commits them on a work branch and hands that branch in, like any change. Done
+items stay done. The rest are deferred: they
 are not dropped, since an outcome check never is, and no worker claims them, so
-nobody has to hold them under a made-up name. The current milestone's
-acceptance and batch do not wait on them, and no item can be added to the
+nobody has to hold them under a made-up name. The current milestone does not
+wait on them, and no item can be added to the
 chapter while it is deferred, so setting up the graph never builds it twice.
 When the later milestone starts, its foreman runs `graph.py resume <chapter>`,
-which lands the same way.
+and hands its change in the same way.
 
 ## How a claim works
 
-A worker writes the claim file in one commit on top of the newest commit of the
-shared branch, and pushes that commit as a new branch of its own, its task branch,
+A worker writes the claim file in one commit on top of the newest commit of
+`main`, and pushes that commit as a new branch of its own, its task branch,
 `item-<item>`. If git refuses the push, that branch is already there: another worker
 holds the item, the claim is lost (exit 3), and the worker picks another item.
 Nobody hands out work, no two workers build the same item, and no worker pushes to
-the shared branch to claim.
+`main` to claim.
 
 An item is held while its task branch is on the remote and the item is not done on
-the shared branch. `graph.py ready` and `graph.py list` read the remote's task
+`main`. `graph.py ready` and `graph.py list` read the remote's task
 branches each time, so every worker sees who holds what. The worker builds on that
-branch and hands it in: in the Landfall way the worker pushes its hand-in on it with git,
-and in the pull request way it is the pull request's branch. The done mark lands
-with the code.
+branch and pushes its hand-in on it with git. The done mark lands with the code.
 
 `graph.py release` removes the task branch from the remote, and the item is ready
 again. A worker releases an item it gives up, and a foreman releases the item of a
-worker whose session ended. It refuses a task branch that holds work not yet on the
-shared branch, a hand-in or an open pull request, unless `--discard` says to throw
-that work away. An item whose file says `claimed` was claimed before
+worker whose session ended. It refuses a task branch that holds work not yet on
+`main`, unless `--discard` says to throw that work away. An item whose file says `claimed` was claimed before
 claims moved to task branches; it counts as held, and `release` sets its file back.
 
 This follows Anthropic's account of a C compiler built by many agents working in
@@ -124,8 +122,8 @@ means. Compared with the landed graph:
 - no item's `check`, `chapter`, `issue` or outcome mark has changed;
 - an outcome check is never dropped.
 
-`graph.py guard` checks this. The push gate runs it on every push, and the go
-runs it on the pile before a batch starts. A wrong item is dropped with a reason,
+`graph.py guard` checks this. The push gate runs it on every push. A wrong item
+is dropped with a reason,
 and the person is asked when it is an outcome check.
 
 ## Graph landings keep a test run
@@ -162,16 +160,8 @@ The foreman copies status from the graph to the tracker, one way only:
 | Graph | Issue status |
 |---|---|
 | The issue's first item is claimed | In Progress |
-| Every outcome check of its chapter is done | In Review |
-| A green batch carries it to main | Done |
-| In the Landfall way: every outcome check of its chapter is done and landed | Done |
+| Every outcome check of its chapter is done and landed | Done |
 | A worker waits on the person | Needs Human (set by the worker at once) |
 | Its chapter is deferred to a later milestone | Todo |
 
 A status changed in the tracker changes nothing in the graph.
-
-## The count for the person
-
-A batch run's summary page counts how many chapters passed per time an agent
-waited on the person. It is for the person only. Agents never read it, work it out
-or pass it on, so it cannot shape what they ask.

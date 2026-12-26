@@ -3,6 +3,21 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## Next release
+
+For everyone. Read this before you upgrade a repository that ships by pull request or runs the batch run.
+
+| Change | What it means for you |
+|---|---|
+| One way to ship | Every repository lands through [Landfall](https://github.com/kyroco/landfall), and Landfall lands every change on `main`. Each worker hands in its own work branch with git, as before. |
+| The pull request way is gone | No worker opens one pull request per issue, and no foreman queues one to merge. |
+| The `landing` branch and the batch run are gone | There is no go, no Gate run on a pile, and no batch setup. `batch-go.py`, `batch-issues.py`, `red-run.py`, the `masthead-batch.yml` starter and `.claude/gate.json` are removed, and so is the batch run's setup page. Coming from the batch run, run a last batch before you upgrade, then delete the ruleset that locks main to the batch App, or Landfall cannot land. Start Landfall's own server on `main`. |
+| What a repository must have | `PROJECT_LANDFALL` set to `on`, with Landfall running for the repository. `/masthead:setup` now asks about Landfall where it asked about the Gate. With the setting off, `/work-on` and `/kickoff` do not run. `PROJECT_LANDFALL_BRANCH` no longer exists, so remove it from your settings. |
+| The foreman's job is smaller | It reads the issues and the brief, tells you the plan as a short list, and on your go starts a worker on every issue that can start. It does not ask how many workers to run. If you name a limit, it keeps to it. It brings you questions one at a time, starts what each landing unblocked, and reports at the end. It accepts no landing and reads no check. |
+| The worker reads its own check | After Landfall lands its work, the worker reads Landfall's check of that landing with `hand-in.py check`, and fixes any test its landing broke. Only then does it set its issue Done, clean up and report. A worker, never the foreman, claims, releases or closes a red. |
+| A hand-in is checked for review items | The push check refuses a hand-in while an item the reviewer still upholds has neither a `Finding-fixed:` nor a `Finding-ruled:` line in a commit message. An agent's own push to `main` is refused. |
+| The work map lives on `main` | `graph.py defer` and `graph.py resume` push nothing now. They change the files in the checkout, and the foreman commits them on a work branch and hands them in. |
+
 ## 2.0.10
 
 For everyone whose issues Masthead writes.
@@ -428,7 +443,7 @@ Project thread, and no work map claim or release has been made from one.
 ## 0.5.0
 
 The optional `landing` branch run is now simpler and cheaper. It is opt-in, and
-setup walks you through it: [Set up the batch run](batch-run-setup.md).
+setup walks you through it.
 
 | Change | What it means for you |
 |---|---|

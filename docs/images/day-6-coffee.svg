@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1136" height="306" viewBox="0 0 1136 306" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
-  <rect width="1136" height="306" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1136" height="288" viewBox="0 0 1136 288" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
+  <rect width="1136" height="288" fill="#ffffff"/>
   <defs><marker id="m16a34a" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="m334155" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="m3b82f6" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/></marker><marker id="m7c3aed" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="md97706" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="mdb2777" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="mdc2626" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
   <circle cx="90" cy="64" r="26" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
   <text x="90" y="69" text-anchor="middle" font-size="13" font-weight="700" fill="#831843">you</text>
@@ -22,7 +22,6 @@
   <rect x="708" y="156" width="348" height="51" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
   <text x="881" y="177" text-anchor="middle" font-size="13" fill="#7c2d12">a worker fails twice: the issue is parked,</text>
   <text x="881" y="195" text-anchor="middle" font-size="13" fill="#7c2d12">with a comment saying what happened</text>
-  <rect x="40" y="231" width="1056" height="51" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <rect x="40" y="231" width="1056" height="33" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
   <text x="568" y="252" text-anchor="middle" font-size="13" fill="#14532d">end of day: #41 landed, #42 landed, #43 landed, #44 parked (needs a decision), #45 landed ... one line per issue</text>
-  <text x="568" y="270" text-anchor="middle" font-size="13" fill="#14532d">in the pull request way each line says merged</text>
 </svg>
