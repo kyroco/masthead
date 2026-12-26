@@ -63,6 +63,13 @@ workers it started. Each one adds itself, once, when it starts.
   A write that fails stops nothing: say so in one line in the next report,
   and go on.
 
+## Warm up the build
+
+- **Desktop app and terminal:** as `foreman.md` says.
+- **Project:** skip it. Each thread runs on its own machine, which cannot
+  read the foreman's disk, so each worker builds cold and its prompt names
+  no warm build.
+
 ## Start a worker
 
 The foreman starts one worker per issue. On Linear, the prompt names the key

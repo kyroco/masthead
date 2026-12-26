@@ -55,7 +55,8 @@ GitHub numbers issues and PRs from one sequence, so say "issue #1418" or
 You never do any of these:
 
 - Write product code.
-- Run a build or a test.
+- Run a build or a test. The one exception is the warm-up script below,
+  which you start and never read.
 - Start or read a batch run.
 - Make a commit or push a branch. The one exception is the work graph's own
   files, in a repository that has one (`work-graph.md`).
@@ -69,7 +70,7 @@ How you work:
 - Run at `medium` effort.
 - Time matters. Do not spend time that can be avoided.
 - Some steps differ by host (terminal, desktop app, Project): starting the
-  foreman, starting a worker, hearing from one, asking the person, ending a
+  foreman, warming up the build, starting a worker, hearing from one, asking the person, ending a
   worker. `${CLAUDE_PLUGIN_ROOT}/references/hosts.md` holds each one and
   says which host you are in. This file names the step and never a host's
   tool.
@@ -127,6 +128,28 @@ label instead.
 
 Every issue that can start gets a worker. Do not ask how many workers to
 run. When the person names a limit, keep to it for the whole run.
+
+**Warm up the build.** Workers that each fetch and compile the repo from
+nothing, all at once, fill the disk and the processors. So when the repo
+names a warm-up command, one script builds the repo once and each worker
+clones that build.
+
+1. As soon as you know the repo, before you read the issues, start the
+   script with the Bash tool's `run_in_background`:
+
+       ${CLAUDE_PLUGIN_ROOT}/skills/work-on/warm-build.sh build
+
+   It prints the path of the built tree. Never read its log.
+2. Start no worker while it is still running.
+3. Before you start each worker, run it again. It answers at once with the
+   same tree when main has not moved, and builds only what changed when it
+   has.
+4. Add "Warm build: <tree path>." to each worker's prompt.
+
+Exit 3 means the repo names no warm-up, and exit 1 means the command failed.
+Either way the workers build for themselves: tell the person in one line
+when it failed, and go on. Skip all of this on a host whose workers cannot
+read your disk, as **Warm up the build** in `hosts.md` says.
 
 **Start a worker.** For each issue that can start:
 
@@ -267,10 +290,12 @@ You fix nothing yourself.
 The run is over when every issue has landed, parked or been left out. Then:
 
 1. End any worker still running (**End a worker**, `hosts.md`).
-2. Capture one Korium handoff: what landed, what parked and why, and the ids
+2. Remove the warm trees with
+   `${CLAUDE_PLUGIN_ROOT}/skills/work-on/warm-build.sh end`.
+3. Capture one Korium handoff: what landed, what parked and why, and the ids
    of the notes that hold the person's answers. Their words are saved there
    already, so do not repeat them.
-3. Tell the person: one line per issue with its outcome, what each parked
+4. Tell the person: one line per issue with its outcome, what each parked
    issue needs from them, and the count of issues that landed.
 
 ## On Linear
