@@ -19,15 +19,13 @@ mockup's model where there is one; the rubric or test support file the repo
 keeps for the record; the code each decision touches, found with
 `code_locate` first; and Korium, `agent_search` with `limit` 5, for the
 record's subject, for each decision, and for the user's earlier answers.
-Read the older records a decision changes, too. The architecture doc is the
-one `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --architecture-doc`
-prints. When it prints nothing, look for `ARCHITECTURE_DOC` in the env block
-of the main checkout's `.claude/settings.local.json` and `.claude/settings.json`.
-When neither holds it, no doc is recorded: say so in the report and skip
-**The architecture alignment** below. When one holds a path, the doc has moved
-or gone: that is the first finding. Say which path is recorded and that no
-file is there, and ask the user where the doc is now before the alignment
-review.
+Read the older records a decision changes, too. Run
+`python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --architecture-doc-status`.
+For `found`, read the file. For `unset`, report that no doc is recorded and
+skip **The architecture alignment** below. For `missing`, report the missing
+file at the recorded path as the first finding. For `invalid`, report the
+rejected path. In either case ask for a repository-relative path to the doc
+before reviewing alignment. If the command fails, report the error and stop.
 
 ## What you are looking for
 

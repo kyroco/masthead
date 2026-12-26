@@ -64,12 +64,16 @@ def clean_env(project=None):
     return env
 
 
-def fact(root, cwd=None, project=True):
+def fact(root, cwd=None, project=True, option="--architecture-doc"):
     """project=False is a skill's Bash call, where Claude Code sets no CLAUDE_PROJECT_DIR."""
-    out = subprocess.run([sys.executable, FACT, "--architecture-doc"], cwd=cwd or root,
+    out = subprocess.run([sys.executable, FACT, option], cwd=cwd or root,
                          env=clean_env(root if project else None),
                          capture_output=True, text=True, check=True)
     return out.stdout.strip()
+
+
+def doc_status(root):
+    return fact(root, project=False, option="--architecture-doc-status")
 
 
 def find(root, cwd=None):
@@ -106,12 +110,19 @@ expect("a skill's shell prints the recorded doc", fact(root, project=False),
 write(root, "ARCHITECTURE.md", "# Mine\n")
 settings(root, {"ARCHITECTURE_DOC": "ARCHITECTURE.md"}, "settings.local.json")
 expect("the personal settings file wins", fact(root, project=False), os.path.join(root, "ARCHITECTURE.md"))
+expect("the status uses the personal path", doc_status(root), "found " + os.path.join(root, "ARCHITECTURE.md"))
 root = repo()
+expect("no architecture doc setting", doc_status(root), "unset")
 settings(root, {"ARCHITECTURE_DOC": "docs/gone.md"})
 expect("a recorded doc that is no longer there", fact(root, project=False), "")
+expect("a missing file inside the repository", doc_status(root), "missing docs/gone.md")
 outside = write(os.path.realpath(tempfile.mkdtemp()), "architecture.md", "# Not this repo\n")
-settings(root, {"ARCHITECTURE_DOC": "../" + os.path.basename(os.path.dirname(outside)) + "/architecture.md"})
-expect("a relative path that climbs out of the repository", fact(root, project=False), "")
+inside = write(root, "docs/my architecture.md", "# Architecture\n")
+os.symlink(outside, os.path.join(root, "link.md"))
+for path in (os.path.relpath(outside, root), inside, "link.md", "docs"):
+    settings(root, {"ARCHITECTURE_DOC": path})
+    expect("a rejected path gives no usable file: " + path, fact(root, project=False), "")
+    expect("a rejected path is invalid: " + path, doc_status(root), "invalid " + path)
 
 # A worktree: the main checkout's fact, the worktree's own copy of the doc.
 main = os.path.realpath(tempfile.mkdtemp(prefix="arch-main-"))
@@ -125,6 +136,7 @@ tree = os.path.join(os.path.realpath(tempfile.mkdtemp(prefix="arch-tree-")), "wt
 subprocess.run(["git", "-C", main, "worktree", "add", "-q", tree], check=True)
 expect("a worker's shell in a worktree", fact(tree, project=False),
        os.path.join(tree, "docs", "architecture.md"))
+expect("the status resolves in the worktree", doc_status(tree), "found " + os.path.join(tree, "docs", "architecture.md"))
 
 # check: the doc states the seven lenses as rules and cites principles by number.
 PRINCIPLES = """# Project

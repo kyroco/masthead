@@ -471,23 +471,30 @@ def linear_team(root=None):
 ARCHITECTURE_DOC_FACT = "ARCHITECTURE_DOC"
 
 
-def architecture_doc(root=None):
-    """The full path of the project's architecture doc, or None.
-
-    The repo-relative path comes from ARCHITECTURE_DOC, read like the tracker
-    (the personal file wins); it resolves in the checkout `root` is in, so a
-    worktree reads its own branch's copy. A path that leaves the repository,
-    or names no file, gives None.
-    """
+def architecture_doc_status(root=None):
+    """Return the status and path. Resolve the main checkout's setting in this worktree."""
     root = root or project_root()
     value = (personal_first_fact(ARCHITECTURE_DOC_FACT, root) or "").strip()
-    if not value or os.path.isabs(os.path.expanduser(value)):
-        return None
+    if not value:
+        return "unset", ""
+    if os.path.isabs(os.path.expanduser(value)):
+        return "invalid", value
     top = checkout_top(root)
-    path = os.path.realpath(os.path.join(top, value))
-    if os.path.commonpath([path, top]) != top or not os.path.isfile(path):
-        return None
-    return path
+    try:
+        path = os.path.realpath(os.path.join(top, value))
+        if os.path.commonpath([path, top]) != top or not stat.S_ISREG(os.stat(path).st_mode):
+            return "invalid", value
+    except FileNotFoundError:
+        return "missing", value
+    except (OSError, ValueError):
+        return "invalid", value
+    return "found", path
+
+
+def architecture_doc(root=None):
+    """Only a usable path, for callers that read the document."""
+    status, path = architecture_doc_status(root)
+    return path if status == "found" else None
 
 
 GATE_FILE = os.path.join(".claude", "gate.json")
@@ -819,7 +826,7 @@ def main(argv):
     # --architecture-doc prints the architecture doc's full path or nothing.
     # Skills run these from the shell, so with no --root the repository is repo_root's. When that is
     # unclear the skill stops with its one line, never reading the defaults of no repository.
-    if argv in (["--tracker"], ["--linear-team"], ["--architecture-doc"], ["--state-path"],
+    if argv in (["--tracker"], ["--linear-team"], ["--architecture-doc"], ["--architecture-doc-status"], ["--state-path"],
                 ["--gate"], ["--ships"], ["--landfall-branch"], ["--test-labels"]) and root is None:
         try:
             root = repo_root(None, os.getcwd())
@@ -864,6 +871,10 @@ def main(argv):
         return 0
     if argv == ["--architecture-doc"]:
         print(architecture_doc(root) or "")
+        return 0
+    if argv == ["--architecture-doc-status"]:
+        status, path = architecture_doc_status(root)
+        print(status + " " + path if path else status)
         return 0
     # --gate prints the stored Gate as one line of JSON, or nothing and exit 1
     # when none is stored: the repository then ships the old way.

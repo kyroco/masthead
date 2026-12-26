@@ -22,20 +22,21 @@ Quietly gather these, with commands that read and change nothing:
 - The repository: its name from `git remote -v`, and whether it has commits.
 - Facts already set: read `.claude/settings.json` and
   `.claude/settings.local.json` for an `env` block with `PROJECT_PUSH_CHECK`,
-  `PROJECT_STATE_DIR`, `ADR_DIR`, `ISSUE_TRACKER`, `LINEAR_TEAM_KEY` or
-  `ARCHITECTURE_DOC`. If
-  Masthead was set up before, say so and
+  `PROJECT_STATE_DIR`, `ADR_DIR`, `ISSUE_TRACKER` or `LINEAR_TEAM_KEY`.
+  If Masthead was set up before, say so and
   offer to change answers rather than starting over. Step 9, the Gate, runs
-  on every run all the same, as it says. When it was set up
-  before and no `ARCHITECTURE_DOC` is recorded, offer the architecture doc on
+  on every run all the same, as it says.
+- The architecture doc: run `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --architecture-doc-status`.
+  `found` gives the file for step 8. `unset` means none recorded.
+  For `missing`, name the recorded path and say the file is missing.
+  For `invalid`, name the rejected path and ask for a repository-relative
+  path to a file inside the checkout. If the command fails, report the error and stop.
+  With no usable doc, `python3 ${CLAUDE_PLUGIN_ROOT}/skills/setup/architecture-doc.py find`
+  lists candidates at common paths. If Masthead was set up before, offer the doc on
   its own: go straight to step 8, then steps 9 to 11, and ask none of the other
   questions unless the person asks to change an answer. The fact goes to the
   settings file that already holds the other answers. On such a run, step 10
   does not ask the `.gitignore` question again: it was asked the first time.
-  When `ARCHITECTURE_DOC` is recorded but `project_fact.py --architecture-doc`
-  prints nothing, the doc has moved or gone: say which path is recorded and
-  that no file is there, and offer the architecture doc on its own the same
-  way.
 - A test command, from the files present: `package.json` with a `test` script
   means `npm test`; `mix.exs` means `mix test`; `Cargo.toml` means
   `cargo test`; `go.mod` means `go test ./...`; `pyproject.toml`, `pytest.ini`
@@ -43,11 +44,6 @@ Quietly gather these, with commands that read and change nothing:
   `make test`. None of those means you do not know.
 - A folder of architecture decision records: `docs/adr`, `docs/decisions` or
   `adr` at the top of the repository.
-- The architecture doc: `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --architecture-doc`
-  prints the one already recorded, and
-  `python3 ${CLAUDE_PLUGIN_ROOT}/skills/setup/architecture-doc.py find` lists
-  the docs at the common paths (`ARCHITECTURE.md`, `docs/architecture.md`,
-  `docs/architecture/README.md`, `docs/<folder>/architecture.md`).
 - The project's principles: the file that numbers them P1, P2 and on, usually
   `CLAUDE.md` at the top of the repository.
 - How the repository's Gate is run: `python3 ${CLAUDE_PLUGIN_ROOT}/skills/setup/gate.py look`
@@ -156,7 +152,7 @@ One doc per project, a page or two, gives the design a target shape that
 decision records and pull requests are checked against. Write nothing to it,
 and record nothing, before the person says yes.
 
-**A doc is recorded.** Name it and go straight to the check below.
+**The lookup returned `found`.** Name the file and go straight to the check below.
 
 **A doc was found.** Name the file and ask: "I found
 `<path>`. Is this the project's architecture doc?" With several, list them and
@@ -164,7 +160,7 @@ ask which, if any. On yes, run the check below, and once the doc passes, add
 `"ARCHITECTURE_DOC": "<path>"` (relative to the repository's top) to the env
 block. On no to every one, treat it as none found.
 
-**None found.** Ask: "This repository has no architecture doc. Shall I draft
+**None found.** Ask: "I found no architecture doc at the common paths. Shall I draft
 one from the code? It names the parts, the one module each body of data is
 reached through and what it hands back, the rules between the core and its
 extensions, and what each build ships. I will show you the draft before

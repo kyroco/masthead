@@ -38,7 +38,7 @@ This is a review; you change no code.
 Issue: <the key, such as XYZ-34, or the number>.
 Review <the diff command, with the head commit>, on branch <branch>.
 ADR: <the ADR's path in this checkout>, or "none".
-Architecture doc: <the path project_fact.py --architecture-doc prints>, or "none recorded".
+Architecture doc: <the path after found from project_fact.py --architecture-doc-status>, or "none recorded" only for unset.
 Principles: <the file that holds the project's principles, such as CLAUDE.md>.
 Mockup: <the mockup pages the ADR or the issue names>, or "none".
 Who uses this: <the README's opening paragraph, quoted>.
@@ -52,6 +52,10 @@ short head commit this review reads, such as xyz-34-3f9a2c1. Write the real path
 Use code_locate with repo "<repo value>" and branch "<branch>" before
 reading code.
 ```
+
+If the architecture doc lookup reports `missing` or `invalid`, give the reason
+and recorded path and ask for the correct path before dispatch. If the lookup
+fails, report the error and stop.
 
 The reviewer reads the issue itself and holds the change to the issue's
 words, not the brief's. Give the two the same `<name>`: only the one that
@@ -142,7 +146,7 @@ Write your findings to
 <state>/review/findings-architecture-reviewer-sweep-<batch id>-<family>.json (the real path).
 ADR: none
 ADR alignment: none, this reviews existing code against the doc
-Architecture doc: <the path project_fact.py --architecture-doc prints>
+Architecture doc: <the path after found from project_fact.py --architecture-doc-status>
 Principles: <the file that holds the project's principles>, or "none".
 Mockup: none.
 Who uses this: <the README's opening paragraph, quoted>.
@@ -152,9 +156,9 @@ Use code_locate with repo "<repo value>" before reading code.
 
 The brief check refuses it without three exact lines: `ADR: none` (or a
 path, never a link), `ADR alignment: none, <why>` with the reason in at
-least three words, and `Architecture doc:` naming the doc
-`project_fact.py --architecture-doc` prints, or `none recorded` when it
-prints nothing. The family is
+least three words, and `Architecture doc:` naming the doc. Only `unset`
+allows `none recorded`. A missing file or invalid path stops the review.
+The family is
 `boundaries`, `calls-seams` or `builds-upkeep`, so the three files of a
 batch never overwrite each other.
 

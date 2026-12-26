@@ -137,6 +137,9 @@ def main():
           decision(plain, arch, architecture_brief(doc_line="Architecture doc: docs/other.md")), "deny")
     check("no doc recorded, and the brief says so",
           decision(checkout(doc=None), arch, architecture_brief(doc_line="Architecture doc: none recorded")), "allow")
+    for doc in ("docs/missing.md", "../architecture.md"):
+        check("a recorded but unusable path cannot be called unrecorded: " + doc,
+              decision(checkout(doc=doc), arch, architecture_brief(doc_line="Architecture doc: none recorded")), "deny")
     check("no ADR alignment line", decision(plain, arch, architecture_brief(alignment="")), "deny")
     check("a bare none is no alignment", decision(plain, arch, architecture_brief(alignment="ADR alignment: none")), "deny")
     check("an ADR given as a link",
