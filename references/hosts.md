@@ -63,21 +63,14 @@ workers it started. Each one adds itself, once, when it starts.
   A write that fails stops nothing: say so in one line in the next report,
   and go on.
 
-## Warm up the build
-
-- **Desktop app and terminal:** as `foreman.md` says.
-- **Project:** skip it. Each thread runs on its own machine, which cannot
-  read the foreman's disk, so each worker builds cold and its prompt names
-  no warm build.
-
 ## Start a worker
 
 The foreman starts one worker per issue. On Linear, the prompt names the key
 (`/work-on DEF-12 dispatched`) where it says `#<n>`.
 
 - **Desktop app:** the app starts a session only in a turn the person's own
-  message began, so start one session per slot in the turn they say go and
-  reuse them for the whole run. `start_session` with `initiation`
+  message began, so start one session per issue that can start in the turn
+  they say go and reuse them for the whole run. `start_session` with `initiation`
   "user_asked", `context` "fresh", `effort` the issue's level, `use_worktree`
   true, and this prompt: "Run the masthead:work-on skill with
   `#<n> dispatched`. Your foreman
@@ -116,9 +109,9 @@ foreman starts one per ready item, with no cap
 
 ## Give a free worker its next issue
 
-A worker is free once its PR merged, its landing was accepted in the batch
-way, or it split its issue. In the Landfall way it is free once its landing
-is accepted: it set its issue Done and cleaned up before it reported.
+A worker is free once its PR merged or it split its issue. In the Landfall
+way it is free once it reports its landing: it read Landfall's check, set
+its issue Done and cleaned up before it reported.
 
 - **Desktop app:** from any turn: `clear_session`, set its effort, send the
   prompt of **Start a worker** with `SendMessage`; a cleared session
@@ -146,32 +139,30 @@ A dispatched worker sends every question and report to its foreman.
 ## Hear from a worker, and wait on a run
 
 - **Desktop app:** rely on the notes the app sends when a worker ends a
-  turn, and on `Monitor`, not a shell loop, for a queued PR or a CI run, or
-  in the Landfall way a batch Gate run.
+  turn, and on `Monitor`, not a shell loop, for a queued PR or a CI run.
 - **Terminal:** rely on `notify_when_idle` notices, and on `Monitor`, not a
-  shell loop, for a queued PR or a CI run, or in the Landfall way a batch Gate
-  run.
+  shell loop, for a queued PR or a CI run.
 - **Project:** a worker's message arrives in the foreman thread as a turn of
   its own, and its wake names the worker's thread; note each worker's thread
   id from it. A turn that holds a shell loop or a sleep holds the thread, so
-  for a queued PR, a CI run or a batch Gate run, schedule a message to this
-  thread with `send_later` and end the turn; when it arrives, read the run as
-  `foreman.md` says, with no person prompting it, and schedule the next check
-  further out while the run is still going.
+  for a queued PR or a CI run, schedule a message to this thread with
+  `send_later` and end the turn; when it arrives, read the run, with no
+  person prompting it, and schedule the next check further out while the
+  run is still going.
 
 ## Hand a change back
 
-A red batch's search named a change, and its block goes to a worker on that
-issue.
+A break on the shared branch goes to a worker on the issue whose landing
+caused it, with the red's number or the failed lines in the message.
 
 - **Desktop app and terminal:** its own worker when that session is still
   alive, otherwise a new one started as **Start a worker** says, with the
-  block added to its prompt.
+  message added to its prompt.
 - **Project:** that issue's own worker thread, with `message_thread`; a
   message reopens a resolved thread. Its id is the one its report came from,
   or `list_threads` finds it by the issue in its title. No new worker starts for the issue while that
   thread exists; only when none does, start one as **Start a worker** says,
-  with the block added to its prompt.
+  with the message added to its prompt.
 
 ## Ask the person
 
@@ -216,6 +207,6 @@ Its PR merged, or in the Landfall way Landfall landed it.
   its next issue, or ends at the end of the run (**End a worker**).
 - **Project:** tell that issue's worker thread with `message_thread`; it
   resolves its own thread with `set_thread_resolved`. In the Landfall way the
-  issue's work ends at its landing: tell its thread once its landing is
-  accepted, and a red batch later goes to it again as **Hand a change back**
+  issue's work ends once its worker reports the landing: tell its thread
+  then, and a break found later goes to it again as **Hand a change back**
   says.

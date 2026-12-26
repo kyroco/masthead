@@ -5,12 +5,10 @@ worker opens one PR, and you queue it. It changes the sections of
 `${CLAUDE_PLUGIN_ROOT}/skills/kickoff/foreman.md` as below, and every other
 section holds, reading "landing" as the worker's PR.
 
-## Agree the run, and start a worker
+## Say the plan, then start
 
 An issue can start once every blocker has merged, and an issue whose blocker
-is still open waits until that blocker merges. The number of workers is
-sessions alive, the ones waiting for the merge queue included: a worker
-counts from its start until its session is stopped after its merge.
+is still open waits until that blocker merges.
 
 ## While they work
 
@@ -19,7 +17,11 @@ worker, and wait on a run** in `hosts.md` says. A worker's first message is a
 question, a split or its PR, and a free worker gets its next issue after a
 merge. A PR with an item sent to you and not yet ruled on is not queued.
 
-## Merge, and clean up
+## When a worker lands
+
+This replaces that section of `foreman.md`: in this way a worker's PR is not
+on main until you queue it and it merges. Queueing a PR is yours here, and
+it is the one thing you do on GitHub beyond issues.
 
 Queue the PR when all of these hold: CI is green; every review item the
 worker's rule says to fix is fixed in it, and each one sent to you is ruled

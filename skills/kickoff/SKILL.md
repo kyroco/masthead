@@ -1,6 +1,6 @@
 ---
 name: kickoff
-description: Start a run of several issues with this session as the foreman. /kickoff asks what to run; /kickoff milestone 4, a project name, or several issues names it. The foreman reads the work, proposes a plan, the person decides how many workers run at once, and each issue runs in a worker of its own started with /work-on. Run it from the repo the work lives in.
+description: Start a run of several issues with this session as the foreman. /kickoff asks what to run; /kickoff milestone 4, a project name, or several issues names it. The foreman reads the work, says the plan, and on the person's go each ready issue runs in a worker of its own started with /work-on. Run it from the repo the work lives in.
 disable-model-invocation: true
 ---
 

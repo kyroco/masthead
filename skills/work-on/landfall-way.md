@@ -38,9 +38,10 @@ repository's own remote, with the git sign-in you already have. Every step of
   the issue's status as step 3 says.
 - **Step 4, what done is.** Every scenario has a test that passes, if your
   work involves UI every UI element related to this issue is functional, the
-  tests you chose pass, Landfall has landed your work, the change's record
-  is a comment on the issue, the issue is Done, and you have cleaned up
-  (steps 10 and 11 below). Then you stop. No batch run is part of done.
+  tests you chose pass, Landfall has landed your work, Landfall's check of
+  your landing shows no break of yours, the change's record is a comment on
+  the issue, the issue is Done, and you have cleaned up (steps 10 and 11
+  below). Then you stop. No batch run is part of done.
 - **Step 6.** **Opening a PR**, with its steps 8 to 11 below: run the
   tests you chose, never the push check, and hand the work in with git.
   Landfall answers landed, taken by a merge agent, or a clash.
@@ -50,23 +51,15 @@ repository's own remote, with the git sign-in you already have. Every step of
   your task branch, `item-<item>`, which `graph.py claim` pushed. Your hand-in
   is the only other push you make, and neither goes to the shared branch.
   `work-graph.md` says the rest.
-- **After the landing.** Your foreman may give you your next issue in the
-  same session: start it on a new work branch from the newest shared
-  branch, as step 3 above says.
-  Until your foreman accepts your landing, answer its messages: another
-  agent's clash with your work comes to you through it, to agree a fix. This
-  replaces `worker.md`'s **After the landing**: you set Done and clean up at
-  the landing, not when a batch moves main.
-  You answer for your landing after it lands. Landfall checks each landing
-  itself, some minutes later, and writes what it ran on the landing commit;
-  `python3 hand-in.py check <the landing commit>` reads it. Your foreman
-  reads it, and when a test failed there it reopens your issue and hands
-  the break back to you, in this session or a new one. It is yours to fix
-  before anything else you hold: on a branch made for the fix, claiming the
-  red first when an open red names the check, as **A red** below says, with
-  the test the check ran added to the ones you run. Started by the person,
-  with no foreman, put that command with the landing commit in your last
-  message, so they can read the check when it is in.
+- **After the landing.** This replaces `worker.md`'s **After the
+  landing**. You answer for your landing until Landfall's check of it shows
+  no break of yours: step 10 below has you read that check yourself and fix
+  what you broke before you set the issue Done. Nobody else reads it for
+  you. Once the issue is Done, your foreman may give you your next issue in
+  the same session: start it on a new work branch from the newest shared
+  branch, as step 3 above says. Answer your foreman's messages for as long
+  as your session lasts: another agent's clash with your work comes to you
+  through it, to agree a fix.
 
 ## Opening a PR, steps 8 to 11
 
@@ -97,8 +90,8 @@ your checkout. Steps 8 to 11 are these:
    off, say so in the record and find the callers by reading. Do not run the
    repository's push check: these tests take its place, and the push gate
    lets your hand-in through without its receipt. Landfall checks your
-   landing itself afterwards, and a break you missed comes straight back to
-   you (**After the landing**).
+   landing itself afterwards, and you read that check and fix a break you
+   missed before the issue is Done (step 10).
 9. Hand the work in, in three steps, each its own command:
    1. `python3 hand-in.py commit`: it puts one empty commit on top of your
       work, titled `landfall: hand in`, which is what Landfall lands.
@@ -139,38 +132,68 @@ your checkout. Steps 8 to 11 are these:
     comment, in plain words: the landing commit the answer named, the
     tests you ran and why those, what you did not prove, each review item you
     fixed, rejected or sent to the foreman with its score, and each check the
-    repo lacks. Then set the issue Done and close it
-    yourself (in Linear, `UpdateIssue` with `state` `Done`; on GitHub,
-    `gh issue close <n>`, then `set-status.sh` with Done). Work a merge agent
-    took has landed only once `hand-in.py answer` says so (step 9). The landing is the
-    end of the issue's work: no batch run is started for it and none is
-    waited on. A batch run tests `landing` only when the person says go
-    before a deploy to dev, and if it goes red on your change, the foreman
-    reopens the issue and hands the change back to you. On a work graph
-    (`/work-on item`) you build one item, not the issue: set no status and
-    close nothing, since your foreman sets the issue Done once every item of
-    its chapter has landed (`work-graph.md`).
-11. Clean up at once, without waiting for any batch run: bring down your
-    test stack and tunnels and delete your code index with the cleanup skill.
-    A change handed back after a red batch is fixed on top, on the same work
-    branch: go back to your work and up to the newest shared branch as a
-    clash does in step 9 (`git reset --keep HEAD^1`, `git fetch origin`,
-    `git rebase origin/landing`), make the fix, and hand it in again.
+    repo lacks. Work a merge agent took has landed only once
+    `hand-in.py answer` says so (step 9).
+
+    Then read Landfall's check of your landing. Landfall runs it some
+    minutes after the landing and writes the result on the landing commit:
+
+        python3 hand-in.py check <the landing commit>
+
+    It says one of these:
+    - `Passed` (exit 0): go on.
+    - `Not checked` (exit 3): there is no finished result yet. Read again
+      every few minutes, for up to fifteen minutes. When it is still not
+      checked then, go on, and say in your report "Landfall has not checked
+      landing <commit>".
+    - `Failed` (exit 4), with each failed line. First find whose break it
+      is, because a check lists every test it saw fail, also one an earlier
+      landing had already broken. `python3 hand-in.py reds` names the
+      landings each open red came after. A test that an earlier landing
+      broke, or that another branch already holds a red for, is not yours:
+      go on. A test your landing broke is yours: fix it now, before anything
+      else, as **A red** below says, then read the check of the fix's
+      landing the same way.
+    - `Old failure` (exit 10): your landing broke nothing new, but each test
+      it names still fails. When your landing was made to fix one of them,
+      the fix did not work: keep fixing. Otherwise go on, and name those
+      tests in your report.
+    - `Unread` (exit 2): origin could not be read. Read again.
+
+    Then set the issue Done and close it yourself (in Linear, `UpdateIssue`
+    with `state` `Done`; on GitHub, `gh issue close <n>`, then
+    `set-status.sh` with Done). That is the end of the issue's work: no
+    batch run is started for it and none is waited on. Your report to your
+    foreman names the landing commit, your work branch and what the check
+    said. On a work graph (`/work-on item`) you build one item, not the
+    issue: read the check the same way, but set no status and close
+    nothing, since your foreman sets the issue Done once every item of its
+    chapter has landed (`work-graph.md`).
+11. Clean up once the issue is Done, without waiting for any batch run:
+    bring down your test stack and tunnels and delete your code index with
+    the cleanup skill.
 
 ## A red
 
 A red is a check that failed on the shared branch after a landing. Landfall
-finds most of them itself, some minutes after the landing, so you rarely
-hear of the one your own landing opened: your foreman does, and hands it to
-you. `python3 hand-in.py reds` lists every open red at any time, each with
-its number, its check, the landings it came after, who holds it and what it
-printed. Read what it printed before you believe it: a check that could not
-start (no database, the wrong folder) is a red too, and needs no fix in your
-code. Tell your foreman so, with the printed words: the foreman closes it
-as false on the person's word, and you do not. A claim on a red someone
-closed is answered with who closed it and why (exit 9): there is nothing to
-fix, so go back and tell your foreman. When the command says the
-reds could not be read, that is not "no open reds": run it again.
+finds most of them itself, some minutes after the landing, which is why you
+read the check of your own landing in step 10. `python3 hand-in.py reds`
+lists every open red at any time, each with its number, its check, the
+landings it came after, who holds it and what it printed. When the command
+says the reds could not be read, that is not "no open reds": run it again.
+
+Read what a red printed before you believe it. A check that could not start
+(no database, the wrong folder) is a red too, and needs no fix in your code.
+Tell your foreman so, with the printed words, and fix nothing. Only the
+person decides that a red was never a real failure. When your foreman passes
+on their word to close it, close it yourself, from a branch made for that
+alone, each its own command: `git fetch origin`, then
+`git switch -c closes-<n> origin/landing`, then
+`python3 hand-in.py close <n> "<one sentence saying why it was never a real
+failure>"`, `git push origin closes-<n>` and `python3 hand-in.py answer`.
+Never close a red that was a real failure: that one is fixed. A claim on a
+red someone closed is answered with who closed it and why (exit 9): there is
+nothing to fix, so tell your foreman.
 
 Landfall marks a red fixed only when work lands from the branch that holds
 it, and a branch holds a red only by claiming it. A fix handed in with no
@@ -189,8 +212,16 @@ in this order, each its own command:
 2. `python3 hand-in.py claim <n>`, then `git push origin <key>-red-<n>`,
    then `python3 hand-in.py answer`. The answer is one of:
    - `Claimed`: the red is yours. Go on.
-   - `Held`: another branch holds it, and the answer names the branch. It is
-     not yours to fix: tell your foreman which branch.
+   - `Held`: another branch holds it, and the answer names the branch. When
+     your foreman's prompt says that branch's worker has ended, release its
+     claim, each its own command: `git reset --keep HEAD^1`, then
+     `python3 hand-in.py release <that branch>`,
+     `git push origin <key>-red-<n>` and `python3 hand-in.py answer`. The
+     answer names the reds that are open again; then go back with
+     `git reset --keep HEAD^1` and claim again. When it says some reds stay
+     with a fix that branch handed in (exit 8), tell your foreman and wait.
+     Otherwise the red is not yours to fix: tell your foreman which branch
+     holds it.
    - `Fixed`: a landing already fixed it, and the answer names the commit.
      There is nothing to do.
    - No answer: read again with `hand-in.py answer`, and fix nothing until
@@ -204,5 +235,5 @@ in this order, each its own command:
    Landfall marks every red this branch holds as fixed.
 
 Claim only a red you will fix now. When you cannot fix one you hold, tell
-your foreman before you stop, naming the branch that holds it: it releases
-the claim, so another worker can take it.
+your foreman before you stop, naming the branch that holds it: the foreman
+starts another worker, which releases your claim and takes the red.

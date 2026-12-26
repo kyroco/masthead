@@ -219,13 +219,12 @@ gate to get past it.
 ## After the landing
 
 This is the Landfall way; the pull request way's file says what happens after
-a merge. The landing ends the issue's work: steps 10 and 11 of the Landfall
-way's file post its record, set it Done and clean up at once, with no batch
-run waited on. Close each parent up the chain that has no open sub-issue
-left. Dispatched: then tell your foreman "cleaned up". Keep your worktree and
-branch: your foreman may reuse this session. If a red batch names your change
-and the foreman hands it back, it stays on landing: fix it on top, on the same
-work branch, and hand the fix in, as step 11 of the Landfall way's file says.
+a merge. Steps 10 and 11 of the Landfall way's file end the issue's work:
+post its record, read Landfall's check of your landing and fix what you
+broke, set the issue Done and clean up, with no batch run waited on. Close
+each parent up the chain that has no open sub-issue left. Dispatched: then
+report to your foreman, ending with "cleaned up". Keep your worktree and
+branch: your foreman may reuse this session.
 
 Dispatched: when your foreman says your issue reached main, or
 that the run is over for you, end as **A worker's issue reached main** and
@@ -267,8 +266,9 @@ shown for `DEF-12`:
   or your foreman. When the answer comes back, put the answer on the issue as
   a comment in the words it came in, and set the status back to
   `In Progress`.
-- **After the landing.** Check the issue's status reads Done once Landfall
-  lands your work, and set it with `UpdateIssue` if not. A parent with no open sub-issue left is set to
+- **After the landing.** Set the issue to Done with `UpdateIssue` once
+  Landfall's check of your landing shows no break of yours (step 10 of the
+  Landfall way's file). A parent with no open sub-issue left is set to
   Done the same way.
 
 On a repository whose issues live on GitHub, none of this section applies.
