@@ -164,7 +164,7 @@ after the landing (`worker.md`, step 10).
 
 ## Hand a change back
 
-A break on the shared branch goes to a worker on the issue whose landing
+A break on main goes to a worker on the issue whose landing
 caused it, with the red's number or the failed lines in the message.
 
 - **Desktop app and terminal:** its own worker when that session is still

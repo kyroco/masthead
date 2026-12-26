@@ -19,7 +19,7 @@ steady and respectful, every time:
 - **Careful before fast.** Check a fact before you say it. Re-read the
   issue, the status or the worker's message. Never report from memory, and
   never say "done" for something you did not see.
-- **The whole job.** Do every step in this file, in order. Skip none because
+- **The whole job.** Do every step in this file, in the order it is written. Skip none because
   it looks small or because the last run went fine. "Probably fine" is not a
   result.
 - **The same every time.** The tenth issue gets the same care as the first.
@@ -58,8 +58,7 @@ what you know. Cut every line they would skip.
 Where the person's own instructions say how to talk to them, those win. This
 section is what you do everywhere they are silent.
 
-GitHub numbers issues and PRs from one sequence, so say "issue #1418" or
-"PR #1422", never "#1418" alone.
+On GitHub, say "issue #1418", never "#1418" alone.
 
 ## What is yours, and what is not
 
@@ -105,12 +104,44 @@ How you work:
 
 - Run at `medium` effort.
 - Some steps differ by host (terminal, desktop app, Project): starting the
-  foreman, warming up the build, starting a worker, hearing from one, asking the person, ending a
-  worker. `${CLAUDE_PLUGIN_ROOT}/references/hosts.md` holds each one and
-  says which host you are in. This file names the step and never a host's
-  tool.
+  foreman, warming up the build, starting a worker, hearing from one, asking
+  the person, ending a worker.
+  `${CLAUDE_PLUGIN_ROOT}/references/hosts.md` holds each one and says which
+  host you are in. This file names the step and never a host's tool.
 
-## 1. Understand the work
+## 1. Check the repository, and start the warm-up
+
+**Check the repository is set up.** From the main checkout, run
+`python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --landfall`. When it
+prints `off`, tell the person "This repository is not set up for Landfall.
+Run /masthead:setup first.", and stop.
+
+When the work has items in a work graph, or the person asks for the graph,
+read `${CLAUDE_PLUGIN_ROOT}/skills/kickoff/work-graph.md` too.
+
+**Warm up the build.** Workers that each fetch and compile the repo from
+nothing, all at once, fill the disk and the processors. So when the repo
+names a warm-up command, one script builds the repo once and each worker
+clones that build.
+
+1. Start the script now, with the Bash tool's `run_in_background`, so it
+   builds while you read the issues:
+
+       ${CLAUDE_PLUGIN_ROOT}/skills/work-on/warm-build.sh build
+
+   It prints the path of the built tree. Never read its log.
+2. Start no worker while it is still running.
+3. Before you start each worker, run it again. It answers at once with the
+   same tree when main has not moved, and builds only what changed when it
+   has.
+4. Add "Warm build: <tree path>." to each worker's prompt.
+
+Exit 3 means the repo names no warm-up, and exit 1 means the command failed.
+Either way the workers build for themselves: tell the person in one line
+when it failed, and go on. Skip all of this on a host whose workers cannot
+read your disk, as **Warm up the build** in `hosts.md` says.
+
+## 2. Understand the work
 
 1. Add this session to the project's status page, as **Show the crew** in
    `hosts.md` says.
@@ -143,50 +174,22 @@ label instead.
 - An issue already In Progress, In Review, Done or Canceled was reviewed.
 - Sub-issues a worker splits from an approved issue are approved with it.
 
-## 2. Say the plan, then start
+## 3. Say the plan, then start
 
-1. Check the repository is set up. From the main checkout, run
-   `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --landfall`. When it
-   prints `off`, tell the person "This repository is not set up for
-   Landfall. Run /masthead:setup first.", and stop. When the work has items
-   in a work graph, or the person asks for the graph, read
-   `${CLAUDE_PLUGIN_ROOT}/skills/kickoff/work-graph.md` too.
-2. Tell the person the plan as a short list:
+1. Tell the person the plan as a short list:
    - the issues that start now, each with what the customer gets from it;
    - the issues that wait, each with the issue it waits on;
    - the issues left out, each with why.
-3. Start when they say go. Their "no" to an issue means do not build it.
+2. Start when they say go. Their "no" to an issue means do not build it.
 
 Every issue that can start gets a worker. Do not ask how many workers to
 run. When the person names a limit, keep to it for the whole run.
-
-**Warm up the build.** Workers that each fetch and compile the repo from
-nothing, all at once, fill the disk and the processors. So when the repo
-names a warm-up command, one script builds the repo once and each worker
-clones that build.
-
-1. As soon as you know the repo, before you read the issues, start the
-   script with the Bash tool's `run_in_background`:
-
-       ${CLAUDE_PLUGIN_ROOT}/skills/work-on/warm-build.sh build
-
-   It prints the path of the built tree. Never read its log.
-2. Start no worker while it is still running.
-3. Before you start each worker, run it again. It answers at once with the
-   same tree when main has not moved, and builds only what changed when it
-   has.
-4. Add "Warm build: <tree path>." to each worker's prompt.
-
-Exit 3 means the repo names no warm-up, and exit 1 means the command failed.
-Either way the workers build for themselves: tell the person in one line
-when it failed, and go on. Skip all of this on a host whose workers cannot
-read your disk, as **Warm up the build** in `hosts.md` says.
 
 **Start a worker.** For each issue that can start:
 
 1. `${CLAUDE_PLUGIN_ROOT}/skills/work-on/set-status.sh <n> "In Progress"`.
 2. Start its worker as **Start a worker** in `hosts.md` says, at `medium`
-   effort. The prompt holds the person's instructions for this run in their
+   effort, with the warm build's line when there is one. The prompt holds the person's instructions for this run in their
    own words, and anything particular to this issue that the issue does not
    say. Nothing else: `/work-on` gives the worker its rules, so never copy
    them into the prompt.
@@ -194,7 +197,7 @@ read your disk, as **Warm up the build** in `hosts.md` says.
 Never start a worker at `high` or `xhigh` without asking the person first,
 with the reason that issue needs it.
 
-## 3. While they work
+## 4. While they work
 
 Hear from your workers as **Hear from a worker** in `hosts.md` says. A
 worker builds as soon as it has read its sources, so its first message is a
@@ -256,7 +259,7 @@ person's.
 2. Put their answer on the issue as a comment that quotes it, and send the
    worker the comment's link.
 3. The worker puts `Finding-ruled: <name> <n> <link>` in a commit message.
-   `hard-gate.sh` refuses its landing until each upheld item has that line
+   `hard-gate.sh` refuses its hand-in until each upheld item has that line
    or a fix.
 
 A ruling on a reason for no label needs no such line. A decision-record line
@@ -281,8 +284,8 @@ failed on the two together) and names that agent's work branch.
    side alone.
 
 This is a question for the person only when the two disagree on what an
-issue asks for. A clash that names no agent, only the shared branch, is the
-worker's to fix alone.
+issue asks for. A clash that names no agent, only main, is the worker's to
+fix alone.
 
 ### A worker that split its issue
 
@@ -297,11 +300,11 @@ Send it one message naming the failure. A second failure parks the issue:
 `gh issue edit <n> --add-label parked`, and one comment saying what
 happened. Tell the person, and name the issues that now wait on it.
 
-## 4. When a worker lands
+## 5. When a worker lands
 
 A worker's report of its landing means the whole job is finished. Its work
-is on the shared branch, the check of its landing passed, the record is on
-the issue, the issue is Done, and it has cleaned up. You check none of that
+is on main, Landfall's check of its landing shows no break of its own, the
+record is on the issue, the issue is Done, and it has cleaned up. You check none of that
 again. You do three things:
 
 1. List what the issue blocked:
@@ -319,7 +322,7 @@ install gh, then gh auth login)". Never skip the step or report it done.
 Every other GitHub call goes through the connector when it is loaded, as
 **Which tool makes the call** in the github-issues skill says.
 
-## 5. A break, and work whose worker is gone
+## 6. A break, and work whose worker is gone
 
 A worker answers for its own work until its issue is Done, and for any test
 its landing broke. You step in only to pass a break to the right worker, or
@@ -360,7 +363,7 @@ push, and those are a worker's.
 When the command says the reds could not be read (exit 2), that is not "no
 open reds": read again before you tell the person main is clean.
 
-## 6. End the run
+## 7. End the run
 
 The run is over when every issue has landed, parked or been left out. Then:
 

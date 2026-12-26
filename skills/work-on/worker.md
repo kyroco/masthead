@@ -22,8 +22,7 @@ Time matters. Do not spend time that can be avoided, and the earlier a correct
 result is obtained, the better. 
 
 How you talk to the person is set by their own instructions and output style,
-never by this file. GitHub numbers issues and PRs from one sequence, so write
-"issue #1418" or "PR #1422", never "#1418" alone. When you stop to wait on
+never by this file. On GitHub, write "issue #1418", never "#1418" alone. When you stop to wait on
 something that is not the person (a blocker, CI), end your turn with a plain
 statement of what you wait on and the words "Nothing needed from the user",
 never a question: the session board reads a closing question as a request for
@@ -252,13 +251,13 @@ from your checkout.
       shared one, and never forced.
    3. `python3 hand-in.py answer`: it reads Landfall's answer to that
       hand-in, waiting up to a minute, and says what it means. It also lists
-      each open red on the shared branch (`refs/landfall/reds`), with who
+      each open red on main (`refs/landfall/reds`), with who
       holds it and what it printed: tell your foreman each one, with its
       number, its check and what it printed. A red is a check that failed on
-      the shared branch, and **A red** below says who fixes one and how.
+      main, and **A red** below says who fixes one and how.
 
    The answer is one of these:
-   - `Landed`: your work is on the shared branch as the commit it names.
+   - `Landed`: your work is on main as the commit it names.
      Go on to step 10 with that commit.
    - `Taken`: your work and another agent's changed the same lines, and a
      merge agent on the Landfall machine combines them and lands the result.
@@ -270,7 +269,7 @@ from your checkout.
      work is in it, that agent's work branch. Fix your side: go back to your
      work with `git reset --keep HEAD^1`, then `git fetch origin` and
      `git rebase origin/main`, and settle what clashes keeping both
-     sides' intent. Never merge the shared branch into yours. Put each thing
+     sides' intent. Never merge main into yours. Put each thing
      you settled on your did-not-prove list. When the fix would change what
      the other agent's work does, do not change it alone: tell your foreman
      your work branch, the other agent's, and which files, and agree the fix
@@ -280,7 +279,7 @@ from your checkout.
    - `Refused`: it says in one sentence what to do: do it. When it asks you
      to tell the person who runs Landfall, tell your foreman.
    - No answer within the minute: Landfall has not answered. Tell your
-     foreman, and do not push to the shared branch or anywhere else.
+     foreman, and do not push to main or anywhere else.
 10. Once your work has landed, post the change's record on the issue as a
     comment, in plain words: the landing commit the answer named, the
     tests you ran and why those, what you did not prove, each review item you
@@ -323,12 +322,12 @@ from your checkout.
     issue: read the check the same way, but set no status and close
     nothing, since your foreman sets the issue Done once every item of its
     chapter has landed (`work-graph.md`).
-11. Clean up once the issue is Done: bring down your test stack and tunnels and delete your code index with
-    the cleanup skill.
+11. Clean up once the issue is Done: bring down your test stack and tunnels
+    and delete your code index with the cleanup skill.
 
 ## A red
 
-A red is a check that failed on the shared branch after a landing. Landfall
+A red is a check that failed on main after a landing. Landfall
 finds most of them itself, some minutes after the landing, which is why you
 read the check of your own landing in step 10. `python3 hand-in.py reds`
 lists every open red at any time, each with its number, its check, the
@@ -353,7 +352,7 @@ it, and a branch holds a red only by claiming it. A fix handed in with no
 claim lands and leaves its red open for good. So when a red is yours to fix,
 in this order, each its own command:
 
-1. Make a branch for this fix alone, from the newest shared branch, named
+1. Make a branch for this fix alone, from the newest main, named
    for the issue whose landing the red came after and for the red:
    `git fetch origin`, then `git switch -c <key>-red-<n> origin/main`,
    such as `def-12-red-3`. When your checkout holds other work, the next

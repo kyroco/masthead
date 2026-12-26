@@ -21,9 +21,9 @@ these changes. Run each `graph.py` command from your checkout.
 
       python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/graph.py claim <item> --as "<your name>"
 
-  The claim is one small commit on top of the newest shared branch, pushed as
+  The claim is one small commit on top of the newest main, pushed as
   a branch of your own, your task branch, `item-<item>`. You never push to
-  the shared branch to claim. Exit 3 means git refused it because another
+  main to claim. Exit 3 means git refused it because another
   worker's task branch got there first, or the item is no longer ready: pick
   the next item on the list and claim that. Exit 1 is not a lost race: read what
   it says, and when it is not yours to fix, tell your foreman. When nothing
@@ -69,7 +69,7 @@ these changes. Run each `graph.py` command from your checkout.
   item's issue. A landing whose item is not marked done is half finished.
 - **What does not cost you a test run.** Another worker's landing that
   changes only the graph's files (a done mark, a question, a new item) can
-  reach the shared branch while you test. It changes no file your tests
+  reach main while you test. It changes no file your tests
   read, so run nothing again for it.
 - **A hand-in of graph files only.** When your item's check was already
   satisfied by an earlier item, so that marking it done changes nothing but
