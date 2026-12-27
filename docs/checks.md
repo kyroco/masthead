@@ -136,9 +136,9 @@ refuses:
    changes the commit before it pushes (a rebase, commit or pull ahead of the
    push). A worker's hand-in of its own work branch to Landfall needs no
    receipt: the worker ran the tests the code index named for its change.
-5. A hand-in to Landfall while a review item the reviewer upheld after its
-   re-check has neither a `Finding-fixed:` nor a `Finding-ruled:` line in a
-   commit message.
+5. A pull request, or a hand-in to Landfall, while a review item the reviewer
+   upheld after its re-check has neither a `Finding-fixed:` nor a
+   `Finding-ruled:` line in a commit message.
 6. In a repository that lands through Landfall, an agent's own push to `main`.
    Only Landfall moves it.
 

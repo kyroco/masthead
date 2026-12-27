@@ -1,8 +1,10 @@
 # A day with Masthead
 
 This is the long version of how a run goes, told as one day. It follows the
-issue-by-issue flow. Every worker hands its work to
-[Landfall](https://github.com/kyroco/landfall), which lands it on `main`. The
+issue-by-issue flow, and both ways a repository ships its work: the pull request
+way, where each issue becomes one pull request, and the Landfall way, where
+[Landfall](https://github.com/kyroco/landfall) lands each issue's work on
+`main`. The two ways share every step until a worker's work is reviewed. The
 work map (work graph) and running in
 the cloud are in the [README](../README.md). The checks named here are listed in
 [checks.md](checks.md).
@@ -66,10 +68,15 @@ to are part of that yes.
 
 ### The plan, and your go
 
-Now the foreman tells you the plan as a short list. The issues that start now,
-each with what the customer gets from it. The issues that wait, each with the
-issue it waits on. And the issues left out, each with why. An issue waits only
-until the one it depends on has landed.
+First the foreman learns which way the repository ships, from one fact the
+workers read too: `project_fact.py --ships` says `landfall` when the
+repository's settings turn Landfall on, and `pull-request` for anything else.
+
+Now it tells you the plan as a short list, and which way the work ships. The
+issues that start now, each with what the customer gets from it. The issues
+that wait, each with the issue it waits on. And the issues left out, each with
+why. In the pull request way an issue waits until the pull request of the one
+it depends on merges. In the Landfall way it waits until that one has landed.
 
 You say go. Every issue that can start gets a worker. The foreman does not ask
 how many to run, and if you name a limit it keeps to it for the whole run. Your
@@ -87,13 +94,15 @@ builds. It writes no plan and waits for no go: the design was reviewed before
 the issues were written, and two reviewers check each scenario and the design
 once the code exists. Where a mockup
 page has become a template in the app, the worker starts that screen from the
-template and keeps its words and layout.
+template and keeps its words and layout. Then it stops at a point that depends
+on the way the repository ships. In both ways its branch starts from the
+newest `main`.
 
-Its branch starts from the newest `main`, which already holds every issue that
-has landed. A worker is done when every scenario has a passing test, the
-screens work, Landfall has landed its work, Landfall's check of that landing
-shows no break of its own, its record is on the issue, the issue is Done, and
-it has cleaned up.
+| | Pull request way | Landfall way |
+|---|---|---|
+| Before it lets go | the repository's push check passes on the final commit | it runs the tests the code index names for its change, and writes which ones |
+| How the work leaves | one pull request | it hands its own branch in to Landfall with git |
+| It is done when | every scenario has a passing test, the screens work, the push check passes, and the pull request is open | every scenario has a passing test, the screens work, Landfall has landed it, Landfall's check of that landing shows no break of its own, its record is on the issue, the issue is Done, and it has cleaned up |
 
 ![Three workers, each with its own session and its own copy of the repository](images/day-5-workers.svg)
 
@@ -148,8 +157,14 @@ line. What it still keeps goes to the foreman, which asks you with both paths
 and posts your answer on the issue as the ruling. Each kept item then needs a
 fix commit or that ruling before the work leaves the worker.
 
-The worker then runs the tests it chose and hands its work in
-with three commands: `hand-in.py commit` puts one empty commit titled
+In the pull request way, the push check runs the tests on the final commit and
+leaves a receipt that names it, and nothing can be pushed until the receipt
+matches. A pull request is refused while a kept item has neither a fix commit
+nor a ruling. Then one pull request goes up, with `Fixes #41`, the list of what
+wasn't proved and each review item's answer, and the issue moves to In Review.
+
+In the Landfall way, the worker runs the tests the code index names for its
+change and hands its work in with three commands: `hand-in.py commit` puts one empty commit titled
 `landfall: hand in` on top of its work, a plain `git push` sends its own work
 branch, and `hand-in.py answer` reads Landfall's answer. The push gate refuses
 the hand-in while a kept item has neither a fix commit nor a ruling. No pull
@@ -169,16 +184,19 @@ request is opened, and no program but git is needed. The answer is one of four:
 - **Refused:** the answer says in one sentence what to do, and the worker does
   it.
 
-The push gate refuses a `git push` to `main` that an agent types, before any
-test runs. Only Landfall moves `main`.
+In a repository that ships through Landfall, the push gate refuses a
+`git push` to `main` that an agent types, before any test runs. Only Landfall
+moves `main` there.
 
-### The worker reads its own check
+### In the Landfall way, the worker reads its own check
 
-Landfall checks every landing itself, some minutes after it lands. The worker
-reads that check with `hand-in.py check` and the landing commit. A test its
-landing broke is its own to fix, at once, before anything else. Only when the
-check shows no break of its own does the worker set the issue Done, clean up
-and report to the foreman. Nobody else reads the check for it.
+Landfall checks every landing itself, some minutes after it lands, and writes
+a note on the landing. The worker reads the first line of that note with
+`hand-in.py check` and the landing commit, and waits only while it says the
+check has not finished. A test its landing broke is its own to fix, at once,
+before anything else. Only when the check shows no break of its own does the
+worker set the issue Done, clean up and report to the foreman. Nobody else
+reads the check for it.
 
 ### While you have coffee
 
@@ -193,9 +211,9 @@ issue with a comment saying what happened, and the run goes on without it.
 
 ![You have coffee; questions reach you only when nothing settles them](images/day-6-coffee.svg)
 
-### Landed
+### Merged, or landed
 
-When a worker's work has landed, every review item its worker's rule says to
+When a pull request is ready, or a worker's work has landed, every review item its worker's rule says to
 fix is already fixed in it, and nothing else reaches you unless a worker
 disputes an item the reviewer kept, a worker and a reviewer disagree on a test
 having no label, or the decision record and a mockup disagree; that comes one
@@ -203,37 +221,49 @@ item at a time, and you answer it.
 
 No issue is ever filed from a review.
 
-A worker's report of its landing means the whole job is finished: the work is
-on `main`, the check passed, the record is on the issue, the issue is Done, and
-the worker has cleaned up. The foreman accepts nothing and checks none of it
-again. It lists what the issue blocked and starts each of those that can now
-start, in that worker in the desktop app or in a fresh session in the terminal.
-If the report lists something unproved that a customer would see, it tells you
-in one line.
+In the pull request way, the foreman queues the pull request to be merged once
+its checks pass, every item is fixed or ruled on, the list of what wasn't proved
+holds nothing a customer would see, and the worker has answered "cleaned up".
+Once it merges, the foreman closes the issue, and any big issue whose pieces are
+now all done. Main moves at each merge.
 
-By the end of the day every issue is landed, parked or left out, and you get
-one line per issue saying which.
+In the Landfall way, there is nothing to queue. A worker's report of its
+landing means the whole job is finished: the work is on `main`, Landfall's
+check shows no break of its own, the record is on the issue, the issue is
+Done, and the worker has cleaned up. The foreman accepts nothing and checks
+none of it again. It closes any big issue whose pieces are now all done,
+since only it sees every piece of the run. If the report lists something
+unproved that a customer would see, it tells you in one line.
+
+Either way, the foreman then lists what the issue blocked and starts each of
+those that can now start, in that worker in the desktop app or in a fresh
+session in the terminal.
+
+By the end of the day every issue is merged (or landed), parked or left out,
+and you get one line per issue saying which.
 
 ### In a Claude Code Project
 
 In a Claude Code Project, you ask the project chat to work on a milestone, and
 the run gets a thread of its own for its foreman and one thread per issue for
 its workers. You can open any of them and talk to it. A thread is never given a
-second issue. Once a worker has reported its landing, the foreman tells its
-thread and the thread closes itself. If a later check finds its change broke a
+second issue. In the pull request way, a worker's thread stays open until its
+pull request merges. In the Landfall way, the thread closes itself once the
+worker has reported its landing. If a later check finds its change broke a
 test, the foreman sends the fix to that same thread, which opens it again.
 The few steps that differ between the terminal, the desktop app and a
 Project are in `references/hosts.md`.
 
-![A run: issues reviewed, a foreman plan, workers in parallel, each landing on main](images/workflow.svg)
+![A run: issues reviewed, a foreman plan, workers in parallel, each piece shipped as a pull request or landed by Landfall](images/workflow.svg)
 
 ### The checks underneath
 
 The whole time, a set of small checks runs underneath. Nobody, not a worker, not
 a reviewer, not Claude in a hurry, reads a secret, force-pushes, pushes code its
 tests have not passed on (a Landfall hand-in carries the tests its worker chose
-instead), types a push to `main`, or
-hands in while a finding the reviewer kept has no fix or ruling. You
+instead), types a push to `main` in a repository that ships through
+Landfall, or opens a pull request or hands in while a finding the reviewer
+kept has no fix or ruling. You
 don't see those checks unless one says no, and when it does, it says why and
 what to do instead.
 

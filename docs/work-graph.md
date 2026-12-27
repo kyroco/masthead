@@ -5,7 +5,7 @@ matters. This page is for maintainers and for anyone reading what the agents do.
 The tool itself is [`skills/work-on/graph.py`](../skills/work-on/graph.py); its
 opening comment is the full reference.
 
-The graph's files live on `main`, where Landfall lands every change. A worker's
+The graph's files live on `main`, in both ways of shipping. A worker's
 claim is a branch of its own on the remote, so no worker pushes to `main` to
 claim.
 
@@ -80,14 +80,15 @@ lost to another worker.
 When the person moves an issue to a later milestone, its foreman runs
 `graph.py defer <chapter> --to "<milestone>" --reason "<the person's words>"`.
 It changes the graph's files in the checkout and pushes nothing: the foreman
-commits them on a work branch and hands that branch in, like any change. Done
+commits them on a work branch and ships that branch the way the repository
+ships, as a hand-in to Landfall or a pull request. Done
 items stay done. The rest are deferred: they
 are not dropped, since an outcome check never is, and no worker claims them, so
 nobody has to hold them under a made-up name. The current milestone does not
 wait on them, and no item can be added to the
 chapter while it is deferred, so setting up the graph never builds it twice.
 When the later milestone starts, its foreman runs `graph.py resume <chapter>`,
-and hands its change in the same way.
+and ships its change the same way.
 
 ## How a claim works
 
@@ -101,7 +102,9 @@ Nobody hands out work, no two workers build the same item, and no worker pushes 
 An item is held while its task branch is on the remote and the item is not done on
 `main`. `graph.py ready` and `graph.py list` read the remote's task
 branches each time, so every worker sees who holds what. The worker builds on that
-branch and pushes its hand-in on it with git. The done mark lands with the code.
+branch and ships it: in the Landfall way the worker pushes its hand-in on it with git,
+and in the pull request way it is the pull request's branch. The done mark lands
+with the code.
 
 `graph.py release` removes the task branch from the remote, and the item is ready
 again. A worker releases an item it gives up, and a foreman releases the item of a
@@ -160,7 +163,9 @@ The foreman copies status from the graph to the tracker, one way only:
 | Graph | Issue status |
 |---|---|
 | The issue's first item is claimed | In Progress |
-| Every outcome check of its chapter is done and landed | Done |
+| In the pull request way: every outcome check of its chapter is done | In Review |
+| In the pull request way: its pull request merges | Done |
+| In the Landfall way: every outcome check of its chapter is done and landed | Done |
 | A worker waits on the person | Needs Human (set by the worker at once) |
 | Its chapter is deferred to a later milestone | Todo |
 

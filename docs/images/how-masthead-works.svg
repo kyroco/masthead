@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1041" height="722" viewBox="0 0 1041 722" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
-  <rect width="1041" height="722" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1087" height="722" viewBox="0 0 1087 722" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
+  <rect width="1087" height="722" fill="#ffffff"/>
   <defs><marker id="m16a34a" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="m334155" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="m3b82f6" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/></marker><marker id="m7c3aed" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="md97706" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="mdb2777" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="mdc2626" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
-  <text x="520" y="42" text-anchor="middle" font-size="26" font-weight="700" fill="#0f172a">How Masthead works</text>
-  <text x="520" y="70" text-anchor="middle" font-size="15" fill="#475569">Workers build your issues side by side, two reviewers check each one, and Landfall lands each piece on main.</text>
+  <text x="544" y="42" text-anchor="middle" font-size="26" font-weight="700" fill="#0f172a">How Masthead works</text>
+  <text x="544" y="70" text-anchor="middle" font-size="15" fill="#475569">Workers build your issues side by side, two reviewers check each one, and the work ships one of two ways.</text>
   <rect x="56" y="110" width="246" height="78" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
   <text x="179" y="136" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">your issues</text>
   <text x="179" y="154" text-anchor="middle" font-size="13" fill="#475569">or a milestone, each written</text>
@@ -64,12 +64,19 @@
   <path d="M 520 532 L 520 566" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
   <path d="M 844 532 L 844 566" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
   <path d="M 196 566 L 844 566" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
-  <rect x="46" y="596" width="948" height="96" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
-  <text x="520" y="622" text-anchor="middle" font-size="14" font-weight="700" fill="#14532d">Landfall lands it on main</text>
-  <text x="520" y="640" text-anchor="middle" font-size="13" fill="#14532d">the worker hands in with git, and Landfall lands it in seconds</text>
-  <text x="520" y="658" text-anchor="middle" font-size="13" fill="#14532d">the worker reads Landfall's check of its landing and fixes any test it broke</text>
-  <text x="520" y="676" text-anchor="middle" font-size="13" fill="#14532d">then it sets the issue Done and reports to the foreman</text>
-  <line x1="520" y1="566" x2="520" y2="594" stroke="#16a34a" stroke-width="1.8" marker-end="url(#m16a34a)"/>
+  <text x="210" y="558" text-anchor="start" font-size="12" fill="#475569">which way does the repo ship?</text>
+  <rect x="46" y="596" width="459" height="96" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="276" y="622" text-anchor="middle" font-size="14" font-weight="700" fill="#14532d">the pull request way (the default)</text>
+  <text x="276" y="640" text-anchor="middle" font-size="13" fill="#14532d">one reviewed pull request per issue;</text>
+  <text x="276" y="658" text-anchor="middle" font-size="13" fill="#14532d">the foreman queues it to merge,</text>
+  <text x="276" y="676" text-anchor="middle" font-size="13" fill="#14532d">each merge moves main, and the issue is Done</text>
+  <rect x="536" y="596" width="512" height="96" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="791" y="622" text-anchor="middle" font-size="14" font-weight="700" fill="#14532d">the Landfall way</text>
+  <text x="791" y="640" text-anchor="middle" font-size="13" fill="#14532d">the worker hands in with git, and Landfall lands it on main;</text>
+  <text x="791" y="658" text-anchor="middle" font-size="13" fill="#14532d">the worker reads Landfall's check and fixes any test it broke,</text>
+  <text x="791" y="676" text-anchor="middle" font-size="13" fill="#14532d">then sets the issue Done</text>
+  <line x1="276" y1="566" x2="276" y2="594" stroke="#16a34a" stroke-width="1.8" marker-end="url(#m16a34a)"/>
+  <line x1="791" y1="566" x2="791" y2="594" stroke="#16a34a" stroke-width="1.8" marker-end="url(#m16a34a)"/>
   <circle cx="26" cy="614" r="13" fill="#16a34a"/>
   <text x="26" y="619" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">6</text>
 </svg>

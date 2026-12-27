@@ -41,12 +41,15 @@ you want to change an answer.
 | Decision records | When it finds a folder of them | The decision records folder |
 | Ignore line | When your ignore file has no line for its working files | The line it adds |
 | Architecture doc | Always | The doc it found, or a draft it writes from the code |
-| Is Landfall running for this repository? | Unless it is already on | `PROJECT_LANDFALL`, set to `on` when you say yes |
+| Pull requests or Landfall? | Unless Landfall is already on | `PROJECT_LANDFALL`, set to `on` when you say workers should land through Landfall |
 
-Masthead's workers hand their work to [Landfall](https://github.com/kyroco/landfall),
-which lands it on `main`. Setup does not install or start Landfall: its own
-README says how. If you say no, the checks are still on, but `/work-on` and
-`/kickoff` do not run until Landfall is set up and you run setup again.
+A repository ships one of two ways. By pull request, each worker opens one
+reviewed pull request per issue and the foreman queues it to merge. Through
+[Landfall](https://github.com/kyroco/landfall), a separate program on your
+machine, each worker hands its work in and Landfall lands it on `main`, with
+no waiting line. Pull requests are the default: if you say no, setup writes
+nothing and pull requests stay. Setup does not install or start Landfall: its
+own README says how.
 
 ## Checking the code you already have
 

@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1327" height="589" viewBox="0 0 1327 589" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
-  <rect width="1327" height="589" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1327" height="609" viewBox="0 0 1327 609" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14">
+  <rect width="1327" height="609" fill="#ffffff"/>
   <defs><marker id="m16a34a" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="m334155" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="m3b82f6" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/></marker><marker id="m7c3aed" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="md97706" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker><marker id="mdb2777" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#db2777"/></marker><marker id="mdc2626" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs>
   <text x="664" y="42" text-anchor="middle" font-size="26" font-weight="700" fill="#0f172a">The review</text>
   <text x="664" y="70" text-anchor="middle" font-size="15" fill="#475569">Two reviewers who read cold, one merged list, one re-check.</text>
@@ -50,5 +50,6 @@
   <text x="850" y="465" text-anchor="middle" font-size="13" fill="#92400e">the same reviewer re-checks the fixes and each rejection, once;</text>
   <text x="850" y="483" text-anchor="middle" font-size="13" fill="#92400e">the work leaves only once each item it keeps is fixed or ruled on</text>
   <path d="M 1237 130 L 1292 130 L 1292 529 L 175 529 L 175 250" fill="none" stroke="#d97706" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#md97706)"/>
-  <text x="40" y="569" text-anchor="start" font-size="13" fill="#475569">Then the worker runs the tests it chose, hands its own branch in with git, and Landfall lands it on main.</text>
+  <text x="40" y="569" text-anchor="start" font-size="13" fill="#475569">Then, in the pull request way: the push check passes on the final commit, and one pull request goes up.</text>
+  <text x="40" y="589" text-anchor="start" font-size="13" fill="#475569">In the Landfall way: the worker runs the tests the code index names, hands its own branch in with git, and Landfall lands it on main.</text>
 </svg>

@@ -5,11 +5,11 @@ coding tool. You give it a list of things to build, as GitHub or Linear issues o
 whole milestone, and it builds them. A **foreman** session plans the work and
 starts **worker** sessions that each write, test and land one piece. Two reviewers
 who never saw the work being done check each piece before it lands. Each piece
-reaches `main` through [Landfall](https://github.com/kyroco/landfall), Kyroco's
-program that lands every worker's change. You make only the decisions that are
-yours to make.
+reaches `main` as its own pull request, or, if you choose, through
+[Landfall](https://github.com/kyroco/landfall), Kyroco's program that lands
+every worker's change. You make only the decisions that are yours to make.
 
-![A run, from your issues to main: you review the issues, a foreman plans, workers build side by side, and Landfall lands each piece on main](docs/images/workflow.svg)
+![A run, from your issues to main: you review the issues, a foreman plans, workers build side by side, and the work ships as a pull request or through Landfall](docs/images/workflow.svg)
 
 It is for anyone who already uses Claude Code on a real codebase and wants to hand
 it a list of work without watching over its shoulder: a solo developer or a team,
@@ -34,21 +34,24 @@ Version 2.0.10. Made by [Kyroco](https://kyroco.ai). Apache 2.0.
 
 ## What's new in 2.0
 
-- **One way to ship.** Every repository lands through
-  [Landfall](https://github.com/kyroco/landfall), and Landfall lands every
-  change on `main`. The turns are gone. So are the pull request way, the
-  `landing` branch and the batch run. Masthead needs Landfall 0.3.7 or later.
-- **Hand in with git alone.** A worker runs `hand-in.py commit`, pushes its own
-  work branch with plain `git push`, and reads the answer with
-  `hand-in.py answer`. No helper, no `landfall` program.
+- **Two ways to ship.** Each issue becomes one pull request, or
+  [Landfall](https://github.com/kyroco/landfall) lands it on `main`. You choose
+  in setup, and pull requests are the default. The turns are gone. The Landfall
+  way needs Landfall 0.3.7 or later; the pull request way needs no Landfall.
+- **Hand in with git alone.** In the Landfall way a worker runs
+  `hand-in.py commit`, pushes its own work branch with plain `git push`, and
+  reads the answer with `hand-in.py answer`. No helper, no `landfall` program.
 - **A worker answers for its own landing.** After Landfall lands its work, the
   worker reads Landfall's check of that landing and fixes any test it broke.
   Only then does it set the issue Done, clean up and report to the foreman.
 - **A foreman with a smaller job.** It reads, plans, starts workers, brings you
-  their questions and reports. It accepts no landing and reads no check.
+  their questions and reports. In the pull request way it also queues each
+  pull request to merge. In the Landfall way it accepts no landing and reads
+  no check.
 - **The work map works with Landfall.** A worker claims a task by pushing its
   own task branch, never `main`.
-- **No agent pushes to `main`.** Only Landfall moves it.
+- **No agent pushes to `main`.** By pull request, `main` changes only when a
+  reviewed pull request merges. With Landfall, only Landfall moves it.
 - **New in 2.0.7: Korium's questions no longer stop a terminal session.**
   With Korium memory on, Masthead answers them the way Korium does when no
   one can be asked.
@@ -90,7 +93,7 @@ Every release's notes: [docs/whats-new.md](docs/whats-new.md).
 | Plans the run and starts one worker per piece of work, many at once | A milestone is built in parallel, not one issue at a time |
 | Has every piece proved by tests, then checked by two reviewers who never saw it being built | A worker never grades its own work |
 | Runs small checks before risky actions, such as a push with no passing tests or a read of a secret file | The rules hold even when a session forgets them |
-| Lands each finished piece on `main` through Landfall, which then checks the landing | A worker fixes any test its landing broke before its issue is Done |
+| Ships each finished piece as one reviewed pull request, or lands it on `main` through Landfall, which then checks the landing | Nothing reaches `main` unreviewed, and with Landfall a worker fixes any test its landing broke before its issue is Done |
 | Optionally remembers what earlier sessions learned, with [Korium](https://kyroco.ai) | The next session does not repeat old mistakes |
 
 The idea under all of it: a rule written in a prompt is a suggestion that fades
@@ -99,10 +102,10 @@ we built it is in [docs/a-day-with-masthead.md](docs/a-day-with-masthead.md).
 
 ## Quick start on your own computer
 
-You need Claude Code, a GitHub repository, and
-[Landfall](https://github.com/kyroco/landfall) running for that repository.
-Landfall's own README says how to set it up. Masthead also uses GitHub's `gh`
+You need Claude Code and a GitHub repository. Masthead also uses GitHub's `gh`
 command-line tool for some steps (`brew install gh`, then `gh auth login`).
+[Landfall](https://github.com/kyroco/landfall) is optional: only the Landfall
+way needs it, and its own README says how to set it up.
 
 1. **Install the plugin.** Open Claude Code in your repository and type these two
    lines inside the session, not in a terminal. Only the in-session install asks
@@ -116,8 +119,8 @@ command-line tool for some steps (`brew install gh`, then `gh auth login`).
 2. **Set up the repository.** Run `/masthead:setup`. It looks around first, then
    asks a few short questions: just you or a team, which command runs your tests
    before a push, whether your issues live in GitHub or Linear, whether to
-   connect a memory, and whether Landfall is running for this repository. It
-   writes nothing until you say yes. Run it again any time to
+   connect a memory, and whether work ships by pull request or through
+   Landfall. It writes nothing until you say yes. Run it again any time to
    change an answer. Every question is in [docs/setup.md](docs/setup.md).
 3. **Try one issue.** Type `/work-on #123`, or with Linear, `/work-on DEF-12`. You
    are the foreman. The worker tells you in a few lines what it will build and
@@ -140,21 +143,21 @@ their pull request closes, for the length of a run.
 | Word | Meaning |
 |---|---|
 | **Session** | One conversation with Claude Code. In the cloud it is called a **thread**. |
-| **Foreman** | The session that runs a milestone or a list of issues. You start it with `/kickoff`. It plans, starts workers, brings you their questions, and reports. It writes no code, runs no tests and accepts no landing. |
-| **Worker** | A session that does one piece of work: it writes the code and its tests, proves it, has it reviewed, hands it to Landfall, and reads Landfall's check of its landing. It runs `/work-on` for that one piece. A worker the foreman starts runs it on its own. |
+| **Foreman** | The session that runs a milestone or a list of issues. You start it with `/kickoff`. It plans, starts workers, brings you their questions, and reports. In the pull request way it also queues each pull request to merge. It writes no code and runs no tests. |
+| **Worker** | A session that does one piece of work: it writes the code and its tests, proves it, has it reviewed, and opens its pull request, or hands it to Landfall and reads Landfall's check of its landing. It runs `/work-on` for that one piece. A worker the foreman starts runs it on its own. |
 | **Reviewers** | Helper agents that check a worker's finished change: two **reviewers** on every change, who never see the worker's notes, and a **security reviewer** or the **database designer** when the change calls for one. |
 | **Scenario** | One line of "Given this, When that, Then this is true" in an issue. Each one needs a test that proves it. |
 | **Check** (or hook) | A small script Claude Code runs before or after an action. It lets the action through or refuses it with a reason. |
 | **Milestone** | A set of issues that is useful to a customer together. |
 | **Work map** (work graph) | The list of small tasks for a milestone, kept as files in your repository. |
 | **Wave** | A group of tasks that can be built at the same time, because everything they wait on is done in earlier waves. |
-| **Landfall** | [Landfall](https://github.com/kyroco/landfall) is Kyroco's program that lets many agents land their work on `main` at the same time, with no waiting line. It runs on your Mac. Each agent hands in by pushing its own branch to GitHub, and Landfall merges it onto `main` in about a second. When two changes edit the same lines, it starts a merge agent to combine them, and after a landing a check agent runs the tests the change could break. Masthead needs it: every worker lands through it. |
+| **Landfall** | [Landfall](https://github.com/kyroco/landfall) is Kyroco's program that lets many agents land their work on `main` at the same time, with no waiting line. It runs on your Mac. Each agent hands in by pushing its own branch to GitHub, and Landfall merges it onto `main` in about a second. When two changes edit the same lines, it starts a merge agent to combine them, and after a landing a check agent runs the tests the change could break. Optional: only the Landfall way needs it. |
 | **CD** | Continuous delivery: work ships as soon as it lands and passes. |
 | **Korium** | Kyroco's memory for AI agents. Optional. |
 
 ## How work flows from issue to main
 
-![How Masthead works: you review your issues, the foreman plans, your yes starts three workers that each write and then get two blind reviews, and Landfall lands each piece on main](docs/images/how-masthead-works.svg)
+![How Masthead works: you review your issues, the foreman plans, your yes starts three workers that each write and then get two blind reviews, and the work ships as a pull request or through Landfall](docs/images/how-masthead-works.svg)
 
 In words:
 
@@ -175,18 +178,28 @@ In words:
    failing test in its own commit, then the fix.
 5. **Review.** Two reviewers who never saw the work check it side by side, as
    [Reviews](#reviews) says.
-6. **Ship.** The worker hands its work to Landfall, which lands it on `main`
-   and then checks the landing. The worker reads that check, fixes any test its
-   landing broke, and only then sets the issue Done.
+6. **Ship.** By default each issue becomes one pull request, and the issue is
+   Done when it merges. With Landfall, the worker hands its work to Landfall,
+   which lands it on `main` and then checks the landing. The worker reads that
+   check, fixes any test its landing broke, and only then sets the issue Done.
 
-There is one way to ship. With `PROJECT_LANDFALL` set to `on`, each worker hands
-its work to [Landfall](https://github.com/kyroco/landfall), a separate program on
-your machine, and Landfall lands it on `main`. No worker and no foreman pushes to
-`main` itself. A repository with the setting off is not set up, and `/work-on`
-and `/kickoff` do not run there.
+There are two ways to ship, and you choose one for the repository. No worker
+and no foreman pushes to `main` itself in either.
 
-Main can be briefly broken between a landing and its fix, so your own workflow
-must run the full tests before a deploy.
+| | Pull request way (default) | Landfall way |
+|---|---|---|
+| Where finished work goes | One pull request per issue | The worker pushes its own branch, and Landfall lands it on `main` |
+| What the worker runs first | The repository's push check, on the final commit | The tests the code index names for its change |
+| How it reaches `main` | The foreman queues the pull request, and GitHub's merge queue merges it | Landfall lands it, with no waiting line and no pull request |
+| When the issue is Done | When the pull request merges | When Landfall's check of the landing shows no break of the worker's own |
+
+With `PROJECT_LANDFALL` set to `on`, each worker hands its work to
+[Landfall](https://github.com/kyroco/landfall), a separate program on your
+machine. Any other repository ships the pull request way.
+`/masthead:setup` asks which way you want.
+
+In the Landfall way, `main` can be briefly broken between a landing and its
+fix, so your own workflow must run the full tests before a deploy.
 
 ## Reviews
 
@@ -222,7 +235,8 @@ and cites the line that settles it or says what is missing.
 The first reviewer then re-checks the fixes and rejections, once. What it still
 upholds, the worker fixes or sends to the foreman, which asks you and posts your
 answer on the issue as the ruling. Masthead's check before every push refuses a
-hand-in while an upheld item has neither a fix commit nor that ruling. No issue
+pull request or a hand-in while an upheld item has neither a fix commit nor
+that ruling. No issue
 is ever filed from a review. Every detail is in
 [docs/a-day-with-masthead.md](docs/a-day-with-masthead.md#blind-review).
 
@@ -237,7 +251,7 @@ Every agent session starts with no memory of the last one. Without help, each
 worker rebuilds the picture from the issue, its comments, the docs and the code.
 The work map (the code calls it the work graph) keeps the state of the work in
 your repository instead, as small files next to the code. It lands with the code,
-so the map and the code always agree.
+so the map and the code always agree. It works in both ways of shipping.
 
 ![A work map: an online shop's checkout split into five tasks across three waves, each task done, claimed, ready or waiting on another](docs/images/work-map.svg)
 
@@ -288,8 +302,9 @@ cloud machine. Masthead runs the foreman as one thread and each worker as anothe
 so your own computer is not the limit: with a work map, the foreman starts as many
 workers as there are ready tasks.
 
-You can open any thread and talk to it. Once a worker has reported its landing,
-the foreman tells its thread and the thread closes itself. If a later check
+You can open any thread and talk to it. In the pull request way, a worker's
+thread stays open until its pull request merges. In the Landfall way, the
+thread closes itself once the worker has reported its landing. If a later check
 finds that its change broke a test, the foreman sends the fix back to that same
 thread, which opens it again.
 
@@ -392,7 +407,8 @@ In a cloud setup script, the same options are `korium`, `code_index`,
 ### Repository settings
 
 These live in the `env` block of `.claude/settings.json`. Setup writes the first
-six; set the others by hand when you need them.
+six, each only when your answers call for it; set the others by hand when you
+need them.
 
 | Setting | What it is |
 |---|---|
@@ -401,7 +417,7 @@ six; set the others by hand when you need them.
 | `LINEAR_TEAM_KEY` | Your Linear team's key, such as `DEF` |
 | `ADR_DIR` | The folder of decision records, such as `docs/adr` |
 | `ARCHITECTURE_DOC` | Your architecture doc, such as `docs/architecture.md` |
-| `PROJECT_LANDFALL` | `on` when Landfall is running for this repository. Workers build in their own checkout, run the tests the code index names for their change, and hand their work in on their own work branch with git alone, with no `landfall` program, server address, name or key. Landfall lands every change on `main`. With it off, `/work-on` and `/kickoff` do not run |
+| `PROJECT_LANDFALL` | `on` when this repository lands through Landfall. Workers then build in their own checkout, run the tests the code index names for their change, and hand their work in on their own work branch with git alone, with no `landfall` program, server address, name or key. Landfall lands every change on `main`. Off or missing, the repository ships by pull request |
 | `PROJECT_TEST_LABELS` | `on` when this repository labels its tests with the function each one checks, as [Pluck](https://hex.pm/packages/pluck) does for Elixir. Whoever writes an issue or a test then asks for that function's labeled tests first. Off when missing, and nothing asks for labels |
 | `PROJECT_WARM_BUILD` | A command that builds the repository once, so local workers copy the build instead of each building from nothing |
 | `PROJECT_WARM_PATHS` | Which built paths a worker copies (by default, every path git ignores) |
@@ -428,12 +444,12 @@ one says no, and when it does, it says why and what to do instead. A few of them
 - No push goes out until your tests passed on that exact commit, once setup
   knows your test command. The exceptions are pushes of a worker's own work
   branch to Landfall: a hand-in, where the worker ran the tests the code index
-  named for its change and wrote which ones in its record, and a claim or a
-  release of a red, which carry no change of their own.
-- A `git push` to `main` typed by an agent is refused. Only Landfall moves
-  `main`.
-- No hand-in goes to Landfall while a review item the reviewer still upholds
-  has neither a fix nor your ruling.
+  named for its change and wrote which ones in its record, and a claim of a
+  red, which carries no change of its own.
+- In a repository that ships through Landfall, a `git push` to `main` typed by
+  an agent is refused. Only Landfall moves `main` there.
+- No pull request goes out, and no hand-in goes to Landfall, while a review
+  item the reviewer still upholds has neither a fix nor your ruling.
 - No force push, hard reset or other step that throws work away.
 - Reviewers cannot edit files with Claude's editing tools, and their shells
   refuse a typed command that writes, changes git or reaches beyond this machine.
@@ -453,12 +469,11 @@ Every check, what it refuses, and where it falls short:
 | What you see | What to do |
 |---|---|
 | A push is refused because the tests have not passed on this commit | Run your push check (setup's default is `bash .claude/push-check.sh`), then push the same commit. |
-| A hand-in is refused because a review item is still upheld | The worker fixes the item and puts `Finding-fixed:` in the fix commit's message, or sends it to the foreman, which asks you, and puts `Finding-ruled:` with the link to your ruling in a commit's message. |
+| A pull request or a hand-in is refused because a review item is still upheld | The worker fixes the item and puts `Finding-fixed:` in the fix commit's message, or sends it to the foreman, which asks you, and puts `Finding-ruled:` with the link to your ruling in a commit's message. |
 | A cloud thread cannot find Masthead, or `claude plugin list` does not show it | The plugin is not on that machine. Check the setup script's output and `claude plugin list` in the thread. Fix the script, then start a new thread. |
 | A cloud thread runs an older Masthead | Its saved machine predates the release. Change the setup script, which rebuilds the machine. |
 | "Setup script failed" when a thread starts | The script exited with an error. End it with `exit 0` and report failures with a message instead. |
 | A worker says its claim was lost | Normal: another worker took that task first. It picks the next ready one. |
-| `/work-on` or `/kickoff` says the repository is not set up | `PROJECT_LANDFALL` is not `on`. Set Landfall up, then run `/masthead:setup` again. |
 | A step says `gh` is needed | Install and sign in: `brew install gh`, then `gh auth login`. |
 | A session stops because Korium does not answer | The memory option is on but Korium cannot be reached. Reconnect Korium, or turn the option off. |
 | A thread looks stuck | Open it. It may be waiting on a permission prompt, which only you can answer. |
@@ -489,7 +504,7 @@ reviewer, the security reviewer, the database designer, the diagnoser, the reade
 drafter (a Sonnet agent that writes issues from the issue template), and the
 architecture reviewer and judge (the `adjudicator` agent) that setup sends once on
 your existing code. `hooks/` holds the checks. `references/` holds the steps agents
-follow, such as the review steps and the brief format.
+follow, such as the steps that differ by host and the brief format.
 
 To run every check's tests: `bash hooks/run-tests.sh`. To run only the suites that
 read a file you changed: `bash hooks/run-tests.sh --since origin/main`. A change to
