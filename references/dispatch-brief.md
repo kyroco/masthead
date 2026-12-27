@@ -65,7 +65,9 @@ it holds only `code_locate`. Its shell is read-only
 
 Use SendMessage with the reviewer's agent id for step 5b of `worker.md`.
 Resume the first reviewer to merge and the second only to verify any
-`one pending` findings. Resume the first for the single re-check in step 5d.
+`one pending` findings. Resume the first for the single re-check in step 5d,
+always, even with nothing to answer: that re-check writes the findings file
+the push gate asks for.
 A resumed reviewer is not a new dispatch, so no brief check reads it.
 
 **The security reviewer's brief** has the same lines, with two more: under

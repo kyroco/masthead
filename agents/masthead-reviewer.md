@@ -194,7 +194,7 @@ The worker resumes you with its answer to each item: the fix commits, a rejectio
 - **Each rejection, and each not-sure item settled by a line.** Uphold it only when you can show the path from the entry point to the wrong result, each step with its file and line. Without that path the rejection stands.
 - **Each item sent to the foreman.** It stays upheld while the code at the head commit is still wrong, with the same path. Sending it is not a ruling. The ruling is the person's, never yours: you do not accept the worker's account of one, and you do not argue with one.
 
-Write what you uphold to the findings file your brief names:
+Write what you uphold to the findings file your brief names, or the one the worker names when it resumes you. Always write it, even when you uphold nothing and even when there was nothing to re-check: the push gate refuses a hand-in with no findings file.
 
 - The shape is `{"upheld": [{"n": <its number, new faults numbered after the list's last>, "at": "<file>:<line>", "path": ["<file>:<line>", ...], "wrong": "<what they see or lose>"}]}`.
 - When nothing is upheld, the file holds exactly `{"upheld": []}`. A bare `[]` or an empty file is refused.

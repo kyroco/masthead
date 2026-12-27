@@ -634,7 +634,7 @@ gate_work_graph() {
 # issue's findings file, and that issue's lines are on main once it landed (MAST-119); the name holds the issue and the reviewed commit, so no other review's line can
 # settle it. Like the CI-change-OK line, the line is trusted, so this catches a mistake, not a lie.
 gate_upheld_findings() {
-  local review out rc refs pile
+  local review out rc refs pile hands_in=pr
   if [ -n "${_GRAPH_ONLY:-}" ]; then
     local d done=""
     while IFS= read -r d; do
@@ -645,25 +645,50 @@ gate_upheld_findings() {
   # A hand-in is the push that lands the work: HEAD is the hand-in commit, in a repository that lands through Landfall.
   case "$_CMD" in
     *"pr create"*|*create-pr*) ;;
-    *) [ "$(git log -1 --format=%s HEAD 2>/dev/null)" = "landfall: hand in" ] && [ "$(project_fact "$TOP" --landfall)" = on ] || return 0 ;;
+    *) [ "$(git log -1 --format=%s HEAD 2>/dev/null)" = "landfall: hand in" ] && [ "$(project_fact "$TOP" --landfall)" = on ] || return 0
+       hands_in=hand-in ;;
   esac
   review="$(project_fact "$TOP" --state-path)/review"
-  [ -d "$review" ] || return 0
+  # A hand-in with no record of a review is not a hand-in with a clean review: the reviewer writes its findings
+  # file at its re-check even when it upholds nothing, so a hand-in with no such file for this branch is refused.
+  # A pull request is held only to the findings that exist, as before.
+  if [ ! -d "$review" ]; then
+    [ "$hands_in" = hand-in ] || return 0
+    echo "BLOCK: no review of this work is recorded: $review does not exist. Send the two reviewers, and have the first one do its re-check and write its findings file (step 5 of $(cd "$_HOOK_DIR/../skills/work-on" 2>/dev/null && pwd)/worker.md), then hand in again. Nothing was pushed." >&2
+    return 1
+  fi
   refs=HEAD
   for pile in main; do
     git rev-parse -q --verify "refs/remotes/origin/$pile" >/dev/null && refs="$refs refs/remotes/origin/$pile"
   done
   # $refs is split on purpose: each name is one argument to git log.
   out="$( git log --format=%B -E --grep='^[[:space:]]*Finding-(fixed|ruled):' $refs 2>/dev/null \
-    | python3 -c 'import glob, json, os, re, sys
+    | python3 -c 'import glob, json, os, re, subprocess, sys
 lines = sys.stdin.buffer.read().decode("utf-8", "replace").splitlines()
 open_items = []
+def git_ok(*args):
+    return subprocess.run(["git"] + list(args), capture_output=True).returncode == 0
+def of_this_branch(name):
+    # The file is named for the issue and the short commit the review read. That commit is this branch work
+    # when HEAD holds it and main does not yet.
+    commit = name.rsplit("-", 1)[-1]
+    if not re.fullmatch(r"[0-9a-f]{7,40}", commit) or not git_ok("rev-parse", "-q", "--verify", commit + "^{commit}"):
+        return False
+    if not git_ok("merge-base", "--is-ancestor", commit, "HEAD"):
+        return False
+    main = "refs/remotes/origin/main"
+    return not (git_ok("rev-parse", "-q", "--verify", main) and git_ok("merge-base", "--is-ancestor", commit, main))
+reviewed = False
 for path in sorted(glob.glob(os.path.join(sys.argv[1], "findings-masthead-reviewer-*.json"))):
     name = os.path.basename(path)[len("findings-masthead-reviewer-"):-len(".json")]
     try:
         with open(path, encoding="utf-8") as f:
-            upheld = json.load(f).get("upheld") or []
+            data = json.load(f)
+        if not isinstance(data, dict) or not isinstance(data.get("upheld"), list):
+            raise ValueError("it holds no \"upheld\" list")
+        upheld = data["upheld"]
         numbers = [str(item["n"]).strip() for item in upheld]
+        reviewed = reviewed or of_this_branch(name)
     except Exception as err:
         print("the reviewer'"'"'s findings file %s could not be read (%s), so what it upholds is unknown. Have the reviewer write it again." % (path, err))
         continue
@@ -673,7 +698,9 @@ for path in sorted(glob.glob(os.path.join(sys.argv[1], "findings-masthead-review
         if not any(fixed.match(l) or ruled.match(l) for l in lines):
             open_items.append("%s %s" % (name, n))
 if open_items:
-    print("the reviewer still upholds " + ", ".join(open_items) + " after its re-check, with no fix commit and no ruling of the person'"'"'s on this branch. Fix each one and put \"Finding-fixed: <name> <n>\" in the fix commit'"'"'s message, or send it to the foreman, which asks the person, and once they rule, put \"Finding-ruled: <name> <n> <link to the comment that holds the ruling>\" in a commit'"'"'s message.")' "$review")"
+    print("the reviewer still upholds " + ", ".join(open_items) + " after its re-check, with no fix commit and no ruling of the person'"'"'s on this branch. Fix each one and put \"Finding-fixed: <name> <n>\" in the fix commit'"'"'s message, or send it to the foreman, which asks the person, and once they rule, put \"Finding-ruled: <name> <n> <link to the comment that holds the ruling>\" in a commit'"'"'s message.")
+if sys.argv[2] == "hand-in" and not reviewed:
+    print("no review of this work is recorded: no findings file in %s is named for a commit of this branch. Send the two reviewers, and have the first one do its re-check and write its findings file, named for the commit it read (step 5 of worker.md). After a clash or a fix made since the review, have it re-check once more with a new file. Then hand in again." % sys.argv[1])' "$review" "$hands_in")"
   rc=$?
   # A crash prints nothing, and nothing printed must not read as nothing upheld.
   [ "$rc" -ne 0 ] && [ -z "$out" ] && out="the reviewer's findings in $review could not be checked against this branch's commit messages, so the landing waits. Run the push again; if it is refused the same way, tell the foreman."

@@ -222,7 +222,8 @@ and cites the line that settles it or says what is missing.
 The first reviewer then re-checks the fixes and rejections, once. What it still
 upholds, the worker fixes or sends to the foreman, which asks you and posts your
 answer on the issue as the ruling. Masthead's check before every push refuses a
-hand-in while an upheld item has neither a fix commit nor that ruling. No issue
+hand-in while an upheld item has neither a fix commit nor that ruling, and
+refuses a hand-in that has no review on record at all. No issue
 is ever filed from a review. Every detail is in
 [docs/a-day-with-masthead.md](docs/a-day-with-masthead.md#blind-review).
 

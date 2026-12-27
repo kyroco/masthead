@@ -261,6 +261,9 @@ printf '#!/bin/sh\nexit "$(cat "%s")"\n' "$TMP/handin-mixcode" > "$TMP/handinbin
 chmod +x "$TMP/handinbin/mix"
 echo 0 > "$TMP/handin-mixcode"
 handin_gate() { run_gate "$d" "$1" "$d" PATH="$TMP/handinbin:$PATH"; }
+# The change was reviewed and nothing is upheld: the first reviewer's findings file, named for the commit it read.
+mkdir -p "$d/.claude/state/review" && echo '.claude/state/' > "$d/.git/info/exclude"
+printf '{"upheld": []}\n' > "$d/.claude/state/review/findings-masthead-reviewer-def-1-$(git -C "$d" rev-parse --short HEAD).json"
 touch "$d/.pass"
 handin_gate "git push origin HEAD:main"
 ok "$STATUS" "2" "MAST-140 S1: with a passing receipt, a push to main is refused"
@@ -498,54 +501,89 @@ d="$(newrepo graph-delete)"
 run_gate "$d" "git push origin def-12"
 ok "$STATUS" "2" "a commit that deletes an item's file is refused"
 
-echo "14. MAST-118 S6: a hand-in waits on each finding the reviewer still upholds after its re-check"
-RULED="Finding-ruled: abc-1-3f9a2c1 5 https://linear.app/acme/issue/ABC-1/x#comment-40b88778"
-# A repository that lands through Landfall, with a worker on its own work branch, abc-1.
+echo "14. MAST-118 S6: a hand-in waits on each finding the reviewer still upholds after its re-check, and on a review being on record"
+# A repository that lands through Landfall, with a worker on its own work branch, abc-1. The reviewer's findings
+# file is named for the issue and the commit it read; $NAME is that name. $1 is the folder, $2 what the file holds.
 upheld_repo() {
   d="$(newrepo "$1")"
   ( cd "$d" && mkdir -p .claude/state/review && echo '.claude/state/' > .gitignore && echo base > README.md \
       && echo '{"env": {"PROJECT_LANDFALL": "on"}}' > .claude/settings.json \
       && git add -A && git commit -qm base && git update-ref refs/remotes/origin/main HEAD \
-      && git checkout -qb abc-1 && echo change >> README.md && git commit -qam "Change (ABC-1)" \
-      && printf '{"upheld": [{"n": 2, "at": "README.md:2"}, {"n": 5, "at": "README.md:1"}]}\n' \
-           > .claude/state/review/findings-masthead-reviewer-abc-1-3f9a2c1.json ) >/dev/null 2>&1
+      && git checkout -qb abc-1 && echo change >> README.md && git commit -qam "Change (ABC-1)" ) >/dev/null 2>&1
+  NAME="abc-1-$(git -C "$d" rev-parse --short HEAD)"
+  [ -n "${2:-}" ] && printf '%s\n' "$2" > "$d/.claude/state/review/findings-masthead-reviewer-$NAME.json"
   printf '%s' "$d"
 }
+TWO_UPHELD='{"upheld": [{"n": 2, "at": "README.md:2"}, {"n": 5, "at": "README.md:1"}]}'
 # The worker hands in: the hand-in commit goes on top, the push is gated, and the worker is back on its work.
 hand_in() {
   ( cd "$d" && git commit -q --allow-empty -m "landfall: hand in" -m '{"results":[]}' ) >/dev/null 2>&1
   run_gate "$d" "git push origin abc-1"
   ( cd "$d" && git reset -q --keep HEAD^1 ) >/dev/null 2>&1
 }
-d="$(upheld_repo upheld-open)"
+d="$(upheld_repo upheld-open "$TWO_UPHELD")"; NAME="abc-1-$(git -C "$d" rev-parse --short HEAD)"
 hand_in
 ok "$STATUS" "2" "a hand-in with two upheld findings and no fix or ruling is refused"
 run_gate "$d" "gh pr create --fill"
 ok "$STATUS" "2" "a pull request with an upheld finding unsettled is refused"
 run_gate "$d" "git push origin abc-1"
 ok "$STATUS" "0" "a push of the worker's own branch with no hand-in on it lands nothing, and goes through"
-( cd "$d" && echo fix >> README.md && git commit -qam "Fix the second finding (ABC-1)" -m "Finding-fixed: abc-1-3f9a2c1 2" ) >/dev/null 2>&1
+( cd "$d" && echo fix >> README.md && git commit -qam "Fix the second finding (ABC-1)" -m "Finding-fixed: $NAME 2" ) >/dev/null 2>&1
 hand_in
 ok "$STATUS" "2" "a fix commit for one finding leaves the other one refusing"
-( cd "$d" && git commit -q --allow-empty -m "Record the foreman's ruling (ABC-1)" -m "$RULED" ) >/dev/null 2>&1
+( cd "$d" && git commit -q --allow-empty -m "Record the foreman's ruling (ABC-1)" -m "Finding-ruled: $NAME 5 https://linear.app/acme/issue/ABC-1/x#comment-40b88778" ) >/dev/null 2>&1
 hand_in
 ok "$STATUS" "0" "a fix commit for one and the foreman's ruling on the other let the hand-in through"
 ( cd "$d" && git update-ref refs/remotes/origin/main HEAD \
     && echo next >> README.md && git commit -qam "Next issue (ABC-2)" ) >/dev/null 2>&1
 hand_in
-ok "$STATUS" "0" "MAST-119 S1: findings an earlier issue settled, now on main, do not hold up the next hand-in from the same checkout"
-d="$(upheld_repo upheld-wrong-name)"
+ok "$STATUS" "2" "the review of an earlier issue, now on main, is no review of the next issue from the same checkout"
+printf '{"upheld": []}\n' > "$d/.claude/state/review/findings-masthead-reviewer-abc-2-$(git -C "$d" rev-parse --short HEAD).json"
+hand_in
+ok "$STATUS" "0" "MAST-119 S1: findings an earlier issue settled, now on main, do not hold up the next hand-in once it has its own review"
+d="$(upheld_repo upheld-wrong-name "$TWO_UPHELD")"
 ( cd "$d" && git commit -q --allow-empty -m "Fixes (ABC-1)" -m "Finding-fixed: abc-1-8e0d4b7 2" -m "Finding-ruled: abc-1-8e0d4b7 5 https://x/y#comment-1" ) >/dev/null 2>&1
 hand_in
 ok "$STATUS" "2" "lines naming another review's findings settle nothing here"
-d="$(upheld_repo upheld-bad-bytes)"
+d="$(upheld_repo upheld-bad-bytes "$TWO_UPHELD")"
 ( cd "$d" && git commit -q --allow-empty -m "$(printf 'Notes \377 (ABC-1)')" && git config i18n.logOutputEncoding ISO-8859-1 ) >/dev/null 2>&1
 hand_in
 ok "$STATUS" "2" "a commit message git prints that is not UTF-8 does not let an upheld finding through"
-d="$(upheld_repo upheld-not-landfall)"
+d="$(upheld_repo upheld-not-landfall "$TWO_UPHELD")"
 ( cd "$d" && echo '{"env": {}}' > .claude/settings.json && git commit -qam "No Landfall here (ABC-1)" ) >/dev/null 2>&1
 hand_in
 ok "$STATUS" "0" "outside a repository that lands through Landfall, a commit with that title is no hand-in"
+
+echo "14b. a hand-in with no review on record is refused: no review is not a clean review"
+d="$(upheld_repo review-clean '{"upheld": []}')"
+hand_in
+ok "$STATUS" "0" "a findings file for this branch that upholds nothing lets the hand-in through"
+d="$(upheld_repo review-none)"
+hand_in
+ok "$STATUS" "2" "a review folder with no findings file refuses the hand-in"
+case "$ERR" in *"no review of this work is recorded"*) ok yes yes "the refusal says no review is recorded" ;; *) ok no yes "the refusal says no review is recorded" ;; esac
+( cd "$d" && rm -rf .claude/state/review )
+hand_in
+ok "$STATUS" "2" "no review folder at all refuses the hand-in"
+run_gate "$d" "gh pr create --fill"
+ok "$STATUS" "0" "a pull request is held only to findings that exist, as before"
+for body in '{}' '{"upheld": null}' '[]' ''; do
+  d="$(upheld_repo "review-shape-$(printf '%s' "$body" | cksum | cut -d' ' -f1)" "x")"
+  printf '%s\n' "$body" > "$d/.claude/state/review/findings-masthead-reviewer-$NAME.json"
+  hand_in
+  ok "$STATUS" "2" "a findings file that holds '$body' and no upheld list refuses the hand-in"
+done
+d="$(upheld_repo review-other-commit)"
+printf '{"upheld": []}\n' > "$d/.claude/state/review/findings-masthead-reviewer-abc-1-$(git -C "$d" rev-parse --short refs/remotes/origin/main).json"
+hand_in
+ok "$STATUS" "2" "a findings file named for a commit already on main is no review of this branch"
+printf '{"upheld": []}\n' > "$d/.claude/state/review/findings-masthead-reviewer-abc-1-0000000.json"
+hand_in
+ok "$STATUS" "2" "a findings file named for a commit that does not exist is no review of this branch"
+d="$(upheld_repo review-then-rebased '{"upheld": []}')"
+( cd "$d" && git commit -q --amend -m "Change, settled after a clash (ABC-1)" ) >/dev/null 2>&1
+hand_in
+ok "$STATUS" "2" "work rewritten after the review (a clash settled by a rebase) needs its re-check before it is handed in"
 
 echo "41. MAST-107: a push of another branch from a clean checkout at origin/main is checked"
 d="$(newrepo mast107-check)"

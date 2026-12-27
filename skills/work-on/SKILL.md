@@ -97,8 +97,9 @@ where each falls short:
   the commit, when the repo names a push check (a Landfall hand-in of the
   worker's own branch excepted). It refuses a hand-in while an item the
   reviewer upheld after its re-check has no `Finding-fixed:` or
-  `Finding-ruled:` line in a commit message, and it refuses an agent's own
-  push to main. A hand-in of work-graph files alone that marks no item done
+  `Finding-ruled:` line in a commit message, or when no findings file is
+  named for a commit of the branch, and it refuses an agent's own push to
+  main. A hand-in of work-graph files alone that marks no item done
   is asked for neither.
 - `agent-brief-gates.sh` refuses a security reviewer brief with no claims
   list, and `dispatch-record-gate.sh` records which model each agent ran on.
