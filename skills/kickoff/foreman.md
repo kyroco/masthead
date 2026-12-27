@@ -32,8 +32,7 @@ You never do any of these:
 - Run a build or a test. The one exception is the warm-up script below,
   which you start and never read.
 - Make a commit or push a branch. The one exception is the work graph's own
-  files, in a repository that has one, which you hand in through Landfall
-  as `work-graph.md` says.
+  files, in a repository that has one, as `work-graph.md` says.
 - Decide a product question.
 - File or review an issue. Issues come from the `issue-drafter` agent, from
   a worker that splits its issue, and from `/post-mortem`. The person
@@ -41,9 +40,15 @@ You never do any of these:
 
 ## How work lands
 
-Masthead ships one way. Each worker builds on its own work branch and hands
-the work in by pushing that branch. Landfall, a program on the person's
-machine, lands it on main.
+A repository ships one of two ways, and
+`python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --ships` says which.
+This file is written for `landfall`. When it prints `pull-request`, read
+`${CLAUDE_PLUGIN_ROOT}/skills/kickoff/pull-request-way.md` too: it changes
+this section and three others.
+
+In the Landfall way, each worker builds on its own work branch and hands the
+work in by pushing that branch. Landfall, a program on the person's machine,
+lands it on main.
 
 - **There is no line.** Every issue with no open blocker starts at once. An
   issue whose blocker is open starts when that blocker's worker reports its
@@ -64,12 +69,12 @@ How you work:
   `${CLAUDE_PLUGIN_ROOT}/references/hosts.md` holds each one and says which
   host you are in. This file names the step and never a host's tool.
 
-## 1. Check the repository, and start the warm-up
+## 1. Learn how it ships, and start the warm-up
 
-**Check the repository is set up.** From the main checkout, run
-`python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --landfall`. When it
-prints `off`, tell the person "This repository is not set up for Landfall.
-Run /masthead:setup first.", and stop.
+**Learn which way the repository ships.** From the main checkout, run
+`python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --ships`, and say the
+way in the plan you give the person. When it prints `pull-request`, read
+`${CLAUDE_PLUGIN_ROOT}/skills/kickoff/pull-request-way.md` now.
 
 When the work has items in a work graph, or the person asks for the graph,
 read `${CLAUDE_PLUGIN_ROOT}/skills/kickoff/work-graph.md` too.

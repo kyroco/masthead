@@ -72,16 +72,20 @@ To undo an edit of your own, reverse it with an Edit call, or copy the file
 to the scratchpad first and restore from the copy. Commit first, so
 HEAD is where your work is.
 
-**Opening a PR.** No pull request is opened in a Masthead repository. A
-change reaches main one way: it is reviewed, then handed in to Landfall,
-which lands it on main. The steps are **Review** (step 5) through **Record
-it, read Landfall's check, then Done** (step 8) in
-`${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md`, and they live nowhere
-else. When `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --landfall`
-prints `off`, the repository is not set up: tell the person to run
-`/masthead:setup`, and stop.
+**Opening a PR.** A change reaches main the way the repository ships, and
+`python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --ships` says which.
+Either way it is reviewed first, as **Review** (step 5) in
+`${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md` says. Then:
+
+- `pull-request`: run the pre-push check, push, and open one PR, as
+  `${CLAUDE_PLUGIN_ROOT}/skills/work-on/pull-request-way.md` says.
+- `landfall`: no pull request is opened. Hand the work in to Landfall, as
+  steps 6 to 8 of `worker.md` say.
+
+The steps live in those two files and nowhere else.
 
 **Updating main.** Never commit or push directly to main. Build on a branch
-and hand it in to Landfall, as **Hand in** in `skills/work-on/worker.md`
-says. Main moves only when
+and ship it the way `project_fact.py --ships` names. In the pull request way,
+open a PR, and let main change only by merging the reviewed PR once its
+checks are green. In the Landfall way, hand it in: main moves only when
 Landfall lands a hand-in.

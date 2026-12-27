@@ -24,7 +24,7 @@ Quietly gather these, with commands that read and change nothing:
   `.claude/settings.local.json` for an `env` block with `PROJECT_PUSH_CHECK`,
   `PROJECT_STATE_DIR`, `ADR_DIR`, `ISSUE_TRACKER` or `LINEAR_TEAM_KEY`.
   If Masthead was set up before, say so and
-  offer to change answers rather than starting over. Step 9, Landfall, runs
+  offer to change answers rather than starting over. Step 9, how work ships, runs
   on every run all the same, as it says.
 - The architecture doc: run `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --architecture-doc-status`.
   `found` gives the file for step 8. `unset` means none recorded.
@@ -46,9 +46,9 @@ Quietly gather these, with commands that read and change nothing:
   `adr` at the top of the repository.
 - The project's principles: the file that numbers them P1, P2 and on, usually
   `CLAUDE.md` at the top of the repository.
-- Whether the repository lands through Landfall:
-  `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --landfall` prints
-  `on` or `off`. Step 9 uses it.
+- Which way the repository ships:
+  `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --ships` prints
+  `landfall` or `pull-request`. Step 9 uses it.
 - Whether Korium memory is connected: `claude mcp list` names a server called
   `korium`, or the person tells you.
 
@@ -197,22 +197,22 @@ the doc too. If they say no, do not record the doc: say the reviewers
 need the seven rules stated to hold each change to them, and that running
 `/masthead:setup` again brings the question back.
 
-## 9. Landfall
+## 9. How work ships: pull requests or Landfall
 
-Masthead ships one way: each worker hands its finished work to
+A repository ships one of two ways. By pull request, each worker opens one
+reviewed PR per issue and the foreman queues it to merge. Through
 [Landfall](https://github.com/kyroco/landfall), a separate program on the
-person's machine, and Landfall lands it on main. `/work-on` and `/kickoff`
-need it. Ask this step on every run of `/masthead:setup`, a first one or
-not. Use what `project_fact.py --landfall` printed:
+person's machine, each worker hands its work in and Landfall lands it on
+main, with no waiting line. Pull requests are the default. Ask this step on
+every run of `/masthead:setup`, a first one or not. Use what
+`project_fact.py --ships` printed:
 
-- `on`: say "This repository lands through Landfall, set before." and ask
-  nothing.
-- `off`: ask "Masthead's workers hand their work to Landfall, which lands it
-  on main. Is Landfall running for this repository?" On yes, add
-  `PROJECT_LANDFALL` with the value `on` to the env block step 10 writes. On
-  no, write nothing and say the one line "Masthead's guard rails are on, but
-  /work-on and /kickoff will not run here until Landfall is set up and you
-  run /masthead:setup again."
+- `landfall`: say "This repository lands through Landfall, set before." and
+  ask nothing, unless the person asks to change it.
+- `pull-request`: ask "Work here ships by pull request. Do you run Landfall
+  for this repository and want workers to land through it instead?" On yes,
+  add `PROJECT_LANDFALL` with the value `on` to the env block step 10
+  writes. On no, write nothing: pull requests stay.
 
 Never install or start Landfall here: point the person at its own README.
 
@@ -228,16 +228,16 @@ Keep it to the rails this repository has: dangerous-command and secret
 refusals (always on), blind review (always on), push check (on if set), where
 issues live (GitHub or Linear, with the team key), memory (on if connected),
 decision records (on if a folder was named), architecture doc (its path, or
-none), Landfall (on, or "off: /work-on and /kickoff will not run here"). With a push check, say to commit
+none), how work ships (pull requests, or Landfall). With a push check, say to commit
 `.claude/push-check.sh` and `.claude/push-check.cmd`: a branch without them
 cannot push. Check the tools the gates need with `command -v jq`, `command -v
 python3` and, where issues live on GitHub, `command -v gh`, and add one row for
 each one missing, saying what stays off until it is installed: no jq, the
 diagnoser and reader agents are refused every shell command, mix format
 and credo no longer run after an Elixir edit; no python3, Masthead's gates
-cannot run, so install it first; no gh, the foreman stops before listing what a landing unblocks and says
-`gh` is needed, and with no GitHub connector either, no issue or status call
-can be made at all. If a check is refused, name the tool the refusal names as missing;
+cannot run, so install it first; no gh, the foreman stops before queueing a PR or listing what a merge or a
+landing unblocks and says `gh` is needed, and with no GitHub connector
+either, no issue, status or pull request call can be made at all. If a check is refused, name the tool the refusal names as missing;
 one blocked with no message at all means a gate could not start, most often
 because python3 is missing.
 Then name the

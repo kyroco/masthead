@@ -14,9 +14,10 @@ claim is its own task branch, `item-<item>`, on the remote.
 The graph's own files are the one place where you make commits: setting the
 graph up, resuming a chapter and deferring one. Each time, you change the
 files on a branch of your own made from `origin/main`, commit them naming
-the issue, and hand the branch in through Landfall, as step 7 of
-`${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md` says. A hand-in of graph
-files alone needs no test run. You never push to main.
+the issue, and ship the branch the way the repository ships: a hand-in to
+Landfall, as step 7 of `${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md`
+says, or a pull request. Graph files alone need no test run. You never push
+to main.
 
 - **Before any worker starts.** A milestone's description is written from
   `${CLAUDE_PLUGIN_ROOT}/references/milestone-template.md`, with its roadmap
@@ -65,7 +66,9 @@ files alone needs no test run. You never push to main.
   later milestone resumes it when it sets up the graph.
 - **The issue's status follows the graph, one way.** You set it, from what
   the graph says: `In Progress` when its first item is claimed, `Todo` when
-  its chapter is deferred, `Done` once every outcome check of its chapter is
-  done and landed. Never the other way: a status in the tracker changes
+  its chapter is deferred, and `Done` once every outcome check of its
+  chapter is done and landed. In the pull request way, `In Review` when
+  every outcome check is done, and `Done` when it merges. Never the other
+  way: a status in the tracker changes
   nothing in the graph. The one exception is the worker's: it sets
   `Needs Human` the moment it waits on the person.

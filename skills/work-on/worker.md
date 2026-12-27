@@ -1,8 +1,18 @@
 # The worker
 
 You work one issue from start to finish. You read it, write the code and
-its tests, have the change reviewed, hand it in to Landfall, which lands it
-on main, and check that your landing broke nothing. Then the issue is Done.
+its tests, have the change reviewed, and ship it the way the repository
+ships.
+
+A repository ships one of two ways, and
+`python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --ships` says which:
+
+- `landfall`: you hand the work in to Landfall, which lands it on main, and
+  you check that your landing broke nothing. This file is written for this
+  way.
+- `pull-request`: you open one pull request. Steps 1 to 5 here hold, and
+  `${CLAUDE_PLUGIN_ROOT}/skills/work-on/pull-request-way.md` takes the place
+  of steps 6 to 9. Read it now.
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/conduct.md` first. It says how you
 carry yourself and how you talk, and it holds for everything below.
@@ -45,9 +55,8 @@ sub-issues to your foreman (or to the person), and stop.
 
 ## 1. A worktree of your own
 
-1. Run `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --landfall`.
-   When it prints `off`, tell the person "This repository is not set up for
-   Landfall. Run /masthead:setup first.", and stop.
+1. Run `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --ships`, and
+   read the pull request way's file when it prints `pull-request`.
 2. Dispatched: add this session to the project's status page, as **Show the
    crew** in `hosts.md` says.
 3. Work in a worktree named after the issue, so #1418 is `1418-issue`, or
@@ -353,8 +362,10 @@ The answer is one of these:
    your landing broke is yours: fix it now, before anything else, as **A
    red** below says, then read the check of the fix's landing the same way.
 3. Set the issue Done and close it yourself: on GitHub, `gh issue close
-   <n>`, then `set-status.sh` with Done. Leave its parent alone: your
-   foreman closes a parent, since only it sees every sub-issue of the run.
+   <n>`, then `set-status.sh` with Done. Dispatched, leave its parent
+   alone: your foreman closes a parent, since only it sees every sub-issue
+   of the run. Started by the person, close each parent up the chain that
+   has no open sub-issue left.
 
 On a work graph you build one item, not the issue. Read the check the same
 way, but set no status and close nothing: your foreman sets the issue Done

@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""`project_fact.py --landfall` answers `on` or `off`: whether this repository lands through Landfall.
+"""`project_fact.py --ships` answers one of two ways: `landfall` or `pull-request`.
 
-Landfall is the one way a Masthead repository ships, and it lands every change on main. The fact is `on`
-when the repository's settings say so (PROJECT_LANDFALL), and `off` for anything else: a repository that
-is not set up yet.
+It is the one fact a session reads to tell which way a change reaches main. It prints `landfall` when the
+repository's settings say it lands through Landfall (PROJECT_LANDFALL), and `pull-request` for anything else.
 
-Run from anywhere: python3 hooks/tests/landfall-fact-test.py
+Run from anywhere: python3 hooks/tests/ships-fact-test.py
 """
 import json
 import os
@@ -44,7 +43,7 @@ def git(cwd, *args):
 
 def repo(settings=None):
     """A clone of a fresh origin, with `settings` as the env block of its .claude/settings.json when given."""
-    base = os.path.realpath(tempfile.mkdtemp(prefix="landfall-fact-"))
+    base = os.path.realpath(tempfile.mkdtemp(prefix="ships-fact-"))
     origin, work = os.path.join(base, "origin"), os.path.join(base, "work")
     git(base, "init", "-q", "--bare", "-b", "main", origin)
     git(base, "clone", "-q", origin, work)
@@ -66,29 +65,29 @@ def landfall(cwd, project, home):
     env.pop("MASTHEAD_WORKSPACE", None)
     if project:
         env["CLAUDE_PROJECT_DIR"] = project
-    r = subprocess.run([sys.executable, FACT, "--landfall"], capture_output=True, text=True, cwd=cwd, env=env)
+    r = subprocess.run([sys.executable, FACT, "--ships"], capture_output=True, text=True, cwd=cwd, env=env)
     return r.returncode, r.stdout.strip()
 
 
 made = []
 for name, settings, said in (
-        ("no settings file", None, "off"),
-        ("settings that do not name Landfall", {}, "off"),
-        ("PROJECT_LANDFALL on", {"PROJECT_LANDFALL": "on"}, "on"),
-        ("PROJECT_LANDFALL off", {"PROJECT_LANDFALL": "off"}, "off"),
-        ("the old branch setting alone", {"PROJECT_LANDFALL_BRANCH": "main"}, "off")):
+        ("no settings file", None, "pull-request"),
+        ("settings that do not name Landfall", {}, "pull-request"),
+        ("PROJECT_LANDFALL on", {"PROJECT_LANDFALL": "on"}, "landfall"),
+        ("PROJECT_LANDFALL off", {"PROJECT_LANDFALL": "off"}, "pull-request"),
+        ("the old branch setting alone", {"PROJECT_LANDFALL_BRANCH": "main"}, "pull-request")):
     base, work = repo(settings)
     made.append(base)
-    expect("the Landfall fact with " + name, landfall(work, work, os.path.join(base, "home")), (0, said))
+    expect("the way it ships with " + name, landfall(work, work, os.path.join(base, "home")), (0, said))
 
 # Asked from a worktree with no project dir, as a worker's Bash call asks it: the main checkout's settings answer.
 base, work = repo({"PROJECT_LANDFALL": "on"})
 made.append(base)
 tree = os.path.join(base, "tree")
 git(work, "worktree", "add", "-q", "-b", "side", tree)
-expect("the Landfall fact from a worktree", landfall(tree, None, os.path.join(base, "home")), (0, "on"))
+expect("the way it ships, asked from a worktree", landfall(tree, None, os.path.join(base, "home")), (0, "landfall"))
 
 for path in made:
     shutil.rmtree(path, ignore_errors=True)
-print("landfall fact: {} passed, {} failed".format(passed, failed))
+print("ships fact: {} passed, {} failed".format(passed, failed))
 sys.exit(1 if failed else 0)

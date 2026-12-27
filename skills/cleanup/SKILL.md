@@ -1,6 +1,6 @@
 ---
 name: cleanup
-description: Clean up after this session's own work so it leaves no mess - its Docker containers, networks and data, the tunnels and servers it started, its branch's code index, its worktree and its local branch - and only once its commits are safe. Use when Landfall has landed an issue's work, a session is about to end, or the person says to clean up. /cleanup
+description: Clean up after this session's own work so it leaves no mess - its Docker containers, networks and data, the tunnels and servers it started, its branch's code index, its worktree and its local branch - and only once its commits are safe. Use when Landfall has landed an issue's work, a pull request merged, a session is about to end, or the person says to clean up. /cleanup
 ---
 
 # Clean up after yourself
@@ -22,10 +22,12 @@ containers are yours to take down.
 1. `git -C <worktree> status --porcelain` prints nothing. If it prints files,
    stop and name them to the person.
 2. `git fetch origin`, then check the branch's last commit is on main:
-   `git merge-base --is-ancestor <last commit> origin/main`. When the last
+   `git merge-base --is-ancestor <last commit> origin/main`. A pull request
+   that was squash merged fails this check; then
+   `gh pr view <branch> --json state` must read `MERGED`. When the last
    commit is a Landfall hand-in (titled `landfall: hand in`), Landfall landed
    its first parent, not the hand-in itself: check `<last commit>^1` in its
-   place. If neither holds, stop and say which commits are not safe.
+   place. If none of these holds, stop and say which commits are not safe.
 
 A foreman's check worktree, made detached with nothing committed, skips this
 step.
@@ -83,8 +85,9 @@ foreman says to remove them; skip this step until then.
 1. Go to the main checkout first: a session cannot remove the folder it
    stands in.
 2. `git worktree remove <path>`, never forced. When git refuses, report why.
-3. `git branch -d <branch>`. Delete the `worktree-<name>` branch too if it
-   is still there.
+3. `git branch -d <branch>`. When it refuses only because the pull request
+   was squash merged, and step 1 read `MERGED`, use `git branch -D`. Delete
+   the `worktree-<name>` branch too if it is still there.
 4. Never delete a remote branch: the irreversible-action gate refuses it.
    Name it for the person to delete.
 5. Delete the folders you made under `/tmp` or the scratchpad. Leave

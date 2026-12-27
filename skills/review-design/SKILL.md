@@ -119,14 +119,15 @@ and give its id.
 
 When the artifacts agree, ask the user whether to turn the mockups into
 screens now, and wait. No worker starts on it until they say yes. On a yes,
-it is one change in the repo, with its local tests green, handed in through
-Landfall as steps 6 and 7 of `${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md`
-say.
+it is one change in the repo, with its local tests green, shipped the way
+`project_fact.py --ships` names: one PR, or in the Landfall way a hand-in,
+as steps 6 and 7 of `${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md` say.
 
 The walk-through: where it quotes a mockup's words the review changed,
 change the same words in the walk, in the same commit, and nothing else. If
-it is locked, open the lock for that one edit and close it after. The
-commit message says which lines changed and why.
+it is locked, open the lock for that one edit and close it after. The PR
+body, or in the Landfall way the commit message, says which lines changed
+and why.
 
 The screens: every page a mockup draws becomes a template in the app. A page
 that exists keeps its real data and events, and only its words and layout
@@ -137,9 +138,10 @@ behind; its rules already live in the rubric. Before a page is converted,
 name each state it does not draw (empty, error, refused) and ask the user
 about each one, one at a time.
 
-The commit message lists each page and the template file it became, and
-whether it was edited or new, so a worker that builds the screen later finds
-its template there. When the change has landed, give the user the same list. Then stop until they say to go on to the
+The PR body, or in the Landfall way the commit message, lists each page and
+the template file it became, and whether it was edited or new, so a worker
+that builds the screen later finds its template there. When the PR is open,
+or the change has landed, give the user the same list. Then stop until they say to go on to the
 issues.
 
 ## Then the issues

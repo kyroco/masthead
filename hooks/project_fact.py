@@ -494,11 +494,25 @@ def architecture_doc(root=None):
     return path if status == "found" else None
 
 
+SHIPS_PR = "pull-request"
+SHIPS_LANDFALL = "landfall"
+
+
 def landfall(root=None):
     """Whether this repository lands through Landfall: PROJECT_LANDFALL is on, in a checkout facts may be
-    read from. Landfall lands every change on main, and it is the one way a Masthead repository ships."""
+    read from. Landfall lands every change on main."""
     root = root or project_root()
     return trusted(root) and switched_on(fact(LANDFALL_FACT, None, root))
+
+
+def ships(root=None):
+    """Which way a change reaches main here: "landfall" or "pull-request".
+
+    "landfall" when the repository's settings say it lands through Landfall (PROJECT_LANDFALL): the worker
+    hands its work to Landfall, which lands it on main. Anything else is "pull-request": one reviewed PR per
+    issue.
+    """
+    return SHIPS_LANDFALL if landfall(root) else SHIPS_PR
 
 
 def test_labels(root=None):
@@ -533,7 +547,7 @@ def main(argv):
     # Skills run these from the shell, so with no --root the repository is repo_root's. When that is
     # unclear the skill stops with its one line, never reading the defaults of no repository.
     if argv in (["--tracker"], ["--linear-team"], ["--architecture-doc"], ["--architecture-doc-status"], ["--state-path"],
-                ["--landfall"], ["--test-labels"]) and root is None:
+                ["--ships"], ["--test-labels"]) and root is None:
         try:
             root = repo_root(None, os.getcwd())
         except RepoUnclear as unclear:
@@ -582,10 +596,10 @@ def main(argv):
         status, path = architecture_doc_status(root)
         print(status + " " + path if path else status)
         return 0
-    # --landfall prints on or off: whether this repository lands through Landfall, the one way Masthead ships
-    # (references/session-cliffs.md, Handing in). Off means the repository is not set up yet.
-    if argv == ["--landfall"]:
-        print("on" if landfall(root) else "off")
+    # --ships prints landfall or pull-request: which way a change reaches main here
+    # (references/session-cliffs.md, Opening a PR).
+    if argv == ["--ships"]:
+        print(ships(root))
         return 0
     # --test-labels prints on or off: whether to ask for a function's labeled tests
     # (references/test-examples.md, section 5).

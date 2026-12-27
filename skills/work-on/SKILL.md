@@ -1,6 +1,6 @@
 ---
 name: work-on
-description: Work one GitHub or Linear issue as its worker in this repo, to its hand-in through Landfall, which lands it on main. /work-on #1418 or /work-on DEF-12 shows the person a brief and waits for their go. Add dispatched (or /work-on item dispatched on a work graph) when a foreman started this session, and it builds without waiting; a worker runs this skill itself from its start prompt. A run of several issues, a milestone or a project starts with /kickoff.
+description: Work one GitHub or Linear issue as its worker in this repo, to its hand-in through Landfall in the Landfall way, or to one PR in the pull request way. /work-on #1418 or /work-on DEF-12 shows the person a brief and waits for their go. Add dispatched (or /work-on item dispatched on a work graph) when a foreman started this session, and it builds without waiting; a worker runs this skill itself from its start prompt. A run of several issues, a milestone or a project starts with /kickoff.
 ---
 
 # Work on an issue
@@ -21,7 +21,7 @@ Read the text typed after `/work-on`:
   who is waiting. Read `${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md` and follow it.
 - **`#1418 dispatched`**: you are a worker a foreman started. The word
   `dispatched` means you write no sheet and build through to the landing,
-  without waiting for a go; a question the issue, its ADR, the architecture doc, the
+  or to the PR in the pull request way, without waiting for a go; a question the issue, its ADR, the architecture doc, the
   mockups and Korium do not answer goes to your foreman. Read `worker.md`.
 - **A Linear key** such as `DEF-12` (the team's key, which may hold
   letters and digits, such as `K8S-12`, then a hyphen and a number), in a repo whose issues live in Linear: the same as `#1418`, so you
@@ -51,15 +51,15 @@ Linear issues yet, and stop. On `github`, everything below holds as written.
 
 Work in the repo the session was started in; this skill never moves a session
 to another repo, and every `gh` command and GitHub connector call runs
-against this one. Where the connector is loaded, issue, comment
+against this one. Where the connector is loaded, issue, pull request, comment
 and Status calls go through it and `gh` is the fallback; git keeps the
-commits and pushes, and what an issue unblocks stays on `gh` (the github-issues
+commits and pushes, and the merge queue and what an issue unblocks stay on `gh` (the github-issues
 skill, **Which tool makes the call**). The repo's own
 facts come first: where its `CLAUDE.md` or `docs/conventions/` sets a test
 command, a pre-push check, its changelog or a worktree
 standard, those bind. When a step names a
 file this repo does not have, do what the step is for with what the repo has,
-and list in the issue's record comment each check the repo lacks. The `masthead-reviewer`
+and list in the issue's record comment, or in the pull request way the PR body, each check the repo lacks. The `masthead-reviewer`
 and `security-reviewer` agents live in `${CLAUDE_PLUGIN_ROOT}/agents` and review every repo;
 `/code-review` is not part of the flow.
 
@@ -93,12 +93,13 @@ where each falls short:
 
 - `gate-edit` refuses the first edit until a Korium search has run, with the
   Korium memory option on.
-- `hard-gate.sh` refuses a push until the repo's local test receipt matches
-  the commit, when the repo names a push check (a Landfall hand-in of the
-  worker's own branch excepted). It refuses a hand-in while an item the
+- `hard-gate.sh` refuses `git push` and `gh pr create` until the repo's local
+  test receipt matches the commit, when the repo names a push check (a
+  Landfall hand-in of the worker's own branch excepted). It refuses a PR, or
+  in the Landfall way a hand-in, while an item the
   reviewer upheld after its re-check has no `Finding-fixed:` or
-  `Finding-ruled:` line in a commit message, and it refuses an agent's own
-  push to main. A hand-in of work-graph files alone that marks no item done
+  `Finding-ruled:` line in a commit message, and in the Landfall way it
+  refuses an agent's own push to main. A hand-in of work-graph files alone that marks no item done
   is asked for neither.
 - `agent-brief-gates.sh` refuses a security reviewer brief with no claims
   list, and `dispatch-record-gate.sh` records which model each agent ran on.

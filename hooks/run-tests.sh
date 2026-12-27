@@ -143,7 +143,7 @@ run "verdict gate"            "hooks/verdict-gate.sh" bash "$here/tests/verdict-
 run "tool output scan"        "hooks/scan-tool-output-for-secrets.py" python3 "$here/tests/run-scan-tool-output-cases.py"
 run "issue tracker fact"      "" python3 "$here/tests/tracker-fact-test.py"
 run "architecture doc"        "skills/setup/architecture-doc.py hooks/project_fact.py" python3 "$here/tests/architecture-doc-test.py"
-run "landfall fact"           "" python3 "$here/tests/landfall-fact-test.py"
+run "ships fact"              "" python3 "$here/tests/ships-fact-test.py"
 run "work graph"              "skills/work-on/graph.py" python3 "$here/tests/work-graph-test.py"
 run "hand in"                 "skills/work-on/hand-in.py" python3 "$here/tests/hand-in-test.py"
 run "helper gate"             "hooks/helper-gate.py agents/*.md $ENGRAM $SHELL_SCOPE" python3 "$here/tests/helper-gate-test.py"

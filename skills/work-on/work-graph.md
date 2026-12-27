@@ -39,9 +39,10 @@ these changes. Run each `graph.py` command from your checkout.
   packet's lines send you; the packet points, it does not replace the record.
 - **Step 3.** Your branch is the task branch your claim made,
   `item-<item>`. Switch to it (`git switch -c item-<item> origin/item-<item>`)
-  and build on it. It is your work branch: hand it in on that branch as step
-  7 of `worker.md` says, with a plain push. Run the packet steps from that
-  branch.
+  and build on it. In the Landfall way it is your work branch: hand it in on
+  that branch as step 7 of `worker.md` says, with a plain push. In the pull
+  request way, build on it and push it, never forced. Run the packet steps
+  from that branch.
 - **What done is.** The item's `check` is what done means, and it
   stays as written. Until chapters exist it is a Given/When/Then of the
   item's issue. You never edit a check, an issue's scenarios or a chapter's
@@ -73,8 +74,8 @@ these changes. Run each `graph.py` command from your checkout.
 - **A hand-in of graph files only.** When your item's check was already
   satisfied by an earlier item, so that marking it done changes nothing but
   the graph's files, or when you add a new item, commit the graph's files on
-  your task branch and hand them in as step 7 of `worker.md` says, with no
-  test run: no code changed.
+  your task branch and ship them your way (the hand-in of step 7 of
+  `worker.md`, or your pull request), with no test run: no code changed.
 - **Giving an item up.** When you cannot finish your item, run
   `graph.py release <item> --reason "..."`. It removes your task branch from
   the remote, so the item is ready again for every worker. Tell your foreman

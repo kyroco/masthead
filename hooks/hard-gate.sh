@@ -645,7 +645,7 @@ gate_upheld_findings() {
   # A hand-in is the push that lands the work: HEAD is the hand-in commit, in a repository that lands through Landfall.
   case "$_CMD" in
     *"pr create"*|*create-pr*) ;;
-    *) [ "$(git log -1 --format=%s HEAD 2>/dev/null)" = "landfall: hand in" ] && [ "$(project_fact "$TOP" --landfall)" = on ] || return 0 ;;
+    *) [ "$(git log -1 --format=%s HEAD 2>/dev/null)" = "landfall: hand in" ] && [ "$(project_fact "$TOP" --ships)" = landfall ] || return 0 ;;
   esac
   review="$(project_fact "$TOP" --state-path)/review"
   [ -d "$review" ] || return 0
@@ -691,7 +691,7 @@ gate_landfall_branch() {
   # pushes to main itself, so a push that goes to main or could is refused before any receipt is asked for
   # (MAST-140, MAST-164).
   local lands_on="" past
-  if [ "$(project_fact "$TOP" --landfall)" = on ]; then
+  if [ "$(project_fact "$TOP" --ships)" = landfall ]; then
     past="$(python3 -c "$_CMD_READER" "$_CMD" "" past-main 2>/dev/null || echo '?')"
     if [ -n "$past" ]; then
       lands_on=main
@@ -1137,7 +1137,7 @@ gate_local_tests() {
   # of a red that was never a real failure (MAST-156).
   case "$(git log -1 --format=%s HEAD 2>/dev/null)" in
     "landfall: hand in"|"landfall: claim"|"landfall: release"|"landfall: close")
-      if [ "$(project_fact "$TOP" --landfall)" = on ]; then
+      if [ "$(project_fact "$TOP" --ships)" = landfall ]; then
         own="$(git branch --show-current 2>/dev/null)"
         case "$own" in ""|main) ;; *) [ "$_DESTS" = "$own" ] && _HAND_IN=yes ;; esac
       fi
