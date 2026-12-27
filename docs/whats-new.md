@@ -3,7 +3,7 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
-## Next release
+## 2.0.11
 
 For everyone. Read this before you upgrade a repository that runs the batch run or lands on a `landing` branch.
 
