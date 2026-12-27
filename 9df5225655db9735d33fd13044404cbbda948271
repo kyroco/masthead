@@ -1,5 +1,4 @@
-Landfall's check of this landing has not finished.
-Agent: masthead-evidence-fixes-nahcdd
-Onto: 0ccd6b7938fee946582efcfd3a8c53ba3bf97c37
+Checked by Landfall's check agent after masthead-evidence-fixes-nahcdd landed.
 Work: f76ac6c68e774fbb52a65f2fe218b6400b17be23
-Started: 1
+Ran 34 tests or checks on 9df5225655db9735d33fd13044404cbbda948271, where the repository names 34 tests
+34 tests or checks (passed)
