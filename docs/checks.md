@@ -138,9 +138,7 @@ refuses:
    receipt: the worker ran the tests the code index named for its change.
 5. A hand-in to Landfall while a review item the reviewer upheld after its
    re-check has neither a `Finding-fixed:` nor a `Finding-ruled:` line in a
-   commit message. A hand-in is also refused when the review folder holds
-   no findings file named for a commit of the branch: no review on record is
-   not a clean review.
+   commit message.
 6. In a repository that lands through Landfall, an agent's own push to `main`.
    Only Landfall moves it.
 

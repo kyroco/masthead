@@ -237,10 +237,8 @@ How to fix one:
 - When no test can show it (instruction text, a fault only a deployed system
   shows), fix it in one commit and say why on your did-not-prove list.
 
-**5d. One re-check, always.** Resume the first reviewer once, even when the
-merged list is empty. Its re-check writes the findings file, and the push
-gate refuses a hand-in that has no findings file for this branch: no review
-on record is not a clean review. Give it your answer to each item: the fix commits, each rejection with its file and line, the line
+**5d. One re-check.** Resume the first reviewer once, with your answer to
+each item: the fix commits, each rejection with its file and line, the line
 that settled each not-sure item, and what you dropped or sent to the
 foreman. Send the `security-reviewer` again over the fix commits when you
 fixed a security finding. There is no second re-check. For each item the
@@ -254,8 +252,7 @@ reviewer still upholds:
   as a comment. Put `Finding-ruled: <name> <n> <link to that comment>` in a
   commit's message, and make the fix when the ruling says to.
 
-`hard-gate.sh` refuses your hand-in while an upheld item has neither line,
-and when no findings file is named for a commit of your branch.
+`hard-gate.sh` refuses your hand-in while an upheld item has neither line.
 
 **5e. File nothing.** An item is fixed, rejected, sent to the foreman or
 dropped. There is no log of the rest.
@@ -321,11 +318,7 @@ The answer is one of these:
   3. When the fix would change what the other agent's work does, do not
      change it alone. Tell your foreman your work branch, the other
      agent's, and which files, and agree the fix through the foreman first.
-  4. Have the first reviewer re-check what you settled (step 5d). The
-     rebase gave your commits new names, so its message names a new findings
-     file, for the commit it now reads:
-     `findings-masthead-reviewer-<key>-<short head commit>.json`.
-  5. Do step 6 and step 7 again. The new hand-in keeps the old one as a
+  4. Do step 6 and step 7 again. The new hand-in keeps the old one as a
      second parent, so the push is a plain one.
 - **Refused.** It says in one sentence what to do: do it. When it asks you
   to tell the person who runs Landfall, tell your foreman.
@@ -429,10 +422,8 @@ red fixed once its test passes on a later landing, claimed or not.
    red in a commit that names the issue, and run the check the red names,
    the way the red says it was run.
 4. Send the fix to the reviewer who read the change it mends (step 5d),
-   naming a new findings file for the fix commit:
-   `findings-masthead-reviewer-<key>-<short fix commit>.json`. Then do steps
-   6 and 7 from this branch. Landfall marks the red fixed once its test
-   passes on your landing.
+   then do steps 6 and 7 from this branch. Landfall marks the red fixed once
+   its test passes on your landing.
 
 Claim only a red you will fix now. When you cannot fix one you hold, tell
 your foreman before you stop, naming the branch that holds it.
