@@ -153,14 +153,14 @@ A dispatched worker sends every question and report to its foreman.
 
 ## Wait for Landfall's check
 
-A worker reads Landfall's check of its landing, which arrives some minutes
-after the landing (`worker.md`, step 8).
+A worker reads Landfall's check of its landing (`worker.md`, step 8). The
+command itself waits a short while each time it is run. Only when it says
+"Not finished" is there anything to wait for.
 
-- **Desktop app and terminal:** wait a few minutes between reads with one
-  `sleep` command, never a loop.
-- **Project:** a turn that holds a sleep holds the thread, so schedule a
-  message to your own thread with `send_later` and end the turn; when it
-  arrives, read the check again.
+- **Desktop app and terminal:** run the command again.
+- **Project:** a turn that waits holds the thread, so schedule a message to
+  your own thread with `send_later` and end the turn; when it arrives, run
+  the command again.
 
 ## Hand a change back
 
