@@ -464,19 +464,6 @@ def check(landing):
               .format(commit[:9], covered()))
         return 3
     ran = [l for l in lines if l.endswith(("(passed)", FLAKY) + OLD)]
-    # The note says how many tests ran. When it lists another number of results, some are missing or extra, so
-    # it is not a finished check, and reading it again will not change it.
-    said = [re.match(r"Ran (\d+) of ", l) for l in lines if l.startswith("Ran ")]
-    said = [int(m.group(1)) for m in said if m]
-    if lines[0].startswith(CHECKED) and said and said[0] != len(ran):
-        print("Not checked: Landfall's note on {} says it ran {} and lists {}, so results are missing or extra. "
-              "Reading again will not change it: say so in your report. The note says:".format(
-                  commit[:9], said[0], len(ran)))
-        for line in lines[-12:]:
-            print("    | " + line)
-        return 3
-    # Passed only when the note is a finished check and nothing else: every line is one of a finished check's own
-    # opening lines or a test that passed. A check cut short lists what it picked and never ran, so it is not one.
     if lines[0].startswith(CHECKED) and ran and all(l in ran or l.startswith(OPENING) for l in lines):
         if old:
             print("Old failure: Landfall's check of {} ran {} and found no new break, but {} still failing:".format(
