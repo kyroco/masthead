@@ -3,6 +3,14 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 2.0.12
+
+For everyone.
+
+| Change | What it means for you |
+|---|---|
+| A leftover test file is gone | `landfall-proof.txt`, one line a Landfall test left at the top of the plugin in 2.0.11, is removed. Nothing read it. |
+
 ## 2.0.11
 
 For everyone. Read this before you upgrade a repository that runs the batch run or lands on a `landing` branch.
