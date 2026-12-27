@@ -18,8 +18,7 @@ picture where one helps, and otherwise numbered or bulleted lists.
 1. Run `git fetch origin`. For each key the person named, list only the
    commit hashes, so no commit message reaches you:
    `git log --format=%H -E --grep '<key>([^0-9]|$)' <branch>`, where
-   `<branch>` is `origin/landing` when the repository has one, and
-   `origin/main` too. The pattern keeps DEF-12 from matching DEF-120.
+   `<branch>` is `origin/main`. The pattern keeps DEF-12 from matching DEF-120.
 2. Name every key with no commits to the person before you go on: "No
    commits were found for DEF-14." A parent named with its sub-issues has
    none, since it is never built; an unbuilt sub-issue has none too, and the

@@ -3,6 +3,22 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 2.0.11
+
+For everyone. Read this before you upgrade a repository that runs the batch run or lands on a `landing` branch.
+
+| Change | What it means for you |
+|---|---|
+| Two ways to ship, and you choose | By pull request, each worker opens one reviewed pull request per issue and the foreman queues it to merge. This is the default, and it is unchanged. Through [Landfall](https://github.com/kyroco/landfall), with `PROJECT_LANDFALL` set to `on`, each worker hands in its own work branch with git and Landfall lands it on `main`. `/masthead:setup` asks which way, where it asked about the Gate. |
+| The `landing` branch and the batch run are gone | For everyone. There is no go, no Gate run on a pile, and no batch setup. `batch-go.py`, `batch-issues.py`, `red-run.py`, the `masthead-batch.yml` starter and `.claude/gate.json` are removed, and so is the batch run's setup page. `PROJECT_LANDFALL_BRANCH` no longer exists, so remove it from your settings: Landfall always lands on `main`. Coming from the batch run, run a last batch before you upgrade, then delete the ruleset that locks main to the batch App, or Landfall cannot land. Start Landfall's own server on `main`. |
+| The foreman's job is smaller | It reads the issues and the brief, tells you the plan as a short list, and on your go starts a worker on every issue that can start. It does not ask how many workers to run. If you name a limit, it keeps to it. It brings you questions one at a time, starts what each finished issue unblocked, closes a parent issue once its pieces are done, and reports at the end. In the pull request way it still queues each pull request. In the Landfall way it accepts no landing and reads no check. |
+| The worker reads Landfall's note on its own landing | In the Landfall way. After Landfall lands its work, the worker reads the first line of Landfall's note on that landing with `hand-in.py check`. It waits only while the note says the check has not finished, and fixes any test its landing broke. Only then does it set its issue Done, clean up and report. A worker, never the foreman, claims or closes a red. Landfall marks a red fixed once its test passes on a later landing. |
+| One file for the worker | The worker's steps are one numbered list in `skills/work-on/worker.md`, with the review steps inside it. `pull-request-way.md` beside it holds the steps that differ by pull request. The foreman and the worker both read `references/conduct.md` first, which says to be careful and steady and to write short, plain messages. |
+| A failed rerun of the push check clears the earlier pass | The push check script setup writes clears its last pass before it runs again. A run that fails leaves no pass behind, so a push after it is refused until the tests pass. |
+| A hand-in is checked for review items | The push check refuses a Landfall hand-in while an item the reviewer still upholds has neither a `Finding-fixed:` nor a `Finding-ruled:` line in a commit message, as it already did for a pull request. In a repository that ships through Landfall, an agent's own push to `main` is refused. |
+| A hand-in is checked against the architecture doc | A hand-in is refused when a decision record in it says it diverges from the architecture doc and the same hand-in leaves the doc unchanged. Before, only a pull request was checked for this. |
+| The work map lives on `main` | `graph.py defer` and `graph.py resume` push nothing now. They change the files in the checkout, and the foreman commits them on a work branch and ships that branch the way the repository ships. |
+
 ## 2.0.10
 
 For everyone whose issues Masthead writes.
@@ -428,7 +444,7 @@ Project thread, and no work map claim or release has been made from one.
 ## 0.5.0
 
 The optional `landing` branch run is now simpler and cheaper. It is opt-in, and
-setup walks you through it: [Set up the batch run](batch-run-setup.md).
+setup walks you through it.
 
 | Change | What it means for you |
 |---|---|

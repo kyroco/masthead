@@ -18,7 +18,10 @@ passed, failed = 0, []
 def run(script, payload, *args, env):
     cmd = ["bash", str(HOOKS / script), *args] if script.endswith(".sh") else ["python3", str(HOOKS / script), *args]
     out = subprocess.run(cmd, input=json.dumps(payload), capture_output=True, text=True, env=env, timeout=60)
-    return "deny" if '"permissionDecision": "deny"' in out.stdout else "allow"
+    if '"permissionDecision": "deny"' in out.stdout:
+        return "deny"
+    # A hook that died is not a hook that allowed: only a clean exit is "allow".
+    return "allow" if out.returncode == 0 else "crashed: exit {}: {}".format(out.returncode, out.stderr.strip()[-160:])
 
 
 def check(name, got, want):

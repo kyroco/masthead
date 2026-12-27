@@ -33,7 +33,8 @@ def run(argv, payload, env=None):
                             text=True, check=False, env=merged)
     out = result.stdout.strip()
     if not out:
-        return "allow"
+        # A hook that died is not a hook that allowed: only a clean exit with nothing printed is "allow".
+        return "allow" if result.returncode == 0 else "crashed: exit {}: {}".format(result.returncode, result.stderr.strip()[-160:])
     try:
         return json.loads(out)["hookSpecificOutput"].get("permissionDecision", "allow")
     except Exception:
@@ -131,9 +132,12 @@ def main():
         env = dict(os.environ, TMPDIR=KTMP + "/")
         env.update(extra_env or {})
         env.pop("CLAUDE_PROJECT_DIR", None)
-        return subprocess.run(["bash", PROTOCOL, mode], input=json.dumps(payload),
-                              capture_output=True, text=True, check=False,
-                              env=env).stdout
+        ran = subprocess.run(["bash", PROTOCOL, mode], input=json.dumps(payload),
+                             capture_output=True, text=True, check=False, env=env)
+        # A hook that died is not a hook that allowed: its answer then says so, and no case reads it as "allow".
+        if ran.returncode != 0 and not ran.stdout.strip():
+            return "crashed: exit {}: {}".format(ran.returncode, ran.stderr.strip()[-160:])
+        return ran.stdout
 
     def edit_gate(sid, env=None):
         return kgate("gate-edit", {"session_id": sid, "cwd": KCWD, "tool_name": "Write",
@@ -209,6 +213,8 @@ def main():
     def helper_finish(agent_type, agent_id, brief):
         out = kgate_raw("gate-substop", helper_payload(agent_type, agent_id, brief, {
             "session_id": "finish-" + agent_id, "hook_event_name": "SubagentStop"}))
+        if out.startswith("crashed: "):
+            return out
         return json.loads(out).get("decision") if out.strip() else "allow"
 
     reviewers = [("masthead:masthead-reviewer", "v1", None), ("masthead:adjudicator", "j1", None),
@@ -257,9 +263,11 @@ def main():
     jq_env.pop("CLAUDE_PLUGIN_DATA", None)
 
     def protocol_raw(mode, payload, env=None):
-        return subprocess.run(["bash", PROTOCOL, mode], input=json.dumps(payload),
-                              capture_output=True, text=True, check=False,
-                              env=env or nojq_env).stdout.strip()
+        ran = subprocess.run(["bash", PROTOCOL, mode], input=json.dumps(payload),
+                             capture_output=True, text=True, check=False, env=env or nojq_env)
+        if ran.returncode != 0 and not ran.stdout.strip():
+            return "crashed: exit {}: {}".format(ran.returncode, ran.stderr.strip()[-160:])
+        return ran.stdout.strip()
 
     def stop_decision(out):
         try:
@@ -314,6 +322,8 @@ def main():
         ti.update(extra)
         out = kgate_raw("gate-capture", {"session_id": "k-cap", "cwd": KCWD,
                                          "tool_name": "mcp__korium__agent_capture", "tool_input": ti}, env)
+        if out.startswith("crashed: "):
+            return out
         return "deny" if "deny" in out else "allow"
 
     check("a decision with no decider is refused", decision({}), "deny")

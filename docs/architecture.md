@@ -27,9 +27,6 @@ on their own and cite none.
 - A repository's answers (the `env` block of its `.claude/settings.json` and
   `.claude/settings.local.json`): reached only through `hooks/project_fact.py`,
   which hands back one value, or a named answer such as the tracker.
-- The stored Gate (`.claude/gate.json`): written only by
-  `skills/setup/gate.py store`, and read only through `project_fact.py`, which
-  hands back the checked record or nothing.
 - Working files for one checkout (`.claude/state` unless the repository names
   another folder): the path comes only from `project_fact.py`.
 - Private files for one person (session markers and snapshots): the folder
@@ -64,7 +61,7 @@ Each line is a rule for this project, in plain words, or says why it does not
 apply here. The reviewers hold every change to these.
 
 - **Direction.** A script in the hooks folder never imports or runs anything from the skills or agents folders; skills and agents may use the hooks folder.
-- **One way in and out.** A repository's answers, its stored Gate and every working-file path are reached only through `hooks/project_fact.py`; no other script opens the settings files or builds those paths itself.
+- **One way in and out.** A repository's answers and every working-file path are reached only through `hooks/project_fact.py`; no other script opens the settings files or builds those paths itself.
 - **Call shape.** Every hook is started by `hooks/run.sh` from an entry in `hooks/hooks.json`, and a hook that refuses says in plain words what it refused and why.
 - **Seams.** A script reaches GitHub only by running the `gh` command, so a test can put a fake `gh` in its place; no script calls the GitHub web address directly.
 - **What each build carries.** There is one build, and it must work with every install option off, with Korium not connected, and with issues in either GitHub or Linear.

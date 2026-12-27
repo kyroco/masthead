@@ -9,8 +9,9 @@ One session works on one issue, on GitHub or in Linear. Starting hundreds of sho
 fine; one session carrying several issues drifts.
 
 The worker writes and tests the issue's code itself, then hands the finished change to two blind
-`masthead-reviewer`s side by side, answers their merged list, and has the same reviewer re-check once.
-`worker.md` and **Opening a PR** say how.
+`masthead-reviewer`s side by side. Each verifies findings only the other raised. The worker
+answers the merged list and has the first reviewer re-check once.
+`worker.md` says how.
 
 ## What you typed decides the role
 
@@ -56,11 +57,7 @@ commits and pushes, and the merge queue and what an issue unblocks stay on `gh` 
 skill, **Which tool makes the call**). The repo's own
 facts come first: where its `CLAUDE.md` or `docs/conventions/` sets a test
 command, a pre-push check, its changelog or a worktree
-standard, those bind. The PR steps are **Opening a PR**, as
-`python3 ${CLAUDE_PLUGIN_ROOT}/hooks/prime-context.py show "Opening a PR"`
-prints them from the worktree: the repo's own version when its
-`.claude/references/session-cliffs.md` has that lead, otherwise the plugin's,
-the same steps the hook injects. When a step names a
+standard, those bind. When a step names a
 file this repo does not have, do what the step is for with what the repo has,
 and list in the issue's record comment, or in the pull request way the PR body, each check the repo lacks. The `masthead-reviewer`
 and `security-reviewer` agents live in `${CLAUDE_PLUGIN_ROOT}/agents` and review every repo;
@@ -96,12 +93,14 @@ where each falls short:
 
 - `gate-edit` refuses the first edit until a Korium search has run, with the
   Korium memory option on.
-- `hard-gate.sh` refuses `git push` and `gh pr create` until the repo's
-  local test receipt matches the commit, when the repo names a push check
-  (a Landfall hand-in of the worker's own branch excepted), and refuses the PR while an
-  item the reviewer upheld after its re-check has no `Finding-fixed:` or
-  `Finding-ruled:` line in a commit message. A landing push of work-graph
-  files alone that marks no item done is asked for neither.
+- `hard-gate.sh` refuses `git push` and `gh pr create` until the repo's local
+  test receipt matches the commit, when the repo names a push check (a
+  Landfall hand-in of the worker's own branch excepted). It refuses a PR, or
+  in the Landfall way a hand-in, while an item the
+  reviewer upheld after its re-check has no `Finding-fixed:` or
+  `Finding-ruled:` line in a commit message, and in the Landfall way it
+  refuses an agent's own push to main. A hand-in of work-graph files alone that marks no item done
+  is asked for neither.
 - `agent-brief-gates.sh` refuses a security reviewer brief with no claims
   list, and `dispatch-record-gate.sh` records which model each agent ran on.
 - `review-write-fence.py` keeps a reviewer's writes to its own findings file.

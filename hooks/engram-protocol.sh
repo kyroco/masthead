@@ -352,13 +352,19 @@ print("true" if supersedes or replaces_none else "false")' 2>/dev/null)"
           reasons="${reasons}Architecture review brief rule: the reviewer reads the ADR from a file and cannot open a link, so the brief has a line that is exactly 'ADR: <path>' at column zero, the ADR's path in this checkout, or 'ADR: none' when the issue builds no ADR. Then retry." ;;
       esac
 
-      # The doc line names what the project records: project_fact.py --architecture-doc, read for the checkout the dispatch comes from.
+      # Only an unset path permits a review with no recorded document.
       cwd="$(field '.cwd // ""')"
       [ -n "$cwd" ] || cwd="${CLAUDE_PROJECT_DIR:-$PWD}"
-      recorded=""
-      if [ -n "$hook_dir" ] && [ -r "$hook_dir/project_fact.py" ]; then
-        recorded="$(CLAUDE_PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$cwd}" python3 "$hook_dir/project_fact.py" --root "$cwd" --architecture-doc 2>/dev/null | head -1)"
-      fi
+      doc_status="$(CLAUDE_PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$cwd}" python3 "$hook_dir/project_fact.py" --root "$cwd" --architecture-doc-status 2>/dev/null)" || doc_status=""
+      case "$doc_status" in
+        "found "*) recorded="${doc_status#found }" ;;
+        unset) recorded="" ;;
+        "missing "*|"invalid "*)
+          deny_tool "Architecture review cannot start. ARCHITECTURE_DOC is $doc_status. Ask for a repository-relative path to a file inside the checkout."
+          exit 0 ;;
+        *) deny_tool "Architecture review cannot start. The architecture doc lookup failed."
+           exit 0 ;;
+      esac
       doc_line="$(printf '%s' "$prompt" | awk '
         {
           line = $0; sub(/\r$/, "", line)
@@ -375,7 +381,7 @@ print("true" if supersedes or replaces_none else "false")' 2>/dev/null)"
       if [ -n "$recorded" ]; then
         DOC_FORM="this project records its architecture doc at $recorded, so write 'Architecture doc: <that path>' at column zero, as the path from the repository's top or in full"
       else
-        DOC_FORM="this project records no architecture doc (project_fact.py --architecture-doc prints nothing), so write 'Architecture doc: none recorded' at column zero, and the reviewer works from the project's principles alone"
+        DOC_FORM="this project records no architecture doc, so write 'Architecture doc: none recorded' at column zero, and the reviewer works from the project's principles alone"
       fi
       doc_ok=0
       if [ "$doc_kind" = line ] && [ -n "$doc_value" ]; then

@@ -25,11 +25,14 @@ if [ -n "$(git -C "$root" status --porcelain)" ]; then
   echo "push-check: commit or stash your changes first, so the record names exactly what was tested" >&2
   exit 1
 fi
+passed="$(git -C "$root" rev-parse --path-format=absolute --git-path masthead-push-check-passed)"
+# An earlier pass says nothing once the tests run again: both records go before the run, so a run that fails
+# or is cut short leaves no pass behind, even on the same tree.
+rm -f "$receipt" "$passed"
 echo "push-check: running the command in ${cmd_file#"$root"/}"
-(cd "$root" && bash "$cmd_file") || { echo "push-check: tests failed, nothing recorded" >&2; exit 1; }
+(cd "$root" && bash "$cmd_file") || { echo "push-check: tests failed, and any earlier pass is cleared" >&2; exit 1; }
 mkdir -p "$(dirname "$receipt")"
 printf '{"tree": "%s", "when": "%s"}\n' "$tree" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$receipt"
 # The pass record the push gate reads, so a commit that differs from this one only in work-graph files keeps the pass.
-passed="$(git -C "$root" rev-parse --path-format=absolute --git-path masthead-push-check-passed)"
 printf 'masthead push check passed 1 tree=%s base=%s\n' "$tree" "$(git -C "$root" merge-base HEAD origin/main 2>/dev/null || echo none)" > "$passed"
 echo "push-check: tests passed on this commit; record written to $STATE_DIR/push-check.json"

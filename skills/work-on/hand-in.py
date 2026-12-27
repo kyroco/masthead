@@ -48,10 +48,10 @@ where a break it missed shows, and the break goes straight back to the worker th
                     before this landing or has an open red; it names each one. A landing made to fix that test
                     did not fix it
     4 failed        a test failed; it names each failed line, and the landing's worker fixes it
-    3 not checked   no note, or a note that is not a finished check with every test run (it ran none, ran out
-                    of time with tests picked and not run, or is one this does not know); it shows the note's
-                    own words. Nothing to do: the next full run (the batch's, or the repository's own where
-                    Landfall lands on main) covers the landing
+    11 not finished Landfall's note says its check waits or runs. It ends as checked or not checked: run it again
+    3 not checked   no check will come: Landfall's note says so and why, or it wrote no note, or the note is not
+                    a finished check with every test run (it ran none, left tests without an answer, or is one
+                    this does not know); it shows the note's own words. Go on, and say so in the report
     2 unread        the notes could not be read, which is none of the above; read again
 
 `claim` and `release` each make one empty commit on top of your own branch, titled "landfall: claim" with
@@ -72,6 +72,7 @@ the claim as a second parent. Exit codes of
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -92,12 +93,16 @@ REDS = "refs/landfall/reds"
 NOTES_IN = "+refs/notes/*:refs/notes/landfall-read/*"
 NOTES_READ = "landfall-read/landfall"
 CHECKED = "Checked by Landfall's check agent"
+# The other two first lines Landfall gives a landing's note (landfall ADR-0047): its check waits or runs, or no
+# check will come, with the reason after the colon.
+UNFINISHED = "Landfall's check of this landing has not finished."
+UNCHECKED = "Not checked by Landfall after "
 OPENING = (CHECKED, "Work: ", "Landed alone on: ", "Landed since its base: ", "Ran ")
 REDS_FILE = "reds.json"
 # The endings of a test Landfall ran again itself: one that still fails and is no new break, and one that passed.
 OLD = ("(failing before this landing)", "(passed, then failed when run again)")
 FLAKY = "(failed, then passed when run again)"
-SHARED = ("main", "landing")
+SHARED = ("main",)
 EVERY = 2
 
 
@@ -113,18 +118,13 @@ def out(*args):
 
 
 def shared():
-    """The branch Landfall lands on in this repository: `landing` or `main`."""
-    try:
-        return project_fact.landfall_branch(project_fact.repo_root(None, os.getcwd()))
-    except project_fact.RepoUnclear:
-        return "landing"
+    """The branch Landfall lands on: main, in every repository."""
+    return "main"
 
 
 def covered():
     """What still tests a landing Landfall's own check did not."""
-    if shared() == "main":
-        return "the repository's next full test run on main covers this landing"
-    return "the batch's full run covers this landing"
+    return "the repository's next full test run on main covers this landing"
 
 
 def work_branch():
@@ -298,7 +298,7 @@ def tell(said, taken, branch):
             ", ".join(told.get("files") or []) or "none named",
             "Other agents' work branches: {}.".format(", ".join(others)) if others
             else "It clashed with work already on the shared branch, so the fix is yours alone."))
-        print("Settle it as step 9 of landfall-way.md says: 'git reset --keep HEAD^1', 'git fetch origin', "
+        print("Settle it as step 7 of worker.md says: 'git reset --keep HEAD^1', 'git fetch origin', "
               "'git rebase origin/{}', then hand in again.".format(shared()))
         return 4
     if kind == "refused":
@@ -425,8 +425,26 @@ def check(landing):
     if not commit:
         print("{} is not a commit this repository holds. Name the landing commit your hand-in's answer gave.".format(landing))
         return 1
-    shown = git("notes", "--ref=" + NOTES_READ, "show", commit, check=False)
-    lines = [l.strip() for l in shown.stdout.splitlines() if l.strip()] if shown.returncode == 0 else []
+    # Landfall writes the note when the landing starts to wait and replaces it when the check ends, so the first
+    # line says which it is. One command waits a short while for a note that is not there yet or not finished,
+    # as `answer` waits for an answer, and then says so: it never guesses how long a check takes.
+    until = time.monotonic() + float(os.environ.get("MASTHEAD_LANDFALL_WAIT") or 60)
+    while True:
+        shown = git("notes", "--ref=" + NOTES_READ, "show", commit, check=False)
+        lines = [l.strip() for l in shown.stdout.splitlines() if l.strip()] if shown.returncode == 0 else []
+        if (lines and lines[0] != UNFINISHED) or time.monotonic() >= until:
+            break
+        time.sleep(EVERY)
+        if git("fetch", "--quiet", "origin", NOTES_IN, check=False).returncode != 0:
+            break
+    if lines and lines[0] == UNFINISHED:
+        print("Not finished: Landfall's check of {} is waiting or running. It ends as checked or as not checked, "
+              "so run this again.".format(commit[:9]))
+        return 11
+    if lines and lines[0].startswith(UNCHECKED):
+        print("Not checked: no check of {} will come. Landfall says: {} Go on, and put that line in your report."
+              .format(commit[:9], lines[0]))
+        return 3
     failed = [l for l in lines if l.endswith("(failed)")]
     old, flaky = [l for l in lines if l.endswith(OLD)], [l for l in lines if l.endswith(FLAKY)]
     if failed:
@@ -441,12 +459,11 @@ def check(landing):
               "earliest landing whose check shows it: 'hand-in.py reds' names the landings each open red came after.")
         return 4
     if not lines:
-        print("Not checked: Landfall has written no note on {}. Its check may not have finished, or may never run. "
-              "Nothing to do: {}.".format(commit[:9], covered()))
+        print("Not checked: Landfall has written no note on {}. It writes one as soon as a landing waits for its "
+              "check, so its server is not checking this landing. Go on, and say so in your report: {}."
+              .format(commit[:9], covered()))
         return 3
     ran = [l for l in lines if l.endswith(("(passed)", FLAKY) + OLD)]
-    # Passed only when the note is a finished check and nothing else: every line is one of a finished check's own
-    # opening lines or a test that passed. A check cut short lists what it picked and never ran, so it is not one.
     if lines[0].startswith(CHECKED) and ran and all(l in ran or l.startswith(OPENING) for l in lines):
         if old:
             print("Old failure: Landfall's check of {} ran {} and found no new break, but {} still failing:".format(
@@ -460,8 +477,8 @@ def check(landing):
             print("  When this landing was made to fix one of these, the fix did not work. 'hand-in.py reds' says "
                   "which have an open red.")
         return 10 if old else 0
-    print("Not checked: Landfall's note on {} is not a finished check with every test run. Nothing to do: {}. "
-          "The note says:".format(commit[:9], covered()))
+    print("Not checked: Landfall's note on {} is not a finished check with every test run, and it will not change. "
+          "Go on, and put what it says in your report: {}. The note says:".format(commit[:9], covered()))
     for line in lines[-12:]:
         print("    | " + line)
     return 3

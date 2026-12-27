@@ -150,11 +150,11 @@ the merge queue through GitHub, as the `github-issues` skill says.
   In Review once the PR is open: Linear does not move it there on its own.
   `Fixes <key>` in the PR body moves the issue to Done when the PR merges.
   When it did not, set Done yourself and say so. In the Landfall way, once
-  Landfall has landed the worker's work, it posts the change's record as
-  a comment and sets Done itself, as step 10 of the Landfall way's file says:
-  a commit message moves nothing in Linear. A red batch later reopens it.
-  `project_fact.py --ships` says which way a repository ships (**Opening a
-  PR**).
+  Landfall has landed the worker's work and its check of that landing shows
+  no break of the worker's, the worker posts the change's record as a
+  comment and sets Done itself, as step 8 of `worker.md` says: a commit
+  message moves nothing in Linear. `project_fact.py --ships` says which way
+  a repository ships.
 - **`refs <key>`** when a change touches an issue without finishing it.
 - **"Close it" means Done** when the issue's work shipped. Canceled is only
   for work that will not be done, and only when the user says so in those

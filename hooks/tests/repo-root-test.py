@@ -73,7 +73,10 @@ def cli(env, args, cwd):
 def hook(env, name, payload, cwd):
     out = subprocess.run(["bash", RUN, name], input=json.dumps(payload), env=env, capture_output=True, text=True,
                          cwd=cwd)
-    return "deny" if '"deny"' in out.stdout else "allow"
+    if '"deny"' in out.stdout:
+        return "deny"
+    # A hook that died is not a hook that allowed: only a clean exit is "allow".
+    return "allow" if out.returncode == 0 else "crashed: exit {}: {}".format(out.returncode, out.stderr.strip()[-160:])
 
 
 def push_gate(env, payload, cwd):

@@ -75,11 +75,15 @@ def put(path, text):
 
 def sections_gate(repo, tool, tool_input, env=None):
     """The write-time gate's decision: "deny" or "allow"."""
-    out = subprocess.run([sys.executable, SECTIONS_GATE],
+    ran = subprocess.run([sys.executable, SECTIONS_GATE],
                          input=json.dumps({"tool_name": tool, "cwd": repo, "tool_input": tool_input}),
                          capture_output=True, text=True, cwd=repo,
-                         env=env or dict(BASE_ENV, CLAUDE_PROJECT_DIR=repo)).stdout
-    return json.loads(out)["hookSpecificOutput"]["permissionDecision"] if out.strip() else "allow"
+                         env=env or dict(BASE_ENV, CLAUDE_PROJECT_DIR=repo))
+    out = ran.stdout
+    if out.strip():
+        return json.loads(out)["hookSpecificOutput"]["permissionDecision"]
+    # A hook that died is not a hook that allowed: only a clean exit with nothing printed is "allow".
+    return "allow" if ran.returncode == 0 else "crashed: exit {}: {}".format(ran.returncode, ran.stderr.strip()[-160:])
 
 
 def structure_gate(repo, env=None):

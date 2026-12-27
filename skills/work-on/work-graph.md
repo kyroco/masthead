@@ -2,8 +2,7 @@
 
 Read this only when your foreman started you with `/work-on item`: the
 repository keeps a work graph. It changes the steps of
-`${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md` and of **Opening a PR** as
-below.
+`${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md` as below.
 
 A repository with a work graph keeps the state of the work in its own files:
 one small file per item in a folder per chapter, as
@@ -12,20 +11,18 @@ foreman started you with `/work-on item dispatched`, or with a chapter named
 after `item`. You build one item, not one issue. Every step of `worker.md` holds, with
 these changes. Run each `graph.py` command from your checkout.
 
-- **Step 1, claim before anything else.** The graph lives on the shared
-  branch, `landing`, or `main` in a repository that ships the pull request
-  way, so read it there: `git fetch origin landing` and
-  `git switch --detach origin/landing`, with `main` in place of `landing` in
-  the pull request way. Then `graph.py ready` lists the items
+- **Step 1, claim before anything else.** The graph lives on main, so read
+  it there: `git fetch origin main` and `git switch --detach origin/main`.
+  Then `graph.py ready` lists the items
   nothing blocks and nobody holds, the named chapter's when your prompt names
   one. Take the first, and claim it for yourself, as your thread's or
   session's name:
 
       python3 ${CLAUDE_PLUGIN_ROOT}/skills/work-on/graph.py claim <item> --as "<your name>"
 
-  The claim is one small commit on top of the newest shared branch, pushed as
+  The claim is one small commit on top of the newest main, pushed as
   a branch of your own, your task branch, `item-<item>`. You never push to
-  the shared branch to claim. Exit 3 means git refused it because another
+  main to claim. Exit 3 means git refused it because another
   worker's task branch got there first, or the item is no longer ready: pick
   the next item on the list and claim that. Exit 1 is not a lost race: read what
   it says, and when it is not yours to fix, tell your foreman. When nothing
@@ -43,9 +40,10 @@ these changes. Run each `graph.py` command from your checkout.
 - **Step 3.** Your branch is the task branch your claim made,
   `item-<item>`. Switch to it (`git switch -c item-<item> origin/item-<item>`)
   and build on it. In the Landfall way it is your work branch: hand it in on
-  that branch as step 9 of `landfall-way.md` says, with a plain push. In the
-  pull request way, build on it and push it, never forced. Run the packet steps from that branch.
-- **Step 4, what done is.** The item's `check` is what done means, and it
+  that branch as step 7 of `worker.md` says, with a plain push. In the pull
+  request way, build on it and push it, never forced. Run the packet steps
+  from that branch.
+- **What done is.** The item's `check` is what done means, and it
   stays as written. Until chapters exist it is a Given/When/Then of the
   item's issue. You never edit a check, an issue's scenarios or a chapter's
   outcome check, and you never delete an item's file: the push gate refuses a
@@ -65,19 +63,19 @@ these changes. Run each `graph.py` command from your checkout.
   When it can, leave the new item for the next worker. An item too big for
   one session is split the same way: add the parts, link them, drop or
   narrow nothing that would change the check.
-- **Step 6, land the item with its code.** When the check passes, run
+- **Step 7, hand in the item with its code.** When the check passes, run
   `graph.py done <item> --note "<one line a fresh session needs>"` and commit
   the graph's files with the code, in the same landing. Each commit names the
   item's issue. A landing whose item is not marked done is half finished.
 - **What does not cost you a test run.** Another worker's landing that
   changes only the graph's files (a done mark, a question, a new item) can
-  reach the shared branch while you test. It changes no file your tests
+  reach main while you test. It changes no file your tests
   read, so run nothing again for it.
 - **A hand-in of graph files only.** When your item's check was already
   satisfied by an earlier item, so that marking it done changes nothing but
   the graph's files, or when you add a new item, commit the graph's files on
-  your task branch and hand them in as your way says (the hand-in of
-  `landfall-way.md` step 9, or your pull request), with no test run: no code changed.
+  your task branch and ship them your way (the hand-in of step 7 of
+  `worker.md`, or your pull request), with no test run: no code changed.
 - **Giving an item up.** When you cannot finish your item, run
   `graph.py release <item> --reason "..."`. It removes your task branch from
   the remote, so the item is ready again for every worker. Tell your foreman
@@ -90,11 +88,7 @@ these changes. Run each `graph.py` command from your checkout.
   comes, put it on the issue as a comment in the words it came in.
 - **Lessons.** Save what this session learned in Korium under the chapter's
   scope, which `graph.py packet` names, so the next packet finds it.
-- **Step 7.** Report the item, its check and the evidence, the commits you
+- **Step 10.** Report the item, its check and the evidence, the commits you
   landed, and each item you added.
 
 You set no other status on the issue: your foreman copies it from the graph.
-
-A batch run's summary page on GitHub counts how often agents waited on the
-person. That count is the person's alone. Never open a run's summary page
-for it, never work it out yourself, and never let it shape what you ask.

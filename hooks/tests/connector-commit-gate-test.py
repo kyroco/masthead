@@ -20,8 +20,11 @@ def decision(tool, env_extra=None, **fields):
     env.update(env_extra or {})
     raw = json.dumps({"session_id": "connector-commit-gate", "tool_name": tool,
                       "tool_input": dict({"owner": "acme", "repo": "site", "branch": "octocat/27-x"}, **fields)})
-    out = subprocess.run(["python3", HOOK], input=raw, capture_output=True, text=True, check=False, env=env).stdout
-    return "deny" if '"permissionDecision": "deny"' in out else "allow"
+    ran = subprocess.run(["python3", HOOK], input=raw, capture_output=True, text=True, check=False, env=env)
+    if '"permissionDecision": "deny"' in ran.stdout.replace('":"', '": "'):
+        return "deny"
+    # A hook that died is not a hook that allowed: only a clean exit is "allow".
+    return "allow" if ran.returncode == 0 else "crashed: exit {}: {}".format(ran.returncode, ran.stderr.strip()[-160:])
 
 
 def main():

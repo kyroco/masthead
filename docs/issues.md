@@ -24,7 +24,7 @@ Every issue is written from one template,
 What a good answer in each looks like is in
 [references/good-issue.md](../references/good-issue.md).
 
-One issue is one pull request, or one landing with the batch run, built and proved
+One issue is one pull request, or one landing through Landfall, built and proved
 by one worker in one session.
 
 You do not have to write issues this way yourself. The issue drafter writes

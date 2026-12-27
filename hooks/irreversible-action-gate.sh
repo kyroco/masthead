@@ -525,19 +525,19 @@ while IFS= read -r seg; do
       printf '%s' "$seg" | grep -qE '^gh[[:space:]]+api[[:space:]]' &&
         printf '%s' "$seg" | grep -qE '(^|[[:space:]/"'"'"'])(repos|repositories)/[^[:space:]]+/environments(/|[[:space:]"'"'"']|$)' && gh_api_writes "$seg" &&
         deny "That changes an environment: who must approve a run there, or which branches may use it and read its secrets. Those are the person's settings." \
-             "Read the environment with a plain GET, tell the person what should change and why, and let them change it in the repository's settings. Masthead's setup makes its own environment through batch.py, after the person's yes."
+             "Read the environment with a plain GET, tell the person what should change and why, and let them change it in the repository's settings."
       # Refuse a session setting a repository variable: a variable can be the switch that lets work ship by itself.
       { printf '%s' "$seg" | grep -qE '^gh[[:space:]]+variable[[:space:]]+([^[:space:]]+[[:space:]]+)*(set|delete)([[:space:]]|$)' ||
         { printf '%s' "$seg" | grep -qE '^gh[[:space:]]+api[[:space:]]' &&
           printf '%s' "$seg" | grep -qE '/actions/variables(/|[[:space:]"'"'"']|$)' && gh_api_writes "$seg"; }; } &&
-        deny "That sets or removes an Actions variable, and a variable can be the switch that turns on a batch run or a deploy. The person sets those." \
+        deny "That sets or removes an Actions variable, and a variable can be the switch that turns on a deploy. The person sets those." \
              "Read it with 'gh variable list' or 'gh variable get', tell the person which variable should change and to what, and let them set it."
       # Refuse the same three through GitHub's GraphQL API.
       printf '%s' "$seg" | grep -qE '^gh[[:space:]]+api[[:space:]]' &&
         printf '%s' "$seg" | grep -qiE '(approve|reject)Deployments|(create|update|delete)Environment|DeploymentBranchPolicy|DeploymentProtectionRule' &&
         deny "That approves a waiting run or changes an environment through GraphQL, which is the person's to do." \
              "Tell the person which run waits or which setting should change, and let them do it on GitHub."
-      # Refuse a session changing the rules that keep a branch locked: only the batch run moves main because of them.
+      # Refuse a session changing the rules that keep a branch locked: they decide who may move main.
       printf '%s' "$seg" | grep -qE '^gh[[:space:]]+api[[:space:]]' &&
         printf '%s' "$seg" | grep -qE '/rulesets(/|[[:space:]"'"'"']|$)|/branches/[^[:space:]]+/protection' && gh_api_writes "$seg" &&
         deny "That changes a ruleset or a branch's protection, the rules that decide who may move a branch. Those are the person's settings." \

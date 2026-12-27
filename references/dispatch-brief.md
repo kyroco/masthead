@@ -38,7 +38,7 @@ This is a review; you change no code.
 Issue: <the key, such as XYZ-34, or the number>.
 Review <the diff command, with the head commit>, on branch <branch>.
 ADR: <the ADR's path in this checkout>, or "none".
-Architecture doc: <the path project_fact.py --architecture-doc prints>, or "none recorded".
+Architecture doc: <the path after found from project_fact.py --architecture-doc-status>, or "none recorded" only for unset.
 Principles: <the file that holds the project's principles, such as CLAUDE.md>.
 Mockup: <the mockup pages the ADR or the issue names>, or "none".
 Who uses this: <the README's opening paragraph, quoted>.
@@ -53,17 +53,20 @@ Use code_locate with repo "<repo value>" and branch "<branch>" before
 reading code.
 ```
 
+If the architecture doc lookup reports `missing` or `invalid`, give the reason
+and recorded path and ask for the correct path before dispatch. If the lookup
+fails, report the error and stop.
+
 The reviewer reads the issue itself and holds the change to the issue's
 words, not the brief's. Give the two the same `<name>`: only the one that
 re-checks writes the file. Its brief names no Korium memory search, since
 it holds only `code_locate`. Its shell is read-only
 (`hooks/shell-read-only.py`).
 
-To merge, resume the first reviewer (SendMessage, with its agent id) with
-the second one's answer word for word and the line "Merge these into your
-list." To re-check, resume the same reviewer with your answer to each item
-of the merged list, as step 5 of **Opening a PR** says. A resumed reviewer
-is not a new dispatch, so no brief check reads it.
+Use SendMessage with the reviewer's agent id for step 5b of `worker.md`.
+Resume the first reviewer to merge and the second only to verify any
+`one pending` findings. Resume the first for the single re-check in step 5d.
+A resumed reviewer is not a new dispatch, so no brief check reads it.
 
 **The security reviewer's brief** has the same lines, with two more: under
 an exact `Claims:` line, the repository's security conventions (its
@@ -143,7 +146,7 @@ Write your findings to
 <state>/review/findings-architecture-reviewer-sweep-<batch id>-<family>.json (the real path).
 ADR: none
 ADR alignment: none, this reviews existing code against the doc
-Architecture doc: <the path project_fact.py --architecture-doc prints>
+Architecture doc: <the path after found from project_fact.py --architecture-doc-status>
 Principles: <the file that holds the project's principles>, or "none".
 Mockup: none.
 Who uses this: <the README's opening paragraph, quoted>.
@@ -153,9 +156,9 @@ Use code_locate with repo "<repo value>" before reading code.
 
 The brief check refuses it without three exact lines: `ADR: none` (or a
 path, never a link), `ADR alignment: none, <why>` with the reason in at
-least three words, and `Architecture doc:` naming the doc
-`project_fact.py --architecture-doc` prints, or `none recorded` when it
-prints nothing. The family is
+least three words, and `Architecture doc:` naming the doc. Only `unset`
+allows `none recorded`. A missing file or invalid path stops the review.
+The family is
 `boundaries`, `calls-seams` or `builds-upkeep`, so the three files of a
 batch never overwrite each other.
 

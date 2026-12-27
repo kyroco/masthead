@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """PreToolUse gate: in a repository that opted in with ADR_DIR, refuse a new ADR short of the shape in adr_shape.py, or an Edit that removes one of its sections.
 
-Where the project also recorded an architecture doc, it refuses opening a pull request whose
-ADR diverges from the doc while the pull request leaves the doc unchanged.
+Where the project also recorded an architecture doc, it refuses a Landfall hand-in, or opening a pull
+request, whose ADR diverges from the doc while the same change leaves the doc unchanged.
 """
 import json
 import os
@@ -24,7 +24,15 @@ PR_OUTRO = ("A divergence changes the target shape, so the same pull request edi
             "architecture doc to state the new shape. Or, if the ADR should not diverge, change "
             "its Architecture Alignment entry to conforms and its design to match.")
 
+HAND_IN_INTRO = "This hand-in carries an ADR that diverges from the architecture doc, and leaves the doc as it was."
+HAND_IN_OUTRO = ("A divergence changes the target shape, so the same hand-in edits the "
+                 "architecture doc to state the new shape. Or, if the ADR should not diverge, change "
+                 "its Architecture Alignment entry to conforms and its design to match. Go back to your "
+                 "work with 'git reset --keep HEAD^1' first.")
+
 PR_CREATE = re.compile(r"\bgh\s+pr\s+create\b")
+GIT_PUSH = re.compile(r"\bgit\b[^;&|\n]*\bpush\b")
+HAND_IN = "landfall: hand in"
 
 
 def refuse(reasons, intro=SHAPE_INTRO, outro=SHAPE_OUTRO):
@@ -81,8 +89,22 @@ def edited(path, old, new, every):
     return text.replace(old, new) if every else text.replace(old, new, 1)
 
 
-def pr_divergences(cwd, base, where, root):
-    """The reasons opening this pull request is refused: a divergent ADR with the doc unchanged."""
+def hands_in(cmd, cwd, root):
+    """Whether this command is a Landfall hand-in: a push, in a repository that lands through Landfall, of a
+    checkout whose newest commit is the hand-in commit."""
+    if not GIT_PUSH.search(cmd):
+        return False
+    try:
+        import project_fact
+        if not project_fact.landfall(root):
+            return False
+    except Exception:
+        return False
+    return (git(cwd or ".", "log", "-1", "--format=%s", "HEAD") or "").strip() == HAND_IN
+
+
+def pr_divergences(cwd, base, where, root, what="pull request"):
+    """The reasons this hand-in, or opening this pull request, is refused: a divergent ADR with the doc unchanged."""
     doc = adr_shape.architecture_doc(root)
     top = (git(cwd or ".", "rev-parse", "--show-toplevel") or "").strip()
     if not doc or not top:
@@ -106,8 +128,8 @@ def pr_divergences(cwd, base, where, root):
         new = sorted(set(adr_shape.diverging(now, parts))
                      - set(adr_shape.diverging(git(top, "show", "%s:%s" % (mb, rel)) or "", parts)))
         if new:
-            reasons.append("`%s` diverges from %s of the architecture doc (%s), which this pull "
-                           "request does not change." % (rel, ", ".join("`%s`" % p for p in new), doc_rel))
+            reasons.append("`%s` diverges from %s of the architecture doc (%s), which this %s "
+                           "does not change." % (rel, ", ".join("`%s`" % p for p in new), doc_rel, what))
     return reasons
 
 
@@ -129,6 +151,7 @@ def main():
         if not where:
             return
         reasons, pr_reasons = [], []
+        intro, outro = PR_INTRO, PR_OUTRO
 
         # Opening a pull request: an ADR it carries may not diverge from an unchanged doc.
         if re.match(r"^mcp__.+__create_pull_request$", tool):
@@ -140,6 +163,10 @@ def main():
         if tool == "Bash" and PR_CREATE.search(ti.get("command") or ""):
             cmd = ti.get("command") or ""
             pr_reasons = pr_divergences(cwd, pr_base(cmd), where, root)
+        # A Landfall hand-in lands the work as a pull request used to: the same check, against main.
+        elif tool == "Bash" and hands_in(ti.get("command") or "", cwd, root):
+            pr_reasons = pr_divergences(cwd, "main", where, root, "hand-in")
+            intro, outro = HAND_IN_INTRO, HAND_IN_OUTRO
 
         if tool == "Write":
             path = ti.get("file_path") or ""
@@ -190,9 +217,9 @@ def main():
                     break
 
         if reasons:
-            refuse(reasons + pr_reasons, outro=SHAPE_OUTRO + ("\n\n" + PR_OUTRO if pr_reasons else ""))
+            refuse(reasons + pr_reasons, outro=SHAPE_OUTRO + ("\n\n" + outro if pr_reasons else ""))
         elif pr_reasons:
-            refuse(pr_reasons, PR_INTRO, PR_OUTRO)
+            refuse(pr_reasons, intro, outro)
     except Exception:
         pass
     sys.exit(0)

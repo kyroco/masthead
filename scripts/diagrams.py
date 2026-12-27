@@ -139,7 +139,7 @@ def gates():
     c.text(520, bottom(refused) + 62, "The check runs the same way at hour one and at hour ten.", size=14, color=SOFT)
     c.text(520, bottom(refused) + 90, "In the Landfall way, a worker's hand-in of its own branch", size=12)
     c.text(520, bottom(refused) + 106, "needs no receipt: it ran the tests it chose.", size=12)
-    c.text(520, bottom(refused) + 122, "A git push to landing typed by an agent is refused.", size=12)
+    c.text(520, bottom(refused) + 122, "There, a git push to main typed by an agent is refused.", size=12)
     c.h = int(bottom(refused) + 142)
     c.write("gates.svg")
 
@@ -149,7 +149,7 @@ WORKER_STEPS = [
     "1. read the issue, the README, the decisions",
     "2. build, test first; search memory",
     "3. two reviewers side by side, lists merged",
-    "4. fix by score, test first; one re-check",
+    "4. verify findings, fix, then re-check",
 ]
 
 
@@ -162,8 +162,8 @@ def workflow():
                                          ("your answers go in word for word", "body"), ("ready only on your yes", "body")], CHECK)
     c.arrow(right(work), work[1] + 40, check[0] - 2, work[1] + 40)
     fy = bottom(check) + 60
-    lines = [("/kickoff", "title"), ("reads the brief and every issue, learns which way the repo ships, works out the order", "body"),
-             ("you decide how many workers run at once", "body")]
+    lines = [("/kickoff", "title"), ("reads the brief and every issue, learns which way the repo ships, tells you the plan as a short list", "body"),
+             ("on your go, starts a worker on every issue that can start", "body")]
     fw = max(width_of(t, 14 if k == "title" else 12, bold=(k == "title")) for t, k in lines) + 28
     foreman = c.box((right(check) + 40) / 2 - fw / 2, fy, lines, FOREMAN)
     ey = (bottom(check) + foreman[1]) / 2
@@ -195,39 +195,29 @@ def workflow():
     c.path(f"M {mid(cols[0]):.0f} {sy - 26} L {mid(cols[-1]):.0f} {sy - 26}", color=GREY, arrow=False)
     c.text(mid(cols[0]) + 12, sy - 32, "which way does the repo ship?  project_fact.py --ships", size=12, color=GREY)
     half = (total - 40 - 30) / 2
-    pr = c.box(40, sy, [("the pull request way", "title"),
+    pr = c.box(40, sy, [("the pull request way (the default)", "title"),
                         ("5. the push check passes on the final commit", "body"),
                         ("6. one pull request, Fixes #41; the issue moves to In Review", "body"),
                         ("the foreman queues it once its checks pass and the worker cleaned up", "body"),
                         ("the merge moves main, and the issue is Done", "body")], GOOD, min_w=half, title_size=13)
     lf = c.box(right(pr) + 30, sy, [("the Landfall way", "title"),
-                                    ("5. runs the tests it chose, and says which and why", "body"),
+                                    ("5. runs the tests the code index names for its change", "body"),
                                     ("6. hand-in.py commit, git push of its own branch, hand-in.py answer", "body"),
-                                    ("Landfall lands it on landing; the worker posts its record,", "body"),
-                                    ("sets the issue Done and cleans up; the foreman accepts the landing", "body")], GOOD, min_w=half, title_size=13)
+                                    ("Landfall lands it on main; the worker reads Landfall's check of its landing,", "body"),
+                                    ("fixes any test it broke, posts its record, sets the issue Done and cleans up", "body")], GOOD, min_w=half, title_size=13)
     c.arrow(mid(pr), sy - 26, mid(pr), sy - 2, color=GOOD["stroke"])
     c.arrow(mid(lf), sy - 26, mid(lf), sy - 2, color=GOOD["stroke"])
     for b in (pr, lf):
         if right(b) + 40 > c.w:
             c.w = int(right(b) + 40)
 
-    # the batch run, only on your go
-    by = bottom(lf) + 46
-    bw = max(width_of(t, 12) for t in ("one batch run tests all of landing; green moves main",
-                                         "red: a helper names the change; its issue is reopened and fixed on top")) + 28
-    batch = c.box(lf[0] + 48, by, [("you say go, before a deploy to dev", "title"),
-                                       ("one batch run tests all of landing; green moves main", "body"),
-                                       ("red: a helper names the change; its issue is reopened and fixed on top", "body")], YOU, title_size=13)
-    c.arrow(mid(batch), bottom(lf), mid(batch), by - 2, color=YOU["stroke"], dash=True)
-    if right(batch) + 40 > c.w:
-        c.w = int(right(batch) + 40)
-
-    end = c.box(40, by, [("then the foreman gives that worker its next issue", "body"),
-                         ("the run ends when every issue is merged or landed,", "body"),
-                         ("parked or skipped, one line per issue", "body")], FOREMAN, min_w=half)
+    by = max(bottom(pr), bottom(lf)) + 46
+    end = c.box(40, by, [("then the foreman starts what that issue blocked", "body"),
+                         ("the run ends when every issue is merged or landed, parked or left out, one line per issue", "body")],
+                FOREMAN, min_w=right(lf) - 40)
     c.arrow(mid(pr), bottom(pr), mid(pr), by - 2, color=FOREMAN["stroke"])
-    c.path(f"M {lf[0] + 20:.0f} {bottom(lf):.0f} L {lf[0] + 20:.0f} {end[1] + end[3] / 2:.0f} L {right(end) + 2:.0f} {end[1] + end[3] / 2:.0f}", color=FOREMAN["stroke"])
-    low = max(bottom(batch), bottom(end))
+    c.arrow(mid(lf), bottom(lf), mid(lf), by - 2, color=FOREMAN["stroke"])
+    low = bottom(end)
     c.text(40, low + 30, "A worker that stops on a failure gets one message; a second failure parks the issue with a comment. Memory steps run only when Korium is connected.", size=12)
     c.h = int(low + 50)
     c.write("workflow.svg")
@@ -252,14 +242,14 @@ def review():
     c.arrow(right(worker), worker[1] + 40, revs[0][0] - 2, worker[1] + 40)
 
     jx = right(revs[0]) + 70
-    merged = c.box(jx, 150, [("one merged list", "title"), ("reviewer B folds in A's list:", "body"), ("the same line and fault is", "body"), ("one item, found by both", "body")], JUDGE)
+    merged = c.box(jx, 150, [("one merged list", "title"), ("when only one finds a bug,", "body"), ("the reviewer who missed", "body"), ("it checks the evidence", "body")], JUDGE)
     c.arrow(right(revs[0]), revs[0][1] + 30, merged[0] - 2, merged[1] + 30)
     c.arrow(right(revs[1]), revs[1][1] + 30, merged[0] - 2, merged[1] + 60)
 
     ox = right(merged) + 60
-    fix = c.box(ox, 110, [("fixed", "title"), ("every item found by both, and each", "body"), ("single item scored 8 or more, or", "body"), ("rejected with the line that shows it", "body")], GOOD)
+    fix = c.box(ox, 110, [("fixed", "title"), ("found by both or confirmed", "body"), ("unresolved at 8 or higher", "body"), ("unless rebutted with proof", "body")], GOOD)
     new = c.box(ox, bottom(fix) + 24, [("to the foreman", "title"), ("what the re-check still keeps:", "body"), ("it asks you; you rule", "body")], INK)
-    out = c.box(ox, bottom(new) + 24, [("dropped", "title"), ("a single item scored under 8;", "body"), ("nothing is filed", "body")], OUTBOX)
+    out = c.box(ox, bottom(new) + 24, [("dropped", "title"), ("disproved at any score", "body"), ("or unresolved below 8", "body")], OUTBOX)
     c.arrow(right(merged), merged[1] + 30, fix[0] - 2, fix[1] + fix[3] / 2, color=GOOD["stroke"])
     c.arrow(right(merged), merged[1] + 50, new[0] - 2, new[1] + new[3] / 2)
     c.arrow(right(merged), merged[1] + 70, out[0] - 2, out[1] + out[3] / 2, dash=True)
@@ -275,7 +265,7 @@ def review():
     loop_y = bottom(again) + 30
     c.path(f"M {right(fix):.0f} {fix[1] + 20:.0f} L {widest + 24:.0f} {fix[1] + 20:.0f} L {widest + 24:.0f} {loop_y} L {mid(worker):.0f} {loop_y} L {mid(worker):.0f} {bottom(worker) + 2:.0f}", color=CHECK["stroke"])
     c.text(40, loop_y + 40, "Then, in the pull request way: the push check passes on the final commit, and one pull request goes up.", size=13, color=SOFT)
-    c.text(40, loop_y + 60, "In the Landfall way: the worker runs the tests it chose, hands its own branch in with git, and Landfall lands it.", size=13, color=SOFT)
+    c.text(40, loop_y + 60, "In the Landfall way: the worker runs the tests the code index names, hands its own branch in with git, and Landfall lands it on main.", size=13, color=SOFT)
     c.h = int(loop_y + 80)
     c.write("review.svg")
 
@@ -332,24 +322,26 @@ def day3():
 
 def day4():
     c = Canvas(1000, 260)
-    rows = ["Got it: this repo ships through Landfall.",
-            "9 issues are ready, 3 can start now,",
-            "6 wait until #41 lands. How many workers?",
-            "",
+    rows = ["This repo ships through Landfall.",
+            "Start now:",
             "#41  the sign-in page remembers the email",
             "#42  export a month as a file",
-            "#44  show who can read a note"]
-    plan = c.box(40, 30, [("the foreman, in a sentence", "title")] + [(r, "mono") for r in rows], FOREMAN, pad=16)
+            "#44  show who can read a note",
+            "",
+            "Wait: 6 issues, until #41 lands.",
+            "Left out: none. Shall I start?"]
+    plan = c.box(40, 30, [("the foreman's plan, as a short list", "title")] + [(r, "mono") for r in rows], FOREMAN, pad=16)
     c.arrow(right(plan), plan[1] + 90, right(plan) + 50, plan[1] + 90)
     cx = right(plan) + 100
     c.add(f'<circle cx="{cx + 60:.0f}" cy="{plan[1] + 40:.0f}" r="26" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>')
     c.text(cx + 60, plan[1] + 45, "you", size=13, color=YOU["text"], anchor="middle", bold=True)
-    c.text(cx + 60, plan[1] + 4, "you pick how many run at once", size=12, anchor="middle")
-    ans = c.box(cx - 20, plan[1] + 90, [('"three"', "title"), ("nothing starts until you say a number", "body"),
+    c.text(cx + 60, plan[1] + 4, "you say go", size=12, anchor="middle")
+    ans = c.box(cx - 20, plan[1] + 90, [('"go"', "title"), ("a worker starts on every issue that can start", "body"),
                                         ("your no to an issue means it is not built", "body")], YOU)
     c.w = int(max(c.w, right(ans) + 40))
-    c.text(40, bottom(plan) + 28, "In the pull request way the plan says so, and the 6 wait until #41's pull request merges.", size=12)
-    c.h = int(bottom(plan) + 48)
+    low = max(bottom(plan), bottom(ans))
+    c.text(40, low + 28, "In the pull request way the plan says so, and the 6 wait until #41's pull request merges.", size=12)
+    c.h = int(low + 48)
     c.write("day-4-plan.svg")
 
 
@@ -372,9 +364,10 @@ def day5():
     c.w = int(max(c.w, right(plan) + 40))
     low = max(bottom(plan), bottom(ws[-1]))
     c.text(40, low + 34, "Done, in the pull request way: every scenario has a passing test, the push check passes, and its pull request is open.", size=12)
-    c.text(40, low + 52, "Done, in the Landfall way: every scenario has a passing test, it landed, its record is on the issue, the issue is Done, and it cleaned up.", size=12)
-    c.text(40, low + 70, "A line the sources don't settle is a question for you, not a guess.", size=12)
-    c.h = int(low + 90)
+    c.text(40, low + 52, "Done, in the Landfall way: every scenario has a passing test, Landfall landed it, and Landfall's check shows no break of its own.", size=12)
+    c.text(40, low + 70, "Then its record is on the issue, the issue is Done, and it cleaned up.", size=12)
+    c.text(40, low + 88, "A line the sources don't settle is a question for you, not a guess.", size=12)
+    c.h = int(low + 108)
     c.write("day-5-workers.svg")
 
 
@@ -452,16 +445,16 @@ def howitworks():
     y0 = 110
     issues = c.box(56, y0, [("your issues", "title"), ("or a milestone, each written", "body"), ("from one template", "body")], INK)
     review = c.box(right(issues) + 60, y0, [("/review-issue", "title"), ("you and an agent walk each issue;", "body"), ("ready only on your yes", "body")], YOU)
-    fore = c.box(right(review) + 60, y0, [("/kickoff: the foreman", "title"), ("reads the brief and every issue,", "body"), ("plans the order, asks how many", "body")], FOREMAN)
+    fore = c.box(right(review) + 60, y0, [("/kickoff: the foreman", "title"), ("reads the brief and every issue,", "body"), ("tells you the plan as a short list", "body")], FOREMAN)
     for a, b in ((issues, review), (review, fore)):
         c.arrow(right(a), a[1] + a[3] / 2, b[0] - 2, b[1] + b[3] / 2)
     for n, b in enumerate((issues, review, fore), 1):
         c.step(b[0] - 20, b[1] + 14, n)
 
-    yes = c.box(0, bottom(fore) + 50, [("your yes: start 3 workers", "title")], YOU, pad=12)
+    yes = c.box(0, bottom(fore) + 50, [("your go: a worker on every issue that can start", "title")], YOU, pad=12)
     c.parts = c.parts[:-2]
     cx = (40 + right(fore)) / 2
-    yes = c.box(cx - yes[2] / 2, bottom(fore) + 50, [("your yes: start 3 workers", "title")], YOU, pad=12)
+    yes = c.box(cx - yes[2] / 2, bottom(fore) + 50, [("your go: a worker on every issue that can start", "title")], YOU, pad=12)
     c.path(f"M {mid(fore):.0f} {bottom(fore):.0f} L {mid(fore):.0f} {bottom(fore) + 25:.0f} L {mid(yes):.0f} {bottom(fore) + 25:.0f} L {mid(yes):.0f} {yes[1] - 2:.0f}")
     c.step(yes[0] - 20, yes[1] + yes[3] / 2, 4)
 
@@ -489,18 +482,17 @@ def howitworks():
     c.path(f"M {mid(lanes[0]):.0f} {bar:.0f} L {mid(lanes[2]):.0f} {bar:.0f}", arrow=False)
     c.text(mid(lanes[0]) + 14, bar - 8, "which way does the repo ship?", size=12)
     half = (right(lanes[2]) - lanes[0][0] - 30) / 2
-    pr = c.box(lanes[0][0], sy, [("the pull request way", "title"), ("one pull request per issue", "body"),
+    pr = c.box(lanes[0][0], sy, [("the pull request way (the default)", "title"), ("one reviewed pull request per issue;", "body"),
+                                 ("the foreman queues it to merge,", "body"),
                                  ("each merge moves main, and the issue is Done", "body")], GOOD, min_w=half)
-    lf = c.box(right(pr) + 30, sy, [("the Landfall way", "title"), ("the worker hands in with git;", "body"),
-                                    ("Landfall lands it on landing in seconds,", "body"), ("and the issue is Done", "body")], GOOD, min_w=half)
+    lf = c.box(right(pr) + 30, sy, [("the Landfall way", "title"), ("the worker hands in with git, and Landfall lands it on main;", "body"),
+                                    ("the worker reads Landfall's check and fixes any test it broke,", "body"),
+                                    ("then sets the issue Done", "body")], GOOD, min_w=half)
     c.arrow(mid(pr), bar, mid(pr), sy - 2, color=GOOD["stroke"])
     c.arrow(mid(lf), bar, mid(lf), sy - 2, color=GOOD["stroke"])
     c.step(pr[0] - 20, sy + 18, 6, color=GOOD["stroke"])
-    go = c.box(lf[0], bottom(lf) + 40, [("you say go, before a deploy to dev", "title"), ("one batch run tests all of landing;", "body"),
-                                        ("green moves main, red goes back to its worker", "body")], YOU, min_w=lf[2])
-    c.arrow(mid(lf), bottom(lf), mid(lf), go[1] - 2, color=YOU["stroke"], dash=True)
-    c.w = int(max(right(fore), right(go), right(lanes[2])) + 40)
-    c.h = int(bottom(go) + 30)
+    c.w = int(max(right(fore), right(pr), right(lf), right(lanes[2])) + 40)
+    c.h = int(max(bottom(pr), bottom(lf)) + 30)
     c.write("how-masthead-works.svg")
 
 

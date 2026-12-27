@@ -19,15 +19,13 @@ mockup's model where there is one; the rubric or test support file the repo
 keeps for the record; the code each decision touches, found with
 `code_locate` first; and Korium, `agent_search` with `limit` 5, for the
 record's subject, for each decision, and for the user's earlier answers.
-Read the older records a decision changes, too. The architecture doc is the
-one `python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --architecture-doc`
-prints. When it prints nothing, look for `ARCHITECTURE_DOC` in the env block
-of the main checkout's `.claude/settings.local.json` and `.claude/settings.json`.
-When neither holds it, no doc is recorded: say so in the report and skip
-**The architecture alignment** below. When one holds a path, the doc has moved
-or gone: that is the first finding. Say which path is recorded and that no
-file is there, and ask the user where the doc is now before the alignment
-review.
+Read the older records a decision changes, too. Run
+`python3 ${CLAUDE_PLUGIN_ROOT}/hooks/project_fact.py --architecture-doc-status`.
+For `found`, read the file. For `unset`, report that no doc is recorded and
+skip **The architecture alignment** below. For `missing`, report the missing
+file at the recorded path as the first finding. For `invalid`, report the
+rejected path. In either case ask for a repository-relative path to the doc
+before reviewing alignment. If the command fails, report the error and stop.
 
 ## What you are looking for
 
@@ -121,12 +119,15 @@ and give its id.
 
 When the artifacts agree, ask the user whether to turn the mockups into
 screens now, and wait. No worker starts on it until they say yes. On a yes,
-it is one PR in the repo, with its local tests green.
+it is one change in the repo, with its local tests green, shipped the way
+`project_fact.py --ships` names: one PR, or in the Landfall way a hand-in,
+as steps 6 and 7 of `${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md` say.
 
 The walk-through: where it quotes a mockup's words the review changed,
 change the same words in the walk, in the same commit, and nothing else. If
 it is locked, open the lock for that one edit and close it after. The PR
-says which lines changed and why.
+body, or in the Landfall way the commit message, says which lines changed
+and why.
 
 The screens: every page a mockup draws becomes a template in the app. A page
 that exists keeps its real data and events, and only its words and layout
@@ -137,9 +138,10 @@ behind; its rules already live in the rubric. Before a page is converted,
 name each state it does not draw (empty, error, refused) and ask the user
 about each one, one at a time.
 
-The PR body lists each page and the template file it became, and whether it
-was edited or new, so a worker that builds the screen later finds its
-template there. When the PR is open, give the user the same list. Then stop until they say to go on to the
+The PR body, or in the Landfall way the commit message, lists each page and
+the template file it became, and whether it was edited or new, so a worker
+that builds the screen later finds its template there. When the PR is open,
+or the change has landed, give the user the same list. Then stop until they say to go on to the
 issues.
 
 ## Then the issues

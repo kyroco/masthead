@@ -1,8 +1,7 @@
 # Install and set up Masthead
 
 The [README](../README.md#quick-start-on-your-own-computer) has the short version.
-This page has every question setup asks and every install option. The optional
-batch run has its own page: [batch-run-setup.md](batch-run-setup.md).
+This page has every question setup asks and every install option.
 
 ## Install
 
@@ -42,15 +41,21 @@ you want to change an answer.
 | Decision records | When it finds a folder of them | The decision records folder |
 | Ignore line | When your ignore file has no line for its working files | The line it adds |
 | Architecture doc | Always | The doc it found, or a draft it writes from the code |
-| The Gate | Always | The workflow that runs your checks, stored in `.claude/gate.json` for the optional batch run |
+| Pull requests or Landfall? | Unless Landfall is already on | `PROJECT_LANDFALL`, set to `on` when you say workers should land through Landfall |
 
-With no Gate, or no yes, the repository ships the way it does today.
+A repository ships one of two ways. By pull request, each worker opens one
+reviewed pull request per issue and the foreman queues it to merge. Through
+[Landfall](https://github.com/kyroco/landfall), a separate program on your
+machine, each worker hands its work in and Landfall lands it on `main`, with
+no waiting line. Pull requests are the default: if you say no, setup writes
+nothing and pull requests stay. Setup does not install or start Landfall: its
+own README says how.
 
 ## Checking the code you already have
 
 With an architecture doc recorded and code to check, setup offers to check your
-existing code against the doc. The pull request reviewer only sees the lines a
-change touches, so this is the one look at everything else.
+existing code against the doc. The reviewers of a change only see the lines it
+touches, so this is the one look at everything else.
 
 1. **Choose how much.** A targeted review of the parts you name, a full sweep, or
    neither.

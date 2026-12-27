@@ -35,5 +35,5 @@
   <text x="520" y="342" text-anchor="start" font-size="14" fill="#475569">The check runs the same way at hour one and at hour ten.</text>
   <text x="520" y="370" text-anchor="start" font-size="12" fill="#475569">In the Landfall way, a worker's hand-in of its own branch</text>
   <text x="520" y="386" text-anchor="start" font-size="12" fill="#475569">needs no receipt: it ran the tests it chose.</text>
-  <text x="520" y="402" text-anchor="start" font-size="12" fill="#475569">A git push to landing typed by an agent is refused.</text>
+  <text x="520" y="402" text-anchor="start" font-size="12" fill="#475569">There, a git push to main typed by an agent is refused.</text>
 </svg>
