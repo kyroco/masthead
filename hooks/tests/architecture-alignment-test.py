@@ -159,11 +159,13 @@ def commit(repo, files, message):
 def gate(repo, tool, tool_input):
     """The write-time gate's decision: "deny" or "allow"."""
     env = dict(BASE_ENV, CLAUDE_PROJECT_DIR=repo)
-    out = subprocess.run([sys.executable, SECTIONS_GATE],
+    ran = subprocess.run([sys.executable, SECTIONS_GATE],
                          input=json.dumps({"tool_name": tool, "tool_input": tool_input, "cwd": repo}),
-                         capture_output=True, text=True, cwd=repo, env=env).stdout
+                         capture_output=True, text=True, cwd=repo, env=env)
+    out = ran.stdout
     if not out.strip():
-        return "allow"
+        # A hook that died is not a hook that allowed: only a clean exit with nothing printed is "allow".
+        return "allow" if ran.returncode == 0 else "crashed: exit {}: {}".format(ran.returncode, ran.stderr.strip()[-160:])
     return json.loads(out)["hookSpecificOutput"]["permissionDecision"]
 
 

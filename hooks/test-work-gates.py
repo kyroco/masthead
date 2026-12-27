@@ -71,7 +71,8 @@ def run(argv, payload, env=None):
     result = subprocess.run(argv, input=payload, capture_output=True, text=True, check=False, env=merged)
     out = result.stdout.strip()
     if not out:
-        return "allow"
+        # A hook that died is not a hook that allowed: only a clean exit with nothing printed is "allow".
+        return "allow" if result.returncode == 0 else "crashed: exit {}: {}".format(result.returncode, result.stderr.strip()[-160:])
     try:
         return json.loads(out)["hookSpecificOutput"].get("permissionDecision", "allow")
     except Exception:

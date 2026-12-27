@@ -87,11 +87,13 @@ def dispatch(root, kind, brief, session=SESSION, model=None, env_extra=None):
            if not k.startswith(("MASTHEAD_", "CLAUDE_PLUGIN_OPTION_"))}
     env.update(CLAUDE_PROJECT_DIR=root, TMPDIR=SCRATCH + "/", CLAUDE_CONFIG_DIR=SCRATCH)
     env.update(env_extra or {})
-    out = subprocess.run(["bash", HOOK], capture_output=True, text=True, check=False, env=env,
+    ran = subprocess.run(["bash", HOOK], capture_output=True, text=True, check=False, env=env,
                          input=json.dumps({"session_id": session, "cwd": root, "tool_name": "Agent",
-                                           "tool_input": tool_input})).stdout.strip()
+                                           "tool_input": tool_input}))
+    out = ran.stdout.strip()
     if not out:
-        return "allow", ""
+        # A hook that died is not a hook that allowed: only a clean exit with nothing printed is "allow".
+        return ("allow", "") if ran.returncode == 0 else ("crashed: exit {}: {}".format(ran.returncode, ran.stderr.strip()[-160:]), "")
     try:
         decoded = json.loads(out)["hookSpecificOutput"]
         return decoded["permissionDecision"], decoded.get("permissionDecisionReason", "")

@@ -30,7 +30,8 @@ def hook(mode, payload, env):
                          capture_output=True, text=True, env=env, timeout=60)
     if '"permissionDecision": "deny"' in out.stdout:
         return "deny", json.loads(out.stdout)["hookSpecificOutput"]["permissionDecisionReason"]
-    return "allow", ""
+    # A hook that died is not a hook that allowed: only a clean exit is "allow".
+    return ("allow", "") if out.returncode == 0 else ("crashed: exit {}: {}".format(out.returncode, out.stderr.strip()[-160:]), "")
 
 
 def search(command, cwd, agent, env):

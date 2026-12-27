@@ -117,10 +117,12 @@ def decide(tmp, command=None, raw=None, old=OLD, cwd=None, records=(), env_extra
     for record in records:
         subprocess.run(["python3", HOOK, "record"], input=record, capture_output=True,
                        text=True, check=False, env=env, cwd=tmp)
-    out = subprocess.run(["python3", HOOK], input=payload, capture_output=True,
-                         text=True, check=False, env=env, cwd=tmp).stdout.strip()
+    ran = subprocess.run(["python3", HOOK], input=payload, capture_output=True,
+                         text=True, check=False, env=env, cwd=tmp)
+    out = ran.stdout.strip()
     if not out:
-        return "allow"
+        # A hook that died is not a hook that allowed: only a clean exit with nothing printed is "allow".
+        return "allow" if ran.returncode == 0 else "crashed: exit {}: {}".format(ran.returncode, ran.stderr.strip()[-160:])
     try:
         return json.loads(out)["hookSpecificOutput"]["permissionDecision"]
     except Exception:

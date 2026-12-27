@@ -17,9 +17,12 @@ def decide(command, agent="masthead:masthead-reviewer"):
     payload = {"tool_name": "Bash", "tool_input": {"command": command}}
     if agent:
         payload["agent_type"] = agent
-    out = subprocess.run(["python3", str(HOOK)], input=json.dumps(payload), capture_output=True, text=True,
-                         timeout=30).stdout
-    return "deny" if '"deny"' in out else "allow"
+    ran = subprocess.run(["python3", str(HOOK)], input=json.dumps(payload), capture_output=True, text=True,
+                         timeout=30)
+    if '"deny"' in ran.stdout:
+        return "deny"
+    # A hook that died is not a hook that allowed: only a clean exit is "allow".
+    return "allow" if ran.returncode == 0 else "crashed: exit {}: {}".format(ran.returncode, ran.stderr.strip()[-160:])
 
 
 def expect(want, command, agent="masthead:masthead-reviewer"):
@@ -86,9 +89,10 @@ def designer(want, command, first):
         payload = {"tool_name": "Bash", "tool_input": {"command": command}, "transcript_path": record,
                    "session_id": "s", "agent_type": "masthead:database-designer"}
         env = dict(os.environ, CLAUDE_PLUGIN_DATA=os.path.join(tmp, "data"))
-        out = subprocess.run(["python3", str(HOOK)], input=json.dumps(payload), capture_output=True, text=True,
-                             timeout=30, env=env).stdout
-    got = "deny" if '"deny"' in out else "allow"
+        ran = subprocess.run(["python3", str(HOOK)], input=json.dumps(payload), capture_output=True, text=True,
+                             timeout=30, env=env)
+    # A hook that died is not a hook that allowed: only a clean exit is "allow".
+    got = "deny" if '"deny"' in ran.stdout else "allow" if ran.returncode == 0 else "crashed: exit {}: {}".format(ran.returncode, ran.stderr.strip()[-160:])
     if got == want:
         passed += 1
     else:

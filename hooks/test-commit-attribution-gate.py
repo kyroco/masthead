@@ -20,10 +20,12 @@ LINK = "https://claude.ai/code/session_01ABC"
 def decide(tmp, command=None, raw=None, tool="Bash"):
     payload = raw if raw is not None else json.dumps({
         "session_id": "s", "cwd": tmp, "tool_name": tool, "tool_input": {"command": command}})
-    out = subprocess.run(["python3", HOOK], input=payload, capture_output=True, text=True,
-                         check=False, cwd=tmp).stdout.strip()
+    ran = subprocess.run(["python3", HOOK], input=payload, capture_output=True, text=True,
+                         check=False, cwd=tmp)
+    out = ran.stdout.strip()
     if not out:
-        return "allow"
+        # A hook that died is not a hook that allowed: only a clean exit with nothing printed is "allow".
+        return "allow" if ran.returncode == 0 else "crashed: exit {}: {}".format(ran.returncode, ran.stderr.strip()[-160:])
     try:
         return json.loads(out)["hookSpecificOutput"]["permissionDecision"]
     except Exception:

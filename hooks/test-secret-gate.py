@@ -57,10 +57,12 @@ CASES = [
 
 
 def decision_for(hook, tool, tool_input):
-    out = subprocess.run([sys.executable, hook], input=json.dumps({"tool_name": tool, "tool_input": tool_input}),
-                         capture_output=True, text=True, check=False).stdout.strip()
+    ran = subprocess.run([sys.executable, hook], input=json.dumps({"tool_name": tool, "tool_input": tool_input}),
+                         capture_output=True, text=True, check=False)
+    out = ran.stdout.strip()
     if not out:
-        return "allow"
+        # A hook that died is not a hook that allowed: only a clean exit with nothing printed is "allow".
+        return "allow" if ran.returncode == 0 else "crashed: exit {}: {}".format(ran.returncode, ran.stderr.strip()[-160:])
     try:
         return json.loads(out)["hookSpecificOutput"]["permissionDecision"]
     except Exception:

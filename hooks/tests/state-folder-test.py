@@ -75,10 +75,13 @@ COMMIT = json.dumps({"session_id": "run-sh-38", "tool_name": "Bash", "tool_input
 
 
 def through_run(project, **extra):
-    out = subprocess.run(["bash", RUN, "commit-attribution-gate.py"], input=COMMIT, capture_output=True, text=True,
+    ran = subprocess.run(["bash", RUN, "commit-attribution-gate.py"], input=COMMIT, capture_output=True, text=True,
                          env=clean_env(CLAUDE_PROJECT_DIR=project, CLAUDE_PLUGIN_OPTION_STRICT_COMMITS="false", **extra),
-                         check=False).stdout
-    return "deny" if '"deny"' in out else "allow"
+                         check=False)
+    if '"deny"' in ran.stdout:
+        return "deny"
+    # A hook that died is not a hook that allowed: only a clean exit is "allow".
+    return "allow" if ran.returncode == 0 else "crashed: exit {}: {}".format(ran.returncode, ran.stderr.strip()[-160:])
 
 
 root = repo()
