@@ -197,7 +197,7 @@ The worker resumes you with its answer to each item: the fix commits, a rejectio
 Write what you uphold to the findings file your brief names:
 
 - The shape is `{"upheld": [{"n": <its number, new faults numbered after the list's last>, "at": "<file>:<line>", "path": ["<file>:<line>", ...], "wrong": "<what they see or lose>"}]}`.
-- Write `[]` when nothing is upheld.
+- When nothing is upheld, the file holds exactly `{"upheld": []}`. A bare `[]` or an empty file is refused.
 - Return the same list as plain text.
 
 A hand-in is refused while an upheld item has neither a fix commit nor the person's ruling.
