@@ -404,9 +404,9 @@ start (no database, the wrong folder) is a red too, and needs no fix in
 your code. Tell your foreman, with the printed words, and fix nothing. Only
 the person decides that a red was never a real failure.
 
-**To fix a red that is yours**, in this order, each its own command.
-Landfall marks a red fixed only when work lands from the branch that claimed
-it, so a fix handed in with no claim leaves its red open for good.
+**To fix a red that is yours**, in this order, each its own command. The
+claim only stops two workers from fixing the same thing: Landfall marks a
+red fixed once its test passes on a later landing, claimed or not.
 
 1. Make a branch for this fix alone, from the newest main, named for the
    issue and the red: `git fetch origin`, then
@@ -419,8 +419,8 @@ it, so a fix handed in with no claim leaves its red open for good.
    then `python3 hand-in.py answer`:
    - **Claimed.** The red is yours. Go on.
    - **Held.** Another branch holds it. When your foreman's prompt says that
-     branch's worker has ended, release its claim, below, and claim again.
-     Otherwise it is not yours: tell your foreman which branch holds it.
+     branch's worker has ended, go on without a claim. Otherwise it is not
+     yours: tell your foreman which branch holds it.
    - **Fixed.** A landing already fixed it. There is nothing to do.
    - **Closed** (exit 9). Someone closed it as false, and it says who and
      why. There is nothing to fix: tell your foreman.
@@ -431,18 +431,11 @@ it, so a fix handed in with no claim leaves its red open for good.
 4. Send the fix to the reviewer who read the change it mends (step 5d),
    naming a new findings file for the fix commit:
    `findings-masthead-reviewer-<key>-<short fix commit>.json`. Then do steps
-   6 and 7 from this branch. When it lands, Landfall marks
-   every red this branch holds as fixed.
+   6 and 7 from this branch. Landfall marks the red fixed once its test
+   passes on your landing.
 
 Claim only a red you will fix now. When you cannot fix one you hold, tell
 your foreman before you stop, naming the branch that holds it.
-
-**To release an ended worker's claim**, on your fix branch, each its own
-command: `git reset --keep HEAD^1`, `python3 hand-in.py release <that
-branch>`, `git push origin <key>-red-<n>`, `python3 hand-in.py answer`. It
-names the reds that are open again. Then `git reset --keep HEAD^1` and
-claim. When it says some reds stay with a fix that branch handed in (exit
-8), tell your foreman and wait.
 
 **To close a false red**, only when your foreman passes on the person's word
 to close it, from a branch made for that alone, each its own command:

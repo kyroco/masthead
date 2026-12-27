@@ -304,16 +304,17 @@ Read what a red printed, then do one of these:
 - **The worker who would fix it has ended, or says it cannot fix it.** Start
   a new worker as **Hand a change back** in
   `${CLAUDE_PLUGIN_ROOT}/references/hosts.md` says. Its prompt names the
-  red's number, the issue whose landing it came after, and any branch that
-  still holds the red, so the new worker releases that claim first (**A
-  red** in `${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md`).
+  red's number and the issue whose landing it came after. When a branch
+  still holds the red, the prompt says that branch's worker has ended, so
+  the new worker fixes it without a claim (**A red** in
+  `${CLAUDE_PLUGIN_ROOT}/skills/work-on/worker.md`).
 - **The check could not start** (no database, a test run from the wrong
   folder). That is not a failure in the code, so no worker fixes it. Tell
   the person which red it is and what it printed. When they say to close it,
   tell a worker still in its session to close it as false, with one sentence
   saying why. Never have a real failure closed.
 
-You never claim, release or close a red yourself. Each one is a commit and a
+You never claim or close a red yourself. Each one is a commit and a
 push, and those are a worker's.
 
 When the command says the reds could not be read (exit 2), that is not "no
