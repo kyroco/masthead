@@ -260,19 +260,22 @@ happened. Tell the person, and name the issues that now wait on it.
 
 A worker's report of its landing means the whole job is finished. Its work
 is on main, Landfall's check of its landing shows no break of its own, the
-record is on the issue, the issue is Done, and it has cleaned up. You check none of that
-again. You do three things:
+record is on the issue, the issue is Done, and it has cleaned up. You check
+none of that again. You do four things:
 
-1. List what the issue blocked:
+1. Close each parent up the chain that has no open sub-issue left: on
+   GitHub, `gh issue close <n>`, then `set-status.sh` with Done. Only you
+   do this, because only you see every sub-issue of the run.
+2. List what the issue blocked:
 
        gh api repos/{owner}/{repo}/issues/<n>/dependencies/blocking --jq '.[] | "#\(.number) \(.state) \(.title)"'
 
-2. Start each of those that can now start. Give the free worker the first
+3. Start each of those that can now start. Give the free worker the first
    one, as **Give a free worker its next issue** in `hosts.md` says.
-3. When its report lists something it did not prove that a customer would
+4. When its report lists something it did not prove that a customer would
    see, tell the person in one line.
 
-With no `gh` (`command -v gh` finds nothing), stop at step 1 and tell the
+With no `gh` (`command -v gh` finds nothing), stop at step 2 and tell the
 person "`gh` is needed to list the issues that issue #<n> unblocks (brew
 install gh, then gh auth login)". Never skip the step or report it done.
 Every other GitHub call goes through the connector when it is loaded, as
@@ -363,6 +366,8 @@ holds, with these changes, shown for `DEF-12`:
 - **Park.** A second failure sets the issue's status to `Needs Human` with
   `UpdateIssue` and adds one comment saying what happened. No `parked`
   label.
-- **When a worker lands.** List what the issue blocked from its `relations`.
+- **When a worker lands.** Set each parent with no open sub-issue left to
+  `Done` with `UpdateIssue`, and list what the issue blocked from its
+  `relations`.
 
 On a repository whose issues live on GitHub, none of this section applies.

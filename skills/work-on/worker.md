@@ -360,8 +360,8 @@ The answer is one of these:
    your landing broke is yours: fix it now, before anything else, as **A
    red** below says, then read the check of the fix's landing the same way.
 3. Set the issue Done and close it yourself: on GitHub, `gh issue close
-   <n>`, then `set-status.sh` with Done. Close each parent up the chain
-   that has no open sub-issue left.
+   <n>`, then `set-status.sh` with Done. Leave its parent alone: your
+   foreman closes a parent, since only it sees every sub-issue of the run.
 
 On a work graph you build one item, not the issue. Read the check the same
 way, but set no status and close nothing: your foreman sets the issue Done
@@ -488,7 +488,7 @@ stay on GitHub. Every step above holds, with these changes, shown for
   and the issue goes back to `Todo` with `UpdateIssue`.
 - **Step 6.** Each commit message names `DEF-12`.
 - **Step 8.** Post the change's record with `PostComment`. Set `Done` with
-  `UpdateIssue`, and a parent with no open sub-issue left the same way.
+  `UpdateIssue`.
 - **A question.** When nothing answers it, set the issue's status to
   `Needs Human` with `UpdateIssue` before you ask, whether you ask the
   person or your foreman. When the answer comes back, put it on the issue
