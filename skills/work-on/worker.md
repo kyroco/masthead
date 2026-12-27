@@ -340,7 +340,7 @@ The answer is one of these:
    | It says | What you do |
    |---|---|
    | `Passed` (exit 0) | Go on. |
-   | `Not checked` (exit 3) | No finished result yet. Read again every few minutes, for up to fifteen minutes, waiting as **Wait for Landfall's check** in `hosts.md` says. Still not checked then: go on, and say in your report "Landfall has not checked landing <commit>". |
+   | `Not checked` (exit 3) | No finished result yet. Read again every few minutes, for up to fifteen minutes, waiting as **Wait for Landfall's check** in `hosts.md` says. Still not checked then: go on, and say in your report "Landfall has not checked landing <commit>". When it says the note's count and its results disagree, do not wait: go on, and put its line in your report. |
    | `Failed` (exit 4) | Find whose break it is, below. |
    | `Old failure` (exit 10) | Your landing broke nothing new, but the tests it names still fail. If your landing was made to fix one of them, the fix did not work: keep fixing. Otherwise go on, and name those tests in your report. |
    | `Unread` (exit 2) | Origin could not be read. Read again. |

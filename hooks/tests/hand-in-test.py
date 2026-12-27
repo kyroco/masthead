@@ -479,11 +479,20 @@ try:
     # Each ending alone, with no "(passed)" line beside it, then beside a new break.
     old, still, flaky = ("sh old.sh (failing before this landing)", "sh open.sh (passed, then failed when run again)",
                          "sh calm.sh (failed, then passed when run again)")
+    ran_one = RAN.replace("Ran 2 of", "Ran 1 of")
     for line, code in ((old, OLD_FAILURE), (still, OLD_FAILURE), (flaky, PASSED)):
-        world.note(landing, RAN + line + "\n")
+        world.note(landing, ran_one + line + "\n")
         told = hand_in(w, "check", landing)
         check("MAST-165 S1 S2: a landing whose check ran one test, noted as {!r}, is told as checked and names it".format(line),
               told.returncode == code and line in told.stdout, told.stdout)
+    # A note that says two tests ran and lists one result is missing a result: never passed, whatever the one row says.
+    short = []
+    for line in ("test one (passed)", flaky, old):
+        world.note(landing, RAN + line + "\n")
+        short.append(hand_in(w, "check", landing))
+    check("a note that says it ran 2 tests and lists 1 result is told as not checked, with both numbers",
+          all(t.returncode == NOT_CHECKED and "says it ran 2 and lists 1" in t.stdout for t in short),
+          "".join(t.stdout for t in short))
     world.note(landing, RAN + "\n".join((old, "sh new.sh (failed)", flaky)) + "\n")
     mixed = hand_in(w, "check", landing)
     check("MAST-165 S1 S2: beside a new break, an old failure and a test that passed when run again are named too",
