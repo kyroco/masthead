@@ -77,8 +77,9 @@ sub-issues to your foreman (or to the person), and stop.
 1. Read the issue and every comment, since answers arrive as comments. Read
    its parent the same way. An issue with open sub-issues is a summary:
    build none of it, name the sub-issues and stop.
-2. Read the project README, which is the brief, and the milestone's
-   description.
+2. Read the brief and the milestone's description. On Linear the brief is
+   the project's description (its `content`); on GitHub it is the project
+   README.
 3. Read the decision record the issue links, all of it, with the
    architecture doc and mockups it names. The record decides what gets built
    and wins over the issue, the README, Korium and the foreman.
@@ -112,8 +113,6 @@ fetch it and switch to it, each as its own command:
   to: bring it up to `origin/main` with `git rebase` before you build.
 - Push nothing until you hand in, and never push to main. Landfall alone
   moves main, and the push gate refuses you.
-- Where Korium's code index is on, run `korium-cli index` once after you
-  switch to the branch, so `code_locate` answers for it.
 
 ## 4. Build it
 
@@ -144,9 +143,11 @@ its words or layout. A page with no template yet, or one whose words or
 layout would have to change, is a question, not a redraw.
 
 **Tests.** Before you write one, read
-`${CLAUDE_PLUGIN_ROOT}/references/test-examples.md`. A test checks what
-someone can see, never how the code gets there, how fast it runs or what
-words it shows. These five rules are the only ones:
+`${CLAUDE_PLUGIN_ROOT}/references/test-examples.md`. Then read the test
+document the repo's `CLAUDE.md` names, if it names one. Its rules hold too.
+A test checks what someone can see, never how the code gets there, how fast
+it runs or what words it shows. Beyond the repo's rules, these five are the
+only ones:
 
 1. **One test per scenario.** Each scenario gets one test, named for it
    (`DEF-12 S2` in its name). It sets up the Given, does the When the way
@@ -281,16 +282,20 @@ Once the last fix is in:
 2. Find the tests your change can break. Do not guess, and do not run
    everything: the code index names them.
    - For each function, module and file your change touches, find it with
-     `code_locate` on your branch, read who calls it with `code_links`, and
-     follow those callers until you reach tests.
+     Korium's `code_locate`, see who calls it with `code_links`, and follow
+     those callers until you reach tests. Both come with the Korium
+     connector and need nothing installed. They answer from the branch a
+     person picked, usually main, never from yours, so read the files you
+     changed yourself.
    - Add a test that reads a file you changed that is not code (a workflow,
      a settings file, a page). Search the tests for that file's name.
    - Add a test of behavior you changed on purpose (where a page now sends
      someone, what a message says). Search the tests for the old behavior.
    - Where the repository has a command that lists the tests tied to the
      files a branch changed, run it and add what it names.
-   - With the code index off, find the callers by reading, and say so in
-     the record.
+   - Use a text search only for what the index does not link, such as a
+     constant, or when it does not answer. In the record, list the index
+     searches you ran, and why you used any text search.
 3. Run those tests, no more and no fewer, each the way the repository runs
    it. Fix what failed and run those again.
 4. Do not run the repository's push check. These tests take its place, and
@@ -373,10 +378,10 @@ once every item of its chapter has landed.
 
 ## 9. Clean up
 
-Bring down your test stack and tunnels and delete your code index, with the
-cleanup skill. Keep your worktree and branch: your foreman may give you
-your next issue in this session, and you start it at step 3 on a new work
-branch from the newest main.
+Bring down your test stack and tunnels with the cleanup skill. Keep your
+worktree and branch: your foreman may give you your next issue in this
+session, and you start it at step 3 on a new work branch from the newest
+main.
 
 ## 10. Report
 
@@ -476,9 +481,7 @@ stay on GitHub. Every step above holds, with these changes, shown for
 - **Step 1.** The worktree for DEF-12 is `DEF-12-issue`.
 - **Step 2.** Read the issue with `RetrieveEntities`, asking for its
   description, relations and comments, and read every comment. Read its
-  parent (`parentIssue`) the same way. The Linear project's description is
-  the brief, in place of the README: read its `content`, and the milestone's
-  description where the project has milestones.
+  parent (`parentIssue`) the same way.
 - **Step 3.** The branch is the key in lowercase and nothing else, such as
   `def-12`, never Linear's own `gitBranchName`, so Landfall answers on
   `refs/landfall/answers/def-12`. Make it with
