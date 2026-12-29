@@ -33,11 +33,10 @@ The default publication check is bounded. Exit zero can mean the upload finished
 while publication is still unverified; read the final message and search for a
 known symbol at the expected commit. `--no-wait` never proves publication.
 
-Each branch has its own index. `korium-cli index` indexes the branch the checkout
-is on, and indexing one branch never replaces another. A search that names no
-branch reads the repository's trunk: the branch the remote (`origin`) points at.
-Korium removes a branch's index once nobody has indexed that branch for 14 days,
-and never removes the trunk's that way. The tool whose name ends in
+A person picks which branches are indexed. One is the primary, usually main.
+A worker's own branch is never indexed: a search from it reads the primary, so
+read the files changed since for yourself. Never run `korium-cli index` to make
+an index for your branch. The tool whose name ends in
 `code_repositories` lists the indexes this workspace holds, branch by branch. See
 the [release checks](https://kyroco.ai/docs/korium/release-status.html#code)
 before upgrading hooks, and use the installed release's help for available flags.
@@ -144,16 +143,14 @@ Three shapes to read carefully:
 ### `sha_miss` - the repository is here, this commit is not indexed
 
 No index is serving that commit yet: either an index of it is still being
-processed, or nobody has indexed it. Run `korium-cli index` in the checkout, as
-`next_step` says, then search again with `branch` set to the branch the checkout
-is on. A finished upload is not proof the new index is searchable yet; search
-for a symbol you know at the expected commit.
+processed, or nobody has indexed it. Tell the person, and give them the
+command `next_step` carries. A finished upload is not proof the new index is
+searchable yet; search for a symbol you know at the expected commit.
 
 ### `branch_unknown` - the repository is here, that branch is not
 
 `known_branches` lists the branches Korium holds for this repository. Send one
-of those as `branch`, or index the branch you named by running `korium-cli index`
-in a checkout of it.
+of those as `branch`. Do not index the branch you named: a person picks those.
 
 ## What not to do
 

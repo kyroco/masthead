@@ -1,6 +1,6 @@
 ---
 name: cleanup
-description: Clean up after this session's own work so it leaves no mess - its Docker containers, networks and data, the tunnels and servers it started, its branch's code index, its worktree and its local branch - and only once its commits are safe. Use when Landfall has landed an issue's work, a pull request merged, a session is about to end, or the person says to clean up. /cleanup
+description: Clean up after this session's own work so it leaves no mess - its Docker containers, networks and data, the tunnels and servers it started, its worktree and its local branch - and only once its commits are safe. Use when Landfall has landed an issue's work, a pull request merged, a session is about to end, or the person says to clean up. /cleanup
 ---
 
 # Clean up after yourself
@@ -73,11 +73,7 @@ its copy of the repository, its notes and its socket are gone. On "Refused:
 ..." (exit 1), tell the person what it said, and leave the helper running:
 never kill it or delete its files yourself.
 
-## 4. Delete your code index
-
-`korium-cli delete <branch>` when the branch had one.
-
-## 5. Remove your worktree and branch
+## 4. Remove your worktree and branch
 
 A worker its foreman dispatched keeps its worktree and branch until the
 foreman says to remove them; skip this step until then.
@@ -110,7 +106,7 @@ Leave one the host refuses to end, too, and never force it.
 
 The report has one row for each worker of the run: Ended, or Left with why.
 
-## 6. Report
+## 5. Report
 
 Open with one line that says it is done and why nothing was lost, then one
 row per thing in a table. Every row reads Removed, Deleted, Stopped, Left

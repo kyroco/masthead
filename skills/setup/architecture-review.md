@@ -86,9 +86,6 @@ Loop:
 3. When all three are back, run
    `done --ledger <L> <batch id> <the three findings files>`.
 
-Where Korium's code index is on, run `korium-cli index` in the checkout
-before the first batch, as for any review.
-
 ## 5. Send the judge
 
 Send one `adjudicator` for the run, with the judging brief in the same

@@ -41,15 +41,15 @@ takes the place of its steps 6 to 9, and **A red** does not apply.
    `set-status.sh`.
 8. Wait for the merge.
    - Dispatched: when your foreman says it is ready to queue your PR, bring
-     down your test stack and tunnels and delete your branch's code index,
-     then tell it "cleaned up". Keep your worktree and branch: your foreman
-     may reuse this session, and GitHub deletes the branch after the merge.
+     down your test stack and tunnels, then tell it "cleaned up". Keep your
+     worktree and branch: your foreman may reuse this session, and GitHub
+     deletes the branch after the merge.
      If the merge queue sends the PR back, fix it on the same branch.
    - Started by the person: once the PR has merged, check the issue closed
      and its Status reads Done, and fix either if not. Close each parent up
      the chain that has no open sub-issue left.
 9. Once it merges, clean up what your own work created with the cleanup
-   skill: your test stack, tunnels, code index, worktree and local branch,
+   skill: your test stack, tunnels, worktree and local branch,
    and the remote branch named for the person to delete.
 
 ## On Linear

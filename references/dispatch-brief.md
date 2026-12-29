@@ -41,7 +41,7 @@ ADR: <the ADR's path in this checkout>, or "none".
 Architecture doc: <the path after found from project_fact.py --architecture-doc-status>, or "none recorded" only for unset.
 Principles: <the file that holds the project's principles, such as CLAUDE.md>.
 Mockup: <the mockup pages the ADR or the issue names>, or "none".
-Who uses this: <the README's opening paragraph, quoted>.
+Who uses this: <the brief's opening paragraph, quoted: the Linear project's description, or the README on GitHub>.
 Measured: <each query the database designer measured, with its answer>, or "none".
 Tests: <each line of the issue's What must still be true, with the file and name of its test>, or "none".
 Test labels: <what project_fact.py --test-labels prints>.
@@ -49,8 +49,8 @@ Findings file for your re-check: <state>/review/findings-masthead-reviewer-<name
 the folder `project_fact.py --state-path` prints and <name> is the issue's key in lowercase with the
 short head commit this review reads, such as xyz-34-3f9a2c1. Write the real path, never the placeholder.
 
-Use code_locate with repo "<repo value>" and branch "<branch>" before
-reading code.
+Use code_locate with repo "<repo value>" before reading code. It answers from
+the branch a person picked, usually main, so read the changed files yourself.
 ```
 
 If the architecture doc lookup reports `missing` or `invalid`, give the reason
@@ -149,7 +149,7 @@ ADR alignment: none, this reviews existing code against the doc
 Architecture doc: <the path after found from project_fact.py --architecture-doc-status>
 Principles: <the file that holds the project's principles>, or "none".
 Mockup: none.
-Who uses this: <the README's opening paragraph, quoted>.
+Who uses this: <the brief's opening paragraph, quoted: the Linear project's description, or the README on GitHub>.
 
 Use code_locate with repo "<repo value>" before reading code.
 ```
@@ -175,14 +175,9 @@ The findings files are:
 <each file `findings --ledger <L>` prints, one per line>
 Architecture doc: <the recorded path>
 Principles: <the principles file>, or "none".
-Who uses this: <the README's opening paragraph, quoted>.
+Who uses this: <the brief's opening paragraph, quoted: the Linear project's description, or the README on GitHub>.
 Not reviewed: <what the script's left prints, or "nothing">.
 ```
-
-**Index before you dispatch.** A reviewer has a read-only shell and cannot
-re-index, so a stale index sends it to `rg`. Run `korium-cli index` in the
-checkout after the last commit and before the dispatch, and give the branch in
-the brief. Nothing checks this.
 
 ## What each check wants
 
