@@ -92,12 +92,13 @@ ANSWERS = "refs/landfall/answers/"
 REDS = "refs/landfall/reds"
 NOTES_IN = "+refs/notes/*:refs/notes/landfall-read/*"
 NOTES_READ = "landfall-read/landfall"
-CHECKED = "Checked by Landfall's check agent"
+# A finished check's first line: Landfall's old words, then its new ones once its check agent was removed (MAST-172).
+CHECKED = ("Checked by Landfall's check agent after ", "Checked by Landfall after ")
 # The other two first lines Landfall gives a landing's note (landfall ADR-0047): its check waits or runs, or no
 # check will come, with the reason after the colon.
 UNFINISHED = "Landfall's check of this landing has not finished."
 UNCHECKED = "Not checked by Landfall after "
-OPENING = (CHECKED, "Work: ", "Landed alone on: ", "Landed since its base: ", "Ran ")
+OPENING = CHECKED + ("Work: ", "Landed alone on: ", "Landed since its base: ", "Ran ")
 REDS_FILE = "reds.json"
 # The endings of a test Landfall ran again itself: one that still fails and is no new break, and one that passed.
 OLD = ("(failing before this landing)", "(passed, then failed when run again)")

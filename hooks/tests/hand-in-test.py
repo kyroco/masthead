@@ -139,7 +139,7 @@ class World:
         return self.bare("log", "-1", "--format=%s", tip).stdout.strip(), asked
 
     def note(self, commit, text):
-        """Landfall's note on a landing commit, as its check agent writes it on refs/notes/landfall."""
+        """Landfall's note on a landing commit, as Landfall writes it on refs/notes/landfall."""
         self.bare("notes", "--ref=landfall", "add", "-f", "-m", text, commit)
 
     def done(self):
@@ -456,8 +456,18 @@ for named, base in (("main", "main"),):
 
 # MAST-150: what Landfall's check of a landing found is read from its note on the landing commit. The notes
 # below are in the shapes Landfall 0.3.9 writes (landfall crates/merge/src/lib.rs, LandingCheck::check).
-CHECK_HEAD = "Checked by Landfall's check agent after def-21 landed.\nWork: abc\nLanded alone on: def\n"
-RAN = CHECK_HEAD + "Ran 2 of the 40 tests the agent counted in the repository (its own count, not checked by Landfall):\n"
+# MAST-172: Landfall's first line was "Checked by Landfall's check agent after", and is now "Checked by Landfall
+# after": the passed, old failure and failed answers below are each read under both.
+FIRST_LINES = ("Checked by Landfall's check agent after def-21 landed.", "Checked by Landfall after def-21 landed.")
+RAN_LINE = "Ran 2 of the 40 tests the agent counted in the repository (its own count, not checked by Landfall):\n"
+
+
+def head(first):
+    return first + "\nWork: abc\nLanded alone on: def\n"
+
+
+CHECK_HEAD = head(FIRST_LINES[0])
+RAN = CHECK_HEAD + RAN_LINE
 world = World()
 try:
     w = world.worker("def-21")
@@ -472,27 +482,29 @@ try:
     # The usual case: other landings have notes, this one has none yet.
     world.note(world.bare("rev-parse", "main^1").stdout.strip(), RAN + "test one (passed)\ntest two (passed)\n")
     none_yet = hand_in(w, "check", landing)
-    world.note(landing, RAN + "test one (passed)\ntest two (passed)\n")
-    good = hand_in(w, "check", landing)
-    check("MAST-150 S1: a landing whose check ran tests that all passed is told as passed",
-          good.returncode == PASSED, good.stdout)
-    # Each ending alone, with no "(passed)" line beside it, then beside a new break.
-    old, still, flaky = ("sh old.sh (failing before this landing)", "sh open.sh (passed, then failed when run again)",
-                         "sh calm.sh (failed, then passed when run again)")
-    for line, code in ((old, OLD_FAILURE), (still, OLD_FAILURE), (flaky, PASSED)):
-        world.note(landing, RAN + line + "\n")
-        told = hand_in(w, "check", landing)
-        check("MAST-165 S1 S2: a landing whose check ran one test, noted as {!r}, is told as checked and names it".format(line),
-              told.returncode == code and line in told.stdout, told.stdout)
-    world.note(landing, RAN + "\n".join((old, "sh new.sh (failed)", flaky)) + "\n")
-    mixed = hand_in(w, "check", landing)
-    check("MAST-165 S1 S2: beside a new break, an old failure and a test that passed when run again are named too",
-          mixed.returncode == FAILED and all(l in mixed.stdout for l in (old, "sh new.sh (failed)", flaky)), mixed.stdout)
-    world.note(landing, RAN + "test one (passed)\nmix test apps/the_broken_one (failed)\nnode --test the_other_broken_one (failed)\n")
-    bad = hand_in(w, "check", landing)
-    check("MAST-150 S2: a landing whose check failed tests is told as failed, with each failed line and not the passed one",
-          bad.returncode == FAILED and "apps/the_broken_one" in bad.stdout and "the_other_broken_one" in bad.stdout
-          and "test one" not in bad.stdout, bad.stdout)
+    for first in FIRST_LINES:
+        RAN = head(first) + RAN_LINE
+        world.note(landing, RAN + "test one (passed)\ntest two (passed)\n")
+        good = hand_in(w, "check", landing)
+        check("MAST-150 S1: a landing whose check ran tests that all passed is told as passed",
+              good.returncode == PASSED, good.stdout)
+        # Each ending alone, with no "(passed)" line beside it, then beside a new break.
+        old, still, flaky = ("sh old.sh (failing before this landing)", "sh open.sh (passed, then failed when run again)",
+                             "sh calm.sh (failed, then passed when run again)")
+        for line, code in ((old, OLD_FAILURE), (still, OLD_FAILURE), (flaky, PASSED)):
+            world.note(landing, RAN + line + "\n")
+            told = hand_in(w, "check", landing)
+            check("MAST-165 S1 S2: a landing whose check ran one test, noted as {!r}, is told as checked and names it".format(line),
+                  told.returncode == code and line in told.stdout, told.stdout)
+        world.note(landing, RAN + "\n".join((old, "sh new.sh (failed)", flaky)) + "\n")
+        mixed = hand_in(w, "check", landing)
+        check("MAST-165 S1 S2: beside a new break, an old failure and a test that passed when run again are named too",
+              mixed.returncode == FAILED and all(l in mixed.stdout for l in (old, "sh new.sh (failed)", flaky)), mixed.stdout)
+        world.note(landing, RAN + "test one (passed)\nmix test apps/the_broken_one (failed)\nnode --test the_other_broken_one (failed)\n")
+        bad = hand_in(w, "check", landing)
+        check("MAST-150 S2: a landing whose check failed tests is told as failed, with each failed line and not the passed one",
+              bad.returncode == FAILED and "apps/the_broken_one" in bad.stdout and "the_other_broken_one" in bad.stdout
+              and "test one" not in bad.stdout, bad.stdout)
     unknown = []
     for text in (CHECK_HEAD + "Ran 0 of the 40 tests the agent counted in the repository (its own count, not checked by Landfall):\n",
                  CHECK_HEAD + "The agent ran out of time (it ran past its limit). It ran 2 of the 10 tests it picked:\n"
