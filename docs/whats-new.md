@@ -3,6 +3,20 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 2.0.14
+
+For everyone. If your sessions run in the cloud, update to get your reviewers back on the code index.
+
+| Change | What it means for you |
+|---|---|
+| Reviewers reach Korium in cloud sessions | A cloud session names the connector `Korium`, and an agent's tool list is matched letter for letter, so the reviewers, the database designer and the other helpers started with no Korium tools. Their lists now hold that name too. The blind reviewers still search no memory. |
+| A worker finds its tests with `code_locate` and `code_links` | Both come with the Korium connector, so nothing has to be installed. A worker uses a text search only for what the index does not link or when it does not answer, and its record lists the index searches it ran. |
+| Nobody indexes a worker's branch | Korium indexes the branches a person picks, and a search from any other branch reads the primary. The steps that told a worker, a reviewer's sender or `/cleanup` to make or delete an index of a work branch are gone. |
+| On Linear, the brief is the project's description | A worker reads it in step 2, and the reviewers' brief quotes it, where both used to say the README. On GitHub it is still the README. |
+| Your repository's test rules count | Before it writes a test, a worker reads the test document your `CLAUDE.md` names, beside Masthead's own five rules. |
+
+Not yet proven: no reviewer or designer has run in a cloud session with the new lists yet.
+
 ## 2.0.13
 
 For anyone who lands through Landfall. Update to this before or along with Landfall 1.1.1.

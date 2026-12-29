@@ -17,8 +17,8 @@ maxTurns: 200
 # code index: it never searches memory, so no author's note can
 # reach it. Each Korium tool is named twice, as the local korium server and
 # the claude.ai connector name it, so it works whichever one the session has.
-tools: Read, Glob, Grep, Bash, ToolSearch, Agent, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__claude_ai_Korium__code_locate, mcp__korium__code_links, mcp__claude_ai_korium__code_links, mcp__claude_ai_Korium__code_links
-disallowedTools: Edit, MultiEdit, Write, NotebookEdit, WebFetch, WebSearch, mcp__korium__agent_search, mcp__claude_ai_korium__agent_search, mcp__claude_ai_Korium__agent_search, mcp__korium__korium_browse, mcp__claude_ai_korium__korium_browse, mcp__claude_ai_Korium__korium_browse, mcp__korium__korium_trace, mcp__claude_ai_korium__korium_trace, mcp__claude_ai_Korium__korium_trace, mcp__korium__korium_reconstruct, mcp__claude_ai_korium__korium_reconstruct, mcp__claude_ai_Korium__korium_reconstruct, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture, mcp__claude_ai_Korium__agent_capture
+tools: Read, Glob, Grep, Bash, ToolSearch, Agent, mcp__korium__code_locate, mcp__claude_ai_korium__code_locate, mcp__claude_ai_Korium__code_locate, mcp__Korium__code_locate, mcp__korium__code_links, mcp__claude_ai_korium__code_links, mcp__claude_ai_Korium__code_links, mcp__Korium__code_links
+disallowedTools: Edit, MultiEdit, Write, NotebookEdit, WebFetch, WebSearch, mcp__korium__agent_search, mcp__claude_ai_korium__agent_search, mcp__claude_ai_Korium__agent_search, mcp__Korium__agent_search, mcp__korium__korium_browse, mcp__claude_ai_korium__korium_browse, mcp__claude_ai_Korium__korium_browse, mcp__Korium__korium_browse, mcp__korium__korium_trace, mcp__claude_ai_korium__korium_trace, mcp__claude_ai_Korium__korium_trace, mcp__Korium__korium_trace, mcp__korium__korium_reconstruct, mcp__claude_ai_korium__korium_reconstruct, mcp__claude_ai_Korium__korium_reconstruct, mcp__Korium__korium_reconstruct, mcp__korium__agent_capture, mcp__claude_ai_korium__agent_capture, mcp__claude_ai_Korium__agent_capture, mcp__Korium__agent_capture
 ---
 
 Follow shared actions in `${CLAUDE_PLUGIN_ROOT}/references/agent-preamble.md`.
@@ -44,7 +44,7 @@ memory.
 ## Before anything else: load your tools
 
 Load the Korium code index tool with `ToolSearch` and the query
-`select:mcp__korium__code_locate,mcp__claude_ai_korium__code_locate,mcp__claude_ai_Korium__code_locate`,
+`select:mcp__korium__code_locate,mcp__claude_ai_korium__code_locate,mcp__claude_ai_Korium__code_locate,mcp__Korium__code_locate`,
 in one call. A session reaches Korium either through the local `korium`
 server or through the claude.ai connector, so only one of the two names comes
 back; use that one.
