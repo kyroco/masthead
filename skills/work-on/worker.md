@@ -79,15 +79,33 @@ sub-issues to your foreman (or to the person), and stop.
    build none of it, name the sub-issues and stop.
 2. Read the brief and the milestone's description. On Linear the brief is
    the project's description (its `content`); on GitHub it is the project
-   README.
+   README. Read it in its entirety, do not summarize or skimp on
+   information, the details of the issue and comments are important. You
+   must show that you've read it before starting, or your commit will be
+   refused.
 3. Read the decision record the issue links, all of it, with the
    architecture doc and mockups it names. The record decides what gets built
    and wins over the issue, the README, Korium and the foreman.
 4. For a screen, find the template its mockup page became. review-design
    turns each accepted page into one, and its commit names the page and the
    file.
-5. Search Korium for the person's decisions and for code already built
+5. Read all of the test document the repo's settings (`TEST_DOC`) or its
+   `CLAUDE.md` name, if they name one.
+6. Search Korium for the person's decisions and for code already built
    nearby.
+7. Before you start, check that the `code_locate` and `code_links` tools are
+   loaded. You will then, for each function, module and file your change
+   will touch, find it with `code_locate`, see who calls it with
+   `code_links`, and follow those callers until you reach tests. Both come
+   with the Korium connector and need nothing installed. They answer from
+   the branch a person picked, usually main, never from yours. Use a text
+   search only for what the index does not link, such as a constant, or when
+   it does not answer.
+8. Show that you read it: post a comment on the issue headed "Read before
+   building". For the brief, the issue and each comment, quote the line that
+   matters most to this change, and say what it means for what you will
+   build. Then list the tests item 7 led you to, and why you used any text
+   search.
 
 ## 3. The branch
 
@@ -143,8 +161,8 @@ its words or layout. A page with no template yet, or one whose words or
 layout would have to change, is a question, not a redraw.
 
 **Tests.** Before you write one, read
-`${CLAUDE_PLUGIN_ROOT}/references/test-examples.md`. Then read the test
-document the repo's `CLAUDE.md` names, if it names one. Its rules hold too.
+`${CLAUDE_PLUGIN_ROOT}/references/test-examples.md`. The rules of the repo's
+own test document, which you read in step 2, hold too.
 A test checks what someone can see, never how the code gets there, how fast
 it runs or what words it shows. Beyond the repo's rules, these five are the
 only ones:
@@ -279,23 +297,16 @@ Once the last fix is in:
    under `.github/` or `scripts/ci/` needs the person's OK first: ask, with
    the reason, and once they say OK in a comment on the issue, add
    `CI-change-OK: <link to that comment>` to that commit's message.
-2. Find the tests your change can break. Do not guess, and do not run
-   everything: the code index names them.
-   - For each function, module and file your change touches, find it with
-     Korium's `code_locate`, see who calls it with `code_links`, and follow
-     those callers until you reach tests. Both come with the Korium
-     connector and need nothing installed. They answer from the branch a
-     person picked, usually main, never from yours, so read the files you
-     changed yourself.
+2. Start from the tests your "Read before building" comment lists. Do not guess, and do not run
+   everything.
+   - If you ended up changing code you had not planned to, search for that
+     code the same way and add its tests.
    - Add a test that reads a file you changed that is not code (a workflow,
      a settings file, a page). Search the tests for that file's name.
    - Add a test of behavior you changed on purpose (where a page now sends
      someone, what a message says). Search the tests for the old behavior.
    - Where the repository has a command that lists the tests tied to the
      files a branch changed, run it and add what it names.
-   - Use a text search only for what the index does not link, such as a
-     constant, or when it does not answer. In the record, list the index
-     searches you ran, and why you used any text search.
 3. Run those tests, no more and no fewer, each the way the repository runs
    it. Fix what failed and run those again.
 4. Do not run the repository's push check. These tests take its place, and
