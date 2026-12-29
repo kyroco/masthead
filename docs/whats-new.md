@@ -3,6 +3,14 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 2.0.13
+
+For anyone who lands through Landfall. Update to this before or along with Landfall 1.1.1.
+
+| Change | What it means for you |
+|---|---|
+| Masthead reads the note Landfall 1.1.1 writes | Landfall's note on a checked landing now begins "Checked by Landfall after" in place of "Checked by Landfall's check agent after". Masthead reads both, so notes on older landings still work. |
+
 ## 2.0.12
 
 For everyone.
