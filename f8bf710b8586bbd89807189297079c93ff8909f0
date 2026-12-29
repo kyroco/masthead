@@ -1,5 +1,4 @@
-Landfall's check of this landing has not finished.
-Agent: mast-172
-Onto: 9df5225655db9735d33fd13044404cbbda948271
+Checked by Landfall's check agent after mast-172 landed.
 Work: cc16976ad08f6273de6f77d23d10d766231e946f
-Started: 1
+Ran 34 tests or checks on f8bf710b8586bbd89807189297079c93ff8909f0, where the repository names 34 tests
+34 tests or checks (passed)
