@@ -139,7 +139,7 @@ class World:
         return self.bare("log", "-1", "--format=%s", tip).stdout.strip(), asked
 
     def note(self, commit, text):
-        """Landfall's note on a landing commit, as its check agent writes it on refs/notes/landfall."""
+        """Landfall's note on a landing commit, as Landfall writes it on refs/notes/landfall."""
         self.bare("notes", "--ref=landfall", "add", "-f", "-m", text, commit)
 
     def done(self):
