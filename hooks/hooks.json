@@ -266,6 +266,18 @@
         "hooks": [
           {
             "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" read-first-gate.py",
+            "timeout": 30,
+            "statusMessage": "Checking the issue was read before the commit",
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" hard-gate.sh",
             "timeout": 1800,
             "onFailure": "block"

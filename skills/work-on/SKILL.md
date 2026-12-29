@@ -93,6 +93,9 @@ where each falls short:
 
 - `gate-edit` refuses the first edit until a Korium search has run, with the
   Korium memory option on.
+- `read-first-gate.py` refuses a worker's commit on a Linear issue until it
+  has read the whole project description, issue, comments and test document
+  (`TEST_DOC`), and posted its "Read before building" comment.
 - `hard-gate.sh` refuses `git push` and `gh pr create` until the repo's local
   test receipt matches the commit, when the repo names a push check (a
   Landfall hand-in of the worker's own branch excepted). It refuses a PR, or

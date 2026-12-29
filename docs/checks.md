@@ -40,6 +40,7 @@ Where they fall short:
 |---|---|---|
 | `issue-edit-gate.py` | Before a shell command, a GitHub connector issue edit or a Linear `UpdateIssue` | An issue edit that drops a line quoted as yours, or adds a `[NEEDS CLARIFICATION]` question with no `looked in:` part |
 | `connector-commit-gate.py` | Before a GitHub connector call | `push_files`, `create_or_update_file` and `delete_file`. These write a commit on GitHub that never passes the push gate's test check. Work goes up with `git push`. |
+| `read-first-gate.py` | Before a commit | A worker's commit on a Linear issue until its session has read the whole project description, issue, comments and test document (`TEST_DOC`), and then posted a comment headed "Read before building". It sees that each was asked for with no limit and that the comment is there, not whether the comment is any good. It does not see a commit made by a script, or check a GitHub issue. |
 
 How `issue-edit-gate.py` reads an edit:
 
@@ -221,6 +222,7 @@ own environment, so a session cannot switch a check off for itself.
 | `MASTHEAD_CAPTURE_GATE` |
 | `MASTHEAD_MODEL_GATE` |
 | `MASTHEAD_BRIEF_GATE` |
+| `MASTHEAD_READ_FIRST_GATE` |
 | `MASTHEAD_DONE_GATE` |
 | `MASTHEAD_KORIUM_QUESTIONS` |
 

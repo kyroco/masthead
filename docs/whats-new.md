@@ -3,6 +3,20 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 2.0.15
+
+For anyone whose issues live in Linear.
+
+| Change | What it means for you |
+|---|---|
+| A worker shows it read everything before its first commit | It reads the whole project description, the issue, every comment and your test document, then posts a "Read before building" comment on the issue: the line that matters most from each, and what it means for the build. Until then its commit is refused, and the refusal names what is missing. On GitHub issues the steps are the same, with no refusal. |
+| `TEST_DOC` names your test document | Add it to the `env` block of your repository's `.claude/settings.json`, such as `"TEST_DOC": "docs/testing.md"`. Without it, the check does not cover your test document. |
+| The code search comes before the build | A worker checks that `code_locate` and `code_links` are loaded, follows the code it will change to its tests, and lists those tests in the same comment. Before it hands in it runs them, and adds the tests of any code it had not planned to change. |
+
+The check sees that the text was asked for whole and that the comment is there. It cannot tell a good comment from an empty one. `MASTHEAD_READ_FIRST_GATE=off` turns it off.
+
+Not yet proven: no worker has run with this check on a real issue yet.
+
 ## 2.0.14
 
 For everyone. If your sessions run in the cloud, update to get your reviewers back on the code index.
