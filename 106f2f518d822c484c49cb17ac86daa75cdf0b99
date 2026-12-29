@@ -1,5 +1,4 @@
-Landfall's check of this landing has not finished.
-Agent: claude/project-thread-hrrygx
-Onto: 322c6cb4d3708edd73a36ce7ff21217b494aeea8
+Checked by Landfall after claude/project-thread-hrrygx landed.
 Work: 3464b644c5e3cc5c6973a6865ccb0e0e29767497
-Started: 1
+Ran 34 tests or checks on 106f2f518d822c484c49cb17ac86daa75cdf0b99, where the repository names 34 tests
+34 tests or checks (passed)
