@@ -1,5 +1,4 @@
-Landfall's check of this landing has not finished.
-Agent: claude/project-thread-yq7050
-Onto: ab57715202362171de327ba36ec4a6a6e469f771
+Checked by Landfall after claude/project-thread-yq7050 landed.
 Work: a2025791b9012d55eb6545bd84be640a33a9e09f
-Started: 1
+Ran 35 tests or checks on ee78aa91621cae394cae813e4f610dc9dbd3164b, where the repository names 35 tests
+35 tests or checks (passed)
