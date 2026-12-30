@@ -417,7 +417,7 @@ need them.
 | `LINEAR_TEAM_KEY` | Your Linear team's key, such as `DEF` |
 | `ADR_DIR` | The folder of decision records, such as `docs/adr` |
 | `ARCHITECTURE_DOC` | Your architecture doc, such as `docs/architecture.md` |
-| `TEST_DOC` | Your rules for writing tests, such as `docs/testing.md`. A worker on a Linear issue reads all of it before its first commit |
+| `TEST_DOC` | Your test document, such as `docs/testing.md`: facts such as commands, database logins and labels. Where it disagrees with Masthead's testing principles (`references/test-examples.md`), the principle wins. A worker on a Linear issue reads all of it before its first commit |
 | `PROJECT_LANDFALL` | `on` when this repository lands through Landfall. Workers then build in their own checkout, run the tests the code index names for their change, and hand their work in on their own work branch with git alone, with no `landfall` program, server address, name or key. Landfall lands every change on `main`. Off or missing, the repository ships by pull request |
 | `PROJECT_TEST_LABELS` | `on` when this repository labels its tests with the function each one checks, as [Pluck](https://hex.pm/packages/pluck) does for Elixir. Whoever writes an issue or a test then asks for that function's labeled tests first. Off when missing, and nothing asks for labels |
 | `PROJECT_WARM_BUILD` | A command that builds the repository once, so local workers copy the build instead of each building from nothing |

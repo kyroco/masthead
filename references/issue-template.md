@@ -57,8 +57,9 @@ What goes in each:
   answer to it.
 - **What must still be true.** What the product already does that this change
   could break, one row each, with the file and name of the test you found for
-  it. Leave out what this change cannot break. Look for the tests as section 5
-  of `test-examples.md`, beside this file, says, and read each one before you
+  it. Leave out what this change cannot break, and never list a document or
+  its words: no test checks those. Look for the tests as section 5 of
+  `test-examples.md`, beside this file, says, and read each one before you
   name it. The test is a lead for the worker: "None found" means only that you
   found none, never that a test is missing, and it asks for no test. Above the
   table, say in one line how you looked. Where the project labels its tests
@@ -77,8 +78,8 @@ What goes in each:
   changes: no, cancel, expired, an AI tool that cannot ask, empty, invalid
   input, timeout, not allowed. Each row is a behavior a customer or production
   hits. Words shown are the exact words on screen or in the reply. Each
-  scenario gets one test, which checks what someone can see, never the words. Each ruling of the
-  person's that governs the issue's area is quoted with its source, and where
+  scenario gets one test. Each ruling of the person's that governs the
+  issue's area is quoted with its source, and where
   the decision record has an Architecture Alignment section, the issue quotes
   the alignment lines it builds toward. The scenarios cover each build the
   decision record names that the work reaches; a build it does not reach is

@@ -24,8 +24,7 @@ fences are the real boundary.
 1. End every return with what failed, what you skipped and what stays unproven,
    or say there was nothing.
 2. Report test output you saw, not what you remember. A test that passes with
-   and without the change proves nothing (in a repo that has it, see
-   `docs/conventions/test-evidence-conventions.md`).
+   and without the change proves nothing.
 3. If the brief reads two materially different ways, say which reading you took
    and why.
 4. After two failures the same way, change your theory or stop and report the

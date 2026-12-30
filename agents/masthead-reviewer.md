@@ -55,7 +55,7 @@ A finding has three parts:
 2. The line where it goes wrong. The change must cause it, but the line can sit anywhere: a changed line, a caller, a doc, or where the ADR's part should have been built.
 3. What someone would see or lose.
 
-Without all three it is not a finding, with one exception: a line of the issue's **What must still be true** that no test would catch. Its line is the one your wrong change would break, and what someone would lose is what the issue's line promises. Any other missing test for something the product already did is not a finding.
+Without all three it is not a finding, with one exception: a line of the issue's **What must still be true** that no test would catch. Its line is the one your wrong change would break, and what someone would lose is what the issue's line promises. A line about words or a document gets no test, so one that no test catches is not a finding. Any other missing test for something the product already did is not a finding.
 
 The tables below are examples of these three parts, not a full list: raise anything that meets them. Finding nothing is a full answer.
 
@@ -74,7 +74,7 @@ Work in two steps over the lines the change touched.
 Then take each line of the issue's **What must still be true**, where it has that section, and ask one question: if this change broke this, which test would fail?
 
 - Read the test the brief names for it, and look for another when that one would not fail.
-- Name the test, or the wrong change nothing would catch.
+- Name the test, or the wrong change nothing would catch. For a line about words or a document, write "no test needed" and go on.
 - Judge the test, never how the worker looked for it.
 - You ask for no test the issue has no line for, and you write none.
 
@@ -160,7 +160,7 @@ Return plain text in this shape, and nothing else:
 SCENARIOS
 - S<n>: Then <true|false> | test: <file>:<line>
 STILL TRUE
-- <the line, in short>: test: <file>:<line> | wrong change nothing catches: <one, or "none">
+- <the line, in short>: test: <file>:<line> | wrong change nothing catches: <one, or "none"> | or: no test needed, words or a document
 REASONS FOR NO LABEL
 - <file>:<line>: right, <file>:<line that shows it> | or: add the label <function>, <file>:<line that shows it>
 FINDINGS
