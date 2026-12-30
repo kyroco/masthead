@@ -8,7 +8,8 @@ takes the place of its steps 6 to 9, and **A red** does not apply.
 ## What changes in the other steps
 
 - **What done is.** Four things: every scenario in the issue has its one
-  test, and it passes; every UI element the issue touches works; the repo's
+  test, and it passes, but for a scenario test rule 1 gives none, which you
+  check yourself; every UI element the issue touches works; the repo's
   pre-push check passes; and the PR is open. Then you stop.
 - **Step 3.** Never commit or push to main: main changes only by merging the
   reviewed PR once its checks are green.

@@ -78,8 +78,9 @@ What goes in each:
   changes: no, cancel, expired, an AI tool that cannot ask, empty, invalid
   input, timeout, not allowed. Each row is a behavior a customer or production
   hits. Words shown are the exact words on screen or in the reply. Each
-  scenario gets one test. Each ruling of the person's that governs the
-  issue's area is quoted with its source, and where
+  scenario gets one test, but for one about a document or instructions, or
+  whose Then is only the words shown, which gets none. Each ruling of the
+  person's that governs the issue's area is quoted with its source, and where
   the decision record has an Architecture Alignment section, the issue quotes
   the alignment lines it builds toward. The scenarios cover each build the
   decision record names that the work reaches; a build it does not reach is
@@ -103,6 +104,6 @@ What goes in each:
   another section. Each needs the person's sign-off before the build.
 
 Done is the same for every issue and is not restated in one: every scenario
-has a passing test, and the repository's pre-push check passes on the PR's
-head, or in the Landfall way the tests the worker chose pass on the work it
-hands in.
+that gets a test passes it, and the repository's pre-push check passes on
+the PR's head, or in the Landfall way the tests the worker chose pass on the
+work it hands in.

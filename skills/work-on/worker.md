@@ -39,7 +39,8 @@ question. The session board reads a closing question as a request for them.
 
 All of these:
 
-- every scenario in the issue has one test, and it passes;
+- every scenario in the issue has one test, and it passes, but for a scenario
+  test rule 1 gives none, which you check yourself;
 - every UI element the issue touches works;
 - the tests you chose pass;
 - Landfall has landed your work;
@@ -166,13 +167,13 @@ section 1 are the only testing principles. The repo's own test document,
 which you read in step 2, may add facts, such as commands, database logins
 and labels. If it disagrees with a principle, the principle wins.
 
-The principles say what a good test is. These five steps say how you work:
+The principles say what a good test is. These five rules say how you work:
 
 1. **One test per scenario.** Each scenario gets one test, named for it
    (`DEF-12 S2` in its name). It sets up the Given, does the When the way
    production does, and checks the Then. A scenario about a document or
-   instructions gets no test. Nothing else gets a test, but for what rule 4
-   allows.
+   instructions, or whose Then is only the words shown, gets no test.
+   Nothing else gets a test, but for what rule 4 allows.
 2. **A new way in gets one test.** A new way in to a step the code already
    has (a tool that calls a shared function, say) gets one test: the step
    works through it. The step's own rules are tested where they live.
@@ -304,8 +305,9 @@ Once the last fix is in:
      code the same way and add its tests.
    - Add a test that reads a file you changed that is not code (a workflow,
      a settings file, a page). Search the tests for that file's name.
-   - Add a test of behavior you changed on purpose (where a page now sends
-     someone, what a message says). Search the tests for the old behavior.
+   - Add to the list any existing test of behavior you changed on purpose,
+     such as where a page now sends someone. Search the tests for the old
+     behavior.
    - Where the repository has a command that lists the tests tied to the
      files a branch changed, run it and add what it names.
 3. Run those tests, no more and no fewer, each the way the repository runs
