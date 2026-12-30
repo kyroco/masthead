@@ -55,10 +55,12 @@ where a break it missed shows, and the break goes straight back to the worker th
     2 unread        the notes could not be read, which is none of the above; read again
 
 `claim` and `release` each make one empty commit on top of your own branch, titled "landfall: claim" with
-the body {"red": n}, or "landfall: release" with the body {"holder": branch}. A red is claimed and fixed on a
-branch made for it from the newest shared branch, never on a branch that holds other work or a hand-in with
-no answer yet: the claim's answer and a hand-in's answer are written to the same ref, and whatever the branch
-holds lands with the fix. Push the commit as a hand-in is pushed, read Landfall's answer with `answer`, then
+the body {"red": n}, or "landfall: release" with the body {"holder": branch}. The worker whose landing broke the
+test claims the red from the branch that landed: Landfall knows whose landing it was by that name, and lets that
+branch take the red over from its own fixing agent (landfall ADR-0076). Anyone else claims on a branch made for
+the fix. The fix is built on the newest shared branch, with no other work under it, since whatever its branch
+holds lands with it. Never claim on a branch whose hand-in has no answer yet: the claim's answer and a hand-in's
+answer are written to the same ref. Push the commit as a hand-in is pushed, read Landfall's answer with `answer`, then
 go back with `git reset --keep HEAD^1`: the fix is built below the claim, never on it, and its hand-in takes
 the claim as a second parent. Exit codes of
 `answer` for these two:
@@ -198,7 +200,8 @@ def claim(number):
         return 1
     if waiting(branch):
         print("{0} holds a hand-in that Landfall has not answered yet, and a claim's answer would take that answer's "
-              "place. Claim on a branch made for the fix: 'git switch -c <key>-red-{1} origin/{2}', or a "
+              "place. When a landing from this branch broke red {1}, read that answer first and then claim from here. "
+              "Otherwise claim on a branch made for the fix: 'git switch -c <key>-red-{1} origin/{2}', or a "
               "worktree of its own when this checkout holds other work.".format(branch, number, shared()))
         return 1
     mark(branch, CLAIM, json.dumps({"red": int(number)}))
@@ -333,7 +336,7 @@ def tell_red(said, asked=CLAIM):
         return 5
     kind, red = told["answer"], told.get("red")
     if kind == "claimed":
-        print("Claimed: red {} ({}) is yours. {} Fix it on this branch, which holds nothing else, and hand in: the "
+        print("Claimed: red {} ({}) is yours. {} Then fix it as 'A red' in worker.md says and hand in: the "
               "landing marks it fixed.".format(red, told.get("check"), back))
         return 0
     if kind == "taken":
@@ -408,8 +411,9 @@ def reds():
                                 ", ".join(str(c)[:9] for c in red.get("landings") or []) or "none named"))
         for line in tail(red.get("printed")):
             print("    | " + line)
-        print("  Tell your foreman. Whoever fixes it claims it first, on a branch made for the fix: "
-              "'hand-in.py claim {}'.".format(red.get("red")))
+        print("  Tell your foreman. Whoever fixes it claims it first with 'hand-in.py claim {}': the worker whose "
+              "landing broke it from the branch that landed, anyone else from a branch made for the fix."
+              .format(red.get("red")))
     return 0
 
 

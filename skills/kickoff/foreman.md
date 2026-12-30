@@ -306,9 +306,11 @@ the end of what it printed.
 Read what a red printed, then do one of these:
 
 - **A branch holds it and its worker is still working.** Nothing to do.
-- **Nobody holds it, and the worker whose landing it came after is still in
-  its session.** Tell that worker, with the red's number. It is theirs to
-  fix, even when they are already on their next issue.
+- **Nobody holds it, or only Landfall's supervising agent does, and the
+  worker whose landing it came after is still in its session.** Tell that
+  worker, with the red's number. It is theirs to claim and fix, even when
+  they are already on their next issue. When they answer that Landfall's
+  supervising agent still holds it, leave it to that agent.
 - **The worker who would fix it has ended, or says it cannot fix it.** Start
   a new worker as **Hand a change back** in
   `${CLAUDE_PLUGIN_ROOT}/references/hosts.md` says. Its prompt names the
