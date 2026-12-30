@@ -1,5 +1,4 @@
-Landfall's check of this landing has not finished.
-Agent: claude/project-thread-0tgmbr
-Onto: 42c37ed43a7077182bd287fe5075a6054e5c4ba7
+Checked by Landfall after claude/project-thread-0tgmbr landed.
 Work: b973d3457c1195e797b94b651210851a7504ed65
-Started: 1
+Ran 35 tests or checks on ab57715202362171de327ba36ec4a6a6e469f771, where the repository names 35 tests
+35 tests or checks (passed)
