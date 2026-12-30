@@ -12,8 +12,8 @@ on its own.
 ```
 Fix review findings 1, 2 and 3 in the connection pool.
 
-Finding 2 needs a genuinely dead process rather than a stub returning an error
-tuple, because a stub does not take the supervisor with it.
+Finding 2 needs the real pool code with a mock of the outside service that
+stops answering, because the pool must take its connection back when it does.
 
 Run the korium agent_search tool before you start, capture decisions and
 reversals with agent_capture as they happen, and capture one handoff before you

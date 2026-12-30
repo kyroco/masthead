@@ -39,7 +39,8 @@ question. The session board reads a closing question as a request for them.
 
 All of these:
 
-- every scenario in the issue has one test, and it passes;
+- every scenario in the issue has one test, and it passes, but for a scenario
+  test rule 1 gives none, which you check yourself;
 - every UI element the issue touches works;
 - the tests you chose pass;
 - Landfall has landed your work;
@@ -161,32 +162,33 @@ its words or layout. A page with no template yet, or one whose words or
 layout would have to change, is a question, not a redraw.
 
 **Tests.** Before you write one, read
-`${CLAUDE_PLUGIN_ROOT}/references/test-examples.md`. The rules of the repo's
-own test document, which you read in step 2, hold too.
-A test checks what someone can see, never how the code gets there, how fast
-it runs or what words it shows. Beyond the repo's rules, these five are the
-only ones:
+`${CLAUDE_PLUGIN_ROOT}/references/test-examples.md`. The principles in its
+section 1 are the only testing principles. The repo's own test document,
+which you read in step 2, may add facts, such as commands, database logins
+and labels. If it disagrees with a principle, the principle wins.
+
+The principles say what a good test is. These five rules say how you work:
 
 1. **One test per scenario.** Each scenario gets one test, named for it
    (`DEF-12 S2` in its name). It sets up the Given, does the When the way
    production does, and checks the Then. A scenario about a document or
-   instructions gets no test. Nothing else gets a test, but for what rule 4
-   allows.
+   instructions, or whose Then is only the words shown, gets no test.
+   Nothing else gets a test, but for what rule 4 allows.
 2. **A new way in gets one test.** A new way in to a step the code already
    has (a tool that calls a shared function, say) gets one test: the step
    works through it. The step's own rules are tested where they live.
-3. **Never test** the test bench, words (in output, documents or tests),
-   word counts, tests themselves, or a state the scenario does not name.
+3. **Never test** the test bench, tests themselves, or a state the scenario
+   does not name.
 4. **Change, don't add.**
-   - Before you write a test, find the one that already covers that
-     behavior, from the issue's **What must still be true** and then as
-     section 5 of `test-examples.md` says. Change it, or write nothing.
-     When an existing test already proves a scenario, that is the
-     scenario's one test, and your report names it.
+   - Look for the test principle 0 asks for in the issue's **What must
+     still be true** first, and then as section 5 of `test-examples.md`
+     says. When it already proves a scenario, that is the scenario's one
+     test, and your report names it.
    - Before you change the code, take each line of **What must still be
-     true** and find the test that would fail if you broke it. When none
-     would, extend the closest test. Write a new one only when no test sets
-     up that situation. Run it on the code as it is, where it must pass,
+     true** and find the test that would fail if you broke it. A line about
+     words or a document gets no test, and your report says so. For any
+     other line, when none would, extend the closest test. Write a new one
+     only when no test sets up that situation. Run it on the code as it is, where it must pass,
      and commit it first. One added later must pass on the code from before
      your change too, or it only describes the new code. Give the reviewers the name of the test for each
      line, and nothing else about how you looked.
@@ -208,10 +210,9 @@ only ones:
      run.
 5. **Run each test once** for each version of the code. Never rerun a test
    to show it is stable, and never rerun a red run on GitHub. A test that
-   needs repeats depends on time or order (a timer, a sleep, a clock, rows
-   ordered by a time): take that out and prove it with one run. A test that fails for a reason
-   you cannot explain means stop and ask. Never weaken a test or a gate to
-   make it pass.
+   needs repeats breaks principle 5: fix that and prove it with one run. A
+   test that fails for a reason you cannot explain means stop and ask. Never
+   weaken a test or a gate to make it pass.
 
 ## 5. Review
 
@@ -262,8 +263,9 @@ How to fix one:
   second test.
 - When the item is a line of **What must still be true** that no test would
   catch, extend the closest test, as test rule 4 says.
-- When no test can show it (instruction text, a fault only a deployed system
-  shows), fix it in one commit and say why on your did-not-prove list.
+- When no test can show it (words on a screen, instruction text, a fault only
+  a deployed system shows), fix it in one commit and say why on your
+  did-not-prove list.
 
 **5d. One re-check.** Resume the first reviewer once, with your answer to
 each item: the fix commits, each rejection with its file and line, the line
@@ -303,8 +305,9 @@ Once the last fix is in:
      code the same way and add its tests.
    - Add a test that reads a file you changed that is not code (a workflow,
      a settings file, a page). Search the tests for that file's name.
-   - Add a test of behavior you changed on purpose (where a page now sends
-     someone, what a message says). Search the tests for the old behavior.
+   - Add to the list any existing test of behavior you changed on purpose,
+     such as where a page now sends someone. Search the tests for the old
+     behavior.
    - Where the repository has a command that lists the tests tied to the
      files a branch changed, run it and add what it names.
 3. Run those tests, no more and no fewer, each the way the repository runs

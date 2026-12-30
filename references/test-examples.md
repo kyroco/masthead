@@ -2,30 +2,86 @@
 
 ## 1. The principles
 
-0. Before you write a test, find what already covers the behavior: another
-   test, a migration, a check the build already runs, or a one-time job that
-   has finished. Section 5 says how. Then change that test, or write nothing.
-1. A test checks what someone can see: a result, the rows, who can do what,
-   the error they get. Never how the code gets there.
-2. Rewrite the code without changing what it does, and every test stays green.
-3. A test fails only when something a customer would notice is broken.
-4. Start from the state production starts in, and act the way a user or
-   caller does. Never stub the database or the code the test is about: a
-   stub returns what you expect, so the test passes while that code crashes.
-5. Same answer every run: no clocks, sleeps or row order.
-6. Its name and its failure say what broke, without reading the code.
-7. Speed, load and query shape aren't tests. The database designer measures
-   them.
-8. A test never checks wording: the words on a page, in a message or in an
-   error.
+These are the only testing principles. If another file disagrees with one of them, follow the principle.
 
-Sources: Kent Beck's Test Desiderata, Khorikov's four pillars, Crispin and
-Gregory's agile testing quadrant 4.
+**0. Look for an existing test first**
+
+Before you write a test, look for one that already covers the same behavior. If you find one, change it so that it also covers your change, instead of writing a second test beside it. If it already proves what you need, write nothing.
+
+* **Good:** A plan gets a new price, and I add that price to the test that already checks prices.
+* **Bad:** A plan gets a new price, and I write a second price test beside the first one.
+
+**1. Check that we met the functionality**
+
+A test checks that we met the functionality: a result, the rows returned, who can do what (permission), whether it was passed or refused. A test does not check how the code gets there.
+
+Each test asks one question. It checks either who is allowed to do something or whether the feature works, and never both.
+
+* **Good:** I log in to a page, and it takes me to the dashboard.
+* **Bad:** I log in to a page, it takes me to the dashboard, and I see the user name next to the word Dashboard.
+* **Good:** I log in with the wrong password, and I see a message telling me what's wrong.
+* **Bad:** I log in with the wrong password, and I see a message that says "sorry you have the wrong password."
+
+**2. Rewriting the code must not break a test**
+
+When someone rewrites the code and the product still does the same thing, every test should still pass. If a test fails after a rewrite like that, it was checking how the code is written and not what the product does.
+
+* **Good:** The test checks that a search returns the memories that contain the word. The search code is rewritten, and the test still passes.
+* **Bad:** The test checks that a search asks the database twice. Someone combines the two requests into one, and the test fails even though the search still works.
+
+**3. A test fails only when the product stops doing its job**
+
+A test should fail only when something the product must do has stopped working. This includes work that a customer never sees, such as turning a saved memory into a form that search can use.
+
+* **Good:** The embedder throws errors, and the test checks that the memory is still saved and that the failure is recorded.
+* **Bad:** The embedder throws errors, and the test checks that an error is thrown on the log line.
+
+**4. Mock outside services, not our own code**
+
+A mock is a stand-in that gives the test a fixed answer in place of a real part of the system. In Elixir, write a behavior for the outside service. A behavior is a list of the functions that the service's client must have. The real client follows it, and so does a mock made with Mox or Hammox, so the test can use the mock in place of the real client. Do not use a library such as `:meck` or `Mock`, which replaces a module for every test that is running. That breaks tests that run at the same time, and it makes it easy to replace the code you are testing by accident.
+
+For example, a Billing module adds up a total and charges the customer through Stripe. The test runs the real Billing module and mocks only the Stripe client.
+
+* **Good:** The test runs the real Billing module with a mocked Stripe client, and checks that the customer is charged the right total.
+* **Bad:** The test mocks Billing so that it answers "charged," and the test passes even when the total is wrong.
+* **Good:** The test mocks the embedder so that it throws an error, and checks that the memory is still saved in a real database.
+* **Bad:** The test mocks the delete so that it always answers "deleted," and the test passes even though the real delete crashes.
+
+**5. A test gives the same answer every time**
+
+A test must give the same answer every time it runs on the same code. It must not wait for time to pass (no timers), depend on today's date, or expect rows in an order that the code does not promise.
+
+* **Good:** The test creates an invite that expired yesterday, and checks that the invite is refused.
+* **Bad:** The test creates an invite, waits two seconds for it to expire, and then tries to use it.
+
+**6. A failing test tells you what broke**
+
+The name of a test says what the product should do. When the test fails, a person should know what broke from its name and its failure message, without opening the code.
+
+* **Good:** The test named "a removed person cannot open the workspace" fails, so I know that a removed person can still get in.
+* **Bad:** The test named "workspace test 2" fails with "expected true, got false," so I have to read the code to find out what broke.
+
+**7. A test does not measure speed**
+
+A test does not measure how fast something is, or how the database finds its rows. The database designer measures both separately, on a large copy of the data.
+
+* **Good:** The test checks that a search returns the right memories.
+* **Bad:** The test checks that a search finishes in 200 milliseconds.
+
+**8. A test never checks words**
+
+A test never checks the words that a person reads. This is true for a page, an email, an error message and a document. We change words often, and changing them does not break the product.
+
+When it matters that a message appeared, check for the message by its id and do not read its text. Comparing the words on a page with the database or with the code is still checking words. A test may check a name or a number only when that is the result the test is about, such as the memory that a search found.
+
+* **Good:** I remove a person from a workspace, and the test checks that they can no longer open it.
+* **Bad:** I remove a person from a workspace, and the test checks that the page says "1 person removed."
+* **Bad:** The test checks that the table on a docs page matches the numbers in the database.
 
 ## 2. Bad and good tests
 
 The behavior is worth a test. The bad one checks how the code works; the good
-one checks what someone sees.
+one checks what the product does.
 
 ### A search that reads the query plan (breaks 1, 2, 3, 7)
 
@@ -118,26 +174,6 @@ moves there, and this test is deleted:
 ```elixir
   assert role(ctx.member, ctx.account) == "member"
 ```
-
-### The invite drawer shows the seat price
-
-The new test:
-
-```elixir
-test "at a custom seat price of 0 the invite drawer names only the Code Indexer charge (#3842)", ctx do
-  on_plan!(ctx.payer, "Team", stripe_code_indexer_seat_item_id: "si_ci_seat", override_per_seat_cents: 0)
-  :ok = InviteSeats.sync(ctx.payer.org_id, repo: Repo)
-  for _ <- 1..4, do: member!(ctx.payer, "member")
-
-  assert has_element?(drawer!(ctx), "#invite-next-seat",
-           "The next seat costs $10 a month for Code Indexer.")
-end
-```
-
-Fold into the older test that already opens the drawer and checks it for the
-other price cases. The zero seat price
-becomes one more drawer state there, and the stand-alone test and its
-duplicate setup are deleted.
 
 ## 4. Delete: something already covers it
 
