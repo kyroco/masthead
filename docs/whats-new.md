@@ -3,6 +3,20 @@
 What changed in each release of Masthead, newest first. The version you have is in
 `.claude-plugin/plugin.json`. Back to the [README](../README.md).
 
+## 2.0.16
+
+For everyone.
+
+| Change | What it means for you |
+|---|---|
+| One set of testing principles | Principles 0 to 8 in `references/test-examples.md` are now the only testing principles. Each is written in full sentences, with good and bad examples. Lines elsewhere in Masthead that repeated or contradicted them are gone. |
+| A principle wins over your test document | The document `TEST_DOC` names can still add facts, such as commands, database logins and labels. If it disagrees with a principle, workers follow the principle. In 2.0.14 its rules counted beside Masthead's, so move any rule you still need. |
+| No test checks words | A worker writes no test for the words on a page, in an email, in an error message or in a document, and the reviewers do not ask for one. An issue no longer lists a document or its words under **What must still be true**. |
+| Mocks stand in for outside services | A test may mock a service such as Stripe, and never your own code. |
+| A worker claims a test its landing broke from the branch that landed | Only with Landfall. That lets the worker take the fix over from Landfall's own supervising agent. |
+
+Not yet proven: no worker has written a test, and no reviewer has judged one, by the new principles yet. Tests you already have that check words are not changed.
+
 ## 2.0.15
 
 For anyone whose issues live in Linear.
