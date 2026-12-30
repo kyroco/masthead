@@ -280,8 +280,8 @@ def marks(world, path, branch, *step):
     return made.returncode == 0 and pushed.returncode == 0
 
 
-# MAST-149 S1: a worker that landed claims the red its landing opened on a branch made for the fix, fixes it
-# there and hands in: the fix lands, and the claim is not in the landed work.
+# MAST-173 S1: a worker that landed claims the red its landing opened from the branch that landed, which is how
+# Landfall knows whose landing broke it, fixes it there and hands in: the fix lands, with no old mark in it.
 world = World()
 try:
     w = world.worker("def-11")
@@ -290,18 +290,18 @@ try:
     world.serve("def-11")
     hand_in(w, "answer")
     sh(w, "git", "fetch", "--quiet", "origin")
-    sh(w, "git", "switch", "--quiet", "-c", "def-11-red-3", "origin/main")
-    pushed = marks(world, w, "def-11-red-3", "claim", "3")
-    title, asked = world.serve_red("def-11-red-3", {"answer": "claimed", "check": "lint"})
+    sh(w, "git", "reset", "--quiet", "--keep", "origin/main")
+    pushed = marks(world, w, "def-11", "claim", "3")
+    title, asked = world.serve_red("def-11", {"answer": "claimed", "check": "lint"})
     told = hand_in(w, "answer")
     sh(w, "git", "reset", "--quiet", "--keep", "HEAD^1")
     build(w, "def-11", "two, by def-11, with the red fixed")
-    again = hands_in(world, w, "def-11-red-3")
-    world.serve("def-11-red-3")
+    again = hands_in(world, w, "def-11")
+    world.serve("def-11")
     landed = hand_in(w, "answer")
     in_work = "landfall: claim" in world.bare("log", "--format=%s", "main").stdout
-    check("MAST-149 S1: a claim reaches Landfall as its own commit, the worker is told the red is its own, and the "
-          "fix then lands with no claim commit in the landed work",
+    check("MAST-173 S1: a claim from the branch that landed reaches Landfall as its own commit, the worker is told the "
+          "red is its own, and the fix then lands from that branch with no claim commit in the landed work",
           pushed and title == "landfall: claim" and asked == {"red": 3} and told.returncode == CLAIMED
           and again and landed.returncode == LANDED and world.holds("with the red fixed") and not in_work,
           told.stdout + landed.stdout)

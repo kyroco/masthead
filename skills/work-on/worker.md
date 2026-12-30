@@ -374,9 +374,11 @@ The answer is one of these:
    **Whose break is it?** A check lists every test it saw fail, also one an
    earlier landing had already broken. `python3 hand-in.py reds` names the
    landings each open red came after. A test an earlier landing broke, or
-   that another branch already holds a red for, is not yours: go on. A test
-   your landing broke is yours: fix it now, before anything else, as **A
-   red** below says, then read the check of the fix's landing the same way.
+   that another worker's branch already holds a red for, is not yours: go
+   on. A test your landing broke is yours, also while Landfall's supervising
+   agent holds its red: claim it and fix it now, before anything else, as
+   **A red** below says, then read the check of the fix's landing the same
+   way.
 3. Set the issue Done and close it yourself: on GitHub, `gh issue close
    <n>`, then `set-status.sh` with Done. Dispatched, leave its parent
    alone: your foreman closes a parent, since only it sees every sub-issue
@@ -425,27 +427,38 @@ your code. Tell your foreman, with the printed words, and fix nothing. Only
 the person decides that a red was never a real failure.
 
 **To fix a red that is yours**, in this order, each its own command. The
-claim only stops two workers from fixing the same thing: Landfall marks a
-red fixed once its test passes on a later landing, claimed or not.
+claim only stops two from fixing the same thing: Landfall marks a red
+fixed once its test passes on a later landing, claimed or not.
 
-1. Make a branch for this fix alone, from the newest main, named for the
-   issue and the red: `git fetch origin`, then
-   `git switch -c <key>-red-<n> origin/main`, such as `def-12-red-3`. When
-   your checkout holds other work, make the branch in a worktree of its
-   own: `git worktree add -b <key>-red-<n> <path> origin/main`. Never claim
-   on a branch that holds other work, or on one whose hand-in has no answer
-   yet.
-2. `python3 hand-in.py claim <n>`, then `git push origin <key>-red-<n>`,
-   then `python3 hand-in.py answer`:
+1. Go to the branch you claim from. Never claim on one whose hand-in has
+   no answer yet.
+   - **Your landing broke it.** Claim from the branch that landed, never
+     from a new one: Landfall knows your landing by that branch's name, and
+     only that branch can take the red over from Landfall's own supervising
+     agent. `git switch <the branch that landed>`, or when your checkout is
+     on other work, `git worktree add <path> <the branch that landed>` and
+     go on in there. Then `git fetch origin` and
+     `git reset --keep origin/main`. When that branch also holds newer work
+     that has not landed, commit it, leave out the reset, which would drop
+     it, and claim on top of it.
+   - **Somebody else's landing broke it.** Make a branch for this fix alone:
+     `git fetch origin`, then `git switch -c <key>-red-<n> origin/main`, such
+     as `def-12-red-3`. When your checkout holds other work, make it in a
+     worktree: `git worktree add -b <key>-red-<n> <path> origin/main`.
+2. `python3 hand-in.py claim <n>`, then `git push origin <that branch>`,
+   then `python3 hand-in.py answer`. Start no fix before it has answered:
    - **Claimed.** The red is yours. Go on.
-   - **Held.** Another branch holds it. When your foreman's prompt says that
-     branch's worker has ended, go on without a claim. Otherwise it is not
-     yours: tell your foreman which branch holds it.
+   - **Held.** Another branch or Landfall's supervising agent holds it.
+     When your foreman's prompt says that branch's worker has ended, go on
+     without a claim. Otherwise it is not yours: tell your foreman who holds
+     it.
    - **Fixed.** A landing already fixed it. There is nothing to do.
    - **Closed** (exit 9). Someone closed it as false, and it says who and
      why. There is nothing to fix: tell your foreman.
    - **No answer.** Read again, and fix nothing until Landfall has answered.
-3. `git reset --keep HEAD^1`, so the fix is built below the claim. Fix the
+3. `git reset --keep HEAD^1`, so the fix is built below the claim. When you
+   claimed on top of work that has not landed, now make a branch for the
+   fix alone, as in step 1, so that work does not land with it. Fix the
    red in a commit that names the issue, and run the check the red names,
    the way the red says it was run.
 4. Send the fix to the reviewer who read the change it mends (step 5d),
